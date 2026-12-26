@@ -8,6 +8,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { logger } from './logger'
 import { resolvePanelKind } from './resolvePanelKind'
 
 /** The eligibility check double the resolver reaches through `window.api.preview`. */
@@ -57,6 +58,17 @@ describe('resolvePanelKind', () => {
     checkEligibility.mockRejectedValue(new Error('IPC down'))
 
     await expect(resolvePanelKind('/proj/page.html')).resolves.toBe('editor')
+  })
+
+  it('logs a failed check without the path, which the error can quote too', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+    checkEligibility.mockRejectedValue(new TypeError('cannot read /home/someone/page.html'))
+
+    await resolvePanelKind('/home/someone/page.html')
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('someone')
+    expect(warn).toHaveBeenCalledWith(expect.any(String), { error: 'TypeError' })
+    warn.mockRestore()
   })
 
   describe('double-click safety (in-flight map)', () => {

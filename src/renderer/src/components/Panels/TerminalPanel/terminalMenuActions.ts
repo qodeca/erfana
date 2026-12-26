@@ -3,7 +3,8 @@
 import { textClipboard } from '../../../services/textClipboard'
 import type { HoveredWebLink } from '../../../services/terminalHover'
 import { logger } from '../../../utils/logger'
-import { revealTerminalFile } from '../../../utils/terminalFileAccess'
+import { NOT_DONE_TITLE, revealTerminalFile } from '../../../utils/terminalFileAccess'
+import { showErrorToast } from '../../../utils/toastHelpers'
 import { openWebLinkIn, warnTerminalLinkNotOpened } from './terminalLinks'
 
 /** What the terminal's right-click menu can do besides the terminal's own copy and paste. */
@@ -31,7 +32,8 @@ export const terminalMenuActions: TerminalMenuActions = {
   copyAppSelection: (text) => void copyAppSelection(text),
   openWebLink: (link, where) => void openWebLinkIn(link, where).catch(warnTerminalLinkNotOpened),
   revealFile: (filePath) =>
-    void revealTerminalFile(filePath).catch((error: unknown) =>
+    void revealTerminalFile(filePath).catch((error: unknown) => {
       logger.warn('Terminal file not revealed', { error: error instanceof Error ? error.name : typeof error })
-    )
+      showErrorToast(NOT_DONE_TITLE.reveal, 'Something went wrong. Try again.')
+    })
 }

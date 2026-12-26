@@ -9,6 +9,12 @@
  * never null: the failure branch always carries the reason.
  */
 import { z } from 'zod'
+import type {
+  ConfirmHyperlinkRequest,
+  ConfirmHyperlinkResult,
+  ResolveFileLinkRequest,
+  TerminalFileLink
+} from './terminal-link-schema'
 
 /** Largest single write to a terminal, in characters (1 Mi). */
 export const TERMINAL_WRITE_MAX_CHARS = 1_048_576
@@ -215,4 +221,8 @@ export interface TerminalBridge {
   markClearComplete(terminalId: string): void
   /** Fire-and-forget: report that xterm has parsed `chars` more characters of output. */
   ackOutput(terminalId: string, chars: number): void
+  /** Ask, once per session, whether a web hyperlink a program set may open. */
+  confirmHyperlink(request: ConfirmHyperlinkRequest): Promise<ConfirmHyperlinkResult>
+  /** The local path a `file://` hyperlink names; it opens nothing. */
+  resolveFileLink(request: ResolveFileLinkRequest): Promise<TerminalFileLink>
 }

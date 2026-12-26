@@ -5,10 +5,10 @@
  * of the active preview tab, wherever focus is in Erfana's window.
  *
  * On `window`, unlike the panel's other keys: with a failed page focus is often
- * on nothing at all, and a page under its banner, a menu or a dialog is not on
- * screen, so the View menu (`src/main/menu.ts`) finds no page to reload. The
- * key would then reload Erfana's window and close the project. A press inside
- * the page never reaches this window; the menu takes that one.
+ * on nothing at all. In a packaged build this listener is the key's only way to
+ * the page: main keeps it from the View menu there, so that it can never reload
+ * Erfana's window (`watchPackagedShortcuts` in `src/main/menu.ts`). A press
+ * inside the page never reaches this window; the menu takes that one.
  *
  * The gates: only the active panel acts (dockview keeps every tab mounted), and
  * a key somebody already handled – Ctrl+R in the terminal – stays theirs.

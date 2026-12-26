@@ -104,7 +104,9 @@ const TERMINAL_METHODS: Record<keyof TerminalBridge, true> = {
   onError: true,
   onClear: true,
   markClearComplete: true,
-  ackOutput: true
+  ackOutput: true,
+  confirmHyperlink: true,
+  resolveFileLink: true
 }
 
 const FILE_WATCH_METHODS: Record<keyof FileWatchBridge, true> = {
@@ -286,6 +288,7 @@ const PREVIEW_METHODS: Record<keyof PreviewBridge, true> = {
   close: true,
   setBounds: true,
   setVisibility: true,
+  reportActiveTab: true,
   reload: true,
   approveHost: true,
   find: true,

@@ -4,7 +4,7 @@
  * Files outside the project, over real files and the real confinement: closed
  * until the user accepts the warning, then open per file, never per folder.
  */
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -34,7 +34,8 @@ import { outsideFiles } from '../services/outsideFiles'
 import type { ProjectSession } from '../services/session/ProjectSession'
 import { inspectTarget } from '../services/watcher/armWatch'
 import { registerConfinedHandle, type PathBinding } from './confinement/registerConfinedHandle'
-import { registerOutsideFileHandlers } from './outside-file-handlers'
+import { defaultConfinementDeps } from './confinement/resolveConfinedPath'
+import { describeOutsideFile, registerOutsideFileHandlers, type NamedFile } from './outside-file-handlers'
 
 describe('file:useFromTerminal', () => {
   let base: string
@@ -43,7 +44,8 @@ describe('file:useFromTerminal', () => {
   let other: string
   let system: string
   let session: ProjectSession
-  const ask = vi.fn<(sender: unknown, filePath: string) => Promise<boolean>>()
+  let generation: number
+  const ask = vi.fn<(sender: unknown, file: NamedFile) => Promise<boolean>>()
 
   const use = (filePath: string, action = 'open') => handlers['file:useFromTerminal']({ sender: { id: 1 } }, { filePath, action })
   /** The real path a channel with this policy would act on. */
@@ -71,8 +73,9 @@ describe('file:useFromTerminal', () => {
     system = path.join(base, 'system')
     mkdirSync(system)
     for (const file of [inside, secret, other, path.join(system, 'hosts')]) writeFileSync(file, path.basename(file))
+    generation = 1
     session = {
-      current: () => ({ root, realRoot: root, caseSensitive: true, ownerWebContentsId: null, generation: 1 })
+      current: () => ({ root, realRoot: root, caseSensitive: true, ownerWebContentsId: null, generation })
     } as unknown as ProjectSession
     // The temp folder is itself a system folder on macOS, so the rule is given here
     registerOutsideFileHandlers(session, { ask, isBlocked: (paths) => paths.some((p) => p.startsWith(system)) })
@@ -88,7 +91,7 @@ describe('file:useFromTerminal', () => {
     await expect(use(secret)).resolves.toEqual({ status: 'done' })
     await expect(use(other)).resolves.toEqual({ status: 'done' })
     expect(ask).toHaveBeenCalledTimes(1)
-    expect(ask).toHaveBeenCalledWith({ id: 1 }, secret)
+    expect(ask).toHaveBeenCalledWith({ id: 1 }, { requested: secret, real: secret })
   })
 
   it('lets nothing in on Cancel, and warns again next time', async () => {
@@ -119,8 +122,72 @@ describe('file:useFromTerminal', () => {
     await expect(reach(secret, {})).rejects.toMatchObject({ code: 'OUTSIDE_PROJECT' })
   })
 
+  it('closes the file with its project, and does not ask again in the next one', async () => {
+    await use(secret)
+    generation = 2
+    await expect(reach(secret)).rejects.toMatchObject({ code: 'OUTSIDE_PROJECT' })
+    await expect(inspectTarget(secret, session.current(), undefined, 'opened')).resolves.toBe('outside-project')
+    await expect(use(secret)).resolves.toEqual({ status: 'done' })
+    await expect(reach(secret)).resolves.toBe(secret)
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  it.skipIf(process.platform === 'win32')('names the real file when the clicked name is a link, also after the question was answered', async () => {
+    const link = path.join(path.dirname(inside), 'notes.md')
+    symlinkSync(secret, link)
+    await expect(use(link)).resolves.toEqual({ status: 'done', linkTo: secret })
+    expect(ask).toHaveBeenCalledWith({ id: 1 }, { requested: link, real: secret })
+    await expect(use(link)).resolves.toEqual({ status: 'done', linkTo: secret })
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  describe('the text of the question', () => {
+    const detail = (requested: string, real: string): string => describeOutsideFile({ requested, real }).detail
+
+    it('shows a plain file once', () => {
+      expect(detail('/h/a.md', '/h/a.md')).toMatch(/^\/h\/a\.md\n\nIt opens like a project file/)
+    })
+
+    it('shows the real file behind a link, without characters that change the text', () => {
+      expect(detail('/p/notes.md', '/h/.zsh\u202Erc')).toContain('/p/notes.md\n\nThis name is a link. The file is:\n/h/.zsh\uFFFDrc\n\n')
+    })
+
+    it('does not call the macOS detour through /private a link', () => {
+      expect(detail('/tmp/a.md', '/private/tmp/a.md')).not.toContain('link')
+    })
+
+    it('keeps the file name of a very long path', () => {
+      const shown = detail(`/${'d'.repeat(2000)}/.zshrc`, '/x')
+      expect(shown.split('\n')[0]).toMatch(/^\u2026d+\/\.zshrc$/)
+      expect(shown.split('\n')[0]).toHaveLength(301)
+    })
+  })
+
+  it('an answer given after the project changed opens nothing', async () => {
+    ask.mockImplementationOnce(async () => {
+      generation = 2
+      return true
+    })
+    await expect(use(secret)).resolves.toEqual({ status: 'cancelled' })
+    await expect(reach(secret)).rejects.toMatchObject({ code: 'OUTSIDE_PROJECT' })
+  })
+
+  it.each([
+    '\\\\server\\share\\a.md',
+    '//server/share/a.md',
+    '\\\\?\\UNC\\server\\share\\a.md',
+    '\\\\.\\C:\\a.md'
+  ])('Windows: refuses %s without asking the user', async (filePath) => {
+    const confinementDeps = { ...defaultConfinementDeps, path: path.win32, platform: 'win32' as const }
+    registerOutsideFileHandlers(session, { ask, isBlocked: () => false, confinementDeps })
+    // `missing` would mean that the disk was asked
+    await expect(use(filePath)).resolves.toEqual({ status: 'refused' })
+    await expect(use(filePath, 'reveal')).resolves.toEqual({ status: 'refused' })
+    expect(ask).not.toHaveBeenCalled()
+  })
+
   it('may be watched once opened', async () => {
-    const watch = (file: string) => inspectTarget(file, session.current())
+    const watch = (file: string) => inspectTarget(file, session.current(), undefined, 'opened')
     await expect(watch(secret)).resolves.toBe('outside-project')
     await use(secret)
     await expect(watch(secret)).resolves.toMatchObject({ real: secret })
@@ -137,8 +204,10 @@ describe('file:useFromTerminal', () => {
 
   it('refuses a file in a system folder without asking', async () => {
     const hosts = path.join(system, 'hosts')
-    await expect(use(hosts)).resolves.toEqual({ status: 'refused' })
-    await expect(use(hosts, 'reveal')).resolves.toEqual({ status: 'refused' })
+    await expect(use(hosts)).resolves.toEqual({ status: 'system' })
+    await expect(use(hosts, 'reveal')).resolves.toEqual({ status: 'system' })
+    // Not even whether it exists
+    await expect(use(path.join(system, 'gone'))).resolves.toEqual({ status: 'system' })
     expect(ask).not.toHaveBeenCalled()
     expect(showItemInFolder).not.toHaveBeenCalled()
   })
@@ -146,7 +215,7 @@ describe('file:useFromTerminal', () => {
   it.skipIf(process.platform === 'win32')('refuses a link that leads into a system folder', async () => {
     const link = path.join(base, 'link.md')
     symlinkSync(path.join(system, 'hosts'), link)
-    await expect(use(link)).resolves.toEqual({ status: 'refused' })
+    await expect(use(link)).resolves.toEqual({ status: 'system' })
   })
 
   describe('with the app\'s own warning and system folders', () => {
@@ -159,7 +228,7 @@ describe('file:useFromTerminal', () => {
     })
 
     it.skipIf(process.platform === 'win32')('refuses /etc/hosts', async () => {
-      await expect(use('/etc/hosts')).resolves.toEqual({ status: 'refused' })
+      await expect(use('/etc/hosts')).resolves.toEqual({ status: 'system' })
       expect(dialog.showMessageBox).not.toHaveBeenCalled()
     })
 
@@ -181,10 +250,36 @@ describe('file:useFromTerminal', () => {
     })
   })
 
-  it('answers for a missing file, a folder and a relative path', async () => {
+  it('says why: missing, a folder, or a path it cannot use', async () => {
     await expect(use(path.join(base, 'gone.md'))).resolves.toEqual({ status: 'missing' })
-    await expect(use(base)).resolves.toEqual({ status: 'refused' })
+    // A file in the middle of the path (ENOTDIR on macOS and Linux)
+    await expect(use(path.join(secret, 'a.md'))).resolves.toEqual({ status: 'missing' })
+    await expect(use(base)).resolves.toEqual({ status: 'folder' })
     await expect(use('a.md')).resolves.toEqual({ status: 'refused' })
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it.skipIf(process.platform === 'win32')('a link that leads to itself is refused, not missing', async () => {
+    const loop = path.join(base, 'loop.md')
+    symlinkSync(loop, loop)
+    await expect(use(loop)).resolves.toEqual({ status: 'refused' })
+  })
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('says that a folder may not be read', async () => {
+    const locked = path.join(base, 'locked')
+    mkdirSync(locked)
+    writeFileSync(path.join(locked, 'a.md'), 'a')
+    chmodSync(locked, 0o000)
+    try {
+      await expect(use(path.join(locked, 'a.md'))).resolves.toEqual({ status: 'denied' })
+    } finally {
+      chmodSync(locked, 0o700)
+    }
+  })
+
+  it('reveals a folder', async () => {
+    await expect(use(base, 'reveal')).resolves.toEqual({ status: 'done' })
+    expect(showItemInFolder).toHaveBeenCalledWith(base)
   })
 
   it('reveals without a warning, and that opens nothing', async () => {

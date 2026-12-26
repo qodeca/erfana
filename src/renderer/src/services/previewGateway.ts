@@ -25,6 +25,7 @@ export const previewGateway: PreviewBridge = {
   close: (...args) => bridge().close(...args),
   setBounds: (...args) => bridge().setBounds(...args),
   setVisibility: (...args) => bridge().setVisibility(...args),
+  reportActiveTab: (...args) => bridge().reportActiveTab(...args),
   reload: (...args) => bridge().reload(...args),
   approveHost: (...args) => bridge().approveHost(...args),
   find: (...args) => bridge().find(...args),

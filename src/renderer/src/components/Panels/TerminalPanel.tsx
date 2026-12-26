@@ -21,7 +21,7 @@ import type { Terminal } from '@xterm/xterm'
 import { useTerminalStore } from '../../stores/useTerminalStore'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useActivityBarStore } from '../../stores/useActivityBarStore'
-import { showWarningToast, showSuccessToast, showInfoToast } from '../../utils/toastHelpers'
+import { showSuccessToast, showInfoToast } from '../../utils/toastHelpers'
 import { showNameNotFoundToast } from './TerminalPanel/nameNotFoundToast'
 import { fitTerminalIfUsable } from './TerminalPanel/terminalFit'
 import { useScrollAnomalyRecovery } from '../../hooks/useScrollAnomalyRecovery'
@@ -36,7 +36,7 @@ import { useMergedProjectFiles } from '../../hooks/useMergedProjectFiles'
 import type { FileNode } from '../../../../shared/ipc/file-schema'
 import { useTerminalPortalOptional } from '../../context/TerminalPortalContext'
 import { TerminalContextMenu } from '../ContextMenu/TerminalContextMenu'
-import { mayOpenTerminalFile } from '../../utils/terminalFileAccess'
+import { openTerminalFile } from './TerminalPanel/openTerminalFile'
 import type { TerminalMenuTarget } from './TerminalPanel/terminalMenuTarget'
 import { ToolbarOverflow, type ToolbarAction } from '../ToolbarOverflow/ToolbarOverflow'
 import { FilePickerDialog } from '../Dialog/FilePickerDialog'
@@ -50,8 +50,6 @@ import { useScreenshotCapture } from './TerminalPanel/hooks/useScreenshotCapture
 import { useTerminalFileDrop } from './TerminalPanel/hooks/useTerminalFileDrop'
 import { useXtermSession } from './TerminalPanel/hooks/useXtermSession'
 import { getBasename } from '../../utils/fileUtils'
-import { openFileInPanel } from '../../utils/openFileInPanel'
-import { resolvePanelKind } from '../../utils/resolvePanelKind'
 import { formatShortcut } from '../../utils/shortcutLabel'
 import { escapePathForShell, platformDefaultShellKind } from '../../utils/shellPathEscape'
 import { logger } from '../../utils/logger'
@@ -230,38 +228,10 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
 
   // File path link support (issue #26)
   // Handler to open files from terminal links
-  const handleFileOpen = useCallback((filePath: string, line?: number, column?: number) => {
-    if (!dockviewApi) {
-      logger.warn('Cannot open file: dockviewApi not available')
-      showWarningToast('Editor not ready', 'Cannot open file - editor not available')
-      return
-    }
-
-    // `focusOnReuse: false` preserves this call site's pre-router behaviour:
-    // reactivating an already-open tab must NOT pull focus out of the terminal
-    // the user is typing in (QG-4a finding L-1). A newly created panel still
-    // takes focus, exactly as before.
-    //
-    // An image opens in the image viewer, an eligible `.html` as the running
-    // preview. The readiness toast above stays synchronous.
-    //
-    // TODO(#26): position the cursor on an already-open panel once the editor
-    // API can accept a line/column after activation.
-    void mayOpenTerminalFile(filePath).then(async (allowed) => {
-      if (!allowed) return
-      const kind = await resolvePanelKind(filePath)
-      if (kind === 'preview') {
-        openFileInPanel(dockviewApi, filePath, { kind: 'preview', renderer: 'always' })
-      } else {
-        openFileInPanel(dockviewApi, filePath, {
-          kind,
-          focusOnReuse: false,
-          params: { initialLine: line, initialColumn: column }
-        })
-      }
-      logger.info(`Opened file from terminal link: ${filePath}`, { line, column })
-    })
-  }, [dockviewApi])
+  const handleFileOpen = useCallback(
+    (filePath: string, line?: number, column?: number) => void openTerminalFile(dockviewApi, filePath, line, column),
+    [dockviewApi]
+  )
 
   // A name clicked on an incomplete tree that the project search did not find
   const handleNameNotFound = useCallback((filename: string, { cutShort }: { cutShort: boolean }) => {

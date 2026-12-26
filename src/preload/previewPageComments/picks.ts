@@ -100,9 +100,10 @@ export interface PickPayload extends PickTarget {
   /** The selected words a menu, open or context pick is about (024-FR-004); main checks them against the file. */
   readonly sel?: PageSel
   /**
-   * A `context` pick on selected text, whatever it is: also a whole element's
-   * text, or text that no comment can go on – cases {@link sel} says nothing
-   * about. It only turns the menu's Copy on.
+   * A `context` pick made while text is selected in the frame, whatever it is
+   * and wherever the pointer is: also a whole element's text, or text that no
+   * comment can go on – cases {@link sel} says nothing about. It only turns the
+   * menu's Copy on.
    */
   readonly selected?: true
   /** The selection was longer than 200 code points. */
@@ -288,7 +289,7 @@ export function labelPart(kind: PickKind, element: Element): Pick<PickPayload, '
 export interface ContextSelection {
   /** The words a comment could go on, if any. */
   readonly words: PageWords | null
-  /** The menu is about selected text, so there is something to copy. */
+  /** Text is selected in the frame, so there is something to copy. */
   readonly selected: boolean
 }
 

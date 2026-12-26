@@ -314,17 +314,16 @@ describe('file:* path checks', () => {
       expect(readFileSync(path.join(root, 'a.md'), 'utf8')).toBe('inside')
     })
 
-    it('a file the user opened can be read and saved, and nothing else can be done to it', async () => {
+    it('a file the user opened can be read, and nothing else can be done to it here (it is saved through file-watch:writeText)', async () => {
       const opened = path.join(outside, 'secret.txt')
       const picture = path.join(outside, 'pic.png')
-      outsideFiles.allow(opened, opened)
-      outsideFiles.allow(picture, picture)
+      outsideFiles.allow(1, opened, opened)
+      outsideFiles.allow(1, picture, picture)
       try {
         await expect(invoke('file:readFile', opened)).resolves.toBe('secret')
         await expect(invoke('file:readImage', picture)).resolves.toBeDefined()
-        await invoke('file:writeFile', opened, 'edited')
-        expect(readFileSync(opened, 'utf8')).toBe('edited')
         for (const [channel, args] of [
+          ['file:writeFile', [opened, 'edited']],
           ['file:deleteFile', [opened]],
           ['file:rename', [opened, 'n']],
           ['file:moveItem', [opened, path.join(root, 'sub')]],
@@ -336,6 +335,46 @@ describe('file:* path checks', () => {
           await expect(invoke(channel, ...args), channel).rejects.toThrow('outside the project directory')
         }
         expect(listOutside()).toEqual(['folder', 'pic.png', 'secret.txt'])
+      } finally {
+        outsideFiles.clear()
+      }
+    })
+
+    it.skipIf(process.platform === 'win32')('a project link to a file the user opened stays closed, until the user opens that link', async () => {
+      const secret = path.join(outside, 'secret.txt')
+      const picture = path.join(outside, 'pic.png')
+      const link = path.join(root, 'link.md')
+      const pictureLink = path.join(root, 'link.png')
+      symlinkSync(picture, pictureLink)
+      outsideFiles.allow(1, secret, secret)
+      outsideFiles.allow(1, picture, picture)
+      try {
+        for (const [channel, args] of [
+          ['file:readFile', [link]],
+          ['file:readFile', [path.join(root, 'dirlink', 'secret.txt')]],
+          ['file:readImage', [pictureLink]],
+          ['file:writeFile', [link, 'stolen']]
+        ] as Array<[string, unknown[]]>) {
+          await expect(invoke(channel, ...args), channel).rejects.toThrow('outside the project directory')
+        }
+        expect(readFileSync(secret, 'utf8')).toBe('secret')
+
+        outsideFiles.allow(1, link, secret)
+        await expect(invoke('file:readFile', link)).resolves.toBe('secret')
+      } finally {
+        outsideFiles.clear()
+      }
+    })
+
+    it('a file opened in another project session is closed again', async () => {
+      const opened = path.join(outside, 'secret.txt')
+      outsideFiles.allow(1, opened, opened)
+      try {
+        await expect(invoke('file:readFile', opened)).resolves.toBe('secret')
+        await openTestProject(root, { generation: 2 })
+        await expect(invoke('file:readFile', opened)).rejects.toThrow('outside the project directory')
+        await expect(invoke('file:writeFile', opened, 'x')).rejects.toThrow('outside the project directory')
+        expect(readFileSync(opened, 'utf8')).toBe('secret')
       } finally {
         outsideFiles.clear()
       }

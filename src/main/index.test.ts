@@ -73,6 +73,8 @@ describe('Main Process - Window Creation', () => {
   let mockBrowserWindow: any
   let mockApp: any
   let mockIs: any
+  const mockWatchWindowShortcuts = vi.fn()
+  const mockWatchPackagedShortcuts = vi.fn()
   let createdWindow: any
   let mockRegisterAppCrashLogging: any
   let mockRegisterWindowResponsiveness: any
@@ -208,7 +210,8 @@ describe('Main Process - Window Creation', () => {
     vi.doMock('./menu', () => ({
       createApplicationMenu: vi.fn(() => ({})),
       setPreviewZoomHandler: vi.fn(),
-      setPreviewReloadHandler: mockSetPreviewReloadHandler
+      setPreviewReloadHandler: mockSetPreviewReloadHandler,
+      watchPackagedShortcuts: mockWatchPackagedShortcuts
     }))
 
     // Mock @electron-toolkit/utils
@@ -217,7 +220,7 @@ describe('Main Process - Window Creation', () => {
         setAppUserModelId: vi.fn()
       },
       optimizer: {
-        watchWindowShortcuts: vi.fn()
+        watchWindowShortcuts: mockWatchWindowShortcuts
       },
       is: mockIs
     }))
@@ -626,6 +629,24 @@ describe('Main Process - Window Creation', () => {
     })
   })
 
+  describe('Window shortcuts', () => {
+    // The toolkit helper blocks Cmd/Ctrl+R in a packaged build, so an HTML preview never heard it there.
+    it.each([
+      ['a packaged build uses its own keys, not the helper', false, 0, 1],
+      ['a development build keeps the helper', true, 1, 0]
+    ])('%s', async (_name, dev, helper, own) => {
+      mockIs.dev = dev
+      mockWatchWindowShortcuts.mockClear()
+      mockWatchPackagedShortcuts.mockClear()
+      await import('./index')
+      await flushStartup()
+      const created = mockApp.on.mock.calls.filter(([event]: [string]) => event === 'browser-window-created')
+      for (const [, listener] of created) listener({}, createdWindow)
+      expect(mockWatchWindowShortcuts).toHaveBeenCalledTimes(helper)
+      expect(mockWatchPackagedShortcuts).toHaveBeenCalledTimes(own)
+    })
+  })
+
   describe('Window Title Configuration', () => {
     it('should set title to "ERFANA v{version}" in production mode', async () => {
       // Set production mode
@@ -726,7 +747,8 @@ describe('Main Process - Window Creation', () => {
         vi.doMock('./menu', () => ({
           createApplicationMenu: vi.fn(() => ({})),
           setPreviewZoomHandler: vi.fn(),
-          setPreviewReloadHandler: vi.fn()
+          setPreviewReloadHandler: vi.fn(),
+          watchPackagedShortcuts: vi.fn()
         }))
 
         vi.doMock('@electron-toolkit/utils', () => ({

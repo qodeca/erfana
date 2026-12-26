@@ -36,7 +36,10 @@ vi.mock('electron', () => ({
     }),
     removeHandler: vi.fn((channel: string) => {
       delete handlers[channel]
-    })
+    }),
+    // `preview:activeTab` is a send, not an invoke.
+    on: vi.fn(),
+    removeListener: vi.fn()
   },
   BrowserWindow: { fromWebContents: vi.fn(() => ({ id: 1, once: vi.fn() })) }
 }))

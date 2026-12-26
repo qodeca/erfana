@@ -31,6 +31,7 @@ export { usePreviewGroupKeys } from './usePreviewGroupKeys'
 export type { PreviewKeyEventLike, UsePreviewGroupKeysOptions } from './usePreviewGroupKeys'
 
 export { usePreviewReloadKey } from './usePreviewReloadKey'
+export { useReportActivePreview } from './useReportActivePreview'
 
 export { usePreviewPanelActions } from './usePreviewPanelActions'
 export type {

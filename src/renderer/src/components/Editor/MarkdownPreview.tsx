@@ -52,8 +52,6 @@ import { MarkdownImageStore } from './markdownImageStore'
 import './MarkdownPreview.css'
 import { fileGateway } from '../../services/fileGateway'
 
-// Anchor scroll configuration
-
 // Live-render scheduling (finding [31]: the preview was rebuilt on every keystroke).
 // A body render that fits in one frame keeps the preview live per keystroke; one
 // that does not is held until typing pauses, so each keystroke stays cheap.

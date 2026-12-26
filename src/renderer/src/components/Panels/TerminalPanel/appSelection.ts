@@ -7,11 +7,15 @@
  * draws its own selection. xterm then has none, so the right-click menu's Copy
  * was greyed out over text the user sees selected. This remembers what a drag
  * covered, or which cell a double or triple click hit, and reads the text from
- * the screen.
+ * the screen. When the program scrolls during the drag, the rows that left the
+ * screen belong to it too (`dragScroll.logic.ts`).
  *
  * @module TerminalPanel/appSelection
  */
-import type { IBufferCell, Terminal } from '@xterm/xterm'
+import type { IBufferCell, IDisposable, Terminal } from '@xterm/xterm'
+import { isMacOS } from '../../../utils/platform'
+import { getClipboardAction } from '../../../utils/terminalClipboard.logic'
+import { DragScroll } from './dragScroll.logic'
 
 interface Cell {
   readonly col: number
@@ -61,6 +65,46 @@ function highlightedRun(xterm: Terminal, cell: Cell): string {
   return row.translateToString(true, start, end + 1)
 }
 
+/** Follows a program's scrolling from the start of a drag at `start`. */
+function followDrag(xterm: Terminal, start: Cell): IDisposable & { textTo(end: Cell): string | null } {
+  const buffer = xterm.buffer.active
+  // On the normal screen the rows that scroll away stay in the scrollback, at their own line
+  if (buffer.type !== 'alternate') return { dispose: () => undefined, textTo: () => null }
+
+  const readRow = (row: number, from?: number, to?: number): string => buffer.getLine(row)?.translateToString(true, from, to) ?? ''
+  const readScreen = (): string[] => Array.from({ length: xterm.rows }, (_, row) => readRow(row))
+  const from = {
+    row: start.line,
+    col: start.col,
+    head: readRow(start.line, 0, start.col + 1),
+    tail: readRow(start.line, start.col)
+  }
+  const scroll = new DragScroll(readScreen())
+  const written = xterm.onWriteParsed(() => {
+    // In this mode the program says itself that its redraw is not finished
+    if (!xterm.modes.synchronizedOutputMode) scroll.see(readScreen())
+  })
+  return {
+    dispose: () => written.dispose(),
+    textTo: (end) => {
+      if (xterm.buffer.active.type !== 'alternate') return null
+      scroll.see(readScreen())
+      return scroll.text(from, { row: end.line, col: end.col }, readRow)
+    }
+  }
+}
+
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'])
+
+/**
+ * Whether the program never gets this key, so its selection stays: a modifier
+ * alone, or the copy shortcut. Ctrl+C counts as copy only for xterm's own
+ * selection; here it interrupts the program.
+ */
+function keepsSelection(event: KeyboardEvent): boolean {
+  return MODIFIER_KEYS.has(event.key) || getClipboardAction(event, isMacOS()) === 'copy'
+}
+
 /**
  * Start remembering the program's selection in an opened terminal. The
  * listeners sit on the terminal's own element and go with it.
@@ -71,21 +115,32 @@ export function trackAppSelection(xterm: Terminal): void {
   const element = xterm.element
   if (!element) return
   let read: (() => string) | null = null
+  let following: IDisposable | null = null
   readers.set(xterm, () => read?.() || null)
 
-  element.addEventListener('keydown', () => { read = null }, true)
+  element.addEventListener('keydown', (event) => {
+    if (!keepsSelection(event)) read = null
+  }, true)
   element.addEventListener('mousedown', (down) => {
     if (down.button !== 0) return
     read = null
+    // Still there when the button was released where no event reached us
+    following?.dispose()
     if (xterm.modes.mouseTrackingMode === 'none') return
     const start = cellAt(xterm, down)
     if (!start) return
+    const drag = followDrag(xterm, start)
+    following = drag
     // On the document: a drag may end outside the terminal
     document.addEventListener('mouseup', (up) => {
+      drag.dispose()
       const end = cellAt(xterm, up)
       if (!end) return
-      if (end.col !== start.col || end.line !== start.line) {
-        // Read now: the screen may scroll before the menu opens
+      // Read now: the screen may scroll before the menu opens
+      const scrolled = drag.textTo(end)
+      if (scrolled !== null) {
+        read = () => scrolled
+      } else if (end.col !== start.col || end.line !== start.line) {
         const text = textBetween(xterm, start, end)
         read = () => text
       } else if (up.detail > 1) {

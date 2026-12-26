@@ -183,9 +183,9 @@ describe('a context pick says that text is selected, so the menu can copy it', (
     window.getSelection()!.addRange(range)
   }
   const ON_LINE = { x: 200, y: 110 }
-  /** A trusted right-click on `#ship`. */
-  async function rightClick(at: { x: number; y: number }): Promise<Record<string, unknown>> {
-    userMouse(byId('ship'), 'contextmenu', { button: 2, ...at })
+  /** A trusted right-click, on `#ship` unless named. */
+  async function rightClick(at: { x: number; y: number }, target = byId('ship')): Promise<Record<string, unknown>> {
+    userMouse(target, 'contextmenu', { button: 2, ...at })
     await afterDispatch()
     return picks()[0]
   }
@@ -202,15 +202,38 @@ describe('a context pick says that text is selected, so the menu can copy it', (
     expect(pick).not.toHaveProperty('sel')
   })
 
-  it('off the selected words, or with nothing or only a space selected: no flag', async () => {
+  it.each([
+    ['in the same element', 'ship', { x: 500, y: 110 }],
+    ['in another element', 'buy', { x: 20, y: 310 }]
+  ])('beside the selected words, %s: the flag, for the text is still highlighted – but no words for a comment', async (_name, id, at) => {
     select('ship', 20, 33)
-    expect(await rightClick({ x: 500, y: 110 })).not.toHaveProperty('selected')
-    window.getSelection()!.removeAllRanges()
+    const pick = await rightClick(at, byId(id))
+    expect(pick).toMatchObject({ kind: 'context', selected: true })
+    expect(pick).not.toHaveProperty('sel')
+  })
+
+  it.each([
+    ['a text field', '<input id="field">'],
+    ['a text area', '<textarea id="field"></textarea>'],
+    ['editable text', '<div contenteditable="true"><b id="field">note</b></div>']
+  ])('in %s, beside the selected words: no flag – there the browser decides what is selected', async (_name, markup) => {
+    byId('main').insertAdjacentHTML('beforeend', markup)
+    select('ship', 20, 33)
+    expect(await rightClick({ x: 500, y: 400 }, byId('field'))).not.toHaveProperty('selected')
+  })
+
+  it('in text that is explicitly not editable: the flag, as on any other part of the page', async () => {
+    byId('main').insertAdjacentHTML('beforeend', '<div id="still" contenteditable="false">note</div>')
+    select('ship', 20, 33)
+    expect(await rightClick({ x: 500, y: 400 }, byId('still'))).toMatchObject({ selected: true })
+  })
+
+  it('with nothing or only a space selected: no flag', async () => {
     userMouse(byId('ship'), 'contextmenu', { button: 2, ...ON_LINE })
     select('ship', 2, 3)
     userMouse(byId('ship'), 'contextmenu', { button: 2, ...ON_LINE })
     await afterDispatch()
-    expect(picks()).toHaveLength(3)
+    expect(picks()).toHaveLength(2)
     for (const pick of picks()) expect(pick).not.toHaveProperty('selected')
   })
 

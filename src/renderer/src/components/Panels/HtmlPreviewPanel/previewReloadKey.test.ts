@@ -12,6 +12,7 @@ describe('isPreviewReloadKey', () => {
     ['Cmd+R on macOS', { metaKey: true }, true],
     ['Cmd+Shift+R on macOS', { metaKey: true, shiftKey: true, key: 'R' }, true],
     ['Ctrl+R elsewhere', { ctrlKey: true }, false],
+    ['Ctrl and the R key with a Cyrillic layout', { ctrlKey: true, key: 'к', code: 'KeyR' }, false],
     ['Ctrl+Shift+R elsewhere', { ctrlKey: true, shiftKey: true, key: 'R' }, false]
   ])('takes %s', (_name, init, mac) => {
     expect(isPreviewReloadKey(press(init), mac)).toBe(true)
@@ -23,7 +24,8 @@ describe('isPreviewReloadKey', () => {
     ['the Windows key with R', { metaKey: true }, false],
     ['Cmd+Option+R', { metaKey: true, altKey: true }, true],
     ['Cmd+Ctrl+R', { metaKey: true, ctrlKey: true }, true],
-    ['Cmd+E', { metaKey: true, key: 'e' }, true]
+    ['Cmd+E', { metaKey: true, key: 'e' }, true],
+    ['Cmd+P on a Dvorak layout, on the key that holds R elsewhere', { metaKey: true, key: 'p', code: 'KeyR' }, true]
   ])('leaves %s alone', (_name, init, mac) => {
     expect(isPreviewReloadKey(press(init), mac)).toBe(false)
   })

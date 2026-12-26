@@ -186,6 +186,7 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
     Object.assign(preview, {
       checkEligibility: vi.fn().mockResolvedValue({ eligible: true }),
       setVisibility: vi.fn(),
+      reportActiveTab: vi.fn(),
       open: vi.fn().mockResolvedValue({ ok: true }),
       close: vi.fn().mockResolvedValue(undefined),
       reload: vi.fn().mockResolvedValue(undefined),

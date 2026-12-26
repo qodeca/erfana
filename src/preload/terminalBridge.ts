@@ -43,5 +43,7 @@ export const terminalBridge: TerminalBridge = {
   },
   ackOutput: (terminalId, chars) => {
     ipcRenderer.send(TERMINAL_CHANNELS.ackOutput, { terminalId, chars })
-  }
+  },
+  confirmHyperlink: ({ url }) => ipcRenderer.invoke(TERMINAL_CHANNELS.confirmHyperlink, { url }),
+  resolveFileLink: ({ url }) => ipcRenderer.invoke(TERMINAL_CHANNELS.resolveFileLink, { url })
 }

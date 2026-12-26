@@ -91,11 +91,13 @@ export interface IPreviewViewService {
   /** `preview:selectAll`: select all of the page a panel of `windowId` shows; refuses as {@link copySelection} does. */
   selectAll(panelId: string, windowId: number): boolean
   /**
-   * Reload the page on screen in a window (View > Reload).
+   * Reload the preview the reader looks at in a window (View > Reload).
    *
-   * @returns `false` when the window shows no preview, so the menu reloads the window.
+   * @param activePanelId - The window's active tab when it is a preview: its page reloads even while it is hidden
+   * @returns `false` when the window shows no preview, so the menu reloads the window. Always `true` with an
+   * `activePanelId`, also when that tab has no page: the window must not reload over it.
    */
-  reloadShown(windowId: number, ignoreCache: boolean): boolean
+  reloadShown(windowId: number, ignoreCache: boolean, activePanelId?: string | null): boolean
   /** Zoom the previewed page by `step` levels, or back to 100% with `0`. */
   setZoom(panelId: string, step: number): Promise<void>
   /** Tear down every preview hosted by a window that is closing. */

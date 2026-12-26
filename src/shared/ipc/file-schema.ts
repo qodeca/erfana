@@ -236,9 +236,16 @@ export const UseFromTerminalRequestSchema = z.strictObject({
 })
 export type UseFromTerminalRequest = z.infer<typeof UseFromTerminalRequestSchema>
 
-/** `done`: for `open`, the file may now be read, saved and watched. */
+/**
+ * `done`: for `open`, the file may now be read, saved and watched. `folder`: a
+ * folder can be revealed, not opened. `denied`: the operating system does not
+ * let Erfana reach it. `system`: it lies in a system folder. `refused`: any
+ * other reason (an invalid path, a device, an untrusted sender).
+ */
 export interface UseFromTerminalResult {
-  status: 'done' | 'cancelled' | 'missing' | 'refused'
+  status: 'done' | 'cancelled' | 'missing' | 'folder' | 'denied' | 'system' | 'refused'
+  /** The opened name is a link to this file outside the project; text to show, not a path to use. */
+  linkTo?: string
 }
 
 /**

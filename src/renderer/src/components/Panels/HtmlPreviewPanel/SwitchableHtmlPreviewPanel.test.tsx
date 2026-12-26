@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
 import type { HtmlPreviewPanelParams } from './HtmlPreviewPanel'
 
-const { openFileInPanel, opened, closed } = vi.hoisted(() => ({ openFileInPanel: vi.fn(), opened: vi.fn(), closed: vi.fn() }))
+const { openFileInPanel, opened, closed, reportActiveTab } = vi.hoisted(() => ({ openFileInPanel: vi.fn(), opened: vi.fn(), closed: vi.fn(), reportActiveTab: vi.fn() }))
+vi.mock('../../../services/previewGateway', () => ({ previewGateway: { reportActiveTab } }))
 vi.mock('../../../utils/openFileInPanel', () => ({ openFileInPanel }))
 // The panel opens its page on mount and closes it on unmount; that is all this file needs of it.
 vi.mock('./HtmlPreviewPanel', () => ({
@@ -27,7 +28,8 @@ import { SwitchableHtmlPreviewPanel } from './SwitchableHtmlPreviewPanel'
 
 const FILE = '/project/index.html'
 const containerApi = {}
-const props = { params: { filePath: FILE }, containerApi } as unknown as IDockviewPanelProps<HtmlPreviewPanelParams>
+const api = { id: 'preview-1', isActive: true, onDidActiveChange: () => ({ dispose: () => {} }) }
+const props = { params: { filePath: FILE }, api, containerApi } as unknown as IDockviewPanelProps<HtmlPreviewPanelParams>
 const initial = useGlobalSettingsStore.getState().settings
 
 /** Set the switch as a settings change does. */
@@ -65,6 +67,34 @@ describe('SwitchableHtmlPreviewPanel', () => {
     act(() => setSwitch(true))
     expect(opened).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['on', true],
+    ['off', false]
+  ])('switched %s: main knows this tab is the active one, so View > Reload leaves the window alone', (_name, enabled) => {
+    setSwitch(enabled)
+    render(<SwitchableHtmlPreviewPanel {...props} />)
+    expect(reportActiveTab).toHaveBeenCalledExactlyOnceWith({ panelId: 'preview-1', active: true })
+  })
+
+  it('the switch flips under the tab: it is still the active one, with no gap', () => {
+    setSwitch(true)
+    render(<SwitchableHtmlPreviewPanel {...props} />)
+    act(() => setSwitch(false))
+    expect(reportActiveTab).toHaveBeenCalledTimes(1)
+  })
+
+  it('switched off: Cmd/Ctrl+R does nothing, and does not reach the menu either', () => {
+    setSwitch(false)
+    render(<SwitchableHtmlPreviewPanel {...props} />)
+    const taken = [{ metaKey: true }, { ctrlKey: true }].filter(modifier => {
+      const event = new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true, ...modifier })
+      document.body.dispatchEvent(event)
+      return event.defaultPrevented
+    })
+    // The platform's own chord, and only that one.
+    expect(taken).toHaveLength(1)
   })
 
   it('offers the source while it is off', async () => {

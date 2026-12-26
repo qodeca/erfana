@@ -7,8 +7,9 @@
  * lifecycle / find / allowlist handler bundles (items 44–46) and, beside the
  * lifecycle ones, `preview:navigate` and `preview:focusPage` (issue #124) and
  * `preview:copySelection` (#463), the
- * HTML Preview comment channels (`comment-handlers.ts`), and wires the two
- * cross-cutting hops:
+ * HTML Preview comment channels (`comment-handlers.ts`) and `preview:activeTab`
+ * (which preview tab View > Reload acts on), and wires the two cross-cutting
+ * hops:
  *   - `globalSettings.onSettingsChanged` → `service.destroyAll('globally-disabled')`
  *     when `htmlPreview.enabled` flips false (AC21). Without this hop AC21 would
  *     only hold for previews opened AFTER the toggle (design §1.6).
@@ -28,11 +29,13 @@
  * @see docs/designs/html-preview/sd-074-html-preview.md §1.6, §4.4, §5
  * @see src/main/ipc/claude-status-handlers.ts (the disposable-bundle precedent)
  */
-import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import type {
   GlobalSettings,
   GlobalSettingsChanged
 } from '../../shared/ipc/global-settings-schema'
+import { PreviewChannels } from '../../shared/ipc/preview-channels'
+import { PreviewActiveTabSchema } from '../../shared/ipc/preview-schema'
 import {
   buildPreviewGraph,
   type BuildPreviewGraphDeps,
@@ -49,6 +52,8 @@ import { registerPreviewCommentHandlers } from './preview/comment-handlers'
 import { isTrustedPreviewSender } from './preview/isTrustedPreviewSender'
 import type { ProjectSession } from '../services/session/ProjectSession'
 import { registerFileComments } from './comments/file-comments'
+import { createPreviewActiveTabs, type PreviewActiveTabs } from '../services/preview/previewActiveTabs'
+import { registerOn, unregisterOn } from './registry'
 import { logger } from '../services/LoggingService'
 import type { BrowserCommentAccess } from '../services/browser/comments/BrowserComments'
 import { redactedLogError } from '../utils/redactUserInput'
@@ -86,6 +91,8 @@ export interface PreviewHandlerDeps {
   readonly getZoomFactor?: BuildPreviewGraphDeps['getZoomFactor']
   /** Sender predicate; defaults to {@link isTrustedPreviewSender}. */
   readonly isTrustedSender?: (event: IpcMainInvokeEvent | IpcMainEvent) => boolean
+  /** Resolve the window an active-tab report came from; defaults to `BrowserWindow.fromWebContents`. */
+  readonly resolveWindow?: (event: IpcMainEvent) => { readonly id: number } | null
   /** Test seam: a pre-built graph; defaults to {@link buildPreviewGraph}. */
   readonly graph?: PreviewGraph
 }
@@ -94,7 +101,7 @@ export interface PreviewHandlerDeps {
 export interface PreviewHandlerBundle {
   /** Zoom a focused previewed page; `false` when none is focused. */
   zoomFocused(step: number): Promise<boolean>
-  /** Reload the preview on screen in a window; `false` when it shows none. */
+  /** Reload the preview the window's active tab holds, drawn or not; `false` when that tab is no preview. */
   reloadShown(windowId: number, ignoreCache: boolean): boolean
   /** Tear down every preview hosted by a window that is closing. */
   closeWindow(windowId: number): Promise<void>
@@ -112,6 +119,29 @@ export interface PreviewHandlerBundle {
    */
   readonly commentAccess: BrowserCommentAccess | null
   dispose: () => Promise<void>
+}
+
+/** Register `preview:activeTab`: the reports go into `tabs`. Returns the function that removes it. */
+function registerActiveTabReports(
+  tabs: PreviewActiveTabs,
+  isTrustedSender: (event: IpcMainEvent) => boolean,
+  resolveWindow: (event: IpcMainEvent) => { readonly id: number } | null
+): () => void {
+  const listener = (event: IpcMainEvent, arg: unknown): void => {
+    if (!isTrustedSender(event)) {
+      logger.warn('Rejected preview:activeTab from untrusted sender')
+      return
+    }
+    const parsed = PreviewActiveTabSchema.safeParse(arg)
+    if (!parsed.success) {
+      logger.warn('Rejected preview:activeTab with invalid payload', { error: parsed.error.message })
+      return
+    }
+    const window = resolveWindow(event)
+    if (window !== null) tabs.report(window.id, event.sender, parsed.data)
+  }
+  registerOn(PreviewChannels.ACTIVE_TAB, listener)
+  return () => unregisterOn(PreviewChannels.ACTIVE_TAB, listener)
 }
 
 /**
@@ -151,6 +181,13 @@ export function registerPreviewHandlers(deps: PreviewHandlerDeps): PreviewHandle
     service: graph.service,
     isTrustedSender
   })
+  // Which preview tab View > Reload acts on.
+  const activeTabs = createPreviewActiveTabs()
+  const unregisterActiveTabs = registerActiveTabReports(
+    activeTabs,
+    isTrustedSender,
+    deps.resolveWindow ?? (event => BrowserWindow.fromWebContents(event.sender))
+  )
   const unregisterFind = registerPreviewFindHandlers({
     service: graph.service,
     isTrustedSender
@@ -199,11 +236,15 @@ export function registerPreviewHandlers(deps: PreviewHandlerDeps): PreviewHandle
     // must not reach up into the app shell, and doing so also dragged the real
     // `electron` module into every test that loads this file.
     zoomFocused: (step: number): Promise<boolean> => graph.service.zoomFocused(step),
-    reloadShown: (windowId: number, ignoreCache: boolean): boolean => graph.service.reloadShown(windowId, ignoreCache),
+    reloadShown: (windowId: number, ignoreCache: boolean): boolean =>
+      graph.service.reloadShown(windowId, ignoreCache, activeTabs.panelIn(windowId)),
 
     commentAccess: comments === undefined ? null : { unsaved: comments.unsaved, identity: comments.identity, isEnabled: comments.isEnabled },
 
-    closeWindow: (windowId: number): Promise<void> => graph.service.closeWindow(windowId),
+    closeWindow: (windowId: number): Promise<void> => {
+      activeTabs.forgetWindow(windowId)
+      return graph.service.closeWindow(windowId)
+    },
 
     setResizeHold: (windowId: number, held: boolean): void => {
       try {
@@ -218,6 +259,7 @@ export function registerPreviewHandlers(deps: PreviewHandlerDeps): PreviewHandle
       unregisterNavigation()
       unregisterFocus()
       unregisterCopy()
+      unregisterActiveTabs()
       unregisterFind()
       unregisterAllowlist()
       unregisterComments()

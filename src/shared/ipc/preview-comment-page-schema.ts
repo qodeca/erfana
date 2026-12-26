@@ -153,7 +153,7 @@ export const CommentPickSchema = z
     runtime: CommentPickRuntimeSchema.optional(),
     /** A `menu`, `open` or `context` pick made on a text selection: the words, cut to their first 200 code points. */
     sel: CommentPickSelSchema.optional(),
-    /** A `context` pick on selected text, whether or not a comment can go on it: the menu's Copy is on. */
+    /** A `context` pick made while text is selected in the frame, whether or not a comment can go on it: the menu's Copy is on. */
     selected: z.literal(true).optional(),
     /** The selection was longer than 200 code points and `sel.exact` is its start. */
     long: z.literal(true).optional(),

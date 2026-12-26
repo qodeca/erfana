@@ -9,6 +9,9 @@
  * the running preview, or a message with a way to the source. The panel is
  * mounted again when the switch comes on, and a mounted panel opens its page.
  *
+ * Main learns here that this tab is the active one, whatever it holds, so View
+ * > Reload never reloads Erfana's window over a preview tab.
+ *
  * @module HtmlPreviewPanel/SwitchableHtmlPreviewPanel
  */
 import type { IDockviewPanelProps } from 'dockview'
@@ -16,6 +19,7 @@ import type { IDockviewPanelProps } from 'dockview'
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
 import { openFileInPanel } from '../../../utils/openFileInPanel'
 import { PreviewBanner } from './components'
+import { usePreviewReloadKey, useReportActivePreview } from './hooks'
 import { HtmlPreviewPanel, type HtmlPreviewPanelParams } from './HtmlPreviewPanel'
 
 /** User-facing copy (sentence case); the switch is named as Settings names it. */
@@ -23,6 +27,29 @@ const COPY = {
   off: '“Run HTML files” is off in settings.',
   openAsSource: 'Open as source'
 } as const
+
+/** Cmd/Ctrl+R with no page. */
+const keepTheKey = (): void => {}
+
+/**
+ * The message in the page's place while the switch is off.
+ *
+ * @param props - The dockview panel props of {@link HtmlPreviewPanel}
+ * @returns The panel body
+ */
+function PreviewOff({ api, containerApi, params }: IDockviewPanelProps<HtmlPreviewPanelParams>): JSX.Element {
+  // No page to reload: the key is only kept from the View menu, which has nothing to reload here either.
+  usePreviewReloadKey(api, keepTheKey)
+  return (
+    <div className="html-preview-panel">
+      <PreviewBanner
+        message={COPY.off}
+        actionLabel={COPY.openAsSource}
+        onAction={() => openFileInPanel(containerApi, params.filePath, { kind: 'editor' })}
+      />
+    </div>
+  )
+}
 
 /**
  * The running preview, or – with the switch off – the message in its place.
@@ -33,14 +60,6 @@ const COPY = {
 export function SwitchableHtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelParams>): JSX.Element {
   // Unknown (settings not loaded yet) counts as on, as in the settings section: main refuses the open if it is off.
   const enabled = useGlobalSettingsStore(state => state.settings?.htmlPreview?.enabled ?? true)
-  if (enabled) return <HtmlPreviewPanel {...props} />
-  return (
-    <div className="html-preview-panel">
-      <PreviewBanner
-        message={COPY.off}
-        actionLabel={COPY.openAsSource}
-        onAction={() => openFileInPanel(props.containerApi, props.params.filePath, { kind: 'editor' })}
-      />
-    </div>
-  )
+  useReportActivePreview(props.api, props.params?.panelId || props.api?.id)
+  return enabled ? <HtmlPreviewPanel {...props} /> : <PreviewOff {...props} />
 }

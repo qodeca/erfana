@@ -5,7 +5,7 @@
  *
  * Single source of truth consumed by both the preload implementation and the
  * renderer typing, mirroring `ClaudeStatusBridge`. `setBounds` /
- * `setVisibility` are fire-and-forget sends; the rest are invoke round-trips.
+ * `setVisibility` / `reportActiveTab` are fire-and-forget sends; the rest are invoke round-trips.
  *
  * Moved out of `preview-schema.ts` in issue #124 (WI-7) because that file is at
  * its size cap; it re-exports this interface, so no import path changed. The
@@ -20,6 +20,7 @@ import type {
   PreviewResizeHoldPayload
 } from './preview-navigation-schema'
 import type {
+  PreviewActiveTab,
   PreviewAllowlistChangedPayload,
   PreviewBackdropPayload,
   PreviewBoundsAppliedPayload,
@@ -66,6 +67,11 @@ export interface PreviewBridge {
   ): void
   /** Update view visibility with a diagnostic reason (fire-and-forget). */
   setVisibility(panelId: string, visible: boolean, reason: string): void
+  /**
+   * This preview tab became the window's active tab, or stopped being it
+   * (fire-and-forget): the tab View > Reload acts on, also without a page.
+   */
+  reportActiveTab(report: PreviewActiveTab): void
   /** Reload the previewed page. */
   reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<void>
   /** Approve a remote host, writing back to the project allowlist. */

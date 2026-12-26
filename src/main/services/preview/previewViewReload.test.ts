@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { createPreviewViewReload } from './previewViewReload'
 
-const view = (state: { focused?: boolean; drawn?: boolean } = {}) => ({
+const view = (state: { focused?: boolean; drawn?: boolean; panelId?: string } = {}) => ({
+  panelId: state.panelId ?? 'panel',
   isFocused: () => state.focused === true,
   isDrawn: () => state.drawn === true,
   reload: vi.fn()
@@ -41,6 +42,23 @@ describe('createPreviewViewReload', () => {
     const other = view({ focused: true, drawn: true })
     expect(reloadShown({ view: other, windowId: 2 })(1, false)).toBe(false)
     expect(other.reload).not.toHaveBeenCalled()
+  })
+
+  it("reloads the active tab's page although it is not drawn: it failed, hangs or was deleted", () => {
+    const failed = view({ panelId: 'active' })
+    const behind = view({ panelId: 'behind' })
+    expect(reloadShown({ view: behind, windowId: 1 }, { view: failed, windowId: 1 })(1, true, 'active')).toBe(true)
+    expect(failed.reload).toHaveBeenCalledExactlyOnceWith(true)
+    expect(behind.reload).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['no page: Run HTML files is off, or it never opened', []],
+    ['its file previewed in another window', [{ view: view({ panelId: 'active', drawn: true }), windowId: 2 }]],
+    ['a page of another tab still drawn', [{ view: view({ panelId: 'behind', drawn: true }), windowId: 1 }]]
+  ])('an active preview tab with %s: nothing reloads, the window neither', (_name, entries) => {
+    expect(reloadShown(...entries)(1, false, 'active')).toBe(true)
+    for (const entry of entries) expect(entry.view.reload).not.toHaveBeenCalled()
   })
 
   it('answers false with no preview at all', () => {

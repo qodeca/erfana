@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Terminal } from '@xterm/xterm'
+
+const platform = vi.hoisted(() => ({ mac: true }))
+vi.mock('../../../utils/platform', () => ({ isMacOS: () => platform.mac, isWindows: () => !platform.mac }))
+
 import { readAppSelection, trackAppSelection } from './appSelection'
 
 const MOUSE_ON = '\x1b[?1002h\x1b[?1006h'
@@ -74,5 +78,86 @@ describe('the selection of a program that owns the mouse', () => {
     mouse('mousedown', 0, 0)
     mouse('mouseup', 4, 0)
     expect(selected()).toBeNull()
+  })
+
+  describe('when the program scrolls during the drag', () => {
+    const ALTERNATE = '\x1b[?1049h'
+    const HEIGHT = 8
+    /** Draws a title, `HEIGHT` lines of the text from `top` on, and a status row. */
+    const draw = (top: number): Promise<void> =>
+      write(['Title', ...Array.from({ length: HEIGHT }, (_, i) => `line ${top + i}`), `at ${top}`]
+        .map((text, row) => `\x1b[${row + 1};1H\x1b[2K${text}`).join(''))
+    const expected = (from: number, to: number): string =>
+      Array.from({ length: to - from + 1 }, (_, i) => `line ${from + i}`).join('\n')
+
+    beforeEach(async () => {
+      xterm.resize(COLS, HEIGHT + 2)
+      element.querySelector('div')!.getBoundingClientRect = () => new DOMRect(0, 0, COLS * 10, (HEIGHT + 2) * 10)
+      await write(`${ALTERNATE}${MOUSE_ON}`)
+      await draw(0)
+    })
+
+    it('has the rows that left the screen, to the edge the drag ended on', async () => {
+      mouse('mousedown', 0, 2)
+      for (const top of [1, 2, 4, 7, 10]) await draw(top)
+      mouse('mouseup', 6, HEIGHT)
+      expect(selected()).toBe(expected(1, 17))
+    })
+
+    it('waits for the end of a redraw the program marks as one', async () => {
+      await draw(10)
+      mouse('mousedown', 6, HEIGHT)
+      await write('\x1b[?2026h')
+      // The upper half has moved, the lower half not yet
+      for (let row = 1; row <= 5; row++) await write(`\x1b[${row + 1};1H\x1b[2Kline ${8 + row}`)
+      await draw(9)
+      await write('\x1b[?2026l')
+      mouse('mouseup', 0, 1)
+      expect(selected()).toBe(expected(9, 17))
+    })
+
+    it('has the visible cells, as before, when the scroll cannot be followed', async () => {
+      mouse('mousedown', 0, 1)
+      await draw(50)
+      mouse('mouseup', 6, 2)
+      expect(selected()).toBe(expected(50, 51))
+    })
+
+    it('stops following when the button is released', async () => {
+      mouse('mousedown', 0, 1)
+      mouse('mouseup', 6, 2)
+      await draw(3)
+      expect(selected()).toBe(expected(0, 1))
+    })
+  })
+
+  describe('and a key', () => {
+    const press = (init: KeyboardEventInit): void => {
+      element.dispatchEvent(new KeyboardEvent('keydown', init))
+    }
+    const C = { key: 'c' }
+    beforeEach(async () => {
+      platform.mac = true
+      await write(`${MOUSE_ON}hello`)
+      mouse('mousedown', 0, 0)
+      mouse('mouseup', 4, 0)
+    })
+
+    it.each<[string, boolean, KeyboardEventInit[]]>([
+      ['a modifier alone', true, [{ key: 'Shift' }, { key: 'Control' }, { key: 'Meta' }]],
+      ['Cmd+C on macOS', true, [{ key: 'Meta' }, { ...C, metaKey: true }]],
+      ['Ctrl+Shift+C on Windows and Linux', false, [{ key: 'C', ctrlKey: true, shiftKey: true }]]
+    ])('stays after %s, which the program does not get', (_name, mac, keys) => {
+      platform.mac = mac
+      keys.forEach(press)
+      expect(selected()).toBe('hello')
+    })
+
+    it.each([true, false])('is gone after Ctrl+C, the interrupt (macOS: %s)', (mac) => {
+      platform.mac = mac
+      press({ key: 'Control' })
+      press({ ...C, ctrlKey: true })
+      expect(selected()).toBeNull()
+    })
   })
 })

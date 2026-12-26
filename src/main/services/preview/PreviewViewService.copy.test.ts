@@ -122,6 +122,18 @@ describe('PreviewViewService.reloadShown', () => {
     expect(h.service.reloadShown(h.window.id, false)).toBe(false)
   })
 
+  it("reloads the active tab's page while it is hidden, and is taken once that page is closed too", async () => {
+    const h = makeHarness()
+    const page = await h.openCommitted('a.html')
+    await h.service.setVisibility('panel-A', false, 'failed')
+    const loads = page.contents.reload.mock.calls.length + page.contents.loadURL.mock.calls.length
+    expect(h.service.reloadShown(h.window.id, false, 'panel-A')).toBe(true)
+    await vi.waitFor(() => expect(page.contents.reload.mock.calls.length + page.contents.loadURL.mock.calls.length).toBe(loads + 1))
+
+    await h.service.close('panel-A')
+    expect(h.service.reloadShown(h.window.id, false, 'panel-A')).toBe(true)
+  })
+
   it('takes the reload for a hidden page that has the focus', async () => {
     const h = makeHarness()
     const page = await h.openCommitted('a.html')

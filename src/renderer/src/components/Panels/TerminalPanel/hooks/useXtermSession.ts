@@ -33,7 +33,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
-import { WebLinksAddon } from '@xterm/addon-web-links'
 import { useTerminalStore } from '../../../../stores/useTerminalStore'
 import { useClaudeStatusStore } from '../../../../stores/useClaudeStatusStore'
 import { registerTestTerminal } from '../../../../testHooks/terminalTestHook'
@@ -43,10 +42,11 @@ import type { ShellKind } from '../../../../utils/shellPathEscape'
 import { terminalGateway } from '../../../../services/terminalGateway'
 import { claudeStatusGateway } from '../../../../services/claudeStatusGateway'
 import { hasBridgeMethod } from '../../../../services/bridgePresence'
-import { createTerminalLinkHandler, ensureTerminalFontLoaded } from '../terminalPanel.logic'
+import { ensureTerminalFontLoaded } from '../terminalPanel.logic'
 import { trackAppSelection } from '../appSelection'
 import { terminalMenuTarget, type TerminalMenuTarget } from '../terminalMenuTarget'
-import { newTerminalLinkOptions, openTerminalLink, terminalWebLinkHover, warnTerminalLinkNotOpened } from '../terminalLinks'
+import { loadTerminalLinkAddons, newTerminalLinkOptions } from '../terminalLinks'
+import { openMenuAtCursor } from '../terminalLinkAtCursor'
 import { TerminalPasteGuardAddon } from '../terminalPasteGuardAddon'
 import { useTerminalPasteGuard } from '../../../../hooks/useTerminalPasteGuard'
 import { routeTerminalMenuKey, terminalCursorAnchor } from '../terminalMenuKey'
@@ -500,10 +500,12 @@ export function useXtermSession(options: UseXtermSessionOptions): UseXtermSessio
     const handlers = optionsRef.current
     parserDisposablesRef.current = handlers.registerParserHooks(xterm) // after open(), when the parser API exists
     xterm.attachCustomKeyEventHandler((event) => {
-      // Shift+F10 / the Menu key open the terminal's context menu (#90)
-      // instead of reaching the shell, just below the cursor cell (not the
-      // helper textarea: the panel parks that off-screen)
-      const open = (x: number, y: number): void => optionsRef.current.onContextMenu(x, y)
+      // Shift+F10 / the Menu key open the context menu (#90) instead of reaching the shell, just
+      // below the cursor cell (not the helper textarea: the panel parks that off-screen)
+      const open = (x: number, y: number): void =>
+        openMenuAtCursor(xterm, (target) => {
+          if (xtermRef.current === xterm) optionsRef.current.onContextMenu(x, y, target)
+        })
       /* deviates: docs/design-system/system/components/menu/index.html — no aria-haspopup/expanded: xterm owns its textarea. */
       if (routeTerminalMenuKey(event, () => terminalCursorAnchor(xterm), open)) return false
       return handlers.keyEventHandler(event)
@@ -554,10 +556,8 @@ export function useXtermSession(options: UseXtermSessionOptions): UseXtermSessio
       const xterm = new Terminal({ ...XTERM_OPTIONS, ...newTerminalLinkOptions() })
       started = xterm
       const fitAddon = new FitAddon()
-      // A click opens a browser tab, Ctrl/Cmd-click the checked IPC path – never the addon's window.open (025-FR-009)
-      const webLinksAddon = new WebLinksAddon(createTerminalLinkHandler(openTerminalLink, warnTerminalLinkNotOpened), terminalWebLinkHover)
       xterm.loadAddon(fitAddon)
-      xterm.loadAddon(webLinksAddon)
+      loadTerminalLinkAddons(xterm)
 
       // xterm measures glyphs at open(); a web font that has not loaded yet
       // would be cached as fallback metrics and misalign the grid later

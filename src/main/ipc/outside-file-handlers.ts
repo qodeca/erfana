@@ -7,9 +7,12 @@
  * Main asks, not the renderer: the first file outside the project shows a
  * native warning, and only an "Open" there lets files outside in
  * (`services/outsideFiles`). After that no question is asked until the window's
- * process ends (owner decision 2026-12-25). System folders stay refused.
+ * process ends (owner decision 2026-12-25). System folders stay refused, and a
+ * folder is only ever revealed. Each refusal says why, so the user is told the
+ * real reason.
  */
-import { BrowserWindow, dialog, shell } from 'electron'
+import { shell } from 'electron'
+import type { Stats } from 'fs'
 import { realpath, stat } from 'fs/promises'
 import { FILE_CHANNELS } from '../../shared/ipc/file-channels'
 import { payloadArgs, UseFromTerminalRequestSchema, type UseFromTerminalResult } from '../../shared/ipc/file-schema'
@@ -19,86 +22,101 @@ import type { ProjectSession } from '../services/session/ProjectSession'
 import { isInsideRoot, normaliseResolved } from '../utils/pathCompare'
 import { isSystemPath } from '../utils/systemPathBlock'
 import { registerConfinedHandle } from './confinement/registerConfinedHandle'
-import { defaultConfinementDeps } from './confinement/resolveConfinedPath'
+import { defaultConfinementDeps, type ConfinementDeps } from './confinement/resolveConfinedPath'
+import { askOncePerSession, nativeOpenQuestion, shownPath, type OpenQuestion, type OpenQuestionText } from './openQuestion'
 import { isTrustedSender } from './senderValidation'
 
-const OPEN_BUTTON = 1
+/** The file a question is about: the name the user clicked, and the file it leads to. */
+export interface NamedFile {
+  readonly requested: string
+  readonly real: string
+}
 
-/** The path as a message may show it: no control or direction-changing characters. */
-const printable = (filePath: string): string => filePath.replace(/\p{C}/gu, '\uFFFD')
+/**
+ * Whether the name is a link to another file. macOS keeps `/tmp`, `/var` and
+ * `/etc` in `/private`; that detour tells the user nothing.
+ */
+const leadsElsewhere = ({ requested, real }: NamedFile): boolean => real !== requested && real !== `/private${requested}`
 
-/** The native warning; `false` when there is no window to ask on. */
-async function askOnWindow(sender: Electron.WebContents, filePath: string): Promise<boolean> {
-  const window = BrowserWindow.fromWebContents(sender)
-  if (!window) return false
-  const { response } = await dialog.showMessageBox(window, {
-    type: 'warning',
-    buttons: ['Cancel', 'Open'],
-    defaultId: 0,
-    cancelId: 0,
-    message: 'Open a file outside this project?',
-    detail: `${printable(filePath)}\n\nIt opens like a project file, so your changes are saved to it. Erfana asks only once per session.`
-  })
-  return response === OPEN_BUTTON
+/** The warning. Behind a link it names the real file too: that is the one the user's changes go to. */
+export const describeOutsideFile = (file: NamedFile): OpenQuestionText => ({
+  message: 'Open a file outside this project?',
+  detail: `${shownPath(file.requested)}${leadsElsewhere(file) ? `\n\nThis name is a link. The file is:\n${shownPath(file.real)}` : ''}\n\nIt opens like a project file, so your changes are saved to it. Erfana asks only once per session.`
+})
+
+/** What to answer for a path the file system does not resolve. */
+function statusOf(error: unknown): UseFromTerminalResult['status'] {
+  switch ((error as NodeJS.ErrnoException | null)?.code) {
+    case 'ENOENT':
+    case 'ENOTDIR':
+      return 'missing'
+    case 'EACCES':
+    case 'EPERM':
+      return 'denied'
+    default:
+      return 'refused'
+  }
 }
 
 /** What {@link registerOutsideFileHandlers} asks; the defaults are the app's. */
 export interface OutsideFileDeps {
   /** The warning; true when the user accepts */
-  readonly ask: (sender: Electron.WebContents, filePath: string) => Promise<boolean>
+  readonly ask: OpenQuestion<NamedFile>
   /** Whether any spelling of the path lies where nothing may be opened */
   readonly isBlocked: (spellings: readonly string[]) => boolean
+  /** Path flavour for the form checks (tests inject Windows) */
+  readonly confinementDeps?: ConfinementDeps
 }
 
 const APP_DEPS: OutsideFileDeps = {
-  ask: askOnWindow,
+  ask: nativeOpenQuestion(describeOutsideFile),
   isBlocked: (spellings) => isSystemPath(spellings, process.platform, process.env)
 }
 
 export function registerOutsideFileHandlers(
   session: ProjectSession,
-  { ask, isBlocked }: OutsideFileDeps = APP_DEPS
+  { ask, isBlocked, confinementDeps }: OutsideFileDeps = APP_DEPS
 ): void {
-  let accepted = false
-  let asking = false
+  const confirm = askOncePerSession(ask)
 
   registerConfinedHandle(
     FILE_CHANNELS.useFromTerminal,
     {
       schema: payloadArgs(UseFromTerminalRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'external', check: 'none' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'external', check: 'none', network: 'refuse' } },
+      confinementDeps,
       senderGate: { allow: isTrustedSender, denied: (): UseFromTerminalResult => ({ status: 'refused' }) },
       onRefusal: (): UseFromTerminalResult => ({ status: 'refused' }),
       handler: async ({ session: snapshot, sender }, [{ action }], { filePath }): Promise<UseFromTerminalResult> => {
         const { requested } = filePath
+        // Before the disk is asked, so the answer never says whether a system path exists
+        if (isBlocked([requested])) return { status: 'system' }
         let real: string
+        let target: Stats
         try {
           real = normaliseResolved(await realpath(requested), defaultConfinementDeps)
-          if (!(await stat(real)).isFile()) return { status: 'refused' }
-        } catch {
-          return { status: 'missing' }
+          target = await stat(real)
+        } catch (error) {
+          return { status: statusOf(error) }
         }
-        if (isBlocked([requested, real])) return { status: 'refused' }
+        if (isBlocked([real])) return { status: 'system' }
+        if (!target.isFile() && !target.isDirectory()) return { status: 'refused' }
 
         if (action === 'reveal') {
           shell.showItemInFolder(real)
           return { status: 'done' }
         }
-        if (snapshot && isInsideRoot(real, snapshot.realRoot, snapshot.caseSensitive)) return { status: 'done' }
-        if (!accepted) {
-          // One question at a time; a second click while it is open does nothing
-          if (asking) return { status: 'cancelled' }
-          asking = true
-          try {
-            accepted = await ask(sender, requested)
-          } finally {
-            asking = false
-          }
-          if (!accepted) return { status: 'cancelled' }
-        }
-        outsideFiles.allow(requested, real)
+        if (target.isDirectory()) return { status: 'folder' }
+        // A grant belongs to an open project (`services/outsideFiles`)
+        if (!snapshot) return { status: 'refused' }
+        if (isInsideRoot(real, snapshot.realRoot, snapshot.caseSensitive)) return { status: 'done' }
+        const file: NamedFile = { requested, real }
+        if (!(await confirm(sender, file))) return { status: 'cancelled' }
+        // The question can outlive its project; then it opens nothing in the next one
+        if (session.current()?.generation !== snapshot.generation) return { status: 'cancelled' }
+        outsideFiles.allow(snapshot.generation, requested, real)
         logger.info('Opened a file outside the project')
-        return { status: 'done' }
+        return leadsElsewhere(file) ? { status: 'done', linkTo: shownPath(real) } : { status: 'done' }
       }
     },
     session

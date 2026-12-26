@@ -7,7 +7,7 @@
  *
  * Test groups:
  * - Input validation
- * - Security: system path blocking
+ * - Security: system path blocking, Windows network paths
  * - Project containment (`insideProject`, the renderer's projectRoot ignored)
  * - File existence checks
  */
@@ -99,6 +99,8 @@ vi.mock('../services/ProjectLockService', () => ({
 
 // Import after mocks
 import { registerFileHandlers } from './file-handlers'
+import { registerValidatePathHandler } from './validate-path-handler'
+import { defaultConfinementDeps } from './confinement/resolveConfinedPath'
 
 describe('file:validatePath', () => {
   let validatePath: (event: unknown, request: unknown) => Promise<unknown>
@@ -205,6 +207,22 @@ describe('file:validatePath', () => {
         expect(result).toHaveProperty('exists', true)
       })
     }
+  })
+
+  describe('security: Windows network paths', () => {
+    it.each([
+      '\\\\server\\share\\a.md',
+      '//server/share/a.md',
+      '\\\\?\\UNC\\server\\share\\a.md',
+      '\\\\.\\pipe\\x'
+    ])('refuses %s before any file system call', async (filePath) => {
+      const session = { current: () => null, require: () => { throw new Error('no project') }, onChange: () => () => {} }
+      registerValidatePathHandler(session, { ...defaultConfinementDeps, path: path.win32, platform: 'win32' })
+      mockStat.mockResolvedValue({ isFile: () => true })
+      const result = await handlers['file:validatePath']({}, { filePath })
+      expect(result).toMatchObject({ exists: false })
+      expect(mockStat).not.toHaveBeenCalled()
+    })
   })
 
   describe('project containment', () => {

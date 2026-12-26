@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+/**
+ * What a path found by its spelling leads to: one file, several to choose from,
+ * or a name to search for; and what a click on it does.
+ *
+ * @module terminalLinkTarget
+ */
+import type { FileNode } from '../../../preload/index'
+import { isSearchableBareName, normalizePath, resolvePath, type FilePathMatch } from '../utils/filePathLinks.logic'
+import type { FilenameIndex } from '../utils/filenameIndex'
+import type { PathScore } from '../utils/pathScoring'
+import { extractFilenameFromPath, mergeNameSearch, resolvePathSmart } from '../utils/smartPathResolver.logic'
+import { NOTHING_FOUND, searchProjectByName } from './projectNameSearch'
+import { validatePath, type GetCwd } from './terminalPathDisk'
+
+/** Where to look for a path. */
+export interface LinkLookup {
+  readonly getCwd: GetCwd
+  readonly projectRoot: string | null
+  readonly files: FileNode[]
+  readonly treeTruncated: boolean
+  readonly getIndex: () => FilenameIndex
+}
+
+/** What a click may call. */
+export interface LinkActions {
+  onFileOpen: (filePath: string, line?: number, column?: number) => void
+  onShowPicker?: (candidates: PathScore[], query: string, options?: { incomplete?: boolean }) => Promise<string | null>
+  onNameNotFound?: (filename: string, details: { cutShort: boolean }) => void
+}
+
+export interface LinkTarget {
+  /** The file, the best of `candidates`, or null when only a search can find it */
+  readonly path: string | null
+  /** More than one file matches */
+  readonly candidates: PathScore[] | null
+  /** Found by its name in the project tree, not at the path as written */
+  readonly byName: boolean
+  /** The tree is incomplete, so the click searches the project first */
+  readonly searchesOnClick: boolean
+}
+
+type Resolution = Pick<LinkTarget, 'candidates' | 'byName'> & { path: string | null; incomplete: boolean }
+
+const isAbsolute = (path: string): boolean => /^(?:\/|[A-Za-z]:)/.test(path)
+
+/** An `@` before a path marks a file reference (`@src/a.ts`); it is not part of the name. */
+const withoutAt = (path: string): string => (path.startsWith('@') ? path.slice(1) : path)
+
+async function toAbsolute(path: string, { getCwd, projectRoot }: LinkLookup): Promise<string> {
+  return normalizePath(isAbsolute(path) ? path : resolvePath(path, (await getCwd()) || '', projectRoot || ''))
+}
+
+/** Find a resolved path: with a file tree by its name too, else only where it says. */
+async function resolve(path: string, { projectRoot, files, treeTruncated, getIndex }: LinkLookup): Promise<Resolution> {
+  const nothing: Resolution = { path: null, candidates: null, byName: false, incomplete: false }
+  if (files.length === 0) {
+    const { exists, absolutePath } = await validatePath(path)
+    return exists ? { ...nothing, path: absolutePath || path } : nothing
+  }
+
+  const found = await resolvePathSmart({
+    path,
+    // Already applied: `path` is relative only when there is no folder at all
+    cwd: null,
+    projectRoot,
+    index: getIndex(),
+    files,
+    validateExactPath: async (asked) => (await validatePath(asked)).exists,
+    treeTruncated
+  })
+  if (found.status === 'exact') return { ...nothing, path: found.resolvedPath! }
+  if (found.status === 'single-match') return { ...nothing, path: found.resolvedPath!, byName: true }
+  if (found.status === 'multiple-matches') {
+    const candidates = found.candidates!
+    return { path: candidates[0].path, candidates, byName: true, incomplete: found.incomplete === true }
+  }
+  return nothing
+}
+
+/**
+ * Find what a detected path leads to.
+ *
+ * @returns The target, or null when the path is no link
+ */
+export async function findLinkTarget(match: FilePathMatch, lookup: LinkLookup): Promise<LinkTarget | null> {
+  const written = withoutAt(match.path)
+  const found = await resolve(await toAbsolute(written, lookup), lookup)
+  let path = found.path
+
+  // The @ may belong to the name after all: @types/node/index.d.ts
+  if (!path && written !== match.path) {
+    const withAt = await toAbsolute(match.path, lookup)
+    const answer = await validatePath(withAt)
+    if (answer.exists) path = answer.absolutePath || withAt
+  }
+
+  // On an incomplete tree a bare name the index lacks may still be on disk:
+  // it is a link whose click searches for it
+  const searchOnly =
+    !path &&
+    lookup.treeTruncated &&
+    lookup.projectRoot !== null &&
+    isSearchableBareName({ path: written, line: match.line, column: match.column })
+  if (!path && !searchOnly) return null
+
+  return {
+    path,
+    candidates: found.candidates,
+    byName: found.byName || searchOnly,
+    searchesOnClick: searchOnly || found.incomplete
+  }
+}
+
+/** Search the project for the clicked name, on the click and never on hover (review of #320). */
+async function searchAndOpen(match: FilePathMatch, target: LinkTarget, projectRoot: string | null, actions: LinkActions): Promise<void> {
+  const name = extractFilenameFromPath(withoutAt(match.path))
+  const found = projectRoot ? await searchProjectByName(projectRoot, name) : NOTHING_FOUND
+  const candidates = mergeNameSearch(target.candidates?.map((c) => c.path) ?? [], found, match.path)
+  if (candidates.length === 0) {
+    actions.onNameNotFound?.(name, { cutShort: found.truncated })
+    return
+  }
+  const selected = actions.onShowPicker
+    ? await actions.onShowPicker(candidates, match.path, { incomplete: true })
+    : candidates[0].path
+  if (selected) actions.onFileOpen(selected, match.line, match.column)
+}
+
+/** What a click on the link does: open the file, asking first which one when several match. */
+export async function openLinkTarget(
+  match: FilePathMatch,
+  target: LinkTarget,
+  projectRoot: string | null,
+  actions: LinkActions
+): Promise<void> {
+  if (target.searchesOnClick) return searchAndOpen(match, target, projectRoot, actions)
+  const selected =
+    target.candidates && actions.onShowPicker ? await actions.onShowPicker(target.candidates, match.path) : target.path
+  // Null: the picker was cancelled
+  if (selected) actions.onFileOpen(selected, match.line, match.column)
+}

@@ -81,7 +81,7 @@ export class PreviewViewService implements IPreviewViewService, PreviewFindExpor
   readonly copySelection = createPreviewViewCopy({ registry: this.registry })
   /** `preview:selectAll`: the same menu's Select all. */
   readonly selectAll = createPreviewViewSelectAll({ registry: this.registry })
-  /** View > Reload: the page on screen, not Erfana's window. */
+  /** View > Reload: the active preview tab's page, not Erfana's window. */
   readonly reloadShown = createPreviewViewReload({ registry: this.registry })
   /** Drop point M4: a push for a panel with no live view (issue #124, `previewBoundsDropLog.ts`). */
   private readonly noViewDrops = createNoViewDropLog(() => this.deps.now())

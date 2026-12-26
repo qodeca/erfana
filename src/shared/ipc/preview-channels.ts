@@ -14,8 +14,9 @@
 /**
  * Preview control channels (renderer → main).
  *
- * `setBounds` and `setVisibility` use send/on (not invoke) — they are
- * high-frequency, fire-and-forget updates. The rest use invoke/handle.
+ * `setBounds`, `setVisibility` and `activeTab` use send/on (not invoke) — they
+ * are fire-and-forget updates, the first two high-frequency. The rest use
+ * invoke/handle.
  */
 export const PreviewChannels = {
   /** Check whether a path is eligible to open as a running preview */
@@ -28,6 +29,12 @@ export const PreviewChannels = {
   SET_BOUNDS: 'preview:setBounds',
   /** Update view visibility with a diagnostic reason (send/on) */
   SET_VISIBILITY: 'preview:setVisibility',
+  /**
+   * A preview tab became the window's active tab, or stopped being it (send/on).
+   * Main cannot see it for a page that is hidden or not running, and View >
+   * Reload must act on that tab, never on Erfana's window.
+   */
+  ACTIVE_TAB: 'preview:activeTab',
   /** Reload the previewed page */
   RELOAD: 'preview:reload',
   /** Approve a remote host, writing back to the project allowlist */

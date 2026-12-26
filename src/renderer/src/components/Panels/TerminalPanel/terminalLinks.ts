@@ -11,19 +11,29 @@
  *   (`shell:openExternal`, validated in main) – what a plain click did before.
  * - Any other scheme, or no editor area to open a tab in (no project open),
  *   goes the external-open path too, which main checks as before.
+ * - A hyperlink a program set (OSC 8) is a web link main asks about first, or a
+ *   `file://` one (`fileHyperlink.ts`); any other scheme is refused.
  *
  * The URL is never logged (025-FR-064).
  *
  * @module TerminalPanel/terminalLinks
  */
-import type { ITerminalOptions } from '@xterm/xterm'
+import { WebLinksAddon } from '@xterm/addon-web-links'
+import type { ITerminalOptions, Terminal } from '@xterm/xterm'
+import { terminalGateway } from '../../../services/terminalGateway'
+import { terminalHover, type HoveredWebLink } from '../../../services/terminalHover'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { openBrowserTabAt } from '../../../utils/openBrowserTabAt'
 import { isMacOS } from '../../../utils/platform'
-import { logger } from '../../../utils/logger'
-import { terminalHover, type HoveredWebLink } from '../../../services/terminalHover'
-import { createConfirmOnce } from './confirmOnce'
+import { showWarningToast } from '../../../utils/toastHelpers'
+import { hoverFileHyperlink, openFileHyperlink } from './fileHyperlink'
+import { HyperlinkFilterAddon } from './hyperlinkFilterAddon'
+import { hyperlinkKind } from './hyperlinkKind.logic'
+import { LINK_NOT_OPENED_TITLE, warnTerminalLinkNotOpened } from './linkNotOpened'
+import { LinkProvidersAddon } from './terminalLinkAtCursor'
 import { createTerminalLinkHandler } from './terminalPanel.logic'
+
+export { warnTerminalLinkNotOpened } from './linkNotOpened'
 
 /** What {@link openTerminalLink} uses; the defaults are the app's. */
 export interface TerminalLinkDeps {
@@ -50,15 +60,6 @@ export function wantsSystemBrowser(event: Pick<MouseEvent, 'metaKey' | 'ctrlKey'
   return mac ? event.metaKey : event.ctrlKey
 }
 
-function isWebLink(url: string): boolean {
-  try {
-    const { protocol } = new URL(url)
-    return protocol === 'http:' || protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
 /**
  * Open a link the user clicked in the terminal.
  *
@@ -72,35 +73,49 @@ export async function openTerminalLink(url: string, event: MouseEvent, deps: Ter
 }
 
 async function openLinkIn(url: string, where: 'tab' | 'system', deps: TerminalLinkDeps): Promise<void> {
-  if (where === 'tab' && isWebLink(url) && (await deps.openInTab(url))) return
+  if (where === 'tab' && hyperlinkKind(url) === 'web' && (await deps.openInTab(url))) return
   await deps.openExternal(url)
 }
 
-/** The link warning, in the words xterm's own handler uses. */
-const hyperlinkAccepted = createConfirmOnce((url) =>
-  window.confirm(`Do you want to navigate to ${url}?\n\nWARNING: This link could potentially be dangerous`)
-)
+/**
+ * Whether main lets a web hyperlink open. The visible text of one can differ
+ * from where it goes, so main asks before the first of a session and names the
+ * destination.
+ *
+ * @throws When main refuses the address (the caller reports it)
+ */
+async function hyperlinkAccepted(url: string): Promise<boolean> {
+  const { status } = await terminalGateway.confirmHyperlink({ url })
+  if (status === 'refused') throw new Error('Main refused the address')
+  return status === 'accepted'
+}
 
 /**
  * Open a hyperlink a program printed with OSC 8. The web-links addon does not
  * see these; without a handler xterm asks on every click and then calls
  * `window.open()`, which main refuses.
  *
- * The visible text of such a link can differ from where it goes, so the first
- * one asks and names the destination ({@link createConfirmOnce}).
- *
- * @param url - The link's destination (xterm passes `http` and `https` only)
+ * @param url - The link's destination, of any scheme
  * @param event - The click
- * @param accepted - Whether the link may open
+ * @param accepted - Whether a web link may open
  * @param deps - {@link TerminalLinkDeps}
  */
 export async function openTerminalHyperlink(
   url: string,
   event: MouseEvent,
-  accepted: (url: string) => boolean = hyperlinkAccepted,
+  accepted: (url: string) => Promise<boolean> = hyperlinkAccepted,
   deps: TerminalLinkDeps = APP_DEPS
 ): Promise<void> {
-  if (accepted(url)) await openTerminalLink(url, event, deps)
+  switch (hyperlinkKind(url)) {
+    case 'web':
+      if (await accepted(url)) await openTerminalLink(url, event, deps)
+      return
+    case 'file':
+      await openFileHyperlink(url)
+      return
+    default:
+      showWarningToast(LINK_NOT_OPENED_TITLE, 'Erfana opens only web and file links from the terminal.')
+  }
 }
 
 /**
@@ -111,30 +126,49 @@ export async function openTerminalHyperlink(
  * @param where - A new browser tab, or the system's default browser
  */
 export async function openWebLinkIn(link: HoveredWebLink, where: 'tab' | 'system'): Promise<void> {
-  if (link.hyperlink && !hyperlinkAccepted(link.url)) return
+  if (link.hyperlink && !(await hyperlinkAccepted(link.url))) return
   await openLinkIn(link.url, where, APP_DEPS)
 }
 
-/** The link handler's error report: no URL in the log. */
-export function warnTerminalLinkNotOpened(error: unknown): void {
-  logger.warn('Terminal link not opened', { error: error instanceof Error ? error.message : String(error) })
+const enterWebLink = (url: string, hyperlink: boolean): void => terminalHover.enter({ kind: 'web', url, hyperlink })
+const leaveLink = (): void => terminalHover.leave()
+
+function hoverHyperlink(url: string): void {
+  const kind = hyperlinkKind(url)
+  if (kind === 'web') enterWebLink(url, true)
+  if (kind === 'file') hoverFileHyperlink(url)
 }
 
-const reportHover = (hyperlink: boolean): { hover: (event: MouseEvent, url: string) => void; leave: () => void } => ({
-  hover: (_event, url) => terminalHover.enter({ kind: 'web', url, hyperlink }),
-  leave: () => terminalHover.leave()
-})
-
 /** The web-links addon's options: report the hovered link. */
-export const terminalWebLinkHover = reportHover(false)
+export const terminalWebLinkHover = {
+  hover: (_event: MouseEvent, url: string): void => enterWebLink(url, false),
+  leave: leaveLink
+}
 
 /** The link options of a new terminal; a link hovered in the previous one is forgotten. */
 export function newTerminalLinkOptions(): Pick<ITerminalOptions, 'linkHandler'> {
   terminalHover.leave()
   return {
     linkHandler: {
+      // For `file://`; `hyperlinkKind` is the filter
+      allowNonHttpProtocols: true,
       activate: createTerminalLinkHandler((url, event) => openTerminalHyperlink(url, event), warnTerminalLinkNotOpened),
-      ...reportHover(true)
+      hover: (_event, url) => hoverHyperlink(url),
+      leave: leaveLink
     }
   }
+}
+
+/**
+ * Load what finds links in a new terminal's text. A click opens a browser tab,
+ * Ctrl/Cmd-click the checked IPC path – never the web-links addon's own
+ * `window.open` (025-FR-009).
+ */
+export function loadTerminalLinkAddons(terminal: Terminal): void {
+  // First, so that it sees every provider registered after it
+  terminal.loadAddon(new LinkProvidersAddon())
+  terminal.loadAddon(new HyperlinkFilterAddon())
+  terminal.loadAddon(
+    new WebLinksAddon(createTerminalLinkHandler(openTerminalLink, warnTerminalLinkNotOpened), terminalWebLinkHover)
+  )
 }

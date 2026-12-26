@@ -26,6 +26,8 @@ export interface JoinSegment {
   strippedPrefix: number
   /** Original full line length (before stripping) */
   originalLength: number
+  /** The buffer column of each character, where it is not simply `strippedPrefix` and on (a table cell) */
+  columns?: readonly number[]
 }
 
 /** Result of CLI-wrap group detection */
@@ -343,7 +345,7 @@ export function joinedPosToBuffer(
       return {
         bufferIndex: segments[i].bufferIndex,
         // Add back the stripped prefix to get the actual column in the buffer
-        columnOffset: remaining + segments[i].strippedPrefix
+        columnOffset: segments[i].columns?.[remaining] ?? remaining + segments[i].strippedPrefix
       }
     }
     remaining -= segments[i].text.length

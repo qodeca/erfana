@@ -5,7 +5,7 @@
  *
  * The whole `window.api.preview` surface in its own module, typed as
  * {@link PreviewBridge} (the shared contract in `preview-bridge-types.ts`). `setBounds`
- * / `setVisibility` are fire-and-forget `send`s (high-frequency, no round-trip);
+ * / `setVisibility` / `reportActiveTab` are fire-and-forget `send`s (no round-trip);
  * the rest are `invoke` round-trips. Event subscriptions wrap the callback so the
  * returned unsubscribe removes the SAME listener reference (identity never
  * drifts), mirroring the `claudeStatus` bridge.
@@ -22,6 +22,7 @@ import type {
   PreviewResizeHoldPayload
 } from '../shared/ipc/preview-navigation-schema'
 import type {
+  PreviewActiveTab,
   PreviewBoundsPayload,
   PreviewCheckEligibilityResponse,
   PreviewFailureListPayload,
@@ -84,6 +85,8 @@ export const previewBridge: PreviewBridge = {
 
   setVisibility: (panelId: string, visible: boolean, reason: string): void =>
     ipcRenderer.send(PreviewChannels.SET_VISIBILITY, { panelId, visible, reason }),
+
+  reportActiveTab: (report: PreviewActiveTab): void => ipcRenderer.send(PreviewChannels.ACTIVE_TAB, report),
 
   reload: (panelId: string, opts?: { ignoreCache?: boolean }): Promise<void> =>
     ipcRenderer.invoke(PreviewChannels.RELOAD, {

@@ -18,5 +18,10 @@ import type { PreviewKeyEventLike } from './hooks'
 export function isPreviewReloadKey(event: PreviewKeyEventLike, mac: boolean): boolean {
   const primary = mac ? event.metaKey : event.ctrlKey
   const other = mac ? event.ctrlKey : event.metaKey
-  return event.type === 'keydown' && primary && !other && !event.altKey && event.key.toLowerCase() === 'r'
+  return event.type === 'keydown' && primary && !other && !event.altKey && isLetterR(event)
+}
+
+/** The letter R; on a keyboard with no Latin letters, the key that holds R elsewhere, as the View menu reads it. */
+function isLetterR({ key, code }: PreviewKeyEventLike): boolean {
+  return key.toLowerCase() === 'r' || (code === 'KeyR' && !/^[a-z]$/i.test(key))
 }

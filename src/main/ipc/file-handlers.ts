@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { dialog, shell, type OpenDialogOptions } from 'electron'
-import { lstat, stat, realpath } from 'fs/promises'
+import { lstat, stat } from 'fs/promises'
 import path from 'path'
 import { ProjectService, type OpenContext } from '../services/ProjectService'
 import { fileService } from '../services/FileService'
@@ -23,7 +23,6 @@ import {
   PathRequestSchema,
   ReadDirectoryRequestSchema,
   RenameRequestSchema,
-  ValidatePathRequestSchema,
   WriteFileRequestSchema,
   payloadArgs,
   type FileStats,
@@ -37,9 +36,7 @@ import { logger } from '../services/LoggingService'
 import { withErrorCodeMarker } from '../../shared/errorCodeMarker'
 import { fileExists } from '../utils/fileUtils'
 import { redactPath, redactedLogError } from '../utils/redactUserInput'
-import { isInsideRoot, isSamePath } from '../utils/pathCompare'
-import { isSystemPath } from '../utils/systemPathBlock'
-import { expandHome } from '../utils/expandHome'
+import { isSamePath } from '../utils/pathCompare'
 import { restoreParentDirectory } from '../services/file/restoreParentDirectory'
 import { registerConfinedHandle } from './confinement/registerConfinedHandle'
 import { ConfinementError } from './confinement/ConfinementError'
@@ -48,6 +45,7 @@ import { registerHandle } from './registry'
 import { rememberDialogResult, withLastDirectory } from '../utils/lastDialogDirectory'
 import { FILE_CHANNELS } from '../../shared/ipc/file-channels'
 import { registerDeleteHandlers } from './file-delete-handlers'
+import { registerValidatePathHandler } from './validate-path-handler'
 
 // REFACTORING (todo017): Create ProjectService singleton for orchestration
 // Thin adapter pattern: IPC handler depends on service, not orchestration logic
@@ -67,37 +65,6 @@ export const projectService = new ProjectService(
 projectSettingsService.setGlobalExcludeProvider(
   () => globalSettingsService.getSetting('files').exclude
 )
-
-/**
- * The canonical form of `target` for a comparison: the real path of the nearest
- * folder that exists, plus the missing tail. Falls back to `target` itself when
- * nothing can be resolved. `/etc` and `/private/etc` therefore agree.
- */
-async function canonicalForCheck(target: string): Promise<string> {
-  const tail: string[] = []
-  let probe = target
-  for (;;) {
-    try {
-      const real = await realpath(probe)
-      return tail.length > 0 ? path.join(real, ...tail) : real
-    } catch (error) {
-      const up = path.dirname(probe)
-      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT' || up === probe) return target
-      tail.unshift(path.basename(probe))
-      probe = up
-    }
-  }
-}
-
-/** What `file:validatePath` answers. */
-interface ValidatePathResult {
-  exists: boolean
-  absolutePath?: string
-  isFile?: boolean
-  /** Whether the file lies inside the open project (symbolic links resolved) */
-  insideProject?: boolean
-  error?: string
-}
 
 /**
  * Common logic for opening a project by path
@@ -288,7 +255,7 @@ export function registerFileHandlers(): void {
     FILE_CHANNELS.writeFile,
     {
       schema: payloadArgs(WriteFileRequestSchema),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', allowRoot: false, access: 'change', outside: 'opened' } },
+      paths: { filePath: { arg: 0, key: 'filePath', mode: 'project', allowRoot: false, access: 'change' } },
       // The tab was opened under one project; a write after a switch must not land in the next one
       expectedGeneration: ([request]) => request.generation,
       handler: async (_ctx, [{ content, createParentDirs }], { filePath }) => {
@@ -668,59 +635,5 @@ export function registerFileHandlers(): void {
     session
   )
 
-  // Validate file path exists and return info
-  // Note: validates absolute paths from terminal output, inside the project or not.
-  // The request carries no project root; the answer says whether the file lies
-  // inside the project the main process has open (`insideProject`).
-  // This is acceptable because:
-  // 1. The user can already see and access any file path shown in their terminal
-  // 2. This handler only checks existence, it doesn't read or modify files
-  registerConfinedHandle(
-    FILE_CHANNELS.validatePath,
-    {
-      schema: payloadArgs(ValidatePathRequestSchema.transform(({ filePath }) => ({ filePath: expandHome(filePath) }))),
-      paths: { filePath: { arg: 0, key: 'filePath', mode: 'external', check: 'none' } },
-      onRefusal: (error): ValidatePathResult => ({ exists: false, error: error.message }),
-      handler: async ({ session: snapshot }, [{ filePath: trimmedPath }], { filePath }): Promise<ValidatePathResult> => {
-        try {
-          // One string for the system-folder check and the stat: the canonical path
-          const resolvedPath = filePath.requested
-          const canonicalPath = await canonicalForCheck(resolvedPath)
-
-          // Security check: block system-critical paths even without projectRoot
-          // Defense-in-depth: prevent validation of sensitive system directories
-          const isBlockedPath = isSystemPath([resolvedPath, canonicalPath], process.platform, process.env)
-          if (isBlockedPath) {
-            return { exists: false, error: 'Access to system paths not allowed' }
-          }
-
-          // Check if file exists and is a file (not directory)
-          const stats = await stat(canonicalPath)
-          if (!stats.isFile()) {
-            return { exists: false, error: 'Path is not a file' }
-          }
-
-          return {
-            exists: true,
-            absolutePath: trimmedPath,
-            isFile: true,
-            insideProject:
-              snapshot !== null &&
-              isInsideRoot(canonicalPath, snapshot.realRoot, snapshot.caseSensitive)
-          }
-        } catch (error) {
-          // ENOENT means file doesn't exist - this is expected, not an error
-          if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-            return { exists: false }
-          }
-          // Other errors (permissions, etc.)
-          return {
-            exists: false,
-            error: error instanceof Error ? error.message : 'Unknown error'
-          }
-        }
-      }
-    },
-    session
-  )
+  registerValidatePathHandler(session)
 }

@@ -19,6 +19,9 @@
  * - `unsubscribe`, `pauseWatch` and `resumeWatch` name a `watchId` of the
  *   calling window only; a foreign or unknown id is a no-op ack (decision 5).
  *
+ * These four also accept a file outside the project that the user opened from
+ * the terminal (`outside: 'opened'`, ADR 0015).
+ *
  * No log line here names a path: refusals log the code, failures go through
  * `redactedLogError`.
  */
@@ -50,6 +53,7 @@ import { textWriter } from '../services/freshness/textWrite'
 import { volumeKind } from '../services/freshness/volumeKind'
 import type { WatchOwner } from '../services/watcher/watchTypes'
 import type { ProjectSession } from '../services/session/ProjectSession'
+import { isInsideRoot } from '../utils/pathCompare'
 import { redactPath, redactedLogError } from '../utils/redactUserInput'
 import type { ConfinementError } from './confinement/ConfinementError'
 import { registerConfinedHandle } from './confinement/registerConfinedHandle'
@@ -151,7 +155,13 @@ function registerConfinedChannels(session: ProjectSession, deps: Required<Omit<F
       senderGate: { allow: allowSender, denied: (): SubscribeReply => ({ status: 'refused', code: 'WATCH_FAILED' }) },
       onRefusal: (error) => subscribeRefusal(error),
       handler: async (ctx, [{ watchId, profile }], { filePath }): Promise<SubscribeReply> => {
-        const result = await watcher.subscribe({ owner: windowOwner(ctx.event), watchId, filePath: filePath.real, profile })
+        const result = await watcher.subscribe({
+          owner: windowOwner(ctx.event),
+          watchId,
+          filePath: filePath.real,
+          profile,
+          outside: 'opened'
+        })
         return withVolumeKind(wireReply(result), filePath.real, deps.volumeKind)
       }
     },
@@ -201,7 +211,11 @@ function registerConfinedChannels(session: ProjectSession, deps: Required<Omit<F
           throw new Error(UNTRUSTED_SENDER)
         }
       },
-      handler: async (_ctx, [{ content, createParentDirs, expectedStamp }], { filePath }) => {
+      handler: async ({ session: snapshot }, [{ content, createParentDirs, expectedStamp, generation }], { filePath }) => {
+        // A late save from a closed project must not land in a file outside that the next project opened too
+        if (generation === undefined && !(snapshot && isInsideRoot(filePath.real, snapshot.realRoot, snapshot.caseSensitive))) {
+          throw new Error('A file outside the project is saved only with its project generation')
+        }
         try {
           if (createParentDirs) await restoreParentDirectory(filePath)
           return await textWriter.write(filePath.real, content, { expectedStamp, stamper })

@@ -3,7 +3,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { copyAppSelection, terminalMenuActions } from './terminalMenuActions'
 
-const { readText, writeText, openWebLinkIn, warn, reveal } = vi.hoisted(() => ({
+const { readText, writeText, openWebLinkIn, warn, reveal, errorToast, logWarn } = vi.hoisted(() => ({
+  errorToast: vi.fn(),
+  logWarn: vi.fn(),
   readText: vi.fn(),
   writeText: vi.fn(async () => true),
   openWebLinkIn: vi.fn(async () => undefined),
@@ -12,7 +14,12 @@ const { readText, writeText, openWebLinkIn, warn, reveal } = vi.hoisted(() => ({
 }))
 vi.mock('../../../services/textClipboard', () => ({ textClipboard: { readText, writeText } }))
 vi.mock('./terminalLinks', () => ({ openWebLinkIn, warnTerminalLinkNotOpened: warn }))
-vi.mock('../../../utils/terminalFileAccess', () => ({ revealTerminalFile: reveal }))
+vi.mock('../../../utils/toastHelpers', () => ({ showErrorToast: errorToast }))
+vi.mock('../../../utils/logger', () => ({ logger: { warn: logWarn } }))
+vi.mock('../../../utils/terminalFileAccess', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../utils/terminalFileAccess')>()),
+  revealTerminalFile: reveal
+}))
 
 describe('copyAppSelection', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -43,5 +50,12 @@ describe('terminalMenuActions', () => {
     openWebLinkIn.mockRejectedValueOnce(error)
     terminalMenuActions.openWebLink({ kind: 'web', url: 'https://a.test/', hyperlink: false }, 'tab')
     await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(error))
+  })
+
+  it('says that a reveal failed, and logs no path', async () => {
+    reveal.mockRejectedValueOnce(new Error('cannot show /home/someone/a.md'))
+    terminalMenuActions.revealFile('/home/someone/a.md')
+    await vi.waitFor(() => expect(errorToast).toHaveBeenCalledWith('File not shown', expect.any(String)))
+    expect(JSON.stringify([logWarn.mock.calls, errorToast.mock.calls])).not.toContain('someone')
   })
 })

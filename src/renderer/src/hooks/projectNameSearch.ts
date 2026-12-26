@@ -13,7 +13,7 @@ import { getLastSeenProjectGeneration } from '../services/projectGeneration'
 /**
  * Name searches on a truncated tree, by project session generation + project
  * + lower-case name, so a reopened project never reuses an older answer; same
- * lifetime as the path cache in `useTerminalFileLinks.ts`
+ * lifetime as the path cache in `terminalPathDisk.ts`
  */
 const NAME_SEARCH_TTL_MS = 30_000
 const NAME_SEARCH_CACHE_MAX = 100

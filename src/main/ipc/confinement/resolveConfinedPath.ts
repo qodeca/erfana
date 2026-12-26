@@ -38,7 +38,7 @@ import {
 } from '../../utils/pathCompare'
 import { ConfinementError, PROJECT_FOLDER_GONE_MESSAGE } from './ConfinementError'
 import { isPermissionDeniedFile } from './permissionDeniedFile'
-import { outsideFiles } from '../../services/outsideFiles'
+import { outsideFiles, type OutsideFiles } from '../../services/outsideFiles'
 
 /** Longest path accepted, matching the Windows extended-length limit. */
 export { isInsideRoot, isSamePath, normaliseResolved }
@@ -55,7 +55,16 @@ export type PathPolicy =
       outside?: 'opened'
     }
   | { mode: 'project-entry'; mustExist?: boolean }
-  | { mode: 'external'; check?: 'none' | 'escape' }
+  | {
+      mode: 'external'
+      check?: 'none' | 'escape'
+      /**
+       * `'refuse'`: a Windows network path outside the project is refused before
+       * the file system is asked. Asking would send the user's credentials to
+       * whatever server the text names.
+       */
+      network?: 'refuse'
+    }
 
 export interface ConfinementStats {
   isDirectory(): boolean
@@ -72,15 +81,17 @@ export interface ConfinementFs {
 
 export interface ConfinementDeps extends PathFlavour {
   fs: ConfinementFs
-  /** Whether the user opened exactly this file outside the project; none when left out */
-  openedOutside?: (filePath: string) => boolean
+  /** The files outside the project the user opened; none when left out */
+  openedOutside?: Pick<OutsideFiles, 'isNamed' | 'allows'>
 }
 
 /** The part of the session snapshot the check reads. */
 export type ConfinementSession = Pick<
   ProjectSessionSnapshot,
   'root' | 'realRoot' | 'caseSensitive' | 'ownerWebContentsId'
->
+> &
+  /** Without it no file outside the project is accepted */
+  Partial<Pick<ProjectSessionSnapshot, 'generation'>>
 
 export interface ConfinementContext {
   session: ConfinementSession | null
@@ -100,7 +111,7 @@ export interface ResolvedPath {
 }
 
 export const defaultConfinementDeps: ConfinementDeps = {
-  openedOutside: (filePath) => outsideFiles.has(filePath),
+  openedOutside: outsideFiles,
   // Lazy, so a test that mocks `fs/promises` only fails when a check reaches the disk
   fs: {
     lstat: (target) => lstat(target),
@@ -160,6 +171,20 @@ export function checkForm(input: unknown, deps: ConfinementDeps): string {
     if (WIN_DEVICE_NAME.test(segment.split('.')[0].replace(/ +$/, ''))) throw invalid()
   }
   return input
+}
+
+/** A Windows share (`\\server\share`, `//server/share`); {@link checkForm} has refused the device forms. */
+function isNetworkPath(input: string, deps: ConfinementDeps): boolean {
+  return deps.platform === 'win32' && WIN_UNC_ROOT.test(input)
+}
+
+/** By its spelling alone, below the project root as opened or as resolved. */
+function isLexicallyInside(lexical: string, session: ConfinementSession | null, deps: ConfinementDeps): boolean {
+  return (
+    session !== null &&
+    (isInsideRoot(lexical, session.root, session.caseSensitive, deps) ||
+      isInsideRoot(lexical, session.realRoot, session.caseSensitive, deps))
+  )
 }
 
 interface Walk {
@@ -280,7 +305,8 @@ async function locateInProject(
   const below = [...tail, ...(last === null ? [] : [last])]
   const real = below.length > 0 ? path.join(realProbe, ...below) : realProbe
 
-  if (!isInsideRoot(realProbe, session.realRoot, session.caseSensitive, deps) && !(allowOpened && deps.openedOutside?.(real))) {
+  const opened = allowOpened && deps.openedOutside?.allows(session.generation, lexical, real) === true
+  if (!opened && !isInsideRoot(realProbe, session.realRoot, session.caseSensitive, deps)) {
     // The walk stopped above the root: the project folder itself is gone
     if (tail.length > 0 && isInsideRoot(real, session.realRoot, session.caseSensitive, deps)) {
       throw new ConfinementError('NOT_FOUND', PROJECT_FOLDER_GONE_MESSAGE)
@@ -337,11 +363,11 @@ export async function resolveConfinedPath(
   const { session } = ctx
 
   if (policy.mode === 'external') {
+    if (policy.network === 'refuse' && isNetworkPath(raw, deps) && !isLexicallyInside(lexical, session, deps)) {
+      throw new ConfinementError('OUTSIDE_PROJECT')
+    }
     if (policy.check === 'escape' && session) {
-      const looksInside =
-        isInsideRoot(lexical, session.root, session.caseSensitive, deps) ||
-        isInsideRoot(lexical, session.realRoot, session.caseSensitive, deps)
-      if (looksInside) {
+      if (isLexicallyInside(lexical, session, deps)) {
         try {
           await locateInProject(lexical, session, false, false, deps)
         } catch (error) {

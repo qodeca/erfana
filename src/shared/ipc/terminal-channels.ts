@@ -25,7 +25,11 @@ export const TERMINAL_CHANNELS = {
   /** `send`: the renderer confirms the clear handshake */
   clearComplete: 'terminal:clearComplete',
   /** `send`: the renderer reports how much output xterm has parsed (flow control) */
-  ackOutput: 'terminal:ackOutput'
+  ackOutput: 'terminal:ackOutput',
+  /** The warning before the first web hyperlink (OSC 8) of a session opens */
+  confirmHyperlink: 'terminal:confirmHyperlink',
+  /** The local path a `file://` hyperlink names */
+  resolveFileLink: 'terminal:resolveFileLink'
 } as const
 
 /** Events sent from main to the window that owns the terminal. */

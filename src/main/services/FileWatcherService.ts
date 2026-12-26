@@ -36,6 +36,7 @@ import { FileWatchCore } from './watcher/FileWatchCore'
 import {
   ownerKeyOf,
   type ArmOutcome,
+  type OutsideOptIn,
   type SubscribeInput,
   type WatchEntry,
   type WatchOwner,
@@ -73,7 +74,7 @@ export class FileWatcherService extends FileWatchCore {
     const pageGeneration = this.pageGenerationOf(input.owner)
     // A delete under the file has let go of its watches (#486): resolve and stamp after it
     await this.releases.waitFor(this.realSpellingOf(input.filePath))
-    const target = await this.resolveTarget(input.filePath)
+    const target = await this.resolveTarget(input.filePath, input.outside)
     if (typeof target !== 'string') return refused(target.code)
     const sub = WatchSubscriptions.create({
       owner: input.owner,
@@ -81,6 +82,7 @@ export class FileWatcherService extends FileWatchCore {
       profile: input.profile,
       requestedPath: input.filePath,
       realPath: target,
+      outside: input.outside,
       generation,
       pageGeneration
     })
@@ -110,21 +112,22 @@ export class FileWatcherService extends FileWatchCore {
    * Check `realPath` again as an arm does – its real path inside the open
    * project, a regular file – before a main-side probe or read opens it (SEC2).
    * A path `realpath` cannot resolve answers `unresolved`, not `outside-project`:
-   * the caller must not end a watch over a delete-pending file (R2-1).
+   * the caller must not end a watch over a delete-pending file (R2-1). For
+   * in-process owners, so never for a file outside the project.
    */
   recheckTarget(realPath: string): Promise<RecheckAnswer> {
     return inspectTarget(realPath, this.snapshot(), this.deps.fs)
   }
 
   /** The real path of a file a subscribe may follow, or why not. */
-  private async resolveTarget(filePath: string): Promise<string | { code: SubscribeRefusalCode }> {
+  private async resolveTarget(filePath: string, outside?: OutsideOptIn): Promise<string | { code: SubscribeRefusalCode }> {
     const session = this.snapshot()
     // Lexically first, before any file-system call: an outside path is refused
     // without saying whether it exists
-    if (session && !isLexicallyInSession(filePath, session)) return { code: 'OUTSIDE_PROJECT' }
+    if (session && !isLexicallyInSession(filePath, session, outside)) return { code: 'OUTSIDE_PROJECT' }
     // Then inside after the real path is resolved, by the session's case rule:
     // two spellings of one file are one file (G6, decision 10)
-    const checked = await checkTarget(filePath, session, this.deps.fs)
+    const checked = await checkTarget(filePath, session, this.deps.fs, outside)
     return typeof checked === 'string' ? { code: ARM_REFUSAL[checked] } : checked.real
   }
 
@@ -145,6 +148,7 @@ export class FileWatcherService extends FileWatchCore {
       key: entryKey,
       filePath: sub.realPath,
       profile: sub.profile,
+      outside: sub.outside,
       watcher: null,
       suspended: this.suspension.isSuspending,
       identity: null,
@@ -399,11 +403,11 @@ export class FileWatcherService extends FileWatchCore {
   }
 }
 
-/** Below the session's root, as shown or as resolved, by the session's case rule. */
-function isLexicallyInSession(filePath: string, session: ProjectSessionSnapshot): boolean {
+/** Below the session's root, as shown or as resolved, by the session's case rule; or opened outside it. */
+function isLexicallyInSession(filePath: string, session: ProjectSessionSnapshot, outside?: OutsideOptIn): boolean {
   const resolved = resolve(filePath)
   return (
-    outsideFiles.has(resolved) ||
+    (outside === 'opened' && outsideFiles.isNamed(session.generation, resolved)) ||
     isInsideRoot(resolved, session.root, session.caseSensitive) ||
     isInsideRoot(resolved, session.realRoot, session.caseSensitive)
   )
