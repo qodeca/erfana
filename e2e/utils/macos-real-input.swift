@@ -32,7 +32,7 @@ let plain: [Character: CGKeyCode] = [
 let shifted: [Character: CGKeyCode] = [
   ":": 41, "?": 44, "_": 27, "&": 26, "%": 23, "#": 20, "+": 24, "~": 50, "!": 18, "@": 19,
 ]
-let named: [String: CGKeyCode] = ["return": 36, "enter": 36, "tab": 48, "escape": 53, "space": 49, "backspace": 51]
+let named: [String: CGKeyCode] = ["return": 36, "enter": 36, "tab": 48, "escape": 53, "space": 49, "backspace": 51, "f12": 111]
 let modifiers: [String: CGEventFlags] = [
   "cmd": .maskCommand, "ctrl": .maskControl, "shift": .maskShift, "alt": .maskAlternate,
 ]

@@ -84,6 +84,11 @@ const real = {
     if (process.platform === 'win32') return (await onWindows()).click(x, y)
     if (process.platform === 'darwin') return onMacos().click(x, y)
     xdotool('mousemove', String(x), String(y), 'click', '1')
+  },
+  rightClick: async (x: number, y: number): Promise<void> => {
+    if (process.platform === 'win32') return (await onWindows()).click(x, y, { right: true })
+    if (process.platform === 'darwin') return onMacos().rightClick(x, y)
+    xdotool('mousemove', String(x), String(y), 'click', '3')
   }
 }
 
@@ -352,7 +357,7 @@ test.describe('A4 keys and focus on the <webview> page host', () => {
   })
 
   test('selected page text is copied with the shortcut and with Copy in the right-click menu', { tag: CLIPBOARD_TAG }, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
-    test.skip(process.platform !== 'darwin', 'a real right-click: the macOS input helper only')
+    test.skip(process.platform === 'win32', 'not measured on Windows: real Ctrl+C and the clipboard')
     test.setTimeout(120_000)
     await needWebviewEngine(window)
     await openFieldPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
@@ -365,7 +370,6 @@ test.describe('A4 keys and focus on the <webview> page host', () => {
     const selected = (): Promise<unknown> => inPage(app, 'getSelection().toString()')
     const readClipboard = (): Promise<string> => app.evaluate(({ clipboard }) => clipboard.readText())
     const clearClipboard = (): Promise<void> => app.evaluate(({ clipboard }) => clipboard.writeText('before'))
-    const input = onMacos()
 
     // A real click gives the page the keys (the first may only activate the window); the words are selected by code,
     // as a drag posted by the helper selects nothing in the VM.
@@ -389,7 +393,7 @@ test.describe('A4 keys and focus on the <webview> page host', () => {
         await clickReal(app, window.locator('.xterm-screen').first())
         await expect.poll(() => window.evaluate(() => document.activeElement?.tagName), { timeout: 5_000 }).toBe('TEXTAREA')
       }
-      input.rightClick(...(await at(60)))
+      await real.rightClick(...(await at(60)))
       await waitOutDomMenuGuard(copy)
       await copy.click({ timeout: 5_000 })
       await expect.soft.poll(readClipboard, { timeout: 5_000, message: `Copy in the menu, round ${round}` }).toBe('copy these words')

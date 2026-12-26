@@ -6,6 +6,9 @@
  * the window's `did-attach-webview`; the guest's `webContents` id and a mark set in its page must
  * survive every action, and the shown page must sit on its panel's placeholder.
  *
+ * And a page that sets no background is white and opaque, as in every browser: a guest is see-through by default
+ * (`attachGuard.ts`, `transparent: false`), and its black text would then show on Erfana's dark panel.
+ *
  * Condition-based waits only.
  */
 import type { ElectronApplication, Page } from '@playwright/test'
@@ -72,6 +75,18 @@ const activePageOnPlaceholder = (window: Page, activePanelId: string): Promise<s
     { placeholderId: BROWSER_TEST_IDS.PAGE_PLACEHOLDER, panelId: activePanelId }
   )
 
+/** The pixel at (`x`, `y`) of the guest's own picture, as red, green, blue and alpha: nothing behind the page is in it. */
+const guestPixel = (app: ElectronApplication, x: number, y: number): Promise<number[]> =>
+  app.evaluate(async ({ webContents }, at) => {
+    const image = await webContents.getAllWebContents().find((wc) => wc.getType() === 'webview')!.capturePage()
+    const bitmap = image.toBitmap()
+    const { width, height } = image.getSize()
+    // The bitmap's own scale (Electron 46 gives getSize() in DIP).
+    const scale = Math.sqrt(bitmap.length / 4 / (width * height))
+    const i = (Math.round(at.y * scale) * Math.round(width * scale) + Math.round(at.x * scale)) * 4
+    return [bitmap[i + 2], bitmap[i + 1], bitmap[i], bitmap[i + 3]]
+  }, { x, y })
+
 /** Two animation frames in the window: a layout change has been measured and pushed. */
 const frames = (window: Page): Promise<void> =>
   window.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
@@ -127,5 +142,31 @@ test.describe('A3 <webview> page host', () => {
     // The hidden panel: each tab was hidden behind the other (switch, maximise) and kept its page.
     expect(await guests(app)).toEqual(before)
     test.info().annotations.push({ type: 'A3 P-1 actions', description: `${RUNS} runs × ${actions.length} actions: 0 re-attach, 0 guests lost, marks kept` })
+  })
+
+  test('a page that sets no background is white, not see-through to Erfana\'s dark panel', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    const engine = await window.evaluate(() => (window as unknown as { api: { browserTab: { engine(): string } } }).api.browserTab.engine())
+    expect(engine, 'Erfana runs on its own engine, with the <webview> page host').toBe('webview')
+    expect(await dock(window, { kind: 'openBrowser' })).not.toBeNull()
+    await expect(window.locator('#erf-page-host [data-tab-id]')).toHaveCount(1, { timeout: WAIT_MS })
+    const tabId = (await window.locator('#erf-page-host [data-tab-id]').getAttribute('data-tab-id')) ?? ''
+    const url = browserServers.sites.static.url('/blank.html')
+    await browserTabs.navigate(tabId, url)
+    await browserTabs.waitForState(tabId, { committedUrl: url, loading: false })
+    await expect.poll(() => guestPixel(app, 40, 40), { timeout: WAIT_MS, message: 'white and opaque' }).toEqual([255, 255, 255, 255])
+
+    // Control: the pixel is the page's, not a default of the picture.
+    await installBoundedExec(app)
+    await app.evaluate(async ({ webContents }, capMs) => {
+      const { __erfanaE2eExec: exec } = globalThis as unknown as BoundedExecGlobal
+      const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')!
+      await exec(wc, `document.body.style.background = 'rgb(0, 0, 255)'; true`, capMs, 'set a background')
+    }, EXEC_ACTION_CAP_MS)
+    await expect
+      .poll(async () => {
+        const [red, green, blue, alpha] = await guestPixel(app, 40, 40)
+        return red < 80 && green < 80 && blue > 200 && alpha === 255
+      }, { timeout: WAIT_MS, message: 'the page\'s own blue' })
+      .toBe(true)
   })
 })

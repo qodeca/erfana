@@ -14,6 +14,9 @@ import { execFileSync } from 'child_process'
 import { stubDialog } from 'electron-playwright-helpers'
 import type { Locator, Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
+import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from '../pages/html-preview.page'
+import { focusState } from '../pages/html-preview.focus'
+import { realKeys } from '../utils/realKeys'
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..')
 const SCANNED_PDF = path.join(REPO_ROOT, 'tests', 'fixtures', 'documents', 'scanned-page.pdf')
@@ -31,102 +34,106 @@ async function focusedRel(window: Page, projectPath: string): Promise<string | n
 }
 
 test.describe('Claims: user docs (batch 0)', () => {
-  test('getting-started/02 – Electron 44.9.3 bundles Node.js 24.22.0', async ({ app }) => {
+  test('getting-started/02 – Electron 46.0.0-beta.7 bundles Node.js 26.15.1', async ({ app }) => {
     const versions = await app.evaluate(() => ({
       node: process.versions.node,
       electron: process.versions.electron
     }))
-    expect(versions).toEqual({ node: '24.22.0', electron: '44.9.3' })
+    expect(versions).toEqual({ node: '26.15.1', electron: '46.0.0-beta.7' })
   })
 
-  test('keyboard-shortcuts/67 – in a packaged build the helper binds no F12 and blocks Cmd/Ctrl+R', async ({
-    app,
-    window
-  }) => {
-    type KeyRecord = { code: string; prevented: boolean; devToolsOpen?: boolean }
-    type Probe = { wc: Electron.WebContents; keys: KeyRecord[] }
-    // Record, per key press on the app window, whether a listener prevented it and
-    // whether DevTools was open once every listener had run. The prepended listener
-    // wraps preventDefault before the helper's own listener sees the event.
-    await app.evaluate(({ BrowserWindow }, url) => {
-      const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL() === url)
-      if (!win) throw new Error('app window not found')
-      const wc = win.webContents
-      const probe: Probe = { wc, keys: [] }
-      ;(globalThis as unknown as { __claimProbe: Probe }).__claimProbe = probe
-      wc.prependListener('before-input-event', (event, input) => {
-        if (input.type !== 'keyDown') return
-        const record: KeyRecord = { code: input.code, prevented: false }
-        const original = event.preventDefault.bind(event)
-        event.preventDefault = () => {
-          record.prevented = true
-          original()
+  test.describe('packaged build', () => {
+    // ELECTRON_FORCE_IS_PACKAGED is Electron's own switch: `app.isPackaged` is true, so Erfana takes its packaged paths.
+    // Real OS keys, because Playwright's and `sendInputEvent`'s never reach the application menu.
+    test.use({
+      appEnv: { ELECTRON_FORCE_IS_PACKAGED: '1' },
+      needsOsFocus: true,
+      testProjectFiles: { 'page.html': '<!doctype html><title>Packaged reload</title><p>A page to load again.</p>\n' }
+    })
+
+    test('keyboard-shortcuts/67 – a packaged build binds no F12, and Cmd/Ctrl+R reloads the active HTML preview, never the window', async ({
+      appWithTestProject: app,
+      windowWithTestProject: window
+    }) => {
+      type Keys = { __claimKeys: string[] }
+      type Marked = { __claimMarker?: true }
+      expect(await app.evaluate(({ app: electronApp }) => electronApp.isPackaged)).toBe(true)
+
+      // Every key that reaches the window or a page in it, as `<code>`.
+      await app.evaluate(({ app: electronApp, webContents }) => {
+        const keys: string[] = ((globalThis as unknown as Keys).__claimKeys = [])
+        const record = (contents: Electron.WebContents): void => {
+          contents.on('before-input-event', (_event, input) => {
+            if (input.type === 'keyDown') keys.push(input.code)
+          })
         }
-        probe.keys.push(record)
+        webContents.getAllWebContents().forEach(record)
+        electronApp.on('web-contents-created', (_event, contents) => record(contents))
       })
-      wc.on('before-input-event', (_event, input) => {
-        if (input.type !== 'keyDown') return
-        const last = probe.keys[probe.keys.length - 1]
-        if (last) last.devToolsOpen = wc.isDevToolsOpened()
-      })
-    }, window.url())
-    // Native key input, the way a real key press reaches the window (Playwright's
-    // own key events bypass `before-input-event`).
-    const press = (keyCode: string, withCommand = false): Promise<void> =>
-      app.evaluate(
-        async (_electron, { keyCode, withCommand }) => {
-          await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
-          const { wc } = (globalThis as unknown as { __claimProbe: Probe }).__claimProbe
-          const modifiers: Array<'meta' | 'control'> = withCommand
-            ? [process.platform === 'darwin' ? 'meta' : 'control']
-            : []
-          wc.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
-          wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
-        },
-        { keyCode, withCommand }
-      )
-    const keys = (): Promise<KeyRecord[]> =>
-      app.evaluate(() => (globalThis as unknown as { __claimProbe: Probe }).__claimProbe.keys)
-    const lastFor = async (code: string): Promise<KeyRecord | undefined> =>
-      (await keys()).filter((k) => k.code === code).pop()
-    const devToolsOpen = (): Promise<boolean> =>
-      app.evaluate(() => (globalThis as unknown as { __claimProbe: Probe }).__claimProbe.wc.isDevToolsOpened())
+      const arrived = (code: string): Promise<number> =>
+        app.evaluate((_electron, c) => (globalThis as unknown as Keys).__claimKeys.filter((k) => k === c).length, code)
+      const real = await realKeys(app)
+      /** Press a real key and wait until it has reached the app. */
+      const press = async (name: string, code: string): Promise<void> => {
+        const before = await arrived(code)
+        await real.press(name)
+        await expect.poll(() => arrived(code), { message: `${name} reached the app` }).toBeGreaterThan(before)
+      }
+      const devToolsOpen = (): Promise<boolean> =>
+        app.evaluate(({ webContents }) => webContents.getAllWebContents().some((contents) => contents.isDevToolsOpened()))
+      const expectWindowKept = async (): Promise<void> => {
+        expect(await window.evaluate(() => (window as unknown as Marked).__claimMarker), 'the window was not reloaded').toBe(true)
+        await expect(treeRow(window, 'page.html'), 'the project is open').toBeVisible()
+      }
+      /** When the previewed page began to load: a reload changes it. */
+      const preview = new HtmlPreviewPage(window, app)
+      const loadedAt = (): Promise<string | null> => preview.eval('String(performance.timeOrigin)', HtmlPreviewPage.target('page.html'))
 
-    // Control: this e2e run is unpackaged, so the helper is in its development
-    // branch and F12 toggles DevTools. This proves the helper is attached.
-    expect(await app.evaluate(({ app: electronApp }) => electronApp.isPackaged)).toBe(false)
-    await press('F12')
-    await expect.poll(devToolsOpen).toBe(true)
-    await press('F12')
-    await expect.poll(devToolsOpen).toBe(false)
+      try {
+        await window.evaluate(() => {
+          ;(window as unknown as Marked).__claimMarker = true
+        })
+        await window.getByRole('tree').locator('[role="treeitem"][tabindex="0"]').focus()
 
-    // Switch the same helper to its packaged branch. `is.dev` is `!app.isPackaged`,
-    // read by the helper on every key press.
-    await app.evaluate(() => {
-      // The instance the app loaded, from the module cache (not a fresh copy).
-      const main = (process as unknown as { mainModule: NodeJS.Module }).mainModule
-      const cache = (main.constructor as unknown as { _cache: Record<string, NodeJS.Module> })._cache
-      const key = Object.keys(cache).find((k) => /@electron-toolkit[\\/]utils[\\/]/.test(k))
-      if (!key) throw new Error('@electron-toolkit/utils is not loaded')
-      ;(cache[key].exports as { is: { dev: boolean } }).is.dev = false
+        // No preview open: nothing happens.
+        await press('F12', 'F12')
+        await press('ctrl+r', 'KeyR')
+        await press('ctrl+shift+r', 'KeyR')
+
+        // Opening the page takes longer than DevTools or a window reload needs to start, so the checks below are not early.
+        await preview.open('page.html')
+        await preview.waitForReady('page.html')
+        expect(await devToolsOpen(), 'F12 opened no DevTools').toBe(false)
+        await expectWindowKept()
+
+        // The preview is the active tab: its page loads again, whether the focus is in Erfana or in the page.
+        for (const [focus, name] of [
+          ['Erfana', 'ctrl+r'],
+          ['Erfana', 'ctrl+shift+r'],
+          ['the page', 'ctrl+r']
+        ] as const) {
+          if (focus === 'the page') {
+            await preview.placeholder('page.html').press('Enter')
+            await expect.poll(async () => (await focusState(app, HtmlPreviewPage.target('page.html')))?.preview).toBe(true)
+            await press('F12', 'F12')
+          }
+          const before = await loadedAt()
+          expect(before).not.toBeNull()
+          await press(name, 'KeyR')
+          await expect
+            .poll(async () => ((await loadedAt()) ?? before) !== before, {
+              timeout: PREVIEW_BUDGET_MS,
+              message: `${name} with the focus in ${focus} loads the page again`
+            })
+            .toBe(true)
+          await preview.waitForReady('page.html')
+        }
+        await expectWindowKept()
+        expect(await devToolsOpen(), 'F12 in the page opened no DevTools').toBe(false)
+      } finally {
+        real.stop()
+      }
     })
-    await window.evaluate(() => {
-      ;(window as unknown as { __claimMarker: number }).__claimMarker = 1
-    })
-    const before = (await keys()).length
-
-    // Packaged: F12 is not bound – the key arrives, nothing prevents it, DevTools stays closed.
-    await press('F12')
-    await expect.poll(async () => (await keys()).length).toBeGreaterThan(before)
-    const f12 = await lastFor('F12')
-    expect(f12?.prevented).toBe(false)
-    expect(f12?.devToolsOpen).toBe(false)
-
-    // Packaged: Cmd/Ctrl+R is blocked – prevented, and the page does not reload.
-    await press('R', true)
-    await expect.poll(async () => (await lastFor('KeyR'))?.prevented).toBe(true)
-    expect(await devToolsOpen()).toBe(false)
-    expect(await window.evaluate(() => (window as unknown as { __claimMarker?: number }).__claimMarker)).toBe(1)
   })
 
   test.describe('dialogs', () => {

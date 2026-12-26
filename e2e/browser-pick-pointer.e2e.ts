@@ -201,7 +201,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     expect((await flow.state()).active).toBe(true)
   })
 
-  test('in Select mode a right press does nothing: no Select menu, no selection, and the page receives no press or context menu (owner decisions 2026-12-16)', async ({
+  test('in Select mode a right press on an element that is not selected does nothing: no Select menu, no selection, and the page receives no press or context menu (owner decisions 2026-12-16)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers

@@ -13,8 +13,10 @@
  *   with the page and the menu paints over it, while Erfana's band – a window above both – draws none;
  * - Select mode's end clears them.
  *
- * The second test runs on Linux only, with real X input (`xdotool`) so the pointer reaches the guest as a user's does – the
- * coordinate path of a guest's mouse events. Condition-based waits only.
+ * The last test runs on Linux only, with real X input (`xdotool`) so the pointer reaches the guest as a user's does – the
+ * coordinate path of a guest's mouse events. The wheel tests run twice: with a real wheel on macOS, and on every platform
+ * with a wheel main sends into the page (`sendInputEvent`), which the engine scrolls by as by a real one – so CI, on
+ * Linux, checks them too. Condition-based waits only.
  */
 import { execFileSync } from 'node:child_process'
 import type { ElectronApplication, Page } from '@playwright/test'
@@ -114,6 +116,15 @@ async function lineTop(app: ElectronApplication, contentsId: number, x: number):
   )
 }
 
+type Wheel = 'real' | 'sent'
+const WHEELS: readonly Wheel[] = ['real', 'sent']
+
+/** Turn the wheel over page point (`x`, `y`): the page moves down by `px` (up when negative), at once – no notch, no animation. */
+async function turnWheel(wheel: Wheel, flow: PickFlow, x: number, y: number, px: number): Promise<void> {
+  if (wheel === 'real') return MacosRealInput.start().scroll(...(await screenOf(flow.app, flow.window, x, y)), px)
+  await flow.input([{ type: 'mouseWheel', x, y, deltaX: 0, deltaY: -px, hasPreciseScrollingDeltas: true, canScroll: true }])
+}
+
 test.use({ needsOsFocus: true })
 
 test.describe('A6: Select mode outlines drawn by the engine', () => {
@@ -178,8 +189,8 @@ test.describe('A6: Select mode outlines drawn by the engine', () => {
 })
 
 test.describe('A6: the Select menu open over a live page', () => {
-  test('the element’s line and its "…" bubble follow a real wheel and never cross the menu', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
-    test.skip(process.platform !== 'darwin', 'a real wheel: the macOS input helper only')
+  for (const wheel of WHEELS) test(`the element’s line and its "…" bubble follow a ${wheel} wheel and never cross the menu`, async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
+    test.skip(wheel === 'real' && process.platform !== 'darwin', 'a real wheel: the macOS input helper only')
     const flow = await PickFlow.open(app, window)
     await flow.load(browserServers.sites.static.url('/probes/page.html'))
     const tabId = await flow.tabId()
@@ -205,8 +216,7 @@ test.describe('A6: the Select menu open over a live page', () => {
     await expect.poll(longest, { timeout: PICK_WAIT_MS, message: 'the band, a window above the menu, draws nothing' }).toBe(0)
     await expect.poll(async () => (await flow.state()).frozen, { timeout: PICK_WAIT_MS, message: 'the page is paused under the menu' }).toBe(true)
 
-    const [x, y] = await screenOf(app, window, 120, 500)
-    MacosRealInput.start().scroll(x, y, 80)
+    await turnWheel(wheel, flow, 120, 500, 80)
     await expect.poll(() => lineTop(app, contentsId, T.x - 1), { timeout: PICK_WAIT_MS, message: 'the line moved with the page' }).toBe(T.y - 2 - 80)
     expect(await bubbleTop(), 'the bubble moved with it').toBe(drawn.y - 80)
     await expect(flow.ui.actions).toBeVisible()
@@ -218,7 +228,50 @@ test.describe('A6: the Select menu open over a live page', () => {
   })
 })
 
+/** Adds an inline element that starts in the middle of its first line: its first box is not the corner of the box around it. */
+const WRAPPED_TEXT = `(() => {
+  const p = document.createElement('p')
+  p.style.cssText = 'position:absolute;left:60px;top:200px;width:200px;margin:0;font:20px/20px monospace;background:#fff'
+  p.innerHTML = 'Start <span id="wrapped">of a text that goes on over several lines</span>'
+  document.body.append(p)
+  return true
+})()`
+
 test.describe('A6: a right-click on the selected element', () => {
+  test('text on several lines: beside its first line it opens nothing, on a line it opens the menu there; so does Ctrl+click on macOS', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
+    const flow = await PickFlow.open(app, window)
+    await flow.load(browserServers.sites.static.url('/probes/page.html'))
+    const contentsId = (await flow.panel.hookTab()).webContentsId
+    expect(await pageExec(app, contentsId, TARGET_PAGE)).toBe(true)
+    await pageExec(app, contentsId, WRAPPED_TEXT)
+    await flow.pickButton.click()
+    await flow.waitForActive(true)
+    const { selected } = await flow.selectByClick('#wrapped', 'span#wrapped', { open: false })
+    await flow.ui.waitForBubble(selected)
+
+    // On "Start": inside the box around the lines, on none of them. Input is handled in order, so where the menu then
+    // opens says that this press opened none: it would have opened there.
+    const press = { x: Math.round(selected.x + 40), y: Math.round(selected.y + 45) }
+    await flow.passClickWindows()
+    await flow.click(selected.x + 10, selected.y + 10, 'right')
+    await flow.click(press.x, press.y, 'right')
+    const expectMenuAtPress = async (): Promise<void> => {
+      await expect(flow.ui.actions).toBeVisible({ timeout: PICK_WAIT_MS })
+      const [menu, area] = await Promise.all([flow.ui.actions.boundingBox(), window.locator('#erf-page-host [data-tab-id]').first().boundingBox()])
+      expect(Math.abs(menu!.x - area!.x - press.x), 'the menu opens at the pointer').toBeLessThanOrEqual(12)
+      expect(Math.abs(menu!.y - area!.y - press.y), 'the menu opens at the pointer').toBeLessThanOrEqual(12)
+    }
+    await expectMenuAtPress()
+    await flow.ui.pressInMenu('Escape')
+    await expect(flow.ui.actions).toBeHidden({ timeout: PICK_WAIT_MS })
+
+    // Elsewhere a Ctrl+click is a left click: only macOS makes it a right one.
+    if (process.platform !== 'darwin') return
+    await flow.passClickWindows()
+    await flow.click(press.x, press.y, 'left', 1, ['control'])
+    await expectMenuAtPress()
+  })
+
   test('opens the Select menu at the pointer, and the bubble of text on several lines stays where it was', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
     test.skip(process.platform !== 'darwin', 'a real right-click: the macOS input helper only')
     const flow = await PickFlow.open(app, window)
@@ -226,14 +279,7 @@ test.describe('A6: a right-click on the selected element', () => {
     const tabId = await flow.tabId()
     const contentsId = (await flow.panel.hookTab()).webContentsId
     expect(await pageExec(app, contentsId, TARGET_PAGE)).toBe(true)
-    // An inline element that starts in the middle of its first line: its first box is not the corner of the box around it.
-    await pageExec(app, contentsId, `(() => {
-      const p = document.createElement('p')
-      p.style.cssText = 'position:absolute;left:60px;top:200px;width:200px;margin:0;font:20px/20px monospace;background:#fff'
-      p.innerHTML = 'Start <span id="wrapped">of a text that goes on over several lines</span>'
-      document.body.append(p)
-      return true
-    })()`)
+    await pageExec(app, contentsId, WRAPPED_TEXT)
     type Band = { strips: Array<{ rect: { x: number; y: number; width: number } }> } | null
 
     await flow.pickButton.click()
@@ -264,8 +310,8 @@ test.describe('A6: a right-click on the selected element', () => {
 })
 
 test.describe('A6: a selected element on a scrolled page', () => {
-  test('its "…" bubble follows a real wheel, down and back up, and still opens the menu', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
-    test.skip(process.platform !== 'darwin', 'a real wheel: the macOS input helper only')
+  for (const wheel of WHEELS) test(`its "…" bubble follows a ${wheel} wheel, down and back up, and still opens the menu`, async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
+    test.skip(wheel === 'real' && process.platform !== 'darwin', 'a real wheel: the macOS input helper only')
     const flow = await PickFlow.open(app, window)
     await flow.load(browserServers.sites.static.url('/probes/page.html'))
     const tabId = await flow.tabId()
@@ -283,14 +329,12 @@ test.describe('A6: a selected element on a scrolled page', () => {
     const top = await bubbleTop()
     expect(top).toBeGreaterThan(0)
 
-    const wheel = MacosRealInput.start()
-    const [x, y] = await screenOf(app, window, 120, 500)
     for (const [turn, scrolled] of [[80, 80], [60, 140], [-140, 0]] as const) {
-      wheel.scroll(x, y, turn)
+      await turnWheel(wheel, flow, 120, 500, turn)
       await expect.poll(() => lineTop(app, contentsId, T.x - 1), { timeout: PICK_WAIT_MS, message: `the line at scroll ${scrolled}` }).toBe(T.y - 2 - scrolled)
       await expect.poll(bubbleTop, { timeout: PICK_WAIT_MS, message: `the bubble at scroll ${scrolled}` }).toBe(top - scrolled)
     }
-    wheel.scroll(x, y, 80)
+    await turnWheel(wheel, flow, 120, 500, 80)
     await expect.poll(bubbleTop, { timeout: PICK_WAIT_MS }).toBe(top - 80)
     await flow.ui.openBubble({ ...T, y: T.y - 80 })
     await expect(flow.ui.actions).toBeVisible()

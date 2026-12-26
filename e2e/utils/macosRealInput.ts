@@ -26,6 +26,9 @@ const KEYS: Record<string, string> = {
   'ctrl+a': 'cmd+a',
   'ctrl+c': 'cmd+c',
   'ctrl+f': 'cmd+f',
+  'ctrl+r': 'cmd+r',
+  'ctrl+shift+r': 'cmd+shift+r',
+  F12: 'f12',
   Return: 'return',
   Escape: 'escape'
 }
