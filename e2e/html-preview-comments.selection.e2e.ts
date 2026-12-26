@@ -187,8 +187,11 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     expect(text).toContain('Note-SEL-a2')
   })
 
-  for (const how of ['click', 'right-click'] as const) {
-    test(`#530 UAT 8, 10 in Select mode a real drag shows no Comment chip; a ${how} on the words, after the pointer moved off, opens nothing – their bubble opens the Selection menu; only Save writes sel`, async ({
+  for (const { how, opens } of [
+    { how: 'click', opens: 'opens nothing – their bubble opens the Selection menu' },
+    { how: 'right-click', opens: 'opens the Selection menu there' }
+  ] as const) {
+    test(`#530 UAT 8, 10 in Select mode a real drag shows no Comment chip; a ${how} on the words, after the pointer moved off, ${opens}; only Save writes sel`, async ({
       windowWithTestProject,
       appWithTestProject,
       testProject
@@ -217,11 +220,13 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
       await pointerOut(app, TARGET)
       const words = { x: Math.round((from.x + to.x) / 2), y }
       expect(await mouseAt(app, words, how === 'click' ? 'left' : 'right', TARGET), 'no preview to click').toBe(true)
-      // Owner decisions 2026-12-16: a click on the selected words changes nothing and a right-click does nothing at all;
-      // the "…" bubble at their end opens the Selection menu.
-      await expectPainted(app, TARGET)
-      await expect(chrome.menu()).toHaveCount(0)
-      await openWordsMenu(app, TARGET)
+      if (how === 'click') {
+        // Owner decision 2026-12-16: a click on the selected words changes nothing; the "…" bubble at their end opens the menu.
+        await expectPainted(app, TARGET)
+        await expect(chrome.menu()).toHaveCount(0)
+        await openWordsMenu(app, TARGET)
+      }
+      // Owner decision 2026-12-25: a right-click on what is selected opens the menu itself, so the bubble is not clicked too.
       await chrome.chooseAddCommentOnSelection()
       await expect(chrome.window()).toHaveAttribute('data-view', /^(identity|new)$/, { timeout: PREVIEW_BUDGET_MS })
       expect(await diskBytes(file), 'nothing is written before Save').toEqual(before)
@@ -269,7 +274,7 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     await selectWords(app)
     const other = await waitForBox(app, 'other', TARGET)
     const away = { x: Math.round(other.left + 40), y: Math.round(other.top + other.height / 2) }
-    // Owner decision 2: a right-click in Select mode does nothing – no menu of any kind.
+    // Owner decision 2026-12-25: a right-click off what is selected does nothing – no menu of any kind.
     expect(await mouseAt(app, away, 'right', TARGET), 'no preview to right-click').toBe(true)
     await expectPainted(app, TARGET)
     await expect(chrome.menu()).toHaveCount(0)
