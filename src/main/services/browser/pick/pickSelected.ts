@@ -5,17 +5,13 @@
  * decisions 2026-12-16), kept out of `BrowserTabPick.ts`.
  *
  * - **A click only selects.** The clicked element keeps its violet line and
- *   gets the bubble outside one of its corners (`pickBubble.ts`); no capture
- *   is taken and no menu opens. Hover goes on outlining other elements. The
- *   selection lasts until another element is clicked, Esc, a navigation or
- *   the end of Select mode; clicking the selected element changes nothing.
- * - **Selected words** (a drag, `pickSelection.ts`) take the element's place:
- *   the bubble sits just after the end of their last line.
- * - **The bubble opens the Select menu**: a press on it (the mouse router asks
- *   {@link PickSelected.bubbleAt}), Enter on the selected element, Shift+F10
- *   or the Menu key ({@link PickSelected.keyConfirm}). The capture is taken
- *   then ({@link PickSelected.captureTarget}) and the menu is anchored to the
- *   bubble ({@link PickSelected.anchor}).
+ *   gets the bubble outside one of its corners (`pickBubble.ts`); no capture is taken and no menu opens. Hover goes
+ *   on outlining other elements. The selection lasts until another element is clicked, Esc, a navigation or the end
+ *   of Select mode; clicking the selected element changes nothing.
+ * - **Selected words** (a drag, `pickSelection.ts`) take the element's place: the bubble sits after their last line.
+ * - **The bubble opens the Select menu**: a press on it (the mouse router asks {@link PickSelected.bubbleAt}), Enter
+ *   on the selected element, Shift+F10 or the Menu key ({@link PickSelected.keyConfirm}). The capture is taken then
+ *   ({@link PickSelected.captureTarget}) and the menu is anchored to the bubble ({@link PickSelected.anchor}).
  * - **It moves with the page** (owner UAT 2026-12-16): the line and the bubble
  *   are drawn inside the page (`pickPageMark.ts`), where the compositor
  *   scrolls them with the content – drawn on the band they trailed every
@@ -48,6 +44,7 @@ import { centre, pointInView, type Box, type Point, type PointerReport } from '.
 import { BUBBLE_INK, hexOf } from './pickOutlineColours'
 import { pagePath, type PageMarkLook } from './pickPageMark'
 import { PAGE_RETRY_READS, sameBox, sameSize, type PickSelectedDeps, type SelectedElement, type SelectedTarget } from './pickSelectedDeps'
+import { SelectedLines } from './pickSelectedLines'
 
 export type { PickSelectedDeps, SelectedTarget } from './pickSelectedDeps'
 
@@ -104,6 +101,8 @@ export class PickSelected {
   private hides = 0
   /** A {@link reveal} is out: a follow tick or a wake meanwhile starts no second one, and a capture's {@link conceal} overtakes it. */
   private revealing = false
+  /** The selected element's boxes, line by line. */
+  private readonly lines = new SelectedLines()
 
   constructor(private readonly deps: PickSelectedDeps) {}
 
@@ -216,10 +215,10 @@ export class PickSelected {
     return this.element !== null ? 'element' : 'words'
   }
 
-  /** Whether `report` is on the selected element, as last read (selected words: `PickSelection.at`). */
+  /** Whether `report` is on the selected element – on one of its lines – as last read (selected words: `PickSelection.at`). */
   onElement(report: PointerReport): boolean {
     const box = this.element?.box ?? null
-    return box !== null && onBox(pointInView(report, this.deps.viewOrigin()), this.deps.toView(box))
+    return box !== null && this.lines.at(pointInView(report, this.deps.viewOrigin()), box, this.deps.toView)
   }
 
   /** The pointer moved to `report`, or left the page (null): the bubble shows its hover colour. Whether it is on the bubble. */
@@ -307,7 +306,7 @@ export class PickSelected {
 
   /** Read the element's box from the engine. A fresh selection goes into the page; else the band draws it. Null: a newer read owns the drawing. */
   private async readBand(element: SelectedElement, turn: number): Promise<boolean | null> {
-    const box = await Promise.all([boxInView(this.deps.reader, this.deps.frames, element.node), this.deps.refreshViewport()])
+    const box = await Promise.all([boxInView(this.deps.reader, this.deps.frames, element.node), this.lines.read(this.deps, element.node), this.deps.refreshViewport()])
       .then(([read]) => read)
       .catch(() => null)
     if (turn !== this.turn || this.element !== element) return null
@@ -331,6 +330,7 @@ export class PickSelected {
     if (read === null) return this.again(turn)
     const moved = !sameBox(this.element !== null ? this.element.box : this.line, read.box) || !sameBox(this.pageBubble, read.bubble)
     this.place(read.box)
+    if (this.element !== null) this.lines.follow(this.deps, this.element.node, read.box)
     this.pageBubble = read.bubble
     return moved
   }

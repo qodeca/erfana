@@ -83,10 +83,11 @@ export interface PickHighlightOptions {
    */
   readonly revealable?: () => boolean
   /**
-   * The page stays on screen and live under the Select menu, and the menu is drawn in the window's own document
-   * (the `<webview>` engine): the held element's line is then the engine's too ({@link PickHighlight.showHeld}).
+   * Whether the page stays on screen and live under a Select menu opened now, and the menu is drawn above it – in the
+   * window's own document (the `<webview>` engine) or in its menu layer (a native view): the held element's line is
+   * then the engine's too ({@link PickHighlight.showHeld}). Asked at each menu; absent: never.
    */
-  readonly heldInPage?: boolean
+  readonly heldInPage?: () => boolean
   /** The "…" bubble to paint with the held element's line, so it stays visible under its menu (`pickHeldBubble.ts`); absent or null: none. */
   readonly heldBubble?: (node: PickNode) => Promise<EngineOutlineBubble | null>
   /** The page and the clock {@link PickHighlight.heldDrawn} waits for the page's paint with (`pickPainted.ts`); absent: no wait. */
@@ -163,7 +164,7 @@ export class PickHighlight {
    *
    * Where the page stays live under the menu ({@link PickHighlightOptions.heldInPage}) and the engine has its own
    * outlines, the engine draws it: it moves with the page when the user scrolls, and the menu, in the window's
-   * document, paints over it. The band is a window above both, so there it would cross the menu and stay behind.
+   * document or its menu layer, paints over it. The band is a window above both, so there it would cross the menu and stay behind.
    *
    * Else the band draws it. The band's window sits above the menu layer, so the band cuts the
    * open menu out of its strips (`OutlineBandDeps.covered`, UAT U12) and never crosses it. The
@@ -186,7 +187,7 @@ export class PickHighlight {
 
   private async drawHeld(node: PickNode): Promise<boolean> {
     const asked = this.generation
-    const engine = this.options.heldInPage === true ? this.engine : undefined
+    const engine = this.options.heldInPage?.() === true ? this.engine : undefined
     const byEngine = engine !== undefined && (await engine.available())
     if (asked !== this.generation) return false
     if (byEngine) return this.holdByEngine(engine, node)

@@ -26,7 +26,7 @@ export interface SelectRig {
   readonly prevented: string[]
 }
 
-export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void; heldInPage?: boolean; watchZoom?: BrowserTabPickDeps['watchZoom'] } = {}): SelectRig {
+export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void; heldInPage?: boolean; watchZoom?: BrowserTabPickDeps['watchZoom']; mac?: boolean } = {}): SelectRig {
   const draws: BandStrip[][] = []
   const surface = { draw: vi.fn((_bounds: unknown, strips: readonly BandStrip[]) => void draws.push([...strips])), hide: vi.fn(), destroy: vi.fn() }
   const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 }, zoom: 1 }) })
@@ -37,6 +37,7 @@ export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void; h
     dispatch: (event) => h.routing.dispatch(event),
     now: () => h.clock.now(),
     doubleClickMs: 500,
+    mac: options.mac,
     focusPage: () => undefined,
     selection: () => h.pick.selection,
     clickPoint: () => h.pick.pointers,
@@ -54,8 +55,8 @@ export async function selectModeOn(h: PickHarness): Promise<void> {
   await settle()
 }
 
-export async function click(h: PickHarness, at: { x: number; y: number }, button = 'left'): Promise<void> {
-  h.contents.mouse('mouseDown', at.x, at.y, button)
-  h.contents.mouse('mouseUp', at.x, at.y, button)
+export async function click(h: PickHarness, at: { x: number; y: number }, button = 'left', modifiers: readonly string[] = []): Promise<void> {
+  h.contents.mouse('mouseDown', at.x, at.y, button, modifiers)
+  h.contents.mouse('mouseUp', at.x, at.y, button, modifiers)
   await settle()
 }

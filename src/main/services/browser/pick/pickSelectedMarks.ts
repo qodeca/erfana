@@ -8,7 +8,8 @@
  *   is the engine's `selected` outline, which Chromium scrolls with the element in the same frame. Nothing goes
  *   into the page – the in-page mark refuses to show, so `PickSelected` keeps to the band – and the band draws
  *   only the "…" bubble, host-drawn as the first release keeps it (O-12, card "Host-drawn bubble"). Selected
- *   words have no element: their bubble is on the band, and no engine outline is set.
+ *   words have no element: their bubble is on the band, and no engine outline is set. While the element moves – the
+ *   page scrolls – the engine paints the bubble too, so it does not trail the page (`pickMovingBubble.ts`).
  * - **It has not** (stock Electron, or a build without fix 4): the in-page mark (`pickPageMark.ts`, the
  *   025-FR-054 fallback) and the band, as before.
  *
@@ -17,9 +18,11 @@
  * then reads it synchronously. On any doubt the fallback draws, and the next draw moves the line to the engine.
  */
 import type { BandMark, OutlineBand } from './pickBand'
+import { lineBoxesInView } from './pickElement'
 import type { PickEngineOutline } from './pickEngineOutline'
+import { MovingBubble, type MovingBubbleDeps } from './pickMovingBubble'
 import { PickPageMark, type PageMarkContents, type PageMarkLook, type PageMarkRead, type PageMarkTarget } from './pickPageMark'
-import type { SelectedTarget } from './pickSelectedDeps'
+import type { PickSelectedDeps, SelectedTarget } from './pickSelectedDeps'
 
 /** What `PickSelected` draws with: the band's mark and bubble, and the in-page mark. */
 export interface SelectedMarks {
@@ -40,13 +43,15 @@ export interface SelectedMarks {
  * The surfaces for one tab's selection.
  *
  * @param target - What is selected now (`PickSelected.target`): the element whose line the engine draws.
+ * @param follow - What the engine's bubble of a moving element is placed with.
  */
 export function selectedMarks(
   contents: PageMarkContents,
   track: (call: Promise<unknown>) => Promise<unknown>,
   band: OutlineBand | null | undefined,
   engine: PickEngineOutline | undefined,
-  target: () => SelectedTarget | null
+  target: () => SelectedTarget | null,
+  follow: Pick<PickSelectedDeps, 'reader' | 'frames'> & Pick<MovingBubbleDeps, 'clock' | 'toView'>
 ): SelectedMarks {
   const page = new PickPageMark(contents, track)
   const pageMark: SelectedMarks['pageMark'] = {
@@ -59,17 +64,26 @@ export function selectedMarks(
     conceal: (on) => page.conceal(on),
     remove: () => page.remove()
   }
+  const moving = engine === undefined || band === undefined || band === null ? null : new MovingBubble({ band, engine, clock: follow.clock, toView: follow.toView, boxes: (node) => lineBoxesInView(follow.reader, follow.frames, node), painted: () => page.painted(true) })
+  /** Set or clear the engine's `selected` outline for `mark`, and give the band what is left for it to draw. */
+  const place = (on: OutlineBand, mark: BandMark | null): void => {
+    const element = target()
+    if (moving !== null && engine?.drawing === true && mark !== null && mark.outline !== null && element !== null) return moving.draw(mark, element.node)
+    moving?.stop()
+    engine?.clear('selected')
+    on.mark(mark)
+  }
   let latest: BandMark | null = null
   let menuOpen = false
   const draw = (mark: BandMark | null): void => {
     latest = mark
     if (menuOpen) return
     if (band === undefined || band === null) return
-    band.mark(engineMark(engine, mark, target()))
+    place(band, mark)
     // Not asked yet (a selection made before any hover, and none through the page): ask, then draw again.
     if (engine !== undefined && engine.state.support === null && mark !== null) {
       void engine.available().then((present) => {
-        if (present && latest === mark && !menuOpen) band.mark(engineMark(engine, mark, target()))
+        if (present && latest === mark && !menuOpen) place(band, mark)
       })
     }
   }
@@ -90,19 +104,9 @@ export function selectedMarks(
   const menu = (open: boolean): void => {
     if (open === menuOpen) return
     menuOpen = open
-    if (open) band?.mark(null)
-    else draw(latest)
+    if (!open) return draw(latest)
+    moving?.stop()
+    band?.mark(null)
   }
   return { band: drawn, pageMark, menu, painted: () => page.painted(engine !== undefined && engine.state.selected !== null) }
-}
-
-/** Set or clear the engine's `selected` outline for `mark`, and give the band what is left for it to draw. */
-function engineMark(engine: PickEngineOutline | undefined, mark: BandMark | null, target: SelectedTarget | null): BandMark | null {
-  if (engine === undefined) return mark
-  if (mark === null || mark.outline === null || target === null || !engine.drawing) {
-    engine.clear('selected')
-    return mark
-  }
-  void engine.show('selected', target.node, mark.line)
-  return { ...mark, outline: null }
 }

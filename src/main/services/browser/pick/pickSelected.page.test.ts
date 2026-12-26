@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
-vi.mock('./pickElement', () => ({ boxInView: vi.fn() }))
+vi.mock('./pickElement', () => ({ boxInView: vi.fn(), lineBoxesInView: vi.fn(async () => []) }))
 vi.mock('./pickPageMark', async (original) => ({ ...(await original<typeof import('./pickPageMark')>()), pagePath: vi.fn() }))
 
 import { createManualClock, type TestClock } from '../../../../shared/clock'

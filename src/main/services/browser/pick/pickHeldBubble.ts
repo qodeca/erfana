@@ -12,11 +12,11 @@
  */
 import { ACTION_BUBBLE_SIZE_PX } from '../../../../shared/comments/overlayCore/actionBubble'
 import { PERSISTENT_OUTLINE_BUBBLE_OFFSET_MAX } from '../cdp/cdpPinned'
-import { isRecord } from '../cdp/cdpTypes'
 import type { PickNode, PickReader } from './pickCdp'
+import { lineBoxesInView } from './pickElement'
 import type { EngineOutlineBubble } from './pickEngineOutline'
 import type { PickFrames } from './pickFrames'
-import { mapBox, quadBounds, quadFrom, type Box } from './pickGeometry'
+import type { Box } from './pickGeometry'
 import { BUBBLE_INK } from './pickOutlineColours'
 
 export interface HeldBubbleDeps {
@@ -37,24 +37,10 @@ export async function heldBubble(deps: HeldBubbleDeps, node: PickNode): Promise<
   // Before any wait: the band's bubble goes once the page draws this one.
   const bubble = deps.bubble()
   if (bubble === null) return null
-  const [first] = await Promise.all([firstBox(deps, node), deps.refreshViewport().catch(() => undefined)])
-  if (first === null) return null
+  const [[first]] = await Promise.all([lineBoxesInView(deps.reader, deps.frames, node), deps.refreshViewport().catch(() => undefined)])
+  if (first === undefined) return null
   const from = deps.toView(first)
   const at = { offsetX: bubble.x - from.x, offsetY: bubble.y - from.y }
   if (Math.max(Math.abs(at.offsetX), Math.abs(at.offsetY)) > PERSISTENT_OUTLINE_BUBBLE_OFFSET_MAX) return null
   return { ...at, size: ACTION_BUBBLE_SIZE_PX, body: deps.body(), ink: BUBBLE_INK }
-}
-
-/** The node's first border box in the top-level viewport (CSS px), or null when it has none or its frame went. */
-async function firstBox({ reader, frames }: HeldBubbleDeps, node: PickNode): Promise<Box | null> {
-  try {
-    const [answer, toView] = await Promise.all([
-      reader.call('DOM.getContentQuads', { backendNodeId: node.backendNodeId }, node.sessionKey),
-      frames.toView(node.sessionKey)
-    ])
-    const quad = quadFrom(isRecord(answer) && Array.isArray(answer.quads) ? answer.quads[0] : undefined)
-    return quad === null ? null : mapBox(toView, quadBounds(quad))
-  } catch {
-    return null
-  }
 }

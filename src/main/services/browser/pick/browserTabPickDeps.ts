@@ -102,8 +102,11 @@ export interface BrowserTabPickDeps {
   readonly isGitIgnored?: IsGitIgnored
   /** Erfana's live outline (ADR 0007 decision 6, amended 2026-11-05); without it the engine draws one. */
   readonly band?: OutlineBand | null
-  /** The page stays live in the window under the Select menu (the `<webview>` engine): the engine keeps the held element's line. */
-  readonly heldInPage?: boolean
+  /**
+   * Whether the page stays live in the window under a Select menu opened now (a `<webview>`, or a native view with the
+   * window's menu layer above it): the engine keeps the held element's line. Absent: never.
+   */
+  readonly heldInPage?: () => boolean
   /** The system highlight colour while forced colours are on, else null; the outline then takes it, with no fill (issue #507). */
   readonly forcedHighlight?: () => string | null
   /**

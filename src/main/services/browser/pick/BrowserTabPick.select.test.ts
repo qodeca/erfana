@@ -67,6 +67,62 @@ describe('BrowserTabPick – a click selects, the bubble opens the menu (owner d
     expect(r.h.events.find((e) => e.kind === 'captured')).toMatchObject({ summary: { name: expect.stringMatching(/^button#save/) } })
   })
 
+  describe('an inline element on three lines: the box around them has an empty part before the first line and after the last', () => {
+    const WRAPPED = { id: 40, tag: 'a', parent: 2, attrs: { id: 'wrapped' }, box: [400, 300, 100, 60], lines: [[450, 300, 50, 20], [400, 320, 100, 20], [400, 340, 30, 20]] } as const
+    const captured = () => r.h.events.find((e) => e.kind === 'captured')
+    beforeEach(async () => {
+      r.h.page.add(WRAPPED)
+      await click(r.h, { x: 460, y: 310 })
+      expect(r.h.pick.selected.target?.node.backendNodeId).toBe(40)
+    })
+
+    it.each([
+      ['before the first line', { x: 410, y: 310 }],
+      ['after the last line', { x: 480, y: 350 }]
+    ])('a right click in the empty part %s opens nothing', async (_name, at) => {
+      await click(r.h, at, 'right')
+      expect(captured()).toBeUndefined()
+      expect(r.h.state().surface).toBe('none')
+    })
+
+    it.each([
+      ['the first', { x: 460, y: 310 }],
+      ['the last', { x: 410, y: 350 }]
+    ])('a right click on %s line opens the menu there', async (_name, at) => {
+      await click(r.h, at, 'right')
+      expect(captured()).toMatchObject({ pickPoint: at, summary: { name: expect.stringMatching(/^a#wrapped/) } })
+    })
+
+    it('an engine that gives no lines: the box around them counts', async () => {
+      r.h.page.cdp.handle('DOM.getContentQuads', () => ({ quads: [] }))
+      await click(r.h, { x: 460, y: 310 })
+      await click(r.h, { x: 410, y: 310 }, 'right')
+      expect(r.h.state().surface).toBe('menu')
+    })
+  })
+
+  describe('a Ctrl+click on macOS', () => {
+    beforeEach(async () => {
+      r = rig({ mac: true })
+      await selectModeOn(r.h)
+    })
+
+    it('on the selected element opens its menu where the pointer is, as a right click', async () => {
+      await click(r.h, ON_BUTTON)
+      await click(r.h, { x: 100, y: 45 }, 'left', ['control'])
+      const captured = r.h.events.filter((e) => e.kind === 'captured')
+      expect(captured).toEqual([expect.objectContaining({ pickPoint: { x: 100, y: 45 } })])
+      expect(r.h.state().surface).toBe('menu')
+      expect(r.prevented.slice(-2)).toEqual(['mouseDown:left', 'mouseUp:left'])
+    })
+
+    it('on an element not selected selects it, as a left click', async () => {
+      await click(r.h, ON_BUTTON, 'left', ['control'])
+      expect(r.h.pick.selected.target?.node.backendNodeId).toBe(4)
+      expect(kinds(r.h)).not.toContain('capturing')
+    })
+  })
+
   describe('Select this element, from the page\'s menu (owner decision 2026-12-25)', () => {
     const closeMenu = async (): Promise<void> => {
       const id = r.h.pick.capture?.id

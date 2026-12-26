@@ -214,6 +214,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       dispatch: (event) => this.dispatch(event),
       now: () => deps.clock.now(),
       doubleClickMs: deps.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS,
+      mac: deps.platform === 'darwin',
       focusPage: () => this.focusPageNow('mouse'),
       replayPress: (at) => {
         if (!deps.contents.isDestroyed()) deps.contents.sendInputEvent?.({ type: 'mouseDown', x: at.x, y: at.y, button: 'left', clickCount: 1 })

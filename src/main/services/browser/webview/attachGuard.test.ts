@@ -35,7 +35,7 @@ describe('the A3 <webview> attach guard', () => {
     deps = { tickets, isMainHost: () => true, expectWebview: vi.fn(() => withdraw), platform: 'linux', defer: (run) => deferred.push(run) }
   })
 
-  const attempt = (src: unknown, prefs: Record<string, unknown> = { nodeIntegration: true, preload: '/evil.js', webSecurity: false, sandbox: false, contextIsolation: false }, params: Record<string, unknown> = {}) => {
+  const attempt = (src: unknown, prefs: Record<string, unknown> = { nodeIntegration: true, preload: '/evil.js', webSecurity: false, sandbox: false, contextIsolation: false, transparent: true, disablePopups: true }, params: Record<string, unknown> = {}) => {
     const event = { preventDefault: vi.fn() }
     const allParams = { ...UNSET_ATTRIBUTES, src, ...params }
     const ok = onWillAttach(deps, host, event, prefs, allParams)

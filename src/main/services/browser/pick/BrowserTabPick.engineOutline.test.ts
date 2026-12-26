@@ -12,6 +12,7 @@ vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn()
 
 import { settle } from './__test-helpers__/pickHarness'
 import { BUTTON_BUBBLE as BUBBLE, click, ON_BUTTON, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
+import { TRACK_MS } from './pickSelected'
 import { PAGE_MARK_GLOBAL } from './pickPageMarkScript'
 
 const ON_BUBBLE = { x: 130, y: 60 }
@@ -113,6 +114,33 @@ describe('BrowserTabPick on an engine with the outline patch (engine plan A6)', 
     expect(cdp.disabled).toBeGreaterThan(0)
     expect(r.h.pick.highlight.engine?.state).toMatchObject({ hover: null, selected: null, hidden: false })
     expect(r.band.bubble).toBeNull()
+  })
+})
+
+describe('the page scrolls under a selected element', () => {
+  it('the engine paints the bubble with the page until it rests, and a press on it still opens the menu', async () => {
+    const r = rig()
+    patchEngine(r)
+    await selectModeOn(r.h)
+    // Room above it, so the bubble keeps its corner.
+    r.h.page.add({ id: 41, tag: 'div', parent: 2, attrs: { id: 'low' }, box: [400, 400, 100, 40] })
+    await click(r.h, { x: 420, y: 410 })
+    const rested = r.band.bubble!
+    const selected = () => r.h.pick.highlight.engine?.state.selected
+    expect(selected()?.bubble).toBeNull()
+
+    vi.spyOn(r.h.contents, 'executeJavaScriptInIsolatedWorld').mockResolvedValue(true) // the page draws its frames
+    r.h.contents.scroll('gestureScrollUpdate')
+    await settle() // the page held for the selection runs again
+    r.h.page.add({ id: 41, tag: 'div', parent: 2, attrs: { id: 'low' }, box: [400, 340, 100, 40] })
+    r.h.clock.advance(TRACK_MS)
+    await settle()
+    expect(selected()?.bubble).toMatchObject({ offsetX: rested.x - 400, offsetY: rested.y - 400 })
+    expect(r.draws.at(-1)).toEqual([])
+    expect(r.band.bubble).toEqual({ ...rested, y: rested.y - 60 })
+
+    await click(r.h, { x: rested.x + 6, y: rested.y - 60 + 6 })
+    expect(r.h.events.find((e) => e.kind === 'captured')).toMatchObject({ summary: { name: expect.stringMatching(/^div#low/) } })
   })
 })
 

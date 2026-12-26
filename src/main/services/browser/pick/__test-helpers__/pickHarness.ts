@@ -77,9 +77,9 @@ export class FakePickContents extends EventEmitter implements PickContents {
     this.removedCss.push(key)
   }
   /** A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0); true when the pick kept it from the page. */
-  mouse(type: string, x: number, y: number, button = 'left'): boolean {
+  mouse(type: string, x: number, y: number, button = 'left', modifiers: readonly string[] = []): boolean {
     let kept = false
-    this.emit('before-mouse-event', { preventDefault: () => void (kept = true) }, { type, x, y, globalX: 0, globalY: 0, button })
+    this.emit('before-mouse-event', { preventDefault: () => void (kept = true) }, { type, x, y, globalX: 0, globalY: 0, button, modifiers })
     return kept
   }
 
@@ -175,7 +175,7 @@ export function pickHarness(
         faults,
         bench,
         band: options.band,
-        heldInPage: options.heldInPage
+        heldInPage: () => options.heldInPage === true
       })
     }
   })

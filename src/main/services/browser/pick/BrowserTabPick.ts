@@ -127,7 +127,7 @@ export class BrowserTabPick {
     // Closed gate: the page is about to freeze, or a call is stuck – the snapshot answers (plan D10).
     this.reads = captureReads(deps, this.reader, this.frames, () => this.freeze.isFrozen || this.reader.gate.isClosed)
     this.selection = new PickSelection({ contents: deps.contents, active: () => this.active, toView, changed: () => this.selected.words(this.selection.lastLine(deps.viewSize?.() ?? null)) })
-    const marks = (this.marks = selectedMarks(deps.contents, (call) => this.reader.gate.track(call), deps.band, this.highlight.engine, () => this.selected.target))
+    const marks = (this.marks = selectedMarks(deps.contents, (call) => this.reader.gate.track(call), deps.band, this.highlight.engine, () => this.selected.target, { reader: this.reader, frames: this.frames, clock: deps.clock, toView }))
     this.selected = new PickSelected({
       reader: this.reader, frames: this.frames, band: marks.band, clock: deps.clock, toView, viewOrigin: deps.viewOrigin, selection: this.selection,
       refreshViewport: () => this.viewport.get(), line: () => this.highlight.lineColour(), live: () => this.active && this.held === null && !deps.routing.state().capturing && !this.hold.isOn,

@@ -295,7 +295,7 @@ describe('BrowserTabInput – the routers wired to the pick (#530)', () => {
 
   it('a click that waited for the selection read arms the pick\'s click point before the confirm', async () => {
     const { selection, land } = waitingSelection()
-    const clickPoint = { arm: vi.fn(), takeClick: vi.fn(() => null) }
+    const clickPoint = { arm: vi.fn(), takeClick: vi.fn(() => null), pressIsRight: vi.fn() }
     selecting({ selection, clickPoint })
     contents.mouse('mouseDown', 'left', { x: 10, y: 10 })
     contents.mouse('mouseUp', 'left', { x: 10, y: 10 })

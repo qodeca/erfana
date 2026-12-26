@@ -54,7 +54,7 @@ describe('PickHighlight with the engine’s outline (engine plan A6)', () => {
   })
 
   it('the held element’s line: hidden outlines are painted again, and a menu closed meanwhile leaves none', async () => {
-    const { highlight } = setup({ heldInPage: true, revealable: () => false })
+    const { highlight } = setup({ heldInPage: () => true, revealable: () => false })
     await highlight.hideForCapture()
     await highlight.showHeld(top(4))
     expect(highlight.engine?.state).toMatchObject({ hidden: false, hover: { node: { backendNodeId: 4 } } })
@@ -69,7 +69,7 @@ describe('PickHighlight with the engine’s outline (engine plan A6)', () => {
   it('heldDrawn waits for the page to paint the line: a page paused before that would never show it', async () => {
     let paint = (): void => undefined
     const contents = { executeJavaScriptInIsolatedWorld: () => new Promise<void>((resolve) => (paint = resolve)) }
-    const { highlight } = setup({ heldInPage: true, paint: { contents, clock: { setTimeout: vi.fn(() => 0 as never), clearTimeout: vi.fn() } } })
+    const { highlight } = setup({ heldInPage: () => true, paint: { contents, clock: { setTimeout: vi.fn(() => 0 as never), clearTimeout: vi.fn() } } })
     await highlight.hideForCapture()
     void highlight.showHeld(top(4))
     let drawn = false

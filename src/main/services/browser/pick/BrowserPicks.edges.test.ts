@@ -173,6 +173,26 @@ describe('BrowserPicks edges', () => {
     expect(deps.viewSize()).toBeNull()
   })
 
+  it.each([
+    ['a <webview>', 'webview', false, false, true],
+    ['a native view – a tab a page opened – under the window\'s menu layer', 'view', true, false, true],
+    ['a native view without the layer: its still picture covers it', 'view', false, false, false],
+    ['a native view of a window that is gone', 'view', true, true, false]
+  ])('whether the page stays live under the Select menu, so it holds the outline and the bubble itself: %s', (_name, engine, layer, gone, held) => {
+    const contents = new FakePickContents()
+    const asked = vi.fn((_hostId: number) => layer)
+    const picks = new BrowserPicks({ clock: createManualClock(), encodePng: () => new Uint8Array(), sessionOf: () => samplePage({ crossSite: false }).cdp, menuInLayer: asked })
+    const tab = {
+      id: 'tab-1', contents, projectRoot: root, windowId: 7, deviceMode: deviceMode(contents), zoomSignal: new TabZoomSignal(),
+      surface: { engine, placement: () => null, watchPlacement: () => () => undefined }
+    } as unknown as BrowserTab
+    const pick = picks.attach(tab, { id: 7, isDestroyed: () => gone } as unknown as TabHost, input(), () => undefined)
+    // Asked at each menu, not once: the layer may come up after the tab.
+    expect(asked).not.toHaveBeenCalled()
+    expect((pick as unknown as { deps: { heldInPage: () => boolean } }).deps.heldInPage()).toBe(held)
+    if (engine === 'view' && !gone) expect(asked).toHaveBeenCalledWith(7)
+  })
+
   describe('layer surfaces over the window (UAT U12, U15)', () => {
     function bandRig(covers: () => readonly Box[]) {
       const page = samplePage({ crossSite: false })

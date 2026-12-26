@@ -256,6 +256,12 @@ describe('BrowserPicks', () => {
       attached = false
       await expect(deviceImage(open())).resolves.toBeNull()
       expect(order).toEqual([])
+      // A native view that stays in the window under the menu layer is the same: its outline is painted on it.
+      ;(tab.surface as unknown as { engine: string }).engine = 'view'
+      const layered = new BrowserPicks({ clock, encodePng, decodePng: () => image, menuInLayer: () => true, sessionOf: (c) => (c === contents ? page.cdp : null) })
+      const under = layered.attach(tab, { id: 7, isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) } as unknown as TabHost, input(), () => undefined)!
+      await expect((under as unknown as { deps: { deviceImage: (menuClosed: AbortSignal) => Promise<unknown> } }).deps.deviceImage(open())).resolves.toBeNull()
+      expect(order).toEqual([])
     })
 
     it('places the pointer origin at the window content plus the view, none while the host is gone', () => {

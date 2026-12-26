@@ -76,6 +76,14 @@ export function quadBounds(q: Quad): Box {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
 }
 
+/** The box around `boxes`; null for none. */
+export function boundsOf(boxes: readonly Box[]): Box | null {
+  return boxes.length === 0 ? null : boxes.reduce((a, b) => {
+    const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)]
+    return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y }
+  })
+}
+
 export function applyAffine(m: Affine, p: Point): Point {
   return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f }
 }

@@ -11,6 +11,9 @@
  * selects text, and confirms at its release – at the press point, which is
  * where the user aimed. The click point lasts one event: only the confirm the
  * reducer queued in that event (one microtask later) may use it.
+ *
+ * A Ctrl+click on macOS that the router took as a right click is one here
+ * too, press and release ({@link PickPointers.buttonOf}).
  */
 import type { PointerReport } from './pickGeometry'
 
@@ -27,6 +30,26 @@ export class PickPointers {
   private press: PointerReport | null = null
   /** Which recorded click the pending expiry belongs to. */
   private clickTurn = 0
+  /** The router took the left press it just heard as a right one. */
+  private asRight = false
+  /** The left button is down, or was let go last, for a press taken as a right one. */
+  private leftIsRight = false
+
+  /** The left press of this very event is a right click ({@link buttonOf} hears it next). */
+  pressIsRight(): void {
+    this.asRight = true
+  }
+
+  /** The button `mouse` counts as; asked once per press and release, after the router heard it. */
+  buttonOf(mouse: PickMouse): string {
+    const button = mouse.button ?? 'left'
+    if (button !== 'left') return button
+    if (mouse.type === 'mouseDown') {
+      this.leftIsRight = this.asRight
+      this.asRight = false
+    }
+    return this.leftIsRight ? 'right' : button
+  }
 
   /** Record a press, or a left release's click point; other events are not clicks. */
   record(mouse: PickMouse): void {
