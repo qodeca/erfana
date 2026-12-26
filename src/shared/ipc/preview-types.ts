@@ -271,6 +271,12 @@ export interface PreviewEmitters {
    */
   resizeHold?(panelId: string, held: boolean): void
   /**
+   * View > Reload over the preview tab `panelId` of window `windowId`: its
+   * panel reloads. Only that window hears it, because panel ids are
+   * path-derived. Optional HERE for the same reason as `resizeHold`.
+   */
+  reloadRequested?(panelId: string, ignoreCache: boolean, windowId: number): void
+  /**
    * A load main started has committed, or the page stepped to another place
    * in itself (issue #124, part 3 §3.5). `change` names a gated history entry,
    * never the URL that committed.

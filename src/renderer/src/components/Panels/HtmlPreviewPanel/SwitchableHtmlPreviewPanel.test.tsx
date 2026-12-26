@@ -108,7 +108,7 @@ describe('SwitchableHtmlPreviewPanel', () => {
     render(<SwitchableHtmlPreviewPanel {...props} />)
     expect(useSettingsStore.getState().isOpen).toBe(false)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Open settings' }))
-    expect(useSettingsStore.getState().isOpen).toBe(true)
+    expect(useSettingsStore.getState()).toMatchObject({ isOpen: true, focusSection: 'html-preview' })
     expect(openFileInPanel).not.toHaveBeenCalled()
   })
 

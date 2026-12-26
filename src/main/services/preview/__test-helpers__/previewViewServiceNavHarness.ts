@@ -262,7 +262,8 @@ export function makeHarness(
     backdropChanged: vi.fn(),
     loadStateChanged: vi.fn(),
     boundsApplied: vi.fn(),
-    pageChanged: vi.fn()
+    pageChanged: vi.fn(),
+    reloadRequested: vi.fn()
   }
   const checkEligibility = vi.fn<PreviewEligibilityCheck>(async () => ({ eligible: true }))
   const readEntryHtml = vi.fn(async (filePath: string) => {

@@ -109,6 +109,17 @@ describe('PreviewViewService – a hung page', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('a host approved during the hang: the stuck process ends, then the page loads with the new hosts', async () => {
+    const { h, page } = await hungPage()
+
+    await h.service.applyApprovedHosts('panel-A', ['cdn.example'])
+    expect(page.contents.forcefullyCrashRenderer).toHaveBeenCalledTimes(1)
+    expect(page.contents.reloadIgnoringCache).not.toHaveBeenCalled()
+
+    page.emit('render-process-gone', {}, { reason: 'killed' })
+    expect(page.contents.reloadIgnoringCache).toHaveBeenCalledTimes(1)
+  })
+
   it('a healthy page is reloaded in place', async () => {
     const h = makeHarness()
     const page = await h.openCommitted('a.html')

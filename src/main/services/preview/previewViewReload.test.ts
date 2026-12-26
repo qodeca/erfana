@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /** View > Reload picks the page the reader means, or none (`previewViewReload.ts`). */
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createPreviewViewReload } from './previewViewReload'
 
@@ -12,8 +12,11 @@ const view = (state: { focused?: boolean; drawn?: boolean; panelId?: string } = 
   reload: vi.fn()
 })
 
+const askPanel = vi.fn()
 const reloadShown = (...entries: Array<{ view: ReturnType<typeof view>; windowId: number }>) =>
-  createPreviewViewReload({ registry: { all: () => entries } })
+  createPreviewViewReload({ registry: { all: () => entries }, askPanel })
+
+beforeEach(() => askPanel.mockClear())
 
 describe('createPreviewViewReload', () => {
   it.each([true, false])('reloads the page drawn in the window, passing the cache choice on (%s)', ignoreCache => {
@@ -44,21 +47,24 @@ describe('createPreviewViewReload', () => {
     expect(other.reload).not.toHaveBeenCalled()
   })
 
-  it("reloads the active tab's page although it is not drawn: it failed, hangs or was deleted", () => {
-    const failed = view({ panelId: 'active' })
-    const behind = view({ panelId: 'behind' })
-    expect(reloadShown({ view: behind, windowId: 1 }, { view: failed, windowId: 1 })(1, true, 'active')).toBe(true)
-    expect(failed.reload).toHaveBeenCalledExactlyOnceWith(true)
-    expect(behind.reload).not.toHaveBeenCalled()
-  })
-
   it.each([
-    ['no page: Run HTML files is off, or it never opened', []],
+    ['its page drawn', [{ view: view({ panelId: 'active', drawn: true }), windowId: 1 }]],
+    ['its page focused, as in Select mode', [{ view: view({ panelId: 'active', focused: true }), windowId: 1 }]],
+    ['its page hidden: it failed, hangs or was deleted', [{ view: view({ panelId: 'active' }), windowId: 1 }]],
+    ['no page: it could not open, or Run HTML files is off', []],
     ['its file previewed in another window', [{ view: view({ panelId: 'active', drawn: true }), windowId: 2 }]],
     ['a page of another tab still drawn', [{ view: view({ panelId: 'behind', drawn: true }), windowId: 1 }]]
-  ])('an active preview tab with %s: nothing reloads, the window neither', (_name, entries) => {
-    expect(reloadShown(...entries)(1, false, 'active')).toBe(true)
+  ])('an active preview tab with %s: its panel is asked, and nothing else reloads', (_name, entries) => {
+    expect(reloadShown(...entries)(1, true, 'active')).toBe(true)
+    expect(askPanel).toHaveBeenCalledExactlyOnceWith('active', true, 1)
     for (const entry of entries) expect(entry.view.reload).not.toHaveBeenCalled()
+  })
+
+  it('a focused page beside the active tab reloads itself: the key was pressed in it', () => {
+    const focused = view({ panelId: 'other-group', focused: true })
+    expect(reloadShown({ view: focused, windowId: 1 })(1, true, 'active')).toBe(true)
+    expect(focused.reload).toHaveBeenCalledExactlyOnceWith(true)
+    expect(askPanel).not.toHaveBeenCalled()
   })
 
   it('answers false with no preview at all', () => {

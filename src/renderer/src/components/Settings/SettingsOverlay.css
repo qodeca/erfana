@@ -103,6 +103,12 @@
 }
 
 /* Settings Section Title - Section header with border */
+/* A heading takes focus when Settings opens at its section */
+.settings-section-title:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-border-focus);
+  outline-offset: var(--space-1);
+}
+
 .settings-section-title {
   font-size: var(--text-lg);
   font-weight: var(--font-semibold);

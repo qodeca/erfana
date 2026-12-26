@@ -343,10 +343,10 @@ export class PreviewLiveView {
     // reload commits, its new page scope replaces the failure log, the
     // blocked-host ledger and the CSP dedupe together, and every host the reader
     // did NOT approve is refused, listed and approvable again. A reload that
-    // never commits leaves the page as it was.
-    void this.parts.page.startPageLoad(this.currentPage(), 'reload', () =>
-      this.wc.reloadIgnoringCache()
-    )
+    // never commits leaves the page as it was. A page that hangs has its process ended first.
+    this.parts.hang.reload(() => {
+      void this.parts.page.startPageLoad(this.currentPage(), 'reload', () => this.wc.reloadIgnoringCache())
+    })
   }
 
   find(text: string, options: PreviewFindOptions): void {

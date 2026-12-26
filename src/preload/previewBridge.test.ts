@@ -256,6 +256,11 @@ const EVENT_MEMBERS = [
     method: 'onResizeHold',
     channel: PreviewEvents.RESIZE_HOLD,
     payload: { panelId: PANEL_ID, held: true }
+  },
+  {
+    method: 'onReloadRequested',
+    channel: PreviewEvents.RELOAD_REQUESTED,
+    payload: { panelId: PANEL_ID, ignoreCache: true }
   }
 ] as const
 
@@ -507,7 +512,8 @@ const BRIDGE_MEMBERS: Record<keyof PreviewBridge, true> = {
   onForwardedShortcut: true,
   onOpenFileRequested: true,
   onPageChanged: true,
-  onResizeHold: true
+  onResizeHold: true,
+  onReloadRequested: true
 }
 
 describe('previewBridge surface', () => {

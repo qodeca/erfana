@@ -205,4 +205,25 @@ describe('usePreviewPanelActions – Reload (QG-9 F7)', () => {
     await act(async () => result.current.reload())
     expect(reopen).toHaveBeenCalledTimes(times)
   })
+
+  it("never reloads the page of another window that holds the file: this tab's open is tried again", async () => {
+    const reload = vi.fn(async () => ({ ok: true }))
+    ;(window as unknown as { api: unknown }).api = { preview: { onForwardedShortcut: vi.fn(() => () => {}), reload } }
+    const reopen = vi.fn()
+    const { result } = renderHook(() =>
+      usePreviewPanelActions({
+        panelId: 'preview-1',
+        filePath: '/proj/page.html',
+        api: { close: vi.fn() },
+        containerApi: {} as DockviewApi,
+        searchProvider: { clearHighlights: vi.fn() },
+        chipRef: { current: null },
+        limitReached: true,
+        reopen
+      })
+    )
+    await act(async () => result.current.reload())
+    expect(reload).not.toHaveBeenCalled()
+    expect(reopen).toHaveBeenCalledTimes(1)
+  })
 })

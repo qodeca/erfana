@@ -334,6 +334,7 @@ exports[`preload surface > window.api.preview exposes the expected members 1`] =
   "onLoadStateChanged",
   "onOpenFileRequested",
   "onPageChanged",
+  "onReloadRequested",
   "onResizeHold",
   "onStillFrameChanged",
   "onVisibilityApplied",

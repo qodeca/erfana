@@ -48,7 +48,7 @@ function PreviewOff({ api, containerApi, params }: IDockviewPanelProps<HtmlPrevi
         message={COPY.off}
         actionLabel={COPY.openAsSource}
         onAction={() => openFileInPanel(containerApi, params.filePath, { kind: 'editor' })}
-        secondaryAction={{ label: COPY.openSettings, onAction: () => useSettingsStore.getState().openSettings() }}
+        secondaryAction={{ label: COPY.openSettings, onAction: () => useSettingsStore.getState().openSettings({ section: 'html-preview' }) }}
       />
     </div>
   )

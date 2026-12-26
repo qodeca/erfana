@@ -19,6 +19,7 @@ import type { PreviewBridge } from '../shared/ipc/preview-bridge-types'
 import type {
   PreviewNavigateRequest,
   PreviewPageChangedPayload,
+  PreviewReloadRequestedPayload,
   PreviewResizeHoldPayload
 } from '../shared/ipc/preview-navigation-schema'
 import type {
@@ -159,5 +160,8 @@ export const previewBridge: PreviewBridge = {
     subscribe(PreviewEvents.PAGE_CHANGED, callback),
 
   onResizeHold: (callback: (payload: PreviewResizeHoldPayload) => void): (() => void) =>
-    subscribe(PreviewEvents.RESIZE_HOLD, callback)
+    subscribe(PreviewEvents.RESIZE_HOLD, callback),
+
+  onReloadRequested: (callback: (payload: PreviewReloadRequestedPayload) => void): (() => void) =>
+    subscribe(PreviewEvents.RELOAD_REQUESTED, callback)
 }

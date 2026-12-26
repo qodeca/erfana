@@ -17,6 +17,7 @@
 import type {
   PreviewNavigateRequest,
   PreviewPageChangedPayload,
+  PreviewReloadRequestedPayload,
   PreviewResizeHoldPayload
 } from './preview-navigation-schema'
 import type {
@@ -137,4 +138,6 @@ export interface PreviewBridge {
   onPageChanged(callback: (payload: PreviewPageChangedPayload) => void): () => void
   /** A window-edge resize hid this panel's view, or ended (issue #124). */
   onResizeHold(callback: (payload: PreviewResizeHoldPayload) => void): () => void
+  /** View > Reload was picked over this window's active preview tab. */
+  onReloadRequested(callback: (payload: PreviewReloadRequestedPayload) => void): () => void
 }

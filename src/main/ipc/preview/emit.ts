@@ -38,6 +38,7 @@ import {
 } from '../../../shared/ipc/preview-schema'
 import {
   PreviewPageChangedPayloadSchema,
+  PreviewReloadRequestedPayloadSchema,
   PreviewResizeHoldPayloadSchema
 } from '../../../shared/ipc/preview-navigation-schema'
 import type { PreviewBlockedKind } from '../../../shared/ipc/previewBlockedKind'
@@ -101,6 +102,8 @@ export interface PreviewEmittersDeps {
 export interface PreviewEmitterBundle extends PreviewEmitters {
   /** Required here: the real bundle always tells the renderer about a resize hold (issue #124). */
   resizeHold(panelId: string, held: boolean): void
+  /** Required here: without it View > Reload over a preview tab does nothing. */
+  reloadRequested(panelId: string, ignoreCache: boolean, windowId: number): void
   /** Required here: the real bundle always tells the renderer a tab's page changed (issue #124). */
   pageChanged(panelId: string, change: PreviewPageChange): void
   /** Forward one of the four enumerated accelerators (§1.9) to the renderer. */
@@ -304,6 +307,15 @@ export function createPreviewEmitters(deps: PreviewEmittersDeps): PreviewEmitter
      */
     resizeHold(panelId: string, held: boolean): void {
       validateAndSend(PreviewEvents.RESIZE_HOLD, PreviewResizeHoldPayloadSchema, { panelId, held })
+    },
+
+    reloadRequested(panelId: string, ignoreCache: boolean, windowId: number): void {
+      validateAndSend(
+        PreviewEvents.RELOAD_REQUESTED,
+        PreviewReloadRequestedPayloadSchema,
+        { panelId, ignoreCache },
+        windowId
+      )
     },
 
     /*

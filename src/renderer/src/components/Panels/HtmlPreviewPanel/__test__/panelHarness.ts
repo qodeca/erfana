@@ -35,6 +35,7 @@ import { useSearchStore } from '../../../../stores/useSearchStore'
 import { ErrorCode } from '../../../../../../shared/errors'
 import type {
   PreviewPageChangedPayload,
+  PreviewReloadRequestedPayload,
   PreviewResizeHoldPayload
 } from '../../../../../../shared/ipc/preview-navigation-schema'
 import type {
@@ -65,6 +66,8 @@ export interface Listeners {
   stillFrame: ((p: PreviewStillFramePayload) => void) | null
   visibilityApplied: ((p: PreviewVisibilityAppliedPayload) => void) | null
   resizeHold: ((p: PreviewResizeHoldPayload) => void) | null
+  /** View > Reload over this tab. */
+  reloadRequested: ((p: PreviewReloadRequestedPayload) => void) | null
 }
 
 /**
@@ -126,7 +129,8 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
     pageChanged: null,
     stillFrame: null,
     visibilityApplied: null,
-    resizeHold: null
+    resizeHold: null,
+    reloadRequested: null
   }
   const preview = {} as MockPreview
   const addPanel = vi.fn()
@@ -180,6 +184,7 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
     listeners.stillFrame = null
     listeners.visibilityApplied = null
     listeners.resizeHold = null
+    listeners.reloadRequested = null
     addPanel.mockReset()
     addPanel.mockImplementation(() => ({ api: { setActive: vi.fn() }, group: { focus: vi.fn() } }))
 
@@ -236,6 +241,10 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
       // Issue #124: a window-edge resize hold, driven by the drag-freeze cases.
       onResizeHold: vi.fn((cb: (p: PreviewResizeHoldPayload) => void) => {
         listeners.resizeHold = cb
+        return vi.fn()
+      }),
+      onReloadRequested: vi.fn((cb: (p: PreviewReloadRequestedPayload) => void) => {
+        listeners.reloadRequested = cb
         return vi.fn()
       }),
       // The link router's bridge members, for a suite that mounts the real one.

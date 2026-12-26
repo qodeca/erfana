@@ -99,7 +99,7 @@ export interface IPreviewViewService {
   /**
    * Reload the preview the reader looks at in a window (View > Reload).
    *
-   * @param activePanelId - The window's active tab when it is a preview: its page reloads even while it is hidden
+   * @param activePanelId - The window's active tab when it is a preview: its panel is asked to reload, page or not
    * @returns `false` when the window shows no preview, so the menu reloads the window. Always `true` with an
    * `activePanelId`, also when that tab has no page: the window must not reload over it.
    */

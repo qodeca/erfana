@@ -55,6 +55,7 @@ import {
   usePreviewEvents,
   usePreviewGroupKeys,
   usePreviewReloadKey,
+  usePreviewReloadRequest,
   usePreviewLifecycle,
   usePreviewNavigation,
   usePreviewOccluded,
@@ -319,6 +320,8 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     panelRootRef,
     bandCollapseRef,
     onReload: comments.endSelectMode,
+    limitReached,
+    openFailed,
     reopen
   })
 
@@ -339,6 +342,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   // page forwarder hears a key there. The active panel takes it from the group.
   usePreviewGroupKeys({ api, rootRef: panelRootRef, onKey: onPanelKey })
   usePreviewReloadKey(api, reload)
+  usePreviewReloadRequest(panelId, reload)
 
   usePreviewEvents(panelId, {
     api,

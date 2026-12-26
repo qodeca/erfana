@@ -139,7 +139,13 @@ export const PreviewEvents = {
    * (`held: false`, issue #124). The renderer answers the end with a settled
    * bounds push, and main shows the view again once that push is applied.
    */
-  RESIZE_HOLD: 'preview:resizeHold'
+  RESIZE_HOLD: 'preview:resizeHold',
+  /**
+   * View > Reload was picked over this preview tab. Sent to the tab's own
+   * window only: the panel does what its reload key does, also for a tab whose
+   * page could not open, which main has no view of.
+   */
+  RELOAD_REQUESTED: 'preview:reloadRequested'
 } as const
 
 /**

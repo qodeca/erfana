@@ -210,6 +210,15 @@ describe('HtmlPreviewPanel', () => {
     expect(preview.open.mock.calls.length).toBe(settled)
   })
 
+  it('View > Reload asks for this tab only, past the cache for Force Reload', async () => {
+    render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
+    await waitFor(() => expect(listeners.reloadRequested).not.toBeNull())
+    listeners.reloadRequested?.({ panelId: 'preview-2', ignoreCache: false })
+    expect(preview.reload).not.toHaveBeenCalled()
+    listeners.reloadRequested?.({ panelId: 'preview-1', ignoreCache: true })
+    expect(preview.reload).toHaveBeenCalledExactlyOnceWith('preview-1', { ignoreCache: true })
+  })
+
   it('shows the failed banner and reloads on demand', async () => {
     render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
 
@@ -217,19 +226,21 @@ describe('HtmlPreviewPanel', () => {
     listeners.loadState?.({ panelId: 'preview-1', state: 'failed', dropped: 0 })
 
     const reload = await screen.findByRole('button', { name: 'Reload' })
+    expect(screen.getByRole('alert')).toHaveTextContent('The preview stopped running.')
     fireEvent.click(reload)
     expect(preview.reload).toHaveBeenCalledWith('preview-1')
   })
 
   it.each([
     ['Reload', () => void fireEvent.click(screen.getByRole('button', { name: 'Reload' }))],
-    ['the reload key', () => void fireEvent.keyDown(document.body, { key: 'r', ctrlKey: true })]
+    ['the reload key', () => void fireEvent.keyDown(document.body, { key: 'r', ctrlKey: true })],
+    ['View > Reload', () => act(() => listeners.reloadRequested?.({ panelId: 'preview-1', ignoreCache: false }))]
   ])('opens the page again on %s when the open failed: there is no page to reload', async (_name, press) => {
     ;(window.api as unknown as { utils: unknown }).utils = { getPlatform: () => 'win32' }
     preview.open.mockResolvedValueOnce({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_INVALID_REQUEST })
     preview.reload.mockResolvedValue({ ok: false })
     render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
-    await screen.findByRole('alert')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The page could not be opened.')
 
     press()
 

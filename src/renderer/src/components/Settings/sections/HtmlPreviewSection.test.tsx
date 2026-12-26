@@ -12,6 +12,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { HtmlPreviewSection } from './HtmlPreviewSection'
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
+import { useSettingsStore } from '../../../stores/useSettingsStore'
 import type { GlobalSettings } from '../../../../../shared/ipc/global-settings-schema'
 
 /** Build a complete settings object with `htmlPreview.enabled` overridden. */
@@ -46,6 +47,20 @@ describe('HtmlPreviewSection', () => {
     expect(heading).toBeInTheDocument()
     expect(heading).toHaveClass('settings-section-title')
     expect(screen.getByTestId('settings-toggle-html-preview')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['html-preview', true],
+    ['import-tools', false],
+    [null, false]
+  ] as const)('Settings opened at %s: focus on this heading %s', (focusSection, focused) => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    useSettingsStore.setState({ isOpen: true, focusSection })
+    render(<HtmlPreviewSection />)
+    expect(document.activeElement === screen.getByRole('heading', { name: 'HTML preview' })).toBe(focused)
+    expect(scroll).toHaveBeenCalledTimes(focused ? 1 : 0)
+    useSettingsStore.getState().closeSettings()
   })
 
   it('reflects an enabled store value (checked)', () => {
