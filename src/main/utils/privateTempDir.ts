@@ -11,6 +11,7 @@
 import { lstatSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { logger } from '../services/LoggingService'
 
 /** Used when somebody else holds the usual name. */
 let ownFolder: string | null = null
@@ -24,7 +25,10 @@ export function privateTempDir(platform: NodeJS.Platform = process.platform): st
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
   }
   if (isPrivateFolder(usual)) return usual
-  if (ownFolder === null || !isPrivateFolder(ownFolder)) ownFolder = mkdtempSync(`${usual}-`)
+  if (ownFolder === null || !isPrivateFolder(ownFolder)) {
+    logger.warn('The usual temp folder is open to others or not ours; using a new one for this run')
+    ownFolder = mkdtempSync(`${usual}-`)
+  }
   return ownFolder
 }
 

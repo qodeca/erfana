@@ -36,7 +36,8 @@ vi.mock('fs/promises', () => ({
 const mockTmpdir = vi.fn()
 
 // The private folder on Linux has its own tests (`privateTempDir.test.ts`).
-vi.mock('../utils/privateTempDir', () => ({ privateTempDir: () => mockTmpdir() }))
+const mockPrivateTempDir = vi.fn(() => mockTmpdir())
+vi.mock('../utils/privateTempDir', () => ({ privateTempDir: () => mockPrivateTempDir() }))
 
 vi.mock('os', async (importOriginal) => {
   const actual = await importOriginal<typeof import('os')>()
@@ -368,6 +369,15 @@ describe('CameraService', () => {
   // ===========================================================================
 
   describe('temp directory', () => {
+    // Regression: on Linux a photo straight in /tmp is readable by every user of the machine.
+    it('writes to the folder only this user can open', async () => {
+      const own = path.join(REAL_TMPDIR, 'own-folder')
+      mockPrivateTempDir.mockReturnValueOnce(own)
+      const { cameraService } = await import('./CameraService')
+      const { filePath } = await cameraService.save('data:image/jpeg;base64,/9j/4AAQSkZJRg==')
+      expect(path.dirname(filePath as string)).toBe(own)
+    })
+
     it('should use system temp directory from os.tmpdir', async () => {
       const customTmp = path.join(REAL_TMPDIR, 'custom-folder')
       mockTmpdir.mockReturnValue(customTmp)

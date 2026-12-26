@@ -57,7 +57,7 @@ export interface SystemPathContext {
   flavour: PlatformPath
   env: Readonly<Record<string, string | undefined>>
   home: string
-  /** The home folder's real path, where it differs (Linux with `/home` linked to `/var/home`) */
+  /** The home folder's real path; Linux only, where `/home` can be a link to `/var/home` */
   realHome?: string
   /** This machine's name, so `\\<name>\C$\...` is known to be local; defaults to `os.hostname()` */
   hostname?: string

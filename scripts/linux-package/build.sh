@@ -47,9 +47,13 @@ mkdir -p "$OUT"
 mounts=(-v "$ROOT":/work -v "$VOLUME-modules":/work/node_modules -v "$VOLUME-out":/work/out -v "$VOLUME-cache":/tmp/home)
 options=()
 # Podman without root: keep this user's number inside, and let the container read the checkout under SELinux.
-if "$ENGINE" --version | grep -qi podman; then options=(--userns=keep-id --security-opt label=disable); fi
-"$ENGINE" run --rm "${options[@]}" --user 0 "${mounts[@]}" "$IMAGE" chown "$(id -u):$(id -g)" /work/node_modules /work/out /tmp/home
-"$ENGINE" run --rm --init "${options[@]}" --user "$(id -u):$(id -g)" -e HOME=/tmp/home "${mounts[@]}" "$IMAGE" \
+# Unlike verify-packages.sh this is no choice of the caller: relabelling the whole checkout is the only other way.
+if "$ENGINE" --version | grep -qi podman; then
+  options=(--userns=keep-id --security-opt label=disable)
+  echo "Podman: the build container runs without SELinux separation, so that it can write to this checkout."
+fi
+"$ENGINE" run --rm ${options[@]+"${options[@]}"} --user 0 "${mounts[@]}" "$IMAGE" chown "$(id -u):$(id -g)" /work/node_modules /work/out /tmp/home
+"$ENGINE" run --rm --init ${options[@]+"${options[@]}"} --user "$(id -u):$(id -g)" -e HOME=/tmp/home "${mounts[@]}" "$IMAGE" \
   bash /work/scripts/linux-package/build.sh --inside
 
 ls -l "$OUT/erfana-$VERSION-amd64.deb" "$OUT/erfana-$VERSION-x86_64.rpm"

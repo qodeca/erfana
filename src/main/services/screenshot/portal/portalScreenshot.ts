@@ -25,7 +25,6 @@ const PORTAL = { destination: 'org.freedesktop.portal.Desktop', path: '/org/free
 const REQUEST_INTERFACE = 'org.freedesktop.portal.Request'
 /** Connecting and subscribing are answered by the bus itself, at once. */
 const BUS_TIMEOUT_MS = 5_000
-const ASK = 'Portal screenshot'
 
 export type PortalAnswer =
   | { status: 'taken'; filePath: string }
@@ -64,10 +63,13 @@ export async function requestPortalScreenshot({
       BUS_TIMEOUT_MS,
       'Portal subscription'
     )
-    return readAnswer(await withTimeout(ask(bus, requestPath, token, interactive), timeoutMs, ASK))
-  } catch (error) {
-    if (error instanceof TimeoutError && error.message.startsWith(ASK)) return { status: 'timeout' }
-    throw error
+    const answer = await withTimeout(ask(bus, requestPath, token, interactive), timeoutMs, 'Portal screenshot').catch(
+      (error: unknown) => {
+        if (error instanceof TimeoutError) return null
+        throw error
+      }
+    )
+    return answer === null ? { status: 'timeout' } : readAnswer(answer)
   } finally {
     bus.close()
   }

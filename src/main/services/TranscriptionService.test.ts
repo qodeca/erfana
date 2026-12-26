@@ -11,6 +11,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { dirname } from 'path'
 
 // =============================================================================
 // Mock fs/promises
@@ -307,6 +308,7 @@ describe('TranscriptionService', () => {
       expect(mockWriteFile).toHaveBeenCalledTimes(2)
       for (const call of mockWriteFile.mock.calls) {
         expect(call[0]).toMatch(/erfana-transcription-chunk-/)
+        expect(dirname(call[0])).toBe((await import('../utils/privateTempDir')).privateTempDir())
       }
 
       // Should have cleaned up 2 temp files

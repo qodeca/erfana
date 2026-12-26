@@ -9,6 +9,7 @@ import { privateTempDir } from './privateTempDir'
 import { generateScreenshotPath } from '../services/screenshot/sharedHelpers'
 
 vi.mock('electron', () => ({ screen: {} }))
+vi.mock('../services/LoggingService', () => ({ logger: { warn: vi.fn() } }))
 
 const mode = (path: string): number => statSync(path).mode & 0o777
 
