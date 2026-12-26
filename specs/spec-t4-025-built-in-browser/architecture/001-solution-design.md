@@ -74,7 +74,7 @@ Tabs belong to their window; `BrowserTabService` refuses a call naming another w
 
 ### 3.2 View settings
 
-`browserWebPreferences.ts` (new), the only construction site of `BROWSER_WEB_PREFERENCES`: the 025-NFR-001 keys plus, per spec change S-3, `disableHtmlFullscreenWindowResize: true`, `focusOnNavigation: false`, `autoplayPolicy: 'document-user-activation-required'`, `backgroundThrottling: true`, and `spellcheck: false` on Linux. No `preload`, no `enableBlinkFeatures`. Unit test compares the constructed value with the literal.
+`browserWebPreferences.ts` (new), the only construction site of `BROWSER_WEB_PREFERENCES`: the 025-NFR-001 keys plus, per spec change S-3, `disableHtmlFullscreenWindowResize: true`, `focusOnNavigation: false`, `autoplayPolicy: 'document-user-activation-required'`, `backgroundThrottling: true`, and `spellcheck: true` (off on Linux until 2026-12-25). No `preload`, no `enableBlinkFeatures`. Unit test compares the constructed value with the literal.
 
 ### 3.3 Session setup order
 
@@ -249,8 +249,8 @@ Two notes (decided 2026-11-03):
 |---|---|---|
 | S-1 | 025-FR-026, 025-AC-026, 025-AC-029 | Live label per Q1 (recommended: engine label next to the element plus the exact label echoed in the status slot); the two-tone outline applies on the still image (live look per Q2); ACs assert the echo and a hook-reported node, plus one pixel check of the live paint |
 | S-2 | 025-FR-029 | Plugin/PDF content and `<fencedframe>` content pickable only as the host element |
-| S-3 | 025-NFR-001 literal | Add `disableHtmlFullscreenWindowResize: true`, `focusOnNavigation: false`, `autoplayPolicy: 'document-user-activation-required'`, `backgroundThrottling: true`, `spellcheck` false on Linux |
-| S-4 | 025-FR-058 | Spell check off on Linux (no OS checker there) |
+| S-3 | 025-NFR-001 literal | Add `disableHtmlFullscreenWindowResize: true`, `focusOnNavigation: false`, `autoplayPolicy: 'document-user-activation-required'`, `backgroundThrottling: true`, `spellcheck` on (off on Linux until 2026-12-25) |
+| S-4 | 025-FR-058 | Spell check off on Linux (no OS checker there). **Reversed by the owner on 2026-12-25:** on everywhere; on Linux Chromium downloads the word list |
 | S-5 | 025-FR-015 | Cache cap through `--disk-cache-size`, which caps each disk cache (per session, inferred) |
 | S-6 | 025-FR-002, 025-FR-005, naming contracts | Local pages commit an `erfana-local:` (or loopback, Q4) address and show as `file://`; add the scheme and `profile/Erfana/` to the naming contracts |
 | S-7 | 025-FR-005 rule 1 | Only Erfana-started top loads of a local file get the folder origin; frames and pages reached by a link get an opaque origin; page-started tabs and popups to local files refused; `noopener-allow-popups` |

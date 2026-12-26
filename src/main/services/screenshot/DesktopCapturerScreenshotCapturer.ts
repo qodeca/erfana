@@ -21,7 +21,7 @@
  *   Electron API, not a spawned process.
  * - Window ids and display ids are validated against fresh enumerations from
  *   the OS, not trusted as-passed from the renderer.
- * - Generated PNGs land in `os.tmpdir()` with timestamped names, identical
+ * - Generated PNGs land in `privateTempDir()` with timestamped names, identical
  *   to the macOS path. The user only ever sees paths they triggered.
  *
  * @see Issue #164 - Windows Phase 3 screenshot parity

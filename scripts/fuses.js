@@ -336,7 +336,8 @@ function pruneForeignFfprobeBinaries(resourcesDir, platform, archEnum, { require
  * single-arch bundle loads only its own (node-pty resolves
  * `process.platform-process.arch`). The Windows prebuilds are large (~28–30 MB
  * each, dominated by `.pdb`). Delete every prebuild dir except the build target,
- * then verify the target survived. On a `win32` target, also strip `.pdb` debug
+ * then verify the target survived (on Linux: the compiled `build/Release/pty.node`,
+ * as node-pty ships no Linux prebuild). On a `win32` target, also strip `.pdb` debug
  * symbols from the kept prebuild (not loaded at runtime). Runs before
  * chmodNodePtySpawnHelper so only the target spawn-helper is chmoded.
  *
@@ -372,6 +373,19 @@ function pruneForeignNodePtyPrebuilds(resourcesDir, platform, archEnum, { requir
     if (!entry.isDirectory() || entry.isSymbolicLink() || keep(entry.name)) continue;
     fs.rmSync(path.join(prebuildsDir, entry.name), { recursive: true, force: true });
     removed++;
+  }
+
+  // node-pty ships no Linux prebuild: the bundle carries the addon compiled by the build.
+  if (platform === 'linux') {
+    const addon = path.join(packedPayloadDir(resourcesDir), 'node_modules', 'node-pty', 'build', 'Release', 'pty.node');
+    if (!fs.lstatSync(addon, { throwIfNoEntry: false })?.isFile()) {
+      const message = `node-pty: the compiled pty.node is missing at ${addon}. Refusing to ship a broken bundle.`;
+      if (requireMatch) throw new Error(message);
+      console.warn(`⚠️  ${message}`);
+      return;
+    }
+    console.log(`✅ Pruned ${removed} foreign node-pty prebuild(s); kept the compiled build/Release/pty.node`);
+    return;
   }
 
   // Keep-then-verify: a target prebuild MUST survive the prune.
@@ -2246,10 +2260,10 @@ async function afterPack(context) {
 
   // Restore execute bit on node-pty's spawn-helper before code-signing so
   // the signed bundle ships with mode 0755. Windows uses ConPTY /
-  // winpty-agent.exe — no spawn-helper to fix, so the win32-null policy is
-  // branched here at the call site (F11) rather than re-resolving the dir.
+  // winpty-agent.exe and Linux forks in pty.node itself — no spawn-helper to
+  // fix, so that policy is branched here at the call site (F11) rather than re-resolving the dir.
   const spawnHelperResources =
-    context.electronPlatformName === 'win32' ? null : packedResourcesDir;
+    ['win32', 'linux'].includes(context.electronPlatformName) ? null : packedResourcesDir;
   if (spawnHelperResources) {
     console.log(`🔧 Restoring spawn-helper execute bit (${context.electronPlatformName})`);
     // Only require a match when packing for the host platform — protects

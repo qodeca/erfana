@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { writeFile } from 'fs/promises'
-import { tmpdir } from 'os'
 import { join } from 'path'
 import { CAMERA } from '../../shared/constants'
 import { ErrorCode } from '../../shared/errors'
 import { logger } from './LoggingService'
+import { privateTempDir } from '../utils/privateTempDir'
 
 /**
  * Camera save result
@@ -104,7 +104,7 @@ class CameraService implements ICameraService {
       const filename = this.formatFilename(date)
 
       // Write to temp directory
-      const filePath = join(tmpdir(), filename)
+      const filePath = join(privateTempDir(), filename)
 
       logger.debug('Camera save: writing photo', { filePath, size: buffer.length })
 

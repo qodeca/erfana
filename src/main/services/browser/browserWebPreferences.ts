@@ -13,8 +13,8 @@
  *
  * There is **no `preload`** and no `enableBlinkFeatures` key: the page runs no
  * Erfana code and reaches no IPC (025-NFR-001). `devTools` is on for
- * 025-FR-013. Spell check is off on Linux, which has no OS checker (S-4), so
- * the literal comes in two variants that differ in that one key.
+ * 025-FR-013. Spell check is on everywhere (owner decision 2026-12-25, S-4):
+ * Linux has no OS checker, so Chromium fetches a word list there.
  */
 import type { Session, WebPreferences } from 'electron'
 
@@ -41,17 +41,9 @@ export const BROWSER_WEB_PREFERENCES = Object.freeze({
   spellcheck: true
 } as const)
 
-/** {@link BROWSER_WEB_PREFERENCES} for Linux: spell check off (S-4). */
-export const BROWSER_WEB_PREFERENCES_LINUX = Object.freeze({
-  ...BROWSER_WEB_PREFERENCES,
-  spellcheck: false
-} as const)
-
-/** The pinned literal for `platform`. */
-export function browserWebPreferencesFor(
-  platform: NodeJS.Platform
-): typeof BROWSER_WEB_PREFERENCES | typeof BROWSER_WEB_PREFERENCES_LINUX {
-  return platform === 'linux' ? BROWSER_WEB_PREFERENCES_LINUX : BROWSER_WEB_PREFERENCES
+/** The pinned literal for a platform – the same one on every platform today. */
+export function browserWebPreferencesFor(_platform: NodeJS.Platform): typeof BROWSER_WEB_PREFERENCES {
+  return BROWSER_WEB_PREFERENCES
 }
 
 /** The `WebPreferences` of a browser page view in `session`: the pinned literal plus the session. */
@@ -74,7 +66,7 @@ export function buildBrowserWebPreferences(session: Session, platform: NodeJS.Pl
  * its own (the opener's).
  *
  * @param contents - The page-opened `webContents`
- * @param platform - The OS (spell check is off on Linux, S-4)
+ * @param platform - The OS
  * @returns The options for `new WebContentsView(…)`
  */
 export function adoptedBrowserViewOptions<T>(

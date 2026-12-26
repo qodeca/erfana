@@ -19,25 +19,28 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 **Words of this chapter**
 
 - **End Erfana hard**: Shell: `kill -9 <number>` (Windows: `taskkill //F //PID <number>`), only with the process number in your `state.md`. macOS: `ps -axo pid,lstart,args | grep -E '(Electron|Erfana[^/]*)[.]app/Contents/MacOS' | grep -v -e --type= -e grep` lists the main processes; yours is the one with the time and the path of your start. If you are not sure, write **NOT RUN**.
-- **Quit from the menu**: <kbd>⌘Q</kbd>, or **File > Exit** on Windows.
+- **Quit from the menu**: <kbd>⌘Q</kbd>, **File > Exit** on Windows, or **File > Quit** on Linux.
 
 **Contents:** [SYS-S1 – Install, update and remove](#sys-s1--install-update-and-remove) · [SYS-S2 – The app or the computer stops](#sys-s2--the-app-or-the-computer-stops) · [SYS-S3 – No space and no disk](#sys-s3--no-space-and-no-disk) · [SYS-S4 – Sleep, lock and network](#sys-s4--sleep-lock-and-network) · [SYS-S5 – Displays and window size](#sys-s5--displays-and-window-size) · [SYS-S6 – Another language and another keyboard](#sys-s6--another-language-and-another-keyboard) · [SYS-S7 – Odd names and odd files](#sys-s7--odd-names-and-odd-files) · [SYS-S8 – Jobs that you stop in the middle](#sys-s8--jobs-that-you-stop-in-the-middle) · [SYS-S9 – Two windows, one file](#sys-s9--two-windows-one-file) · [SYS-S10 – While an agent works](#sys-s10--while-an-agent-works) · [SYS-S11 – Undo, clipboard and other apps](#sys-s11--undo-clipboard-and-other-apps) · [SYS-S12 – See and reach everything](#sys-s12--see-and-reach-everything) · [SYS-S13 – What the app keeps and says](#sys-s13--what-the-app-keeps-and-says) · [Free sessions](#free-sessions) · [Test data](#test-data)
 
 ## SYS-S1 – Install, update and remove
 
-**Start:** a virtual machine or a computer that nobody works on, with no Erfana on it; the release files are there. A second user account is not enough. If an Erfana is installed that you did not put there, stop. **Covers:** APP-01, APP-18, SET-07.
+**Start:** a virtual machine or a computer that nobody works on, with no Erfana on it; the release files are there (Linux: the `.deb` or `.rpm` that `npm run build:linux` made in `release/<version>/`). A second user account is not enough. If an Erfana is installed that you did not put there, stop. **Covers:** APP-01, APP-18, SET-07.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | SYS-S1.1 | 1 | Person | mac | On Apple Silicon: open the `.dmg` file, copy Erfana to **Applications** and start it | The system does not say that the app is damaged or that the developer is unknown. The welcome view shows |
 | SYS-S1.2 | 1 | Person | win | Run `erfana-<version>-setup.exe` as a user who is not an administrator | Erfana installs for this user, and an **Erfana** shortcut is on the desktop |
 | SYS-S1.3 | 1 | Person | any | Install and start Erfana for the first time. Look at the welcome view, then read `~/.erfana/settings.json` | There are no recent projects and no error. The settings file has the time of this start |
-| SYS-S1.4 | 1 | Person | any | In the installed app run the [smoke set](./smoke.md), one import of a PDF and one local transcription | Every case passes. The installed app can fail where the development build does not |
+| SYS-S1.4 | 1 | Person | any | In the installed app run the [smoke set](./smoke.md), one import of a PDF and one local transcription (not on Linux, which has none) | Every case passes. The installed app can fail where the development build does not |
 | SYS-S1.5 | 1 | Person | any | Install the release before this one. Change three settings, save a made-up API key, open two projects. Install the new release over it | The three settings, the saved key and the two recent projects are still there, and one of them opens |
-| SYS-S1.6 | 2 | Person | any | Install and start Erfana. Compare the version in the title of the window, on **Home** and in **About** (macOS) | All show the version of the installed file |
+| SYS-S1.6 | 2 | Person | any | Install and start Erfana. Compare the version in the title of the window, on **Home** and in **About** (macOS, Linux) | All show the version of the installed file |
 | SYS-S1.7 | 2 | Person | win | Install Erfana and make a file in a project with it. Quit. Remove **Erfana** in the list of installed apps | The app and its shortcut are gone. The project folder still has the file |
 | SYS-S1.8 | 2 | Person | mac | Install Erfana and make a file in a project with it. Quit. Move the app to the Trash | The project folder still has the file, and `~/.erfana` still exists |
 | SYS-S1.9 | 2 | Person | any | On a computer without `git`, LibreOffice and an AI agent, open a project that is a git repository. Change a file | The branch and the badge of the changed file show, because Erfana reads the repository itself. No error shows |
+| SYS-S1.10 | 1 | Person | linux | Install the package with the system's own tool, as [Linux packages](../../build/linux.md#install) says: the `.deb` on Ubuntu 24.04 or newer, the `.rpm` on Fedora. Start **Erfana** from the list of apps | No missing library is named, the welcome view shows, and the icon in the dock is Erfana's |
+| SYS-S1.11 | 2 | Person | linux | **After SYS-S1.10.** Right-click the Erfana icon and click **New Window** | A second Erfana window opens |
+| SYS-S1.12 | 2 | Person | linux | Install Erfana and make a file in a project with it. Quit. Remove the package `erfana` with the system's own tool | The app is gone from the list of apps. The project folder still has the file, and `~/.erfana` still exists |
 
 ## SYS-S2 – The app or the computer stops
 

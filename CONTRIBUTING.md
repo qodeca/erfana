@@ -58,6 +58,7 @@ To build and package the app:
 npm run build       # production build (typecheck + electron-vite build)
 npm run build:mac   # package for macOS
 npm run build:win   # package for Windows
+npm run build:linux # package for Linux x64, in a container
 ```
 
 Packaging details, signing and the Windows toolchain are in [docs/build/](docs/build/README.md).
@@ -83,6 +84,7 @@ machine and CI run the same build. `npm run tools` downloads all of them at once
 | `test:corpus` | network once, for `npm run corpus:fetch` (pinned HTML doc sets) | everywhere |
 | `build:mac*` | macOS, Xcode; signing variables for a signed build | macOS |
 | `build:win` | Windows, VS Build Tools; Azure Trusted Signing for a signed build | Windows |
+| `build:linux` | Docker or Podman ([linux.md](docs/build/linux.md)) | Linux x64 |
 | `docs:screenshots` | macOS, the Claude CLI, AppleScript | macOS |
 | transcription e2e | `OPENAI_API_KEY` and `ERFANA_E2E_TRANSCRIPTION=1` (see `.env.example`) | opt-in |
 

@@ -5,15 +5,18 @@
  *
  * Thin dispatcher: picks a platform-appropriate `IScreenshotCapturer` at
  * construction time and routes every method through it. The interesting
- * code lives in `screenshot/MacScreenshotCapturer` (native /usr/sbin/screencapture)
- * and `screenshot/DesktopCapturerScreenshotCapturer` (Electron desktopCapturer
- * + overlay window for area selection).
+ * code lives in `screenshot/MacScreenshotCapturer` (native /usr/sbin/screencapture),
+ * `screenshot/DesktopCapturerScreenshotCapturer` (Electron desktopCapturer
+ * + overlay window for area selection) and `screenshot/PortalScreenshotCapturer`
+ * (the Linux desktop's own screenshot portal).
  *
  * Platform routing (#164 Phase 3):
  * - `darwin` → MacScreenshotCapturer (preserves the polished native UX)
  * - `win32` → DesktopCapturerScreenshotCapturer
- * - other → `UnsupportedCapturer` (Linux has been dropped from Erfana per
- *   CHANGELOG v0.11.2; macOS x64 was retired in v0.11.2).
+ * - `linux`, Wayland → PortalScreenshotCapturer (Wayland lets no program read
+ *   the screen by itself)
+ * - `linux`, X11 → DesktopCapturerScreenshotCapturer
+ * - other → `UnsupportedCapturer`
  *
  * Use `createScreenshotService(capturer?)` instead of the previous module-eval
  * singleton so:
@@ -41,12 +44,13 @@ import type {
 } from '../../shared/ipc/screenshot-schema'
 import { DesktopCapturerScreenshotCapturer } from './screenshot/DesktopCapturerScreenshotCapturer'
 import { MacScreenshotCapturer } from './screenshot/MacScreenshotCapturer'
+import { PortalScreenshotCapturer } from './screenshot/PortalScreenshotCapturer'
 import { listDisplays } from './screenshot/sharedHelpers'
 import type { IScreenshotCapturer } from './screenshot/types'
 
 /**
- * Sentinel capturer used on unsupported platforms (Linux, and anything else
- * that isn't darwin or win32). Every method short-circuits with
+ * Sentinel capturer used on unsupported platforms (anything that isn't darwin,
+ * win32 or linux). Every method short-circuits with
  * `SCREENSHOT_NOT_SUPPORTED` so the renderer cannot accidentally invoke a
  * capture that can never succeed (#164 F[16]).
  */
@@ -141,13 +145,26 @@ class ScreenshotService implements IScreenshotService {
   }
 }
 
+type SessionEnv = Readonly<Record<string, string | undefined>>
+
+/**
+ * Whether this Linux session is a Wayland one. Asked of the session, not of
+ * Chromium: an app that draws through Xwayland still cannot read the screen.
+ */
+function isWaylandSession(env: SessionEnv): boolean {
+  return Boolean(env.WAYLAND_DISPLAY) || env.XDG_SESSION_TYPE === 'wayland'
+}
+
 /**
  * Pick the right capturer for the running platform. Exported separately so
  * tests can inspect the choice without re-implementing the switch.
  */
-export function pickCapturer(platform: NodeJS.Platform): IScreenshotCapturer {
+export function pickCapturer(platform: NodeJS.Platform, env: SessionEnv = process.env): IScreenshotCapturer {
   if (platform === 'darwin') return new MacScreenshotCapturer()
   if (platform === 'win32') return new DesktopCapturerScreenshotCapturer()
+  if (platform === 'linux') {
+    return isWaylandSession(env) ? new PortalScreenshotCapturer() : new DesktopCapturerScreenshotCapturer()
+  }
   return new UnsupportedCapturer()
 }
 

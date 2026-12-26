@@ -48,6 +48,8 @@ const desktopCapturer = {
 
 const MacCtor = vi.fn().mockImplementation(function () { return macCapturer })
 const DesktopCtor = vi.fn().mockImplementation(function () { return desktopCapturer })
+const portalCapturer = { getCapabilities: vi.fn(), enumerateWindowsRaw: vi.fn(), capture: vi.fn() }
+const PortalCtor = vi.fn().mockImplementation(function () { return portalCapturer })
 
 vi.mock('./screenshot/MacScreenshotCapturer', () => ({
   MacScreenshotCapturer: MacCtor
@@ -55,6 +57,10 @@ vi.mock('./screenshot/MacScreenshotCapturer', () => ({
 
 vi.mock('./screenshot/DesktopCapturerScreenshotCapturer', () => ({
   DesktopCapturerScreenshotCapturer: DesktopCtor
+}))
+
+vi.mock('./screenshot/PortalScreenshotCapturer', () => ({
+  PortalScreenshotCapturer: PortalCtor
 }))
 
 vi.mock('./screenshot/sharedHelpers', () => ({
@@ -80,6 +86,7 @@ describe('ScreenshotService dispatcher + factory', () => {
     vi.resetAllMocks()
     MacCtor.mockImplementation(function () { return macCapturer })
     DesktopCtor.mockImplementation(function () { return desktopCapturer })
+    PortalCtor.mockImplementation(function () { return portalCapturer })
     macCapturer.getCapabilities.mockReturnValue(macCapabilities)
     macCapturer.enumerateWindowsRaw.mockResolvedValue([])
     macCapturer.capture.mockResolvedValue({ success: true, filePath: '/tmp/mac.png' })
@@ -105,15 +112,25 @@ describe('ScreenshotService dispatcher + factory', () => {
       expect(MacCtor).not.toHaveBeenCalled()
     })
 
-    it('returns an UnsupportedCapturer on linux (Erfana dropped Linux)', async () => {
+    it.each([
+      ['WAYLAND_DISPLAY', { WAYLAND_DISPLAY: 'wayland-0' }],
+      ['XDG_SESSION_TYPE', { XDG_SESSION_TYPE: 'wayland' }],
+      // Xwayland sets DISPLAY too; the X11 way would capture black windows there.
+      ['a Wayland session with Xwayland', { WAYLAND_DISPLAY: 'wayland-0', DISPLAY: ':0' }]
+    ])('returns the portal capturer on linux under Wayland (%s)', async (_name, env) => {
       const { pickCapturer } = await import('./ScreenshotService')
-      const capturer = pickCapturer('linux')
-
-      expect(MacCtor).not.toHaveBeenCalled()
+      expect(pickCapturer('linux', env)).toBe(portalCapturer)
       expect(DesktopCtor).not.toHaveBeenCalled()
-      const result = await capturer.capture({ mode: 'screen' })
-      expect(result.success).toBe(false)
-      expect(result.errorCode).toBe('SCREENSHOT_NOT_SUPPORTED')
+    })
+
+    it.each([
+      ['an X11 session', { DISPLAY: ':0', XDG_SESSION_TYPE: 'x11' }],
+      ['a session that names no type', { DISPLAY: ':0' }]
+    ])('returns DesktopCapturerScreenshotCapturer on linux in %s', async (_name, env) => {
+      const { pickCapturer } = await import('./ScreenshotService')
+      pickCapturer('linux', env)
+      expect(DesktopCtor).toHaveBeenCalledTimes(1)
+      expect(PortalCtor).not.toHaveBeenCalled()
     })
 
     it('unsupported capturer reports supported: false', async () => {

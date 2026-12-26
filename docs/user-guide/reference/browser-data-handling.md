@@ -46,6 +46,7 @@ The engine's data cannot live in the project: on macOS the browser engine is onl
 | Saved sign-ins | `.erfana/browser/profile/`, encrypted with your system's keyring | The site they belong to | Until you clear or forget them; on Linux without a keyring, until Erfana closes |
 | Permission answers, certificate and pop-up exceptions | `.erfana/browser/profile/` | Nobody | Until you clear or forget them (certificate exceptions: 7 days); on Linux without a keyring, until Erfana closes |
 | Searches typed in the address bar | Not stored by Erfana | DuckDuckGo | DuckDuckGo's own terms |
+| Spell-check word list (Linux only) | Erfana's data folder, `Dictionaries/` | Nobody. The list is downloaded from Google; the words you type stay on your computer | Until you delete the file |
 | Logs | `~/.erfana/logs/` | Nobody, unless you send them for support | Seven days |
 
 Your agent keeps its own transcripts of what you send, and its AI provider keeps copies under its own retention rules. Clearing Erfana's captures does not delete those.

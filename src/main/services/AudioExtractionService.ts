@@ -16,6 +16,7 @@ import Ffmpeg from 'fluent-ffmpeg'
 import { ffmpegPath, ffprobePath } from '../utils/mediaBinaries'
 import { VIDEO_IMPORT, TRANSCRIPTION } from '../../shared/constants'
 import { logger } from './LoggingService'
+import { privateTempDir } from '../utils/privateTempDir'
 
 // Configure ffmpeg binary paths (resolved from the shared media-binaries util)
 if (ffmpegPath) {
@@ -130,7 +131,7 @@ export class AudioExtractionService {
     }
 
     const outputPath = join(
-      tmpdir(),
+      privateTempDir(),
       `${VIDEO_IMPORT.TEMP_PREFIX}${randomUUID()}.${VIDEO_IMPORT.AUDIO_OUTPUT_FORMAT}`
     )
 
@@ -200,7 +201,7 @@ export class AudioExtractionService {
 
         const startTime = i * segmentSeconds
         const outputPath = join(
-          tmpdir(),
+          privateTempDir(),
           `${VIDEO_IMPORT.TEMP_PREFIX}${randomUUID()}-seg${i}.${VIDEO_IMPORT.AUDIO_OUTPUT_FORMAT}`
         )
 

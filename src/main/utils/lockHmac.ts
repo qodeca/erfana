@@ -35,7 +35,8 @@
  *     file (create-if-absent), so a second instance never sees a partial file
  *     and an existing secret is never overwritten.
  *   - If safeStorage is unavailable (e.g. Linux without secret-service, or the
- *     Linux `basic_text` backend, which has no real protection), we
+ *     Linux `basic_text` backend or its public password, which have no real
+ *     protection – see `linuxKeyring.ts`), we
  *     skip signing — `signLock` returns `undefined`, `verifyLock` returns
  *     `'no-key'`. The caller treats no-key as "accept for backward compat".
  */
@@ -49,6 +50,7 @@ import { safeStorage } from 'electron'
 import type { LockInfo } from '../../shared/ipc/project-lock-schema'
 import { logger } from '../services/LoggingService'
 import { decryptStringCompat, syncSafeStorage } from './legacySafeStorage'
+import { isPubliclyReadable } from './linuxKeyring'
 
 /** Label whose ciphertext was the HMAC key before the random secret (legacy). */
 const LEGACY_KEY_LABEL = 'erfana-lock-hmac-v1'
@@ -79,7 +81,9 @@ function secretPath(): string {
  */
 async function readStoredSecret(): Promise<Buffer | null> {
   try {
-    const hex = await decryptStringCompat(safeStorage, readFileSync(secretPath()))
+    const encrypted = readFileSync(secretPath())
+    if (isPubliclyReadable(encrypted)) return null
+    const hex = await decryptStringCompat(safeStorage, encrypted)
     const secret = Buffer.from(hex, 'hex')
     return secret.length === SECRET_BYTES ? secret : null
   } catch {
@@ -102,6 +106,10 @@ async function loadOrCreateSecret(): Promise<Buffer | null> {
   const secret = randomBytes(SECRET_BYTES)
   mkdirSync(secretDir(), { recursive: true, mode: 0o700 })
   const encrypted = await safeStorage.encryptStringAsync(secret.toString('hex'))
+  if (isPubliclyReadable(encrypted)) {
+    warnNoKeyOnce('lockHmac: no keyring answered; HMAC disabled')
+    return null
+  }
   const tempPath = join(secretDir(), `.${randomUUID()}.tmp`)
   try {
     writeFileSync(tempPath, encrypted, { mode: 0o600, flag: 'wx' })

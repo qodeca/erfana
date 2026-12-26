@@ -20,7 +20,7 @@ Use the capture buttons in the terminal header to take a screenshot or a camera 
 ![Screenshot of the Capture photo camera dialog showing a test pattern preview.](../images/send-a-screenshot/camera-dialog.png)
 
 > [!NOTE]
-> Screen, window and area capture work on macOS and Windows. On macOS, window and area capture use the system picker. On Windows, Erfana shows its own window picker and area overlay.
+> Screen, window and area capture work on macOS, Windows and Linux. On macOS, window and area capture use the system picker. On Windows, and on Linux with X11, Erfana shows its own window picker and area overlay. On Linux with Wayland, your desktop shows its own screenshot screen: pick a window or an area there. The first **Capture screen** can ask you for permission.
 
 ## What happens next / If something goes wrong
 

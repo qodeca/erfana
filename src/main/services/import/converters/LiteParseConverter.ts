@@ -7,6 +7,8 @@ import { app } from 'electron'
 import { ErrorCode, ERROR_MESSAGES } from '../../../../shared/errors'
 import { DOCUMENT_IMPORT } from '../../../../shared/constants'
 import { validateFileForImport } from '../../../utils/fileUtils'
+import { TimeoutError, withTimeout } from '../../../utils/withTimeout'
+import { stopOfficeConversions } from '../stopOfficeConversions'
 import { isoToTessLang } from '../isoToTessLang'
 import { LITEPARSE_EXCLUDED_EXTENSIONS } from '../extensions'
 import { findUntrustedConversionTool, currentUntrustedRoots } from '../conversionToolGuard'
@@ -176,11 +178,10 @@ export class LiteParseConverter implements IConverter, IConfigurableConverter {
     // Parse document with timeout enforcement (NFR-005: 60s for LibreOffice conversions)
     let result: { pages: Array<{ pageNum: number; text: string }>; text: string }
     try {
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('Document conversion timed out')), CONVERSION_TIMEOUT_MS)
-      )
-      result = await Promise.race([parser.parse(filePath), timeoutPromise])
+      result = await withTimeout(parser.parse(filePath), CONVERSION_TIMEOUT_MS, 'Document conversion')
     } catch (error) {
+      // The library cannot be told to stop. On Linux its LibreOffice could outlive Erfana (#388).
+      if (error instanceof TimeoutError && process.platform === 'linux') await stopOfficeConversions()
       return this.handleParseError(error, fileName)
     }
 
