@@ -70,9 +70,16 @@ describe('the Linux package configuration', () => {
   })
 
   it('offers "New Window" on the app icon, as the macOS dock and the Windows taskbar do', () => {
-    const action = config.linux.desktop.desktopActions.NewWindow
+    // GNOME adds a "New Window" of its own unless the action has exactly this name: then the menu shows it two times.
+    expect(config.linux.desktop.entry.Actions).toBe('new-window;')
+    const action = config.linux.desktop.desktopActions['new-window']
     expect(action.Name).toBe('New Window')
     expect(action.Exec).toMatch(/erfana --new-window$/)
+  })
+
+  // Regression: an .rpm that does not own its folders leaves them, empty, in /opt after the app is removed.
+  it('makes the .rpm own its folders', () => {
+    expect(config.rpm.fpm).toEqual(['--directories=/opt/Erfana'])
   })
 
   it('has a maintainer and a category, which both package formats need', () => {
