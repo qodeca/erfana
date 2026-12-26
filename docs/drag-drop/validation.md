@@ -40,7 +40,7 @@ export async function listNameConflicts(folderPath: string, itemName: string): P
 }
 ```
 
-**Replace** removes the item under the name it really has on the disk (`pickReplaced`), and the moved item keeps its own name. When several items differ only in letter case, the move is refused.
+**Replace** takes the item under the name it really has on the disk (`pickReplaced`), and the moved item keeps its own name. The old item first gets a hidden name in the same folder (`file/replaceEntry.ts`). It is deleted only after the move worked, and goes back when the move fails. When several items differ only in letter case, the move is refused.
 
 **Move conflicts**: a pasted cut shows the "Replace Item" confirm dialog; a drag-drop move does not ask and fails with an error toast
 **Copy conflicts**: Automatic numbering (file.md → file (1).md → file (2).md)
@@ -198,16 +198,18 @@ Common errors and their handling:
 ```typescript
 // src/main/utils/RollbackHandler.ts
 export class RollbackHandler {
-  // Cross-filesystem move (copy + delete): if deleting the source fails, remove the
-  // copy, log, and throw 'Move failed: Could not delete source file. Operation rolled back.'
-  async rollbackCopyOnDeleteFailure(_sourcePath: string, targetPath: string, deleteError: unknown): Promise<void>
+  // Cross-filesystem move (copy + delete): if deleting the source fails, give the source
+  // back what it lost, remove the copy, log, and throw
+  // 'Move failed: Could not delete source file. Operation rolled back.'
+  // If the source cannot get its files back, the complete copy stays and the error says so.
+  async rollbackCopyOnDeleteFailure(sourcePath: string, targetPath: string, deleteError: unknown): Promise<void>
 
   // Generic clean-up of a failed operation's partial output; throws if the rollback itself fails
   async rollbackDelete(path: string, operationDescription: string): Promise<void>
 }
 ```
 
-**Usage**: `FileService.moveItem` calls `rollbackCopyOnDeleteFailure` in its EXDEV copy+delete path. There is no generic operation stack – each rollback is an explicit call.
+**Usage**: `moveEntry` (`src/main/services/file/moveEntry.ts`), which `FileService.moveItem` runs, calls `rollbackCopyOnDeleteFailure` in its EXDEV copy+delete path. There is no generic operation stack – each rollback is an explicit call.
 
 ## Testing
 

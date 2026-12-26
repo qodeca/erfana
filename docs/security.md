@@ -467,7 +467,7 @@ Since v0.22.0 every `file:*` channel that takes a path is registered with `regis
 
 Every refusal happens before the caller's first `stat`, and an outside path gets the same answer whether or not it exists, so the check does not leak which outside files exist. A file the user may not read (Windows "Deny Read") is refused as "permission denied".
 
-**Files outside the project, opened from the terminal** ([ADR 0015](adrs/0015-files-outside-the-project-opened-from-the-terminal.md)). A click on a printed path goes to `file:useFromTerminal`. Main shows a native warning before the first file outside the project, once per session (one window process), and refuses system folders without a question (`src/main/utils/systemPathBlock.ts`). What it then lets in is narrow (`src/main/services/outsideFiles.ts`):
+**Files outside the project, opened from the terminal** ([ADR 0015](adrs/0015-files-outside-the-project-opened-from-the-terminal.md)). A click on a printed path goes to `file:useFromTerminal`. Main shows a native warning before the first file outside the project, once per session (one window process), and refuses system folders without a question (`src/main/utils/systemPathBlock.ts`; files of the open project are exempt). What it then lets in is narrow (`src/main/services/outsideFiles.ts`):
 
 - one file, never its folder: the pair of the path the user opened and the real path it led to. A link inside a project that leads to the same file stays refused, unless the user opened that link;
 - only while that project session is open: a switch, a close or a window reload ends it;

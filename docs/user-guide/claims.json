@@ -319,7 +319,7 @@
       "quote": "everything past 50,000 entries as `lazy` rows",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:183",
+      "source": "src/main/services/FileService.ts:185",
       "match": "MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -1183,7 +1183,7 @@
       "quote": "- Empty name (`'Name cannot be empty'`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:942",
+      "source": "src/main/services/FileService.ts:947",
       "match": "throw new Error('Name cannot be empty')"
     },
     {
@@ -3435,7 +3435,7 @@
       "quote": "Once per walk, `READ_DIRECTORY_SLOW_WARN_MS` (60 s) after it started",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:50",
+      "source": "src/main/services/FileService.ts:52",
       "match": "export const READ_DIRECTORY_SLOW_WARN_MS = 60_000"
     },
     {
@@ -3445,7 +3445,7 @@
       "quote": "the walk hit `MAX_WALK_ENTRIES`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:183",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -3475,7 +3475,7 @@
       "quote": "| `FileService: readDirectory joined follow-up read` | info |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:362",
+      "source": "src/main/services/FileService.ts:367",
       "match": "logger.info('FileService: readDirectory joined follow-up read', {"
     },
     {
@@ -8593,7 +8593,7 @@
       "quote": "The placeholder's `img` role pre-paint (`HtmlPreviewPanel.tsx:454-463`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:460",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:461",
       "match": "role={isViewHidden ? 'img'"
     },
     {
@@ -9386,7 +9386,7 @@
       "quote": "`captureIfStale` **skips** when a capture of the panel is already in flight",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/PreviewStillFrameCache.ts:227",
+      "source": "src/main/services/preview/PreviewStillFrameCache.ts:216",
       "match": "async captureIfStale("
     },
     {
@@ -9752,7 +9752,7 @@
       "quote": "| Source/derived detection | `src/main/services/FileService.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:275",
+      "source": "src/main/services/FileService.ts:280",
       "match": "export class FileService implements"
     },
     {
@@ -15323,11 +15323,11 @@
       "id": "docs-terminal-README/15",
       "audience": "developer",
       "doc": "docs/terminal/README.md",
-      "quote": "- Path validation with LRU cache (100 entries, 30s TTL)",
+      "quote": "- Path validation with LRU cache (1000 entries, 30s TTL)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/filePathLinks.logic.ts:68",
-      "match": "const DEFAULT_CACHE_MAX_SIZE = 100;"
+      "source": "src/renderer/src/hooks/terminalPathDisk.ts:18",
+      "match": "const pathCache = createPathCache(10 * MAX_QUESTIONS_PER_ROW, 30000)"
     },
     {
       "id": "docs-terminal-README/16",
@@ -17927,7 +17927,7 @@
       "quote": "the other comment buttons (**Comments** and **Show comment icons**, when comments are on",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:422",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:423",
       "match": "{comments.enabled && <CommentToolbarTools {...comments.toolbar} part=\"list\" />}",
       "note": "#530 moved Select mode first"
     },
@@ -18428,8 +18428,8 @@
       "quote": "Cross-filesystem move support (fallback to copy+delete)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1048",
-      "match": "if (code === 'EXDEV') {"
+      "source": "src/main/services/file/moveEntry.ts:29",
+      "match": "if (errorCode(error) !== 'EXDEV') throw error"
     },
     {
       "id": "docs-drag-drop-README/13",
@@ -18662,7 +18662,7 @@
       "quote": "same-path guard, project-root guard (`isProjectRoot`), circular-move guard,",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1007",
+      "source": "src/main/services/FileService.ts:1012",
       "match": "if (this.isProjectRoot(sourcePath)) {",
       "note": "Listed in-project guards in moveItem; those moved to the IPC confinement layer."
     },
@@ -18673,7 +18673,7 @@
       "quote": "const targetPath = childPath(targetParentPath, finalName)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:999",
+      "source": "src/main/services/FileService.ts:1004",
       "match": "const targetPath = childPath(targetParentPath, finalName)",
       "note": "Code showed join(); the service uses childPath()."
     },
@@ -18692,21 +18692,21 @@
       "id": "docs-drag-drop-architecture/08",
       "audience": "developer",
       "doc": "docs/drag-drop/architecture.md",
-      "quote": "await cp(sourcePath, targetPath, { recursive: true, preserveTimestamps: true })",
+      "quote": "const move = () => moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1051",
-      "match": "await cp(sourcePath, targetPath, { recursive: true, preserveTimestamps: true })"
+      "source": "src/main/services/FileService.ts:1025",
+      "match": "moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)"
     },
     {
       "id": "docs-drag-drop-architecture/09",
       "audience": "developer",
       "doc": "docs/drag-drop/architecture.md",
-      "quote": "await this.rollbackHandler.rollbackCopyOnDeleteFailure(sourcePath, targetPath, deleteError)",
+      "quote": "A copy that fails is removed; a delete that fails",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1061",
-      "match": "await this.rollbackHandler.rollbackCopyOnDeleteFailure("
+      "source": "src/main/services/file/moveEntry.ts:36",
+      "match": "await rollback.rollbackCopyOnDeleteFailure(sourcePath, targetPath, deleteError)"
     },
     {
       "id": "docs-drag-drop-clipboard/01",
@@ -18797,12 +18797,12 @@
       "id": "docs-drag-drop-testing/01",
       "audience": "developer",
       "doc": "docs/drag-drop/testing.md",
-      "quote": "| `src/main/services/FileService.moveItem.test.ts` | 18 |",
+      "quote": "| `src/main/services/FileService.moveItem.test.ts` | 21 |",
       "status": "fixed",
       "evidence": "app",
       "source": "src/main/services/FileService.moveItem.test.ts:9",
       "match": "describe(",
-      "note": "Count was 20; vitest reports 18.",
+      "note": "Count was 20; vitest reported 18 on 2026-10-29 and 21 on 2026-12-26.",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
     {
@@ -19088,7 +19088,7 @@
       "quote": "- \"Cannot move the project root directory\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1008",
+      "source": "src/main/services/FileService.ts:1013",
       "match": "throw new Error('Cannot move the project root directory')"
     },
     {
@@ -19098,7 +19098,7 @@
       "quote": "- \"Target must be a directory\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:995",
+      "source": "src/main/services/FileService.ts:1000",
       "match": "throw new Error('Target must be a directory')",
       "note": "Added a FileService error the list omitted."
     },
@@ -19109,7 +19109,7 @@
       "quote": "- \"Move failed: Could not delete source file. Operation rolled back.\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/RollbackHandler.ts:41",
+      "source": "src/main/utils/RollbackHandler.ts:56",
       "match": "throw new Error('Move failed: Could not delete source file. Operation rolled back.')"
     },
     {
@@ -19203,7 +19203,7 @@
       "quote": "if (this.isProjectRoot(sourcePath)) {",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1007",
+      "source": "src/main/services/FileService.ts:1012",
       "match": "if (this.isProjectRoot(sourcePath)) {",
       "note": "Code compared sourcePath === this.projectPath."
     },
@@ -19235,7 +19235,7 @@
       "quote": "| Copy overflow | `copyNumber > MAX_COPY_ATTEMPTS` (1000) |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:43",
+      "source": "src/main/services/FileService.ts:45",
       "match": "export const MAX_COPY_ATTEMPTS = 1000"
     },
     {
@@ -19309,7 +19309,7 @@
       "quote": "async rollbackDelete(path: string, operationDescription: string): Promise<void>",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/RollbackHandler.ts:51",
+      "source": "src/main/utils/RollbackHandler.ts:66",
       "match": "async rollbackDelete(path: string, operationDescription: string): Promise<void> {"
     },
     {
@@ -19723,7 +19723,7 @@
       "quote": "and is logged as `readDirectory still running` after 60 s",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:50",
+      "source": "src/main/services/FileService.ts:52",
       "match": "export const READ_DIRECTORY_SLOW_WARN_MS = 60_000"
     },
     {
@@ -20748,7 +20748,7 @@
       "quote": "and past 50,000 entries leaves the rest unread too",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:183",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -21314,7 +21314,7 @@
       "quote": "past 50,000 entries (`MAX_WALK_ENTRIES` in `FileService.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:183",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -22361,7 +22361,7 @@
       "quote": "at most `WALK_READ_CONCURRENCY` (24) file-system calls in flight per walk",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:174",
+      "source": "src/main/services/FileService.ts:176",
       "match": "export const WALK_READ_CONCURRENCY = 24"
     },
     {
@@ -22371,7 +22371,7 @@
       "quote": "After `MAX_WALK_ENTRIES` (50,000) rows, a folder whose turn comes is left lazy",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:183",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -22411,7 +22411,7 @@
       "quote": "Adds `folderReadCount`, `lazyFolderCount`, `entryCapReached`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:127",
+      "source": "src/main/services/FileService.ts:129",
       "match": "folderReadCount: number"
     },
     {
@@ -22431,7 +22431,7 @@
       "quote": "Since v0.22.0 the walk keeps up to `WALK_READ_CONCURRENCY` (24) file-system calls in flight",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:174",
+      "source": "src/main/services/FileService.ts:176",
       "match": "export const WALK_READ_CONCURRENCY = 24",
       "note": "Added a status note: 'The walk is sequential' read as current; the walk is parallel since v0.22.0"
     },
@@ -23032,7 +23032,7 @@
       "quote": "to test the `MAX_COPY_ATTEMPTS` safety guard without creating 1001 real files",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:43",
+      "source": "src/main/services/FileService.ts:45",
       "match": "export const MAX_COPY_ATTEMPTS = 1000"
     },
     {
@@ -24493,7 +24493,7 @@
       "quote": "│   ├── services/       # Business logic (FileService, TerminalService, etc.)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:275",
+      "source": "src/main/services/FileService.ts:280",
       "match": "export class FileService"
     },
     {
@@ -25260,7 +25260,7 @@
       "quote": "so an inactive tab's placeholder – dockview keeps it mounted – is never in the tab order",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:464",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:465",
       "match": "tabIndex={pageEntry.enabled ? 0 : -1}"
     },
     {
@@ -25300,7 +25300,7 @@
       "quote": "the panel root's `onKeyDown` is not a `window` listener",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:366",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:367",
       "match": "onKeyDown={onRootKeyDown}"
     },
     {
@@ -28592,7 +28592,7 @@
       "quote": "folders beyond the first 50,000 rows read on expand",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:183",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000",
       "note": "Said folders past 50,000 entries; the cap counts rows the first walk lists, after which folders load on expand."
     },
@@ -29146,7 +29146,7 @@
       "quote": "Clickable file paths, in the project or outside it (incl. `@path`, `~/path`, `file://`, `:line-line`), picker when several match",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:49",
+      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:54",
       "match": "path.startsWith('@') ? path.slice(1) : path"
     },
     {
@@ -29166,7 +29166,7 @@
       "quote": "Right-click menu: Copy, Paste, and the items of a link or a file path",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/TerminalContextMenu.tsx:61",
+      "source": "src/renderer/src/components/ContextMenu/TerminalContextMenu.tsx:69",
       "match": "label: 'Paste',"
     },
     {
@@ -30315,7 +30315,7 @@
       "quote": "ignored build folders and folders beyond",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:233",
+      "source": "src/main/services/FileService.ts:238",
       "match": "An ignored folder (`watcher.ignoreList`, on whole segments): shown, but not"
     },
     {
@@ -38194,7 +38194,7 @@
       "quote": "The terminal menu offers **Copy** and **Paste**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/TerminalContextMenu.tsx:61",
+      "source": "src/renderer/src/components/ContextMenu/TerminalContextMenu.tsx:69",
       "match": "label: 'Paste',"
     },
     {
@@ -38779,7 +38779,7 @@
       "quote": "their contents are read only when you expand them",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:702",
+      "source": "src/main/services/FileService.ts:707",
       "match": "if (isLazyFolder(rel, scope)) return 'ignored'"
     },
     {
@@ -38789,7 +38789,7 @@
       "quote": "A project with more than 50,000 entries opens too",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:183",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -38938,7 +38938,7 @@
       "quote": "the remaining folders are read when you expand them",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:527",
+      "source": "src/main/services/FileService.ts:532",
       "match": "scope.entryCount >= MAX_WALK_ENTRIES"
     },
     {
@@ -39859,7 +39859,7 @@
       "quote": "Tree hidden patterns match entry names exactly",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:214",
+      "source": "src/main/services/FileService.ts:219",
       "match": "if (scope.hiddenPatterns.includes(name)) return true"
     },
     {
@@ -39889,7 +39889,7 @@
       "quote": "An excluded folder is not shown in the project tree, not read when the tree loads",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:217",
+      "source": "src/main/services/FileService.ts:222",
       "match": "!scope.filter.isEntryExcluded(rel)) return false"
     },
     {
@@ -40516,7 +40516,7 @@
       "quote": "including `@path`, `~/path`, a `file://` address or a line range such as `:10-20`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:49",
+      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:54",
       "match": "path.startsWith('@') ? path.slice(1) : path"
     },
     {
@@ -40526,7 +40526,7 @@
       "quote": "if several files match, choose in the picker",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:140",
+      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:161",
       "match": "await actions.onShowPicker(target.candidates, match.path)"
     },
     {
@@ -40568,7 +40568,7 @@
       "quote": "Right-click for **Copy** and **Paste**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/TerminalContextMenu.tsx:46",
+      "source": "src/renderer/src/components/ContextMenu/TerminalContextMenu.tsx:54",
       "match": "label: 'Copy'"
     },
     {
@@ -40578,7 +40578,7 @@
       "quote": "Right-click for **Copy** and **Paste**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ContextMenu/TerminalContextMenu.tsx:61",
+      "source": "src/renderer/src/components/ContextMenu/TerminalContextMenu.tsx:69",
       "match": "label: 'Paste'"
     },
     {
@@ -43394,7 +43394,7 @@
       "quote": "So does a right-click on what is selected; anywhere else in Select mode a right-click does nothing.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts:342",
+      "source": "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts:344",
       "match": "opens the Select menu of what is selected, and does nothing anywhere else",
       "note": "#530 D4"
     },
@@ -43471,7 +43471,7 @@
       "quote": "An excluded folder is never read when the tree loads",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:209",
+      "source": "src/main/services/FileService.ts:214",
       "match": "so an excluded folder is never read",
       "note": "Added for #60/#208/#211: what excluding a big folder buys."
     },
@@ -50490,7 +50490,7 @@
       "quote": "every file action goes through IPC to main, which checks the path",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/file-handlers.pathChecks.test.ts:211",
+      "source": "src/main/ipc/file-handlers.pathChecks.test.ts:212",
       "match": "every registered file:* channel is confined or on the explicit allow-list"
     },
     {
@@ -51057,7 +51057,7 @@
       "quote": "wired into `FileService.createFile`/`createFolder`/`rename` (throws `AppError(INVALID_FILENAME)`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:840",
+      "source": "src/main/services/FileService.ts:845",
       "match": "assertValidUserFilename(fileName)"
     },
     {
@@ -51118,7 +51118,7 @@
       "quote": "The older separator strip in `FileService.createFile`/`createFolder`/`rename` stays behind it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:820",
+      "source": "src/main/services/FileService.ts:825",
       "match": "fileName = fileName.replace(/[/\\\\]/g, '')"
     },
     {
@@ -52588,7 +52588,7 @@
       "quote": "(`run` in `previewLivePipeline.ts`, `runPipeline` when filed) can overlap itself",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/previewLivePipeline.ts:324",
+      "source": "src/main/services/preview/previewLivePipeline.ts:319",
       "match": "async function run(): Promise<void> {",
       "note": "runPipeline no longer exists; the pipeline is run() in previewLivePipeline.ts, still without a single-flight guard"
     },
@@ -52599,7 +52599,7 @@
       "quote": "The `runSerial` counter only keeps a superseded run from overwriting the frame-asset set",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/previewLivePipeline.ts:317",
+      "source": "src/main/services/preview/previewLivePipeline.ts:312",
       "match": "if (serial === runSerial) {",
       "note": "Added: the serial check is the only overlap handling, and it does not stop a second run"
     },
@@ -52683,7 +52683,7 @@
       "quote": "`HtmlPreviewPanel.tsx` 477 (491 after #507)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:489",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:490",
       "match": "}",
       "note": "Re-measured: 477 on 2026-10-29, 491 (last line) after #507; 488 (last line) after #530 QG-6 M2, a historical figure the quote keeps; 485 (last line) after the 2026-12-20 screen-reader removal."
     },
@@ -52705,8 +52705,8 @@
       "quote": "`errorFieldsOf`-style functions in `externalLinkConsent.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewLivePipeline.ts:59",
-      "match": "function errorFieldsOf(error: unknown): { error: string; code?: string } {"
+      "source": "src/main/services/preview/previewErrorFields.ts:9",
+      "match": "export function errorFieldsOf(error: unknown): { error: string; code?: string } {"
     },
     {
       "id": "docs-technical-debt/s29",
@@ -52835,7 +52835,7 @@
       "quote": "`PreviewEmitters.resizeHold` and `pageChanged`, `IPreviewStillFrameCache.markStale`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/ipc/preview-types.ts:262",
+      "source": "src/shared/ipc/preview-types.ts:272",
       "match": "resizeHold?(panelId: string, held: boolean): void"
     },
     {
@@ -53337,7 +53337,7 @@
       "quote": "- **New Methods**: `moveItem()`, `copyItem()`, `checkNameConflict()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:975",
+      "source": "src/main/services/FileService.ts:980",
       "match": "async checkNameConflict(targetParentPath: string, itemName: string)"
     },
     {
@@ -53347,7 +53347,7 @@
       "quote": "- **Dependencies**: RollbackHandler, SymlinkDetector",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:279",
+      "source": "src/main/services/FileService.ts:284",
       "match": "private rollbackHandler = new RollbackHandler()"
     },
     {
@@ -53407,7 +53407,7 @@
       "quote": "- \"Source and target paths are the same\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1003",
+      "source": "src/main/services/FileService.ts:1008",
       "match": "throw new Error('Source and target paths are the same')"
     },
     {

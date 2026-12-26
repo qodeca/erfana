@@ -192,7 +192,7 @@ The agent:
 
 1. Do what is left under "To undo" in `state.md`.
 2. Quit your Erfana.
-3. `npm run manual -- restore` puts the settings and the saved key back. A line with `LOOK` needs a person.
-4. `npm run manual -- clean` stops the servers and deletes `~/erfana-manual`. It refuses a folder that it did not make.
+3. Check that Erfana is closed, because a running Erfana writes its settings over the restored ones. `npm run manual -- restore` puts the settings and the saved key back. A line with `LOOK` needs a person.
+4. `npm run manual -- clean` stops the servers and deletes `~/erfana-manual`. It refuses a folder that it did not make, and a folder whose server still runs.
 
 The person: delete the test key at OpenAI, delete the Whisper model file if it was not there before (`~/Library/Application Support/erfana/whisper/models`, Windows: `%APPDATA%\erfana\whisper\models`), take back the permissions of the agent, and turn notifications, sleep and updates on again.

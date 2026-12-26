@@ -165,6 +165,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | HP-S9.3 | 2 | Agent | any | Click the page. Press <kbd>⇧⌘R</kbd> / <kbd>Ctrl+Shift+R</kbd> | The count is 0. The project and both tabs are still open |
 | HP-S9.4 | 1 | Agent | any | Click the permission chip. Press <kbd>⌘R</kbd> / <kbd>Ctrl+R</kbd> | The count is 0. The project and both tabs are still open |
 | HP-S9.5 | 1 | Agent | any | Open `errors.html` and click **Preview issues**. With the list open press <kbd>⌘R</kbd> / <kbd>Ctrl+R</kbd> | "Page text stays on screen." shows. The project and all three tabs are still open |
+| HP-S9.6 | 2 | Agent | any | Click the permission chip. Press <kbd>⇧⌘R</kbd> / <kbd>Ctrl+Shift+R</kbd> | The count is 0. The project and both tabs are still open |
 
 ## HP-S10 – A page that stops
 
@@ -283,7 +284,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| HP-S17.1 | 1 | Agent | any | Turn **Run HTML files** off in **Settings > HTML preview**. Close Settings | The tab says "“Run HTML files” is off in settings." with **Open as source**. "JavaScript runs" is not on the screen. **Undo:** turn it on (HP-S17.3 does it) |
+| HP-S17.1 | 1 | Agent | any | Turn **Run HTML files** off in **Settings > HTML preview**. Close Settings | The tab says "This page is not running because “Run HTML files” is off. Turn it on in Settings to see the page." with **Open settings** and **Open as source**. "JavaScript runs" is not on the screen. **Undo:** turn it on (HP-S17.3 does it) |
+| HP-S17.5 | 2 | Agent | any | **After HP-S17.1.** Click **Open settings** in the tab | Settings opens. Close it |
 | HP-S17.2 | 1 | Agent | any | **After HP-S17.1.** Click `plain.html` in the tree | An editor tab shows the HTML text |
 | HP-S17.3 | 2 | Agent | any | **After HP-S17.2.** Turn **Run HTML files** on, close Settings and click the tab `index.html` | "JavaScript runs" shows again |
 | HP-S17.4 | 2 | Agent | any | Open `commented.html`. Turn **Comments in HTML preview** off in **Settings > Comments**. Close Settings. Shell: `cd ~/erfana-manual/preview-test && git status --short` | The page has no comment icons, and the toolbar has no **Select mode** and no comment count. The command prints nothing. **Undo:** turn it on |

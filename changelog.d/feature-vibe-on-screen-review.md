@@ -17,7 +17,7 @@
   A right-click anywhere else still does nothing. The "…" button stays in view while the menu is open and
   moves with the page.
 - **A new browser tab puts the cursor in the address field,** and the address text is larger.
-- **Each tab has its own Find.** Another tab no longer shows the words and the count of the last one.
+- **Find closes when you leave a Markdown or HTML preview tab,** so another tab no longer shows its words and count.
 
 ### Fixed
 
@@ -31,9 +31,9 @@
 - **The browser tab.** The outline and the "…" button of Select mode follow the scroll and the zoom, menus
   open above them, a page without its own background is white, the tab keeps its name after a reload, and
   Cmd+W / Ctrl+W closes the right tab after **Allow once**.
-- **The HTML preview.** Reload, by key, menu or button, brings back a page that hung and never closes the project,
+- **The HTML preview.** Reload, by key, menu or button, brings back a page that hung or could not open, and never closes the project,
   Copy works wherever you right-click while text is highlighted, the list of hidden tabs opens above the page,
-  a page that is switched off says so and is not white, and a repaired comment no longer says that it failed.
+  a page that is switched off says so and offers **Open settings**, and a repaired comment no longer says that it failed.
 - **The Markdown preview.** A link to a heading no longer moves the whole window, a link to a heading in
   another file goes there, Cmd+A / Ctrl+A selects only the preview, and the page stays where it was after a
   tab change.
@@ -41,6 +41,8 @@
 - **Replace no longer deletes the item that you are moving.** Cutting a folder and pasting it over a folder
   that contains it deleted both. Erfana now refuses the paste before it deletes anything, and says why. The
   same check stops a replace with the same file in other letter case, and a folder pasted into itself.
+- **A Replace or a move that fails loses nothing.** Erfana deletes the old item only after the new one is in
+  place, and a move to another disk that stops halfway keeps every file.
 - **An HTML page that Git ignores opens as source again.** Erfana called `git check-ignore` with an option
   that Git refuses, so it treated every ignored page as a normal one and ran it.
 

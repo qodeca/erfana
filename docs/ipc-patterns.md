@@ -223,8 +223,8 @@ Note that several domains register through channel **constants**
 | `file:moveItem` | Move file/folder – `fs.rename` with copy+delete fallback on EXDEV (drag-drop, cut/paste). Request `{ sourcePath, targetParentPath, newName?, replaceExisting? }` |
 | `file:copyItem` | Copy file/folder with automatic `(1)`, `(2)` name numbering. Request `{ sourcePath, targetParentPath, newName? }` |
 | `file:checkConflict` | Case-insensitive name-conflict probe before a move/copy. Request `{ targetParentPath, itemName }` |
-| `file:validatePath` | Whether a path printed in the terminal names a file (`validate-path-handler.ts`). Request `{ filePath }`; the answer's `insideProject` is computed from the open project, never from anything the renderer sends. System folders and Windows network paths outside the project are refused |
-| `file:useFromTerminal` | Open or reveal a file named in the terminal, inside the project or not (`outside-file-handlers.ts`). Strict `{ filePath, action: 'open' \| 'reveal' }`, sender-gated (`isTrustedSender`). Before the first `open` outside the project main asks in a native dialog, once per window process. Answers `{ status }`: `done` (for `open`: the file may now be read, saved and watched), `cancelled`, `missing`, `folder`, `denied`, `system` or `refused` |
+| `file:validatePath` | Whether a path printed in the terminal names a file (`validate-path-handler.ts`). Request `{ filePath }`. System folders (except inside the open project) and Windows network paths outside the project are refused |
+| `file:useFromTerminal` | Open or reveal a file named in the terminal, inside the project or not (`outside-file-handlers.ts`). Strict `{ filePath, action: 'open' \| 'reveal' }`, sender-gated (`isTrustedSender`). Before the first `open` outside the project main asks in a native dialog, once per window process. Answers `{ status }`: `done` (for `open`: the file may now be read, saved and watched), `cancelled`, `missing`, `folder`, `denied`, `system`, `network` (a network place outside the project), `no-project` or `refused` |
 | `file:revealInFileManager` | Reveal the item in Finder / Explorer. Request `{ filePath }`; answers `''` or an error sentence, never rejects |
 | `project:changed` | Event: project opened, switched or closed (main → renderer). Broadcast to every window by `ProjectService`, its only sender; payload `{ oldPath, newPath, generation }`, where `generation` is the project session's counter (+1 per open or close) |
 
@@ -306,7 +306,7 @@ Note the `file:` prefix – these are **not** `external-file:*`.
 | `terminal:ackOutput` | `ipcMain.on` – flow control: strict `{ terminalId, chars }` (an integer count of UTF-16 code units, 1–16 Mi), how much output xterm has parsed; sent once per 32 KiB, and on receipt while the window is hidden. Owner-checked – an ack from another window is ignored. Main pauses the PTY above 512 KiB unacknowledged and resumes below 128 KiB, or after 5 s with no ack progress (POSIX only; Windows is batched, never paused). See `src/main/services/terminalOutputFlow.ts` and [performance/terminal-output-batching.md](performance/terminal-output-batching.md) |
 | `terminal:data` | Event: PTY output (main → the owning window; `exit`, `error` and `clear` also go only to the window that created the terminal), batched per terminal – every 8 ms or at 64 KiB, in order, and always before that terminal's `terminal:exit` |
 | `terminal:confirmHyperlink` | The native question before the first web link a program marked (OSC 8) opens, once per window process (`terminal-link-handlers.ts`). Strict `{ url }`, `http` or `https` only; sender-gated. Answers `{ status }`: `accepted`, `cancelled` or `refused` |
-| `terminal:resolveFileLink` | The local path a marked `file://` link names; opens nothing. Strict `{ url }`; sender-gated. Answers `{ path, line?, column? }` or `{ refused: 'host' \| 'invalid' }` (`host`: another computer) |
+| `terminal:resolveFileLink` | The local path a marked `file://` link names; opens nothing. When the address ends like `:12`, it asks the disk whether a file has that full name. Strict `{ url }`; sender-gated. Answers `{ path, line?, column? }` or `{ refused: 'host' \| 'invalid' }` (`host`: another computer) |
 | `terminal:exit` | Event: PTY exited, with exit code and signal |
 | `terminal:error` | Event: PTY error |
 | `terminal:clear` | Event: main asks the renderer to clear the xterm buffer |
@@ -423,7 +423,7 @@ Channel names come from the `PreviewChannels` / `PreviewEvents` constants in `sr
 | `preview:close` | Close and destroy the preview for a panel (bounded destroy) |
 | `preview:setBounds` | `ipcMain.on` – update the native view bounds (fire-and-forget; stale seqs dropped) |
 | `preview:setVisibility` | `ipcMain.on` – update view visibility with a diagnostic reason (fire-and-forget) |
-| `preview:reload` | Reload the previewed page |
+| `preview:reload` | Reload the previewed page. Answers `{ ok }`; `false` when the panel has no page, so only a new `preview:open` can show one |
 | `preview:activeTab` | `ipcMain.on` – this preview tab became, or stopped being, the active tab of the window; **View > Reload** acts on it, and never on the window while a preview is active |
 | `preview:approveHost` | Approve a remote **origin** — scheme, host and port — writing back to the project allowlist. The payload field is still named `host` for wire compatibility, but is validated with `PreviewOriginSchema`: it must already be canonical, so the string stored is the string both chokepoints compare |
 | `preview:find` | Start / advance an in-page find |

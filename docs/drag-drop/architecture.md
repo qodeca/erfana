@@ -160,35 +160,12 @@ async moveItem(
   // paths inside the project first (`registerConfinedHandle`).
   const targetPath = childPath(targetParentPath, finalName)
 
-  // Try fs.rename first (fast, atomic for same filesystem)
-  try {
-    await fsRename(sourcePath, targetPath)
-    return { path: targetPath, isSymlink: this.symlinkDetector.toOptionalFlag(isSymlink) }
-  } catch (error) {
-    const code = (error as { code?: string }).code
-
-    // EXDEV error means cross-filesystem move, fallback to copy+delete
-    if (code === 'EXDEV') {
-      if (sourceStats.isDirectory()) {
-        await cp(sourcePath, targetPath, { recursive: true, preserveTimestamps: true })
-      } else {
-        await copyFile(sourcePath, targetPath)
-      }
-
-      // Delete original after successful copy; if the delete fails, roll the
-      // copy back so the item is not left duplicated on both volumes.
-      try {
-        await rm(sourcePath, { recursive: true, force: true })
-      } catch (deleteError) {
-        await this.rollbackHandler.rollbackCopyOnDeleteFailure(sourcePath, targetPath, deleteError)
-      }
-
-      return { path: targetPath, isSymlink: this.symlinkDetector.toOptionalFlag(isSymlink) }
-    }
-
-    // Other errors, rethrow
-    throw error
-  }
+  // `moveEntry` (src/main/services/file/moveEntry.ts) renames, and on EXDEV copies
+  // and then deletes the original. A copy that fails is removed; a delete that fails
+  // is rolled back. With `replaceExisting`, `replaceEntry` (file/replaceEntry.ts) keeps
+  // the old item under a hidden name until the move worked.
+  const move = () => moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)
+  // …
 }
 ```
 
