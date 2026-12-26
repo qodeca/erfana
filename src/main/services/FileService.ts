@@ -27,6 +27,7 @@ import { atomicWriteText, isAtomicTempName } from '../utils/atomicWrite'
 import { IMAGE_EXTENSIONS, readImage } from './file/imageRead'
 import { removeFilePermanently, removeTreePermanently, type EntryRemover } from './file/entryRemoval'
 import { assertNotIntoItself, assertReplaceKeepsSource } from './file/moveGuards'
+import { listNameConflicts, pickReplaced } from './file/nameConflict'
 import { childPath } from '../utils/childPath'
 import { createConcurrencyLimit, type ConcurrencyLimit } from '../utils/concurrencyLimit'
 import { createFindByNameGate, startFindByName, type FindByNameResult } from './file/findByName'
@@ -972,14 +973,7 @@ export class FileService implements IFileService {
    * Check if a name conflicts with existing items in target directory (case-insensitive)
    */
   async checkNameConflict(targetParentPath: string, itemName: string): Promise<boolean> {
-    try {
-      const entries = await readdir(targetParentPath)
-      const lowerName = itemName.toLowerCase()
-      return entries.some(entry => entry.toLowerCase() === lowerName)
-    } catch {
-      // If directory doesn't exist or can't be read, no conflict
-      return false
-    }
+    return (await listNameConflicts(targetParentPath, itemName)).length > 0
   }
 
   /**
@@ -1018,11 +1012,11 @@ export class FileService implements IFileService {
     if (sourceStats.isDirectory()) await assertNotIntoItself(sourcePath, targetParentPath)
 
     // Check if target already exists (case-insensitive for cross-platform compatibility)
-    const conflictExists = await this.checkNameConflict(targetParentPath, finalName)
-    if (conflictExists) {
+    const conflicts = await listNameConflicts(targetParentPath, finalName)
+    if (conflicts.length > 0) {
       if (replaceExisting) {
-        // Delete existing item before move
-        const existingItemPath = childPath(targetParentPath, finalName)
+        // Delete existing item before move, under the name it has on the disk
+        const existingItemPath = childPath(targetParentPath, pickReplaced(conflicts, finalName))
         await assertReplaceKeepsSource(sourcePath, existingItemPath)
         try {
           const existingStats = await stat(existingItemPath)
