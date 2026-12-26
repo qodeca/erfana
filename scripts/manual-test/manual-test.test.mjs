@@ -22,7 +22,7 @@ import { checkProject, copyOf, fill, link, noise, plan, programPath, removeBase,
 import { backup, backupDir, restore, savedKeys } from './lib/backup.mjs'
 import { checkFilters, choose, doneIn, faults, print, readCases, readHead } from './lib/cases.mjs'
 import { LOGIN, SERVERS, makeServer } from './lib/servers.mjs'
-import { loadProjects } from './cli.mjs'
+import { assertRoundName, loadProjects } from './cli.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DOCS = path.join(ROOT, 'docs/testing/manual')
@@ -218,6 +218,35 @@ describe('the test projects', () => {
       expect(set(program('two'))).toEqual([])
       expect(read('q/made.txt')).toBe('two')
     })
+  })
+
+  it('changes only its own repository when GIT_DIR names another one (catches: a commit in the repository of a git hook)', () => {
+    fs.mkdirSync(base)
+    git('..', 'init', '-q', '-b', 'main', 'theirs')
+    fs.rmdirSync(base)
+    const theirs = path.join(sandbox, 'theirs/.git')
+    const files = () => fs.readdirSync(theirs, { recursive: true }).sort()
+    const [before, config] = [files(), fs.readFileSync(path.join(theirs, 'config'), 'utf8')]
+    vi.stubEnv('GIT_DIR', theirs)
+    vi.stubEnv('GIT_WORK_TREE', path.dirname(theirs))
+    let problems
+    try {
+      problems = setup(base, project())
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(problems).toEqual([])
+    expect(files()).toEqual(before)
+    expect(fs.readFileSync(path.join(theirs, 'config'), 'utf8')).toBe(config)
+    expect(git('p', 'tag').trim()).toBe('test-data')
+  })
+
+  it('never takes the repository above the base folder for the project (catches: a check that asks another repository)', () => {
+    const p = plan([{ project: 'p', neededBy: 'X-S1', git: true, files: {} }])
+    setup(base, p)
+    fs.renameSync(path.join(base, 'p/.git'), path.join(sandbox, '.git'))
+    fs.writeFileSync(path.join(sandbox, '.git/info/exclude'), '*\n')
+    expect(checkProject(base, p.get('p')).map((x) => x.why)).toEqual(['git status is not clean', 'git is not on the first commit'])
   })
 
   it('says that git is needed (catches: "cannot read properties of null")', () => {
@@ -506,6 +535,14 @@ describe('the command line', () => {
     expect(r.status).toBe(1)
     expect(r.stderr).toMatch(text)
     expect(r.stdout).toBe('')
+  })
+
+  it.each(['.', '..', '...', 'a/b', ''])('refuses the round name %j (catches: results written outside the folder of the round)', (name) => {
+    expect(() => assertRoundName(name)).toThrow(/letters, digits/)
+  })
+
+  it.each(['2026-12-26-abc1234-darwin', 'v1.2', '.x'])('takes the round name %j', (name) => {
+    expect(() => assertRoundName(name)).not.toThrow()
   })
 
   it('round without git says so (catches: a TypeError)', () => {

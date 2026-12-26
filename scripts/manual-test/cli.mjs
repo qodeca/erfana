@@ -19,7 +19,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { baseDir, assertBase } from './lib/paths.mjs'
-import { checkProject, plan, programPath, removeBase, resetProject, setup } from './lib/build.mjs'
+import { checkProject, gitEnv, plan, programPath, removeBase, resetProject, setup } from './lib/build.mjs'
 import { SERVERS } from './lib/servers.mjs'
 import { start, stop, stopAll, whoIs } from './lib/serve.mjs'
 import { backup, backupDir, restore, savedKeys } from './lib/backup.mjs'
@@ -77,15 +77,20 @@ async function check(base, projects, onlyFiles) {
   report(problems, 'READY')
 }
 
+/** The name of a round is one folder: `.` and `..` would write next to the other rounds or above them. */
+export function assertRoundName(id) {
+  if (!/^[\w.-]+$/.test(id) || /^\.+$/.test(id)) throw new Error('use letters, digits, points and dashes in the name, and not points only')
+}
+
 function round(name) {
-  const out = (cmd, ...args) => {
-    const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' })
-    if (r.error) throw new Error(`needs ${cmd}`)
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', env: gitEnv(dirname(ROOT)) })
+    if (r.error) throw new Error('needs git')
     return r.stdout.trim()
   }
-  const commit = out('git', 'rev-parse', 'HEAD')
-  const id = name ?? `${new Date().toISOString().slice(0, 10)}-${out('git', 'rev-parse', '--short', 'HEAD')}-${process.platform}`
-  if (!/^[\w.-]+$/.test(id)) throw new Error('use letters, digits, points and dashes in the name')
+  const commit = git('rev-parse', 'HEAD')
+  const id = name ?? `${new Date().toISOString().slice(0, 10)}-${git('rev-parse', '--short', 'HEAD')}-${process.platform}`
+  assertRoundName(id)
   const dir = join(ROOT, '.local/manual-test', id)
   if (existsSync(join(dir, 'results.md'))) return console.log(`This round exists. Continue it: read ${join(dir, 'state.md')} first.`)
   mkdirSync(join(dir, 'pictures'), { recursive: true })

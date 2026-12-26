@@ -87,8 +87,18 @@ export function programPath(name) {
   return found.status === 0 ? found.stdout.split(/\r?\n/)[0] : null
 }
 
+/**
+ * The environment for a git call. `GIT_DIR` and its like (a git hook sets them) would send the call to
+ * another repository, and without a ceiling git looks for one in every folder above.
+ */
+export function gitEnv(ceiling, env = process.env) {
+  const own = Object.entries(env).filter(([name]) => !name.toUpperCase().startsWith('GIT_'))
+  return { ...Object.fromEntries(own), GIT_CEILING_DIRECTORIES: ceiling }
+}
+
+/** Runs git in a project folder, which lies directly in the base folder. */
 function git(dir, args, { mayFail = false } = {}) {
-  const r = spawnSync('git', ['-C', dir, '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', '-c', 'core.hooksPath=.git/no-hooks', ...args], { encoding: 'utf8' })
+  const r = spawnSync('git', ['-C', dir, '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', '-c', 'core.hooksPath=.git/no-hooks', ...args], { encoding: 'utf8', env: gitEnv(dirname(dir)) })
   if (r.error?.code === 'ENOENT') throw new Error('needs git')
   if (r.status !== 0 && !mayFail) throw new Error(`git ${args[0]} in ${dir}: ${r.stderr.trim()}`)
   return r
