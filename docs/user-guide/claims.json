@@ -319,7 +319,7 @@
       "quote": "everything past 50,000 entries as `lazy` rows",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:186",
+      "source": "src/main/services/FileService.ts:185",
       "match": "MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -1183,7 +1183,7 @@
       "quote": "- Empty name (`'Name cannot be empty'`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:945",
+      "source": "src/main/services/FileService.ts:943",
       "match": "throw new Error('Name cannot be empty')"
     },
     {
@@ -3435,7 +3435,7 @@
       "quote": "Once per walk, `READ_DIRECTORY_SLOW_WARN_MS` (60 s) after it started",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:53",
+      "source": "src/main/services/FileService.ts:52",
       "match": "export const READ_DIRECTORY_SLOW_WARN_MS = 60_000"
     },
     {
@@ -3445,7 +3445,7 @@
       "quote": "the walk hit `MAX_WALK_ENTRIES`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:186",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -3475,7 +3475,7 @@
       "quote": "| `FileService: readDirectory joined follow-up read` | info |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:365",
+      "source": "src/main/services/FileService.ts:363",
       "match": "logger.info('FileService: readDirectory joined follow-up read', {"
     },
     {
@@ -9752,7 +9752,7 @@
       "quote": "| Source/derived detection | `src/main/services/FileService.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:278",
+      "source": "src/main/services/FileService.ts:277",
       "match": "export class FileService implements"
     },
     {
@@ -18428,7 +18428,7 @@
       "quote": "Cross-filesystem move support (fallback to copy+delete)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/file/moveEntry.ts:39",
+      "source": "src/main/services/file/moveEntry.ts:34",
       "match": "if (errorCode(error) !== 'EXDEV') throw error"
     },
     {
@@ -18662,7 +18662,7 @@
       "quote": "same-path guard, project-root guard (`isProjectRoot`), circular-move guard,",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1010",
+      "source": "src/main/services/FileService.ts:1008",
       "match": "if (this.isProjectRoot(sourcePath)) {",
       "note": "Listed in-project guards in moveItem; those moved to the IPC confinement layer."
     },
@@ -18673,7 +18673,7 @@
       "quote": "const targetPath = childPath(targetParentPath, finalName)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1002",
+      "source": "src/main/services/FileService.ts:1000",
       "match": "const targetPath = childPath(targetParentPath, finalName)",
       "note": "Code showed join(); the service uses childPath()."
     },
@@ -18692,21 +18692,21 @@
       "id": "docs-drag-drop-architecture/08",
       "audience": "developer",
       "doc": "docs/drag-drop/architecture.md",
-      "quote": "const move = () => moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)",
+      "quote": "const move = () => moveEntry(sourcePath, targetPath, sourceStats.isDirectory())",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1023",
-      "match": "moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)"
+      "source": "src/main/services/FileService.ts:1021",
+      "match": "moveEntry(sourcePath, targetPath, sourceStats.isDirectory())"
     },
     {
       "id": "docs-drag-drop-architecture/09",
       "audience": "developer",
       "doc": "docs/drag-drop/architecture.md",
-      "quote": "A copy that fails is removed; a delete that fails",
+      "quote": "A copy that fails is removed; a delete that fails is undone",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/file/moveEntry.ts:46",
-      "match": "await rollback.rollbackCopyOnDeleteFailure(sourcePath, targetPath, copied, deleteError)"
+      "source": "src/main/services/file/moveEntry.ts:43",
+      "match": "await undoCopy({ sourcePath, targetPath, original, copied, deleteError })"
     },
     {
       "id": "docs-drag-drop-clipboard/01",
@@ -19088,7 +19088,7 @@
       "quote": "- \"Cannot move the project root directory\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1011",
+      "source": "src/main/services/FileService.ts:1009",
       "match": "throw new Error('Cannot move the project root directory')"
     },
     {
@@ -19098,7 +19098,7 @@
       "quote": "- \"Target must be a directory\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:998",
+      "source": "src/main/services/FileService.ts:996",
       "match": "throw new Error('Target must be a directory')",
       "note": "Added a FileService error the list omitted."
     },
@@ -19109,7 +19109,7 @@
       "quote": "- \"Move failed: Could not delete source item. Operation rolled back.\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/RollbackHandler.ts:59",
+      "source": "src/main/services/file/undoCopy.ts:46",
       "match": "throw new Error('Move failed: Could not delete source item. Operation rolled back.')"
     },
     {
@@ -19203,7 +19203,7 @@
       "quote": "if (this.isProjectRoot(sourcePath)) {",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1010",
+      "source": "src/main/services/FileService.ts:1008",
       "match": "if (this.isProjectRoot(sourcePath)) {",
       "note": "Code compared sourcePath === this.projectPath."
     },
@@ -19235,7 +19235,7 @@
       "quote": "| Copy overflow | `copyNumber > MAX_COPY_ATTEMPTS` (1000) |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:46",
+      "source": "src/main/services/FileService.ts:45",
       "match": "export const MAX_COPY_ATTEMPTS = 1000"
     },
     {
@@ -19722,7 +19722,7 @@
       "quote": "and is logged as `readDirectory still running` after 60 s",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:53",
+      "source": "src/main/services/FileService.ts:52",
       "match": "export const READ_DIRECTORY_SLOW_WARN_MS = 60_000"
     },
     {
@@ -20747,7 +20747,7 @@
       "quote": "and past 50,000 entries leaves the rest unread too",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:186",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -21313,7 +21313,7 @@
       "quote": "past 50,000 entries (`MAX_WALK_ENTRIES` in `FileService.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:186",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -22360,7 +22360,7 @@
       "quote": "at most `WALK_READ_CONCURRENCY` (24) file-system calls in flight per walk",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:177",
+      "source": "src/main/services/FileService.ts:176",
       "match": "export const WALK_READ_CONCURRENCY = 24"
     },
     {
@@ -22370,7 +22370,7 @@
       "quote": "After `MAX_WALK_ENTRIES` (50,000) rows, a folder whose turn comes is left lazy",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:186",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -22410,7 +22410,7 @@
       "quote": "Adds `folderReadCount`, `lazyFolderCount`, `entryCapReached`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:130",
+      "source": "src/main/services/FileService.ts:129",
       "match": "folderReadCount: number"
     },
     {
@@ -22430,7 +22430,7 @@
       "quote": "Since v0.22.0 the walk keeps up to `WALK_READ_CONCURRENCY` (24) file-system calls in flight",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:177",
+      "source": "src/main/services/FileService.ts:176",
       "match": "export const WALK_READ_CONCURRENCY = 24",
       "note": "Added a status note: 'The walk is sequential' read as current; the walk is parallel since v0.22.0"
     },
@@ -23031,7 +23031,7 @@
       "quote": "to test the `MAX_COPY_ATTEMPTS` safety guard without creating 1001 real files",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:46",
+      "source": "src/main/services/FileService.ts:45",
       "match": "export const MAX_COPY_ATTEMPTS = 1000"
     },
     {
@@ -24492,7 +24492,7 @@
       "quote": "│   ├── services/       # Business logic (FileService, TerminalService, etc.)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:278",
+      "source": "src/main/services/FileService.ts:277",
       "match": "export class FileService"
     },
     {
@@ -28591,7 +28591,7 @@
       "quote": "folders beyond the first 50,000 rows read on expand",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:186",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000",
       "note": "Said folders past 50,000 entries; the cap counts rows the first walk lists, after which folders load on expand."
     },
@@ -30314,7 +30314,7 @@
       "quote": "ignored build folders and folders beyond",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:236",
+      "source": "src/main/services/FileService.ts:235",
       "match": "An ignored folder (`watcher.ignoreList`, on whole segments): shown, but not"
     },
     {
@@ -38778,7 +38778,7 @@
       "quote": "their contents are read only when you expand them",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:705",
+      "source": "src/main/services/FileService.ts:703",
       "match": "if (isLazyFolder(rel, scope)) return 'ignored'"
     },
     {
@@ -38788,7 +38788,7 @@
       "quote": "A project with more than 50,000 entries opens too",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:186",
+      "source": "src/main/services/FileService.ts:185",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -38937,7 +38937,7 @@
       "quote": "the remaining folders are read when you expand them",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:530",
+      "source": "src/main/services/FileService.ts:528",
       "match": "scope.entryCount >= MAX_WALK_ENTRIES"
     },
     {
@@ -39858,7 +39858,7 @@
       "quote": "Tree hidden patterns match entry names exactly",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:217",
+      "source": "src/main/services/FileService.ts:216",
       "match": "if (scope.hiddenPatterns.includes(name)) return true"
     },
     {
@@ -39888,7 +39888,7 @@
       "quote": "An excluded folder is not shown in the project tree, not read when the tree loads",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:220",
+      "source": "src/main/services/FileService.ts:219",
       "match": "!scope.filter.isEntryExcluded(rel)) return false"
     },
     {
@@ -40525,7 +40525,7 @@
       "quote": "if several files match, choose in the picker",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:167",
+      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:171",
       "match": "await actions.onShowPicker(target.candidates, match.path)"
     },
     {
@@ -43470,7 +43470,7 @@
       "quote": "An excluded folder is never read when the tree loads",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:212",
+      "source": "src/main/services/FileService.ts:211",
       "match": "so an excluded folder is never read",
       "note": "Added for #60/#208/#211: what excluding a big folder buys."
     },
@@ -51056,7 +51056,7 @@
       "quote": "wired into `FileService.createFile`/`createFolder`/`rename` (throws `AppError(INVALID_FILENAME)`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:843",
+      "source": "src/main/services/FileService.ts:841",
       "match": "assertValidUserFilename(fileName)"
     },
     {
@@ -51117,7 +51117,7 @@
       "quote": "The older separator strip in `FileService.createFile`/`createFolder`/`rename` stays behind it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:823",
+      "source": "src/main/services/FileService.ts:821",
       "match": "fileName = fileName.replace(/[/\\\\]/g, '')"
     },
     {
@@ -53336,18 +53336,18 @@
       "quote": "- **New Methods**: `moveItem()`, `copyItem()`, `checkNameConflict()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:978",
+      "source": "src/main/services/FileService.ts:976",
       "match": "async checkNameConflict(targetParentPath: string, itemName: string)"
     },
     {
       "id": "docs-drag-drop-integration/s02",
       "audience": "developer",
       "doc": "docs/drag-drop/integration.md",
-      "quote": "- **Dependencies**: RollbackHandler, SymlinkDetector",
+      "quote": "- **Dependencies**: `services/file/` (`moveEntry`, `replaceEntry`), SymlinkDetector",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:282",
-      "match": "private rollbackHandler = new RollbackHandler()"
+      "source": "src/main/services/FileService.ts:30",
+      "match": "import { moveEntry } from './file/moveEntry'"
     },
     {
       "id": "docs-drag-drop-integration/s03",
@@ -53406,7 +53406,7 @@
       "quote": "- \"Source and target paths are the same\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1006",
+      "source": "src/main/services/FileService.ts:1004",
       "match": "throw new Error('Source and target paths are the same')"
     },
     {
