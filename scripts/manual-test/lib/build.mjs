@@ -178,6 +178,7 @@ const nfc = (s) => s.normalize('NFC')
 export function resetProject(base, p) {
   assertBase(base)
   const dir = inside(base, p.project)
+  if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`${dir} is a link. Stop: this tool changes only its own folders.`)
   const problems = []
   mkdirSync(dir, { recursive: true })
   openAll(dir)

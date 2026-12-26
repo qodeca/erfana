@@ -4,7 +4,7 @@
 // /__whoami, that it is ours: never by the port or the program name alone.
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, openSync } from 'node:fs'
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { request as http } from 'node:http'
 import { request as https } from 'node:https'
 import { join } from 'node:path'
@@ -49,6 +49,15 @@ function makeCertificate(base) {
   if (r.status !== 0) throw new Error(`openssl: ${r.stderr.trim().split('\n').pop()}`)
 }
 
+const pidFile = (base, name) => join(base, '.logs', `${name}.pid`)
+
+/** The process this tool started for the server, or null. The answer on the port is no proof: any program can give it. */
+export function startedPid(base, name) {
+  const file = pidFile(base, name)
+  const pid = existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0
+  return Number.isInteger(pid) && pid > 1 ? pid : null
+}
+
 export async function start(base, name) {
   const { port } = SERVERS[name]
   const now = await whoIs(name)
@@ -58,7 +67,9 @@ export async function start(base, name) {
   mkdirSync(join(base, '.logs'), { recursive: true })
   const log = join(base, '.logs', `${name}.log`)
   const out = openSync(log, 'a')
-  spawn(process.execPath, [SELF, name, base], { detached: true, stdio: ['ignore', out, out], windowsHide: true }).unref()
+  const child = spawn(process.execPath, [SELF, name, base], { detached: true, stdio: ['ignore', out, out], windowsHide: true })
+  child.unref()
+  writeFileSync(pidFile(base, name), String(child.pid))
   for (let i = 0; i < 50; i++) {
     await sleep(100)
     if ((await whoIs(name))?.name === name) return `ok       ${name} runs on http${name === 'cert' ? 's' : ''}://127.0.0.1:${port}/ – requests are in ${log}`
@@ -70,7 +81,9 @@ export async function stop(base, name) {
   const who = await whoIs(name)
   if (!who) return `ok       ${name} is not running`
   if (who.name !== name || who.base !== base) return `LEFT     port ${SERVERS[name].port} belongs to another program; not stopped`
+  if (who.pid !== startedPid(base, name)) return `LEFT     port ${SERVERS[name].port} answers with a process that this tool did not start; not stopped`
   process.kill(who.pid)
+  rmSync(pidFile(base, name), { force: true })
   return `ok       ${name} stopped`
 }
 

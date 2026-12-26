@@ -17,6 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { assertBase, baseDir, claimBase, inside } from './lib/paths.mjs'
+import { startedPid } from './lib/serve.mjs'
 import { checkProject, copyOf, fill, link, noise, plan, removeBase, resetProject, setup } from './lib/build.mjs'
 import { backup, backupDir, restore, savedKeys } from './lib/backup.mjs'
 import { choose, doneIn, faults, print, readCases, readHead } from './lib/cases.mjs'
@@ -66,6 +67,24 @@ describe('the folder guard', () => {
     fs.mkdirSync(path.join(sandbox, 'elsewhere'))
     fs.symlinkSync(path.join(sandbox, 'elsewhere'), path.join(base, 'door'))
     expect(() => inside(base, 'door', 'x.md')).toThrow(/through a link/)
+  })
+
+  it.skipIf(process.platform === 'win32')('resets no project folder that is a link (catches: a delete of the .git behind it)', () => {
+    claimBase(base)
+    const theirs = path.join(sandbox, 'theirs')
+    fs.mkdirSync(path.join(theirs, '.git'), { recursive: true })
+    fs.writeFileSync(path.join(theirs, 'README.md'), 'theirs')
+    fs.symlinkSync(theirs, path.join(base, 'p'))
+    expect(() => resetProject(base, { project: 'p', git: true, files: { 'README.md': { value: 'mine' } } })).toThrow(/is a link/)
+    expect(fs.existsSync(path.join(theirs, '.git'))).toBe(true)
+  })
+
+  it.each([['-1'], ['0'], ['1'], ['x'], ['']])('knows no started server from the pid file %j (catches: a stop that hits other programs)', (text) => {
+    claimBase(base)
+    fs.mkdirSync(path.join(base, '.logs'), { recursive: true })
+    expect(startedPid(base, 'pages')).toBeNull()
+    fs.writeFileSync(path.join(base, '.logs', 'pages.pid'), text)
+    expect(startedPid(base, 'pages')).toBeNull()
   })
 
   it('uses ~/erfana-manual, or the folder of ERFANA_MANUAL_DIR', () => {

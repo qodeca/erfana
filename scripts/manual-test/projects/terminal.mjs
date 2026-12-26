@@ -33,6 +33,12 @@ echo "polish $out/zażółć gęślą.md"
 echo "brackets $out/draft [v1] (old).md"
 echo "noext $out/NOTES"
 echo "system /etc/hosts"
+printf 'filelink \\e]8;;%s\\e\\\\The plain file\\e]8;;\\e\\\\\\n' "$url/plain.md"
+printf 'folderlink \\e]8;;%s\\e\\\\The folder\\e]8;;\\e\\\\\\n' "$url"
+printf 'otherlink \\e]8;;file://other-computer.invalid/notes.md\\e\\\\The other computer\\e]8;;\\e\\\\\\n'
+echo "table:"
+echo "│ docs/gui │ first │"
+echo "│ de.md    │ cell  │"
 echo "broken:"
 printf '%s\\n%s\\n' "\${broken:0:cut}" "\${broken:cut}"
 `
