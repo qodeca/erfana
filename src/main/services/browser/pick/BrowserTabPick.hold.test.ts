@@ -14,6 +14,7 @@ import { DEFAULT_DOUBLE_CLICK_MS } from '../../../../shared/browser/routingState
 import { settle } from './__test-helpers__/pickHarness'
 import { TabZoomSignal } from '../page/TabZoomSignal'
 import { click, ON_BUTTON, ON_LABEL, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
+import type { SelectedMarks } from './pickSelectedMarks'
 
 const ON_BUBBLE = { x: 130, y: 60 }
 /** Off every element of the sample page's button. */
@@ -163,6 +164,29 @@ describe('BrowserTabPick – the selected element holds the page (owner decision
     expect(frozen()).toBe(false)
     expect(gateClosed()).toBe(false)
     expect(r.h.pick.selected.target).not.toBeNull()
+    expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  // The freeze landed after the scroll and stopped the page under the read: the bubble stayed 80 px behind (R3-19).
+  it.each([
+    ['the wheel on `before-mouse-event`', () => void r.h.contents.mouse('mouseWheel', ON_BUTTON.x, ON_BUTTON.y)],
+    ['a scroll on `input-event`', () => r.h.contents.scroll('gestureScrollUpdate')]
+  ])('%s between the click and its freeze: the page is not frozen after it, and the selection is read where it went', async (_name, scroll) => {
+    // The page has not drawn the mark yet: the pointer is held, the freeze waits (`PickSelectHoldDeps.painted`).
+    const { marks } = r.h.pick as unknown as { marks: SelectedMarks }
+    let painted: () => void = () => undefined
+    vi.spyOn(marks, 'painted').mockImplementationOnce(() => new Promise((resolve) => (painted = () => resolve(true))))
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.hold.holdsPointer).toBe(true)
+    expect(r.h.pick.hold.isOn, 'held, not yet frozen').toBe(false)
+    const reads = vi.spyOn(r.h.pick.selected, 'scrolled')
+    scroll()
+    painted()
+    await settle()
+    expect(r.h.page.cdp.calls('Debugger.pause')).toEqual([])
+    expect(frozen()).toBe(false)
+    expect(gateClosed()).toBe(false)
+    expect(reads).toHaveBeenCalled()
     expect(moveKept(ELSEWHERE)).toBe(true)
   })
 

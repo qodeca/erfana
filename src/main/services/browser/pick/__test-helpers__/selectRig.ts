@@ -7,6 +7,7 @@
  */
 import { vi } from 'vitest'
 import { ACTION_BUBBLE_SIZE_PX } from '../../../../../shared/comments/overlayCore/actionBubble'
+import type { BrowserKeyInput } from '../../../../../shared/browser/browserKeys'
 import { BrowserMouseRouter, type RoutedMouseInput } from '../../input/browserMouseRouter'
 import type { BrowserTabPickDeps } from '../browserTabPickDeps'
 import { OutlineBand, type BandStrip } from '../pickBand'
@@ -47,6 +48,7 @@ export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void; h
   h.contents.prependListener('before-mouse-event', (_event: unknown, mouse: RoutedMouseInput) =>
     router.handle({ preventDefault: () => void prevented.push(`${mouse.type}:${mouse.button ?? ''}`) }, mouse)
   )
+  h.contents.on('before-input-event', (_event: unknown, input: BrowserKeyInput) => router.key(input))
   return { h, band, draws, prevented }
 }
 
@@ -55,7 +57,7 @@ export async function selectModeOn(h: PickHarness): Promise<void> {
   await settle()
 }
 
-export async function click(h: PickHarness, at: { x: number; y: number }, button = 'left', modifiers: readonly string[] = []): Promise<void> {
+export async function click(h: PickHarness, at: { x: number; y: number }, button = 'left', modifiers?: readonly string[]): Promise<void> {
   h.contents.mouse('mouseDown', at.x, at.y, button, modifiers)
   h.contents.mouse('mouseUp', at.x, at.y, button, modifiers)
   await settle()

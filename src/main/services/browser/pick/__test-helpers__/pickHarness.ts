@@ -76,10 +76,13 @@ export class FakePickContents extends EventEmitter implements PickContents {
   async removeInsertedCSS(key: string): Promise<void> {
     this.removedCss.push(key)
   }
-  /** A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0); true when the pick kept it from the page. */
-  mouse(type: string, x: number, y: number, button = 'left', modifiers: readonly string[] = []): boolean {
+  /**
+   * A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0); true when the pick kept it from
+   * the page. Erfana's own engine sends no `modifiers`; give them for an engine that does.
+   */
+  mouse(type: string, x: number, y: number, button = 'left', modifiers?: readonly string[]): boolean {
     let kept = false
-    this.emit('before-mouse-event', { preventDefault: () => void (kept = true) }, { type, x, y, globalX: 0, globalY: 0, button, modifiers })
+    this.emit('before-mouse-event', { preventDefault: () => void (kept = true) }, { type, x, y, globalX: 0, globalY: 0, button, ...(modifiers === undefined ? {} : { modifiers }) })
     return kept
   }
 

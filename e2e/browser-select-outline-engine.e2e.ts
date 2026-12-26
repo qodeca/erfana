@@ -267,7 +267,15 @@ test.describe('A6: a right-click on the selected element', () => {
 
     // Elsewhere a Ctrl+click is a left click: only macOS makes it a right one.
     if (process.platform !== 'darwin') return
+    // The engine says nothing of Ctrl with the press: the key itself is heard before it, as a user's is. Its release is
+    // not sent – with the menu open the page has no keyboard focus.
+    const ctrlDown = { type: 'keyDown', keyCode: 'Control', modifiers: ['control'] }
+    // Ctrl+C, then a plain click on the first line: it opens no menu, or the menu would be there and not at the press.
     await flow.passClickWindows()
+    await flow.input([ctrlDown, { type: 'keyDown', keyCode: 'C', modifiers: ['control'] }])
+    await flow.click(selected.x + 100, selected.y + 10)
+    await flow.passClickWindows()
+    await flow.input([ctrlDown])
     await flow.click(press.x, press.y, 'left', 1, ['control'])
     await expectMenuAtPress()
   })

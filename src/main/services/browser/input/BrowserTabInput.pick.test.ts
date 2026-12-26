@@ -44,6 +44,20 @@ beforeEach(() => {
 })
 
 describe('BrowserTabInput.attachPick', () => {
+  it('macOS: the Control key, then a left press on the selected element, opens the Select menu; the page gets neither', () => {
+    const openMenu = vi.fn<TabInputPick['onEffect']>()
+    pick = { ...pick, onEffect: openMenu, selected: { enabled: true, bubbleAt: () => 'none', onElement: () => true, keyConfirm: () => null, dismiss: () => false } }
+    const input = make()
+    input.attachPick(pick)
+    loadAndFocus()
+    contents.press(keyDown('e', ['meta']))
+    input.dispatch({ type: 'hover', element: true })
+    const ctrl = contents.key(keyDown('Control', ['control'], { code: 'ControlLeft' }))
+    expect(contents.mouse('mouseDown', 'left', { x: 5, y: 5 }).prevented).toBe(true)
+    expect(ctrl.prevented).toBe(true)
+    expect(openMenu).toHaveBeenCalledWith(expect.objectContaining({ type: 'startCapture' }))
+  })
+
   it('tells the attached pipeline when pick mode turns on and off', () => {
     const input = make()
     input.attachPick(pick)

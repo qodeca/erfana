@@ -71,8 +71,9 @@ function pageMoved({ viewport, selection, hold, selected, hovering }: PickMouseC
   if (selection.text !== null) void selection.read() // the lines moved with the page
   // The user scrolls or zooms a page frozen for its selection (D9): it runs again, so it draws what the user asked
   // for – a frozen page keeps its old picture – and main can read where the mark went;
-  // the pointer stays held, and the next click freezes it again.
-  if (hold.isOn) void hold.pause().then(() => selected.scrolled())
+  // the pointer stays held, and the next click freezes it again. The same between the click and its freeze, which
+  // comes later: a freeze left to land then stops the page under the read, and the bubble stays where it was.
+  if (hold.holdsPointer) void hold.pause().then(() => selected.scrolled())
   else selected.scrolled()
   hovering.scrolled() // the hover outline goes until the pointer really moves (owner UAT 2026-12-16)
 }

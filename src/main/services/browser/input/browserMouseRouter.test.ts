@@ -14,7 +14,8 @@ vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn()
 import { logger } from '../../LoggingService'
 import { DEFAULT_DOUBLE_CLICK_MS, INITIAL_ROUTING_STATE, reduceRouting, type RoutingEffect, type RoutingEvent, type RoutingState } from '../../../../shared/browser/routingState'
 import { BrowserMouseRouter, type RoutedPoint, type RouterSelection } from './browserMouseRouter'
-import { fakeEvent } from './__test-helpers__/fakeInputContents'
+import { CTRL_PRESS_MAX_MS } from './macCtrlPress'
+import { fakeEvent, keyDown, keyUp } from './__test-helpers__/fakeInputContents'
 
 const BROWSE: RoutingState = { ...INITIAL_ROUTING_STATE, focus: 'page', pageLoaded: true }
 
@@ -27,6 +28,8 @@ let selection: RouterSelection & { hit: 'none' | 'on' | 'off'; calls: string[]; 
 let router: BrowserMouseRouter
 const PICK: RoutingState = { ...BROWSE, pick: true }
 const CLICK = { type: 'pageClick', now: 1234, doubleClickMs: 400 }
+/** The Control key's press, as the engine reports it on `before-input-event`. */
+const CTRL = keyDown('Control', ['control'], { code: 'ControlLeft' })
 
 function send(type: string, button?: 'left' | 'middle' | 'right', at?: RoutedPoint, modifiers?: string[]): boolean {
   const event = fakeEvent()
@@ -178,9 +181,14 @@ describe('BrowserMouseRouter', () => {
       expect(dispatch.mock.calls).toEqual([[OPEN]])
     })
 
-    describe('a Ctrl+click: the engine reports a left press with Ctrl held', () => {
+    describe.each([
+      ['Erfana\'s own engine: the Control key goes down, then a left press without `modifiers`', (): boolean[] => {
+        router.key(CTRL)
+        return [send('mouseDown', 'left'), send('mouseUp', 'left')]
+      }],
+      ['an engine that sends `modifiers` with the press', (): boolean[] => [send('mouseDown', 'left', undefined, ['control', 'leftbuttondown']), send('mouseUp', 'left', undefined, ['control'])]]
+    ])('a Ctrl+click, %s', (_engine, ctrlClick) => {
       const pressIsRight = vi.fn()
-      const ctrlClick = (): boolean[] => [send('mouseDown', 'left', undefined, ['control', 'leftbuttondown']), send('mouseUp', 'left', undefined, ['control'])]
       const on = (mac: boolean): void => {
         const selected = { enabled: true, bubbleAt: () => over.bubble, onElement: () => over.element }
         const clickPoint = { arm: vi.fn(), takeClick: vi.fn(() => null), pressIsRight }
@@ -213,6 +221,57 @@ describe('BrowserMouseRouter', () => {
         send('mouseDown', 'left')
         send('mouseUp', 'left')
         expect(dispatch.mock.calls).toEqual([[{ ...CLICK, select: true }]])
+      })
+    })
+
+    describe('macOS, a press without `modifiers`: a plain click on the selected element opens nothing', () => {
+      let now: number
+      const plainClick = (): void => {
+        send('mouseDown', 'left')
+        send('mouseUp', 'left')
+      }
+      const SELECTS = [[{ type: 'pageClick', now: expect.any(Number), doubleClickMs: 400, select: true }]]
+      beforeEach(() => {
+        now = 1234
+        over.element = true
+        const selected = { enabled: true, bubbleAt: () => over.bubble, onElement: () => over.element }
+        router = new BrowserMouseRouter({ state: () => state, dispatch, now: () => now, doubleClickMs: 400, mac: true, focusPage, replayPress, selection: () => selection, selected: () => selected })
+      })
+
+      it.each<[string, () => void]>([
+        ['Ctrl held and released before it', () => (router.key(CTRL), router.key(keyUp(CTRL)))],
+        ['Ctrl held, and focus lost before its release', () => (router.key(CTRL), router.reset())],
+        ['Ctrl+C typed before it, no release reported (Select mode keeps both keys from the page)', () => (router.key(CTRL), router.key(keyDown('c', ['control'])))],
+        ['Ctrl held and released long before it, the release not reported', () => (router.key(CTRL), (now += CTRL_PRESS_MAX_MS + 1))]
+      ])('%s', (_name, before) => {
+        before()
+        plainClick()
+        expect(dispatch.mock.calls).toEqual(SELECTS)
+      })
+
+      it.each(['left', 'middle', 'right'] as const)('one Control press counts for one press of the mouse: after a %s press elsewhere it is spent', (button) => {
+        router.key(CTRL)
+        over.element = false
+        send('mouseDown', button)
+        send('mouseUp', button)
+        over.element = true
+        dispatch.mockClear()
+        plainClick()
+        expect(dispatch.mock.calls).toEqual(SELECTS)
+      })
+
+      it('up to the limit the press is still a Ctrl+click: time to aim', () => {
+        router.key(CTRL)
+        now += CTRL_PRESS_MAX_MS
+        send('mouseDown', 'left')
+        expect(dispatch.mock.calls).toEqual([[{ ...OPEN, now }]])
+      })
+
+      it('`modifiers` without Ctrl, when the engine sends them, decide against the key', () => {
+        router.key(CTRL)
+        send('mouseDown', 'left', undefined, ['leftbuttondown'])
+        send('mouseUp', 'left', undefined, [])
+        expect(dispatch.mock.calls).toEqual(SELECTS)
       })
     })
 

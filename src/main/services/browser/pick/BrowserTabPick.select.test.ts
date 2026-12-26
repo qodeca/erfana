@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
 import { ACTION_BUBBLE_SIZE_PX } from '../../../../shared/comments/overlayCore/actionBubble'
+import { keyDown } from '../input/__test-helpers__/fakeInputContents'
 import { settle, type PickHarness } from './__test-helpers__/pickHarness'
 import { BUTTON_BUBBLE as BUBBLE, click, ON_BUTTON, ON_LABEL, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
 import { BUBBLE_INK } from './pickOutlineColours'
@@ -101,7 +102,8 @@ describe('BrowserTabPick – a click selects, the bubble opens the menu (owner d
     })
   })
 
-  describe('a Ctrl+click on macOS', () => {
+  describe('a Ctrl+click on macOS: the Control key goes down, then a left press that says nothing of it', () => {
+    const ctrlDown = (): void => void r.h.contents.emit('before-input-event', {}, keyDown('Control', ['control'], { code: 'ControlLeft' }))
     beforeEach(async () => {
       r = rig({ mac: true })
       await selectModeOn(r.h)
@@ -109,7 +111,8 @@ describe('BrowserTabPick – a click selects, the bubble opens the menu (owner d
 
     it('on the selected element opens its menu where the pointer is, as a right click', async () => {
       await click(r.h, ON_BUTTON)
-      await click(r.h, { x: 100, y: 45 }, 'left', ['control'])
+      ctrlDown()
+      await click(r.h, { x: 100, y: 45 })
       const captured = r.h.events.filter((e) => e.kind === 'captured')
       expect(captured).toEqual([expect.objectContaining({ pickPoint: { x: 100, y: 45 } })])
       expect(r.h.state().surface).toBe('menu')
@@ -117,7 +120,8 @@ describe('BrowserTabPick – a click selects, the bubble opens the menu (owner d
     })
 
     it('on an element not selected selects it, as a left click', async () => {
-      await click(r.h, ON_BUTTON, 'left', ['control'])
+      ctrlDown()
+      await click(r.h, ON_BUTTON)
       expect(r.h.pick.selected.target?.node.backendNodeId).toBe(4)
       expect(kinds(r.h)).not.toContain('capturing')
     })

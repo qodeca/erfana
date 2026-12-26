@@ -19,9 +19,10 @@
  *   page focus. In Select mode a right press on what is selected – the
  *   element, the words or the "…" bubble – opens the Select menu for it (owner
  *   decision 2026-12-26). On macOS a Ctrl+click there is that right press: the
- *   engine reports a left press with Ctrl held, which stays a left click
- *   anywhere else. A right press off what is selected and every middle press
- *   are only dropped, with the page's context menu.
+ *   engine reports a left press, and `macCtrlPress.ts` says whether Ctrl is
+ *   held; it stays a left click anywhere else. A right press off what is
+ *   selected and every middle press are only dropped, with the page's context
+ *   menu.
  * - A dropped press gives the page focus itself (the press that would have
  *   done it never arrives), and the release of a dropped press is dropped.
  * - **Click or drag in Select mode** (#530 "Click and selection", plan T23):
@@ -51,10 +52,12 @@
  * `mouseLeave`) feeds the click guard. Hit testing in pick mode joins in
  * commit 14.
  */
+import type { BrowserKeyInput } from '../../../../shared/browser/browserKeys'
 import { pressConfirms, type RoutingEffect, type RoutingEvent, type RoutingState } from '../../../../shared/browser/routingState'
 import { SELECT_DRAG_MIN_PX } from '../../../../shared/comments/overlayCore/gesture'
 import { logger } from '../../LoggingService'
 import type { PreventableEvent } from './browserKeyRouter'
+import { MacCtrlPress } from './macCtrlPress'
 
 /** The fields of Electron's `MouseInputEvent` the router reads. */
 export interface RoutedMouseInput {
@@ -66,7 +69,7 @@ export interface RoutedMouseInput {
   /** The pointer on screen, as Electron reports it with the event. */
   readonly globalX?: number
   readonly globalY?: number
-  /** The keys and buttons held, as Electron names them. */
+  /** The keys and buttons held, as Electron names them; Erfana's own engine leaves them out (`macCtrlPress.ts`). */
   readonly modifiers?: readonly string[]
 }
 
@@ -173,8 +176,6 @@ const clickPointOf = (mouse: RoutedMouseInput): RoutedClickPoint => ({
   ...(mouse.globalY === undefined ? {} : { globalY: mouse.globalY })
 })
 
-const holdsCtrl = (mouse: RoutedMouseInput): boolean => mouse.modifiers?.some((key) => key === 'control' || key === 'ctrl') ?? false
-
 /** Wait for the selection read running now and, when another started meanwhile, that one too; each is bounded by its own timeout. */
 async function readsLanded(selection: RouterSelection, reading: Promise<void>): Promise<void> {
   await reading
@@ -190,8 +191,11 @@ export class BrowserMouseRouter {
   private replaying = false
   /** Bumped by {@link reset}: a click waiting on a selection read from before it is dropped. */
   private generation = 0
+  private readonly ctrl: MacCtrlPress
 
-  constructor(private readonly deps: BrowserMouseRouterDeps) {}
+  constructor(private readonly deps: BrowserMouseRouterDeps) {
+    this.ctrl = new MacCtrlPress(deps.now)
+  }
 
   /** Whether the pointer is over the page area now (for the click guard). */
   isPointerOverPage(): boolean {
@@ -222,8 +226,14 @@ export class BrowserMouseRouter {
     }
   }
 
+  /** A key event of the page (`before-input-event`): Ctrl held for the next press. */
+  key(input: BrowserKeyInput): void {
+    this.ctrl.key(input)
+  }
+
   /** Focus left the page: a release that comes later belongs to no press here. */
   reset(): void {
+    this.ctrl.forget()
     this.generation++
     this.droppedPresses.clear()
     this.held = null
@@ -242,6 +252,7 @@ export class BrowserMouseRouter {
       this.replaying = false
       return
     }
+    const withCtrl = this.ctrl.take(mouse.modifiers)
     const before = this.deps.state()
     // The second press of the double-click that confirmed the pick (025-FR-049) is ignored, as the reducer ignores
     // it: it must not reach the menu layer below and close the menu that click opened (#530 D14).
@@ -249,7 +260,7 @@ export class BrowserMouseRouter {
     // A menu drawn over the page in the menu layer closes, and the press that closed it reaches nothing.
     if (this.deps.layerMenuPress?.() === true) return this.drop(event, button)
     this.pointerOver = true
-    if (button === 'left' && this.deps.mac === true && holdsCtrl(mouse) && this.openSelectedMenu(mouse, before)) {
+    if (button === 'left' && this.deps.mac === true && withCtrl && this.openSelectedMenu(mouse, before)) {
       this.deps.clickPoint?.()?.pressIsRight()
       return this.drop(event, button)
     }
