@@ -222,7 +222,7 @@ export class BrowserPicks {
     return entry?.tab === tab ? entry.pick : null
   }
 
-  /** **Pick this element** from the context menu of tab `tabId` at `at` (page view px). Never rejects. */
+  /** **Select this element** from the context menu of tab `tabId` at `at` (page view px). Never rejects. */
   pickAt(tabId: string, at: { x: number; y: number }): void {
     const pick = this.byTab.get(tabId)?.pick
     if (pick === undefined) return

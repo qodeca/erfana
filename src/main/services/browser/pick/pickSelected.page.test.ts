@@ -15,7 +15,7 @@ vi.mock('./pickPageMark', async (original) => ({ ...(await original<typeof impor
 import { createManualClock, type TestClock } from '../../../../shared/clock'
 import { OutlineBand } from './pickBand'
 import type { PickNode } from './pickCdp'
-import { boxInView } from './pickElement'
+import { boxInView, lineBoxesInView } from './pickElement'
 import type { Box } from './pickGeometry'
 import { pagePath, type PageMarkRead } from './pickPageMark'
 import { PAGE_RETRY_READS } from './pickSelectedDeps'
@@ -139,6 +139,28 @@ describe('PickSelected – the mark drawn in the page', () => {
     await settle()
     expect(r.mark.show).toHaveBeenCalledTimes(2)
     expect(r.surface.draw).not.toHaveBeenCalled()
+  })
+
+  it('on the band the lines are read once, not at every read of a scroll; another size reads them again', async () => {
+    vi.mocked(lineBoxesInView).mockReset().mockImplementation(async () => [(await boxInView({} as never, {} as never, NODE))!])
+    vi.mocked(pagePath).mockResolvedValue(null)
+    await r.selected.select(NODE, { x: 30, y: 110 })
+    expect(lineBoxesInView).toHaveBeenCalledTimes(1)
+
+    r.selected.scrolled()
+    for (const y of [90, 80, 70]) {
+      vi.mocked(boxInView).mockResolvedValue({ ...BOX, y })
+      r.clock.advance(TRACK_MS)
+      await settle()
+    }
+    expect(r.selected.onElement({ x: 30, y: 75, globalX: 0, globalY: 0 })).toBe(true)
+    expect(lineBoxesInView).toHaveBeenCalledTimes(1)
+
+    vi.mocked(boxInView).mockResolvedValue({ ...BOX, y: 70, width: 60 })
+    r.clock.advance(TRACK_MS)
+    await settle()
+    expect(lineBoxesInView).toHaveBeenCalledTimes(2)
+    vi.mocked(lineBoxesInView).mockReset().mockResolvedValue([])
   })
 
   it('for a capture the mark leaves the page and the band draws it, until the page is live again', async () => {

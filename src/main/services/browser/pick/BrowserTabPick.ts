@@ -85,7 +85,7 @@ export class BrowserTabPick {
   private readonly listeners: Array<[string, Listener]> = []
   private active = false
   readonly pointers = new PickPointers()
-  /** The element **Pick this element** hit, for the confirm the reducer queues next (025-FR-057). */
+  /** The element **Select this element** hit, for the confirm the reducer queues next (025-FR-057). */
   private menuTarget: SelectedTarget | null = null
   private held: BrowserCapture | null = null
   /** Aborts when the held capture is released: the device-size image lets the view back in (#499). */
@@ -214,7 +214,7 @@ export class BrowserTabPick {
   }
 
   /**
-   * **Pick this element** from the page's context menu at `at` (page view
+   * **Select this element** from the page's context menu at `at` (page view
    * px, zoom included): hit-test there, then let the routing pick at once (`contextMenuPick`, 025-FR-057):
    * the element is selected and its menu opens. Pick mode goes on first (the session refuses DOM while it is off); over
    * nothing it goes back off. The routing may refuse (a menu or dialog open).

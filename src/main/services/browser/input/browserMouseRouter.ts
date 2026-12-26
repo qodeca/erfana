@@ -16,12 +16,12 @@
  *   reaches the page (pick blocking). The reducer turns the press into a
  *   confirm, a dropped click with its note, or the first-click rule: when
  *   keyboard focus came from outside the tab, the first click only gives the
- *   page focus. In Select mode a right press (a two-finger tap, a macOS
- *   Ctrl+click) and a middle press do nothing at all: they are only dropped,
- *   with the page's context menu (owner decisions 2026-12-16) – but on what is
- *   selected a right press opens its menu, and on macOS a Ctrl+click there is
- *   that right press. The engine reports it as a left press with Ctrl held;
- *   anywhere else in Select mode it stays a left click.
+ *   page focus. In Select mode a right press on what is selected – the
+ *   element, the words or the "…" bubble – opens the Select menu for it (owner
+ *   decision 2026-12-26). On macOS a Ctrl+click there is that right press: the
+ *   engine reports a left press with Ctrl held, which stays a left click
+ *   anywhere else. A right press off what is selected and every middle press
+ *   are only dropped, with the page's context menu.
  * - A dropped press gives the page focus itself (the press that would have
  *   done it never arrives), and the release of a dropped press is dropped.
  * - **Click or drag in Select mode** (#530 "Click and selection", plan T23):

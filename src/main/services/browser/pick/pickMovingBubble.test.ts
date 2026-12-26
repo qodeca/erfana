@@ -148,6 +148,25 @@ describe('MovingBubble', () => {
     expect(shown.at(-1)).toBeNull()
   })
 
+  it('another element selected while the page still paints the badge: the late answer leaves that one its bubble', async () => {
+    let answer: (painted: boolean) => void = () => undefined
+    painted = () => new Promise((resolve) => (answer = resolve))
+    moving.draw(markAt(300), NODE)
+    moving.draw(markAt(280), NODE)
+    await flush()
+    expect(shown.at(-1)).not.toBeNull()
+
+    moving.draw(markAt(200), OTHER)
+    const bubble = onBand()
+    expect(bubble).toBeDefined()
+    const before = shown.length
+    answer(true)
+    await flush()
+    expect(onBand()).toEqual(bubble)
+    expect(shown).toHaveLength(before)
+    expect(shown.at(-1)).toBeNull()
+  })
+
   it('stopped while the hand-over is out (a menu opens, the selection goes): nothing more is drawn', async () => {
     let answer: (boxes: Box[]) => void = () => undefined
     boxes = () => new Promise((resolve) => (answer = resolve))

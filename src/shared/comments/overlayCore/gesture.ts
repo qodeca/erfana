@@ -81,8 +81,8 @@ export function classifyGesture(input: GestureInput): CommentGesture {
  *   and "…" bubble), nothing opens.
  *
  * The value names predate #530 D4 (2026-12-17): since then no click opens the
- * Select menu – the selected target's bubble, Enter, Shift+F10 or the Menu key
- * does.
+ * Select menu – the selected target's bubble, a right-click on what is
+ * selected, Enter, Shift+F10 or the Menu key does.
  *
  * A click never follows a link, whatever this says: the host keeps it from the page.
  */

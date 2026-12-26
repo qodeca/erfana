@@ -4,14 +4,13 @@
  * What Select mode has selected in a browser tab, and its "…" bubble (owner
  * decisions 2026-12-16), kept out of `BrowserTabPick.ts`.
  *
- * - **A click only selects.** The clicked element keeps its violet line and
- *   gets the bubble outside one of its corners (`pickBubble.ts`); no capture is taken and no menu opens. Hover goes
- *   on outlining other elements. The selection lasts until another element is clicked, Esc, a navigation or the end
- *   of Select mode; clicking the selected element changes nothing.
+ * - **A click only selects.** The clicked element keeps its violet line and gets the bubble outside one of its corners
+ *   (`pickBubble.ts`); no capture is taken and no menu opens. Hover goes on outlining others. The selection lasts until
+ *   another element is clicked, Esc, a navigation or the end of Select mode; a click on the selected one changes nothing.
  * - **Selected words** (a drag, `pickSelection.ts`) take the element's place: the bubble sits after their last line.
- * - **The bubble opens the Select menu**: a press on it (the mouse router asks {@link PickSelected.bubbleAt}), Enter
- *   on the selected element, Shift+F10 or the Menu key ({@link PickSelected.keyConfirm}). The capture is taken then
- *   ({@link PickSelected.captureTarget}) and the menu is anchored to the bubble ({@link PickSelected.anchor}).
+ * - **The Select menu opens** on a press on the bubble ({@link PickSelected.bubbleAt}), a right press on what is
+ *   selected ({@link PickSelected.onElement}), Enter on it, Shift+F10 or the Menu key ({@link PickSelected.keyConfirm}):
+ *   the capture is taken ({@link PickSelected.captureTarget}), the menu sits at the bubble ({@link PickSelected.anchor}).
  * - **It moves with the page** (owner UAT 2026-12-16): the line and the bubble
  *   are drawn inside the page (`pickPageMark.ts`), where the compositor
  *   scrolls them with the content – drawn on the band they trailed every
@@ -306,13 +305,14 @@ export class PickSelected {
 
   /** Read the element's box from the engine. A fresh selection goes into the page; else the band draws it. Null: a newer read owns the drawing. */
   private async readBand(element: SelectedElement, turn: number): Promise<boolean | null> {
-    const box = await Promise.all([boxInView(this.deps.reader, this.deps.frames, element.node), this.lines.read(this.deps, element.node), this.deps.refreshViewport()])
+    const box = await Promise.all([boxInView(this.deps.reader, this.deps.frames, element.node), this.fresh ? this.lines.read(this.deps, element.node) : null, this.deps.refreshViewport()])
       .then(([read]) => read)
       .catch(() => null)
     if (turn !== this.turn || this.element !== element) return null
     const moved = !sameBox(element.box, box)
     element.box = box
     if (!this.fresh) {
+      this.lines.follow(this.deps, element.node, box)
       if (moved) this.draw()
       return moved
     }

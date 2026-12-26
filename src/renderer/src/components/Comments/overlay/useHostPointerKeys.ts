@@ -25,7 +25,9 @@
  *   words (the bubble goes to their end); a click on them changes nothing; a
  *   click off them clears them and selects the target. A click on commented
  *   words selects with "Open thread" first in the bubble's menu (M33). A
- *   right-click does nothing. The click never reaches a link, and the rest of
+ *   right-click on what is selected opens the Select menu at the pointer
+ *   (owner decision 2026-12-26); anywhere else it does nothing. The click
+ *   never reaches a link, and the rest of
  *   the click family never reaches the preview's content (`contentGuard.ts`).
  *   The picker keys move real focus between targets: the picked one takes
  *   `tabindex="-1"` and the Focus card's ring (C-08.3, D-06) while it is the
