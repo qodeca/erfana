@@ -543,7 +543,7 @@ test.describe('Markdown Preview comments', () => {
     expect(written).toMatch(/"exact":"[^"]*da[^"]*Co/)
   })
 
-  test('I-22 outside Select mode a right-click away from a selection is about what is under the pointer; in Select mode a right-click does nothing and a click selects what is under the pointer', async ({ windowWithTestProject }) => {
+  test('I-22 outside Select mode a right-click away from a selection is about what is under the pointer; in Select mode a click selects what is under the pointer, and a right-click opens the menu of the selected element only', async ({ windowWithTestProject }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
     const closing = (await md.content().locator('p', { hasText: 'Closing paragraph.' }).boundingBox())!
@@ -558,7 +558,7 @@ test.describe('Markdown Preview comments', () => {
     await page.keyboard.press('Escape')
     await expect(basic).toHaveCount(0)
 
-    // In Select mode a right-click does nothing at all (owner decision 2): no Select menu, no basic menu. A later
+    // In Select mode a right-click with nothing selected does nothing: no Select menu, no basic menu. A later
     // hover's label proves the preview handled the press before the menus are counted.
     await md.modeOn()
     await md.selectWords('p', 3, 'paragraph of')
@@ -580,9 +580,16 @@ test.describe('Markdown Preview comments', () => {
     await page.keyboard.press('Escape')
     await expect(md.selectMenu()).toHaveCount(0)
 
-    // A right-click on a bare word does nothing either: still no menu of any kind.
+    // A right-click on the selected paragraph opens the same Select menu, never the basic one.
     await page.evaluate(() => window.getSelection()?.removeAllRanges())
     await page.mouse.click(closing.x + 20, y, { button: 'right' })
+    await expect(md.selectMenu()).toHaveAccessibleName(/^Paragraph, line \d+$/)
+    await expect(basic).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(md.selectMenu()).toHaveCount(0)
+
+    // On another element, which is not selected, a right-click still does nothing.
+    await md.target('p', 3).click({ button: 'right' })
     await md.target('p', 3).hover()
     await expect(md.modeTab()).toHaveText('Select mode · Paragraph, line 3 · Esc to leave')
     await expect(md.selectMenu()).toHaveCount(0)
