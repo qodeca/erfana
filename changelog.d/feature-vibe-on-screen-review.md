@@ -42,7 +42,8 @@
   that contains it deleted both. Erfana now refuses the paste before it deletes anything, and says why. The
   same check stops a replace with the same file in other letter case, and a folder pasted into itself.
 - **A Replace or a move that fails loses nothing.** Erfana deletes the old item only after the new one is in
-  place, and a move to another disk that stops halfway keeps every file.
+  place, and a move to another disk that stops halfway keeps every file, also a file that
+  another program saves during the move.
 - **An HTML page that Git ignores opens as source again.** Erfana called `git check-ignore` with an option
   that Git refuses, so it treated every ignored page as a normal one and ran it.
 

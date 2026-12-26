@@ -18428,7 +18428,7 @@
       "quote": "Cross-filesystem move support (fallback to copy+delete)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/file/moveEntry.ts:34",
+      "source": "src/main/services/file/moveEntry.ts:35",
       "match": "if (errorCode(error) !== 'EXDEV') throw error"
     },
     {
@@ -18706,7 +18706,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "src/main/services/file/moveEntry.ts:43",
-      "match": "await undoCopy({ sourcePath, targetPath, original, copied, deleteError })"
+      "match": "await undoCopy({ sourcePath, targetPath, original, copied })"
     },
     {
       "id": "docs-drag-drop-clipboard/01",
@@ -19109,7 +19109,7 @@
       "quote": "- \"Move failed: Could not delete source item. Operation rolled back.\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/file/undoCopy.ts:46",
+      "source": "src/main/services/file/undoCopy.ts:42",
       "match": "throw new Error('Move failed: Could not delete source item. Operation rolled back.')"
     },
     {
