@@ -206,6 +206,12 @@ const RENDERER_RESTRICTED_SYNTAX = [
     message:
       'Panel ids are built in one place. Use getFilePanelId() from utils/openFileInPanel.'
   },
+  {
+    selector:
+      "TemplateLiteral[quasis.0.value.raw='markdown-'][expressions.0.callee.name='sanitizeFilePath']",
+    message:
+      'Panel ids are built in one place. Use getFilePanelId() from utils/openFileInPanel.'
+  },
   // Mirrors the editor-/image- guards for the #74 running-preview prefix.
   // getFilePanelId is kind-free (never `preview-`), so the preview id is
   // built only inside openFileInPanel via `openFileInPanel({ kind:

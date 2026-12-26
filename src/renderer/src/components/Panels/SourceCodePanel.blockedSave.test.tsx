@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
- * {@link MarkdownEditorPanel} – no save writes over content the tab cannot
+ * {@link SourceCodePanel} – no save writes over content the tab cannot
  * show (#478 F1, QG-8 C1).
  *
  * When the file on disk becomes too large or binary, the tab keeps its last
@@ -25,54 +25,27 @@ import { FakeSource } from '../../../../shared/freshness/__test__/fakeSource'
 import { editorSaveRegistry } from '../../services/editorSaveRegistry'
 import { setFreshnessEnvironmentForTests, setPausableSourceForTests } from '../../services/freshness/windowFreshness'
 import { FRESHNESS_NOTICE_TEST_IDS } from '../FileConflictNotification/freshnessNoticeCopy'
-import type { EditorContentLayoutProps } from './EditorContentLayout'
-import { MarkdownEditorPanel } from './MarkdownEditorPanel'
+import { SourceCodePanel } from './SourceCodePanel'
 
 vi.mock('monaco-editor', () => ({}))
 
-vi.mock('./EditorContentLayout', () => ({
-  EditorContentLayout: ({ currentFile, editorRef, onContentChange }: EditorContentLayoutProps) => {
-    const textarea = useRef<HTMLTextAreaElement>(null)
-    useImperativeHandle(editorRef, () => ({
-      getEditor: () => ({ getValue: () => textarea.current?.value ?? '', deltaDecorations: () => [] }),
-      setPositionAndReveal: () => {}
-    }) as never)
-    return (
-      <textarea
-        aria-label="Editor"
-        ref={textarea}
-        value={currentFile.content}
-        onChange={(event) => onContentChange(event.target.value)}
-      />
-    )
+vi.mock('../Editor/MonacoMarkdownEditor', async () => {
+  const { forwardRef } = await import('react')
+  return {
+    MonacoMarkdownEditor: forwardRef<unknown, { value: string; onChange: (text: string) => void }>(({ value, onChange }, ref) => {
+      const textarea = useRef<HTMLTextAreaElement>(null)
+      useImperativeHandle(ref, () => ({
+        getEditor: () => ({ getValue: () => textarea.current?.value ?? '', deltaDecorations: () => [] }),
+        setPositionAndReveal: () => {}
+      }))
+      return <textarea aria-label="Editor" ref={textarea} value={value} onChange={(event) => onChange(event.target.value)} />
+    })
   }
-}))
+})
 
 vi.mock('../Editor/MarkdownEditorPanel/components', () => ({
-  MarkdownToolbar: () => null,
+  SourceCodeToolbar: () => null,
   EditorErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>
-}))
-
-vi.mock('../Editor/MarkdownEditorPanel/hooks/useScrollSync', () => ({
-  useScrollSync: () => ({
-    isEditorReady: false,
-    setIsEditorReady: () => {},
-    rebuildScrollMap: () => {},
-    handlePreviewRendered: () => {}
-  })
-}))
-
-vi.mock('../Editor/MarkdownEditorPanel/hooks/useExportHandlers', () => ({
-  useExportHandlers: () => ({
-    isExportingPdf: false,
-    isExportingDocx: false,
-    handleExportPdf: () => {},
-    handleExportDocx: () => {}
-  })
-}))
-
-vi.mock('../Editor/markdownComments/useMarkdownComments', () => ({
-  useMarkdownComments: () => ({ tools: null, band: null, overlay: null, prefetch: () => {}, panelKeys: {} })
 }))
 
 vi.mock('../Toast/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }))
@@ -112,7 +85,7 @@ async function advance(ms: number): Promise<void> {
 
 /** The panel with an edited, unsaved buffer, whose file then turns into content it cannot show. */
 async function renderBlocked(reason: Exclude<ContentUnavailableReason, 'unreadable'>): Promise<HTMLTextAreaElement> {
-  render(<MarkdownEditorPanel {...panelProps()} />)
+  render(<SourceCodePanel {...panelProps()} />)
   await advance(0)
   const editor = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Editor' })
   fireEvent.change(editor, { target: { value: TYPED } })
@@ -125,7 +98,7 @@ async function renderBlocked(reason: Exclude<ContentUnavailableReason, 'unreadab
   return editor
 }
 
-describe('MarkdownEditorPanel – a save never writes over content it cannot show (#478 C1)', () => {
+describe('SourceCodePanel – a save never writes over content it cannot show (#478 C1)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     disk = new FakeDisk(realClock)

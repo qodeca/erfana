@@ -13,6 +13,8 @@ import {
   findEditorTabsShowing,
   findPreviewTabShowing,
   getFilePanelId,
+  getSourcePanelId,
+  openAsSource,
   openFileInPanel
 } from './openFileInPanel'
 import { useProjectStore } from '../stores/useProjectStore'
@@ -100,7 +102,8 @@ describe('panel ids stay inside the IPC boundary', () => {
     // Green before and after by design: pins that ids under the budget are
     // untouched, so nothing keyed on an existing id moves.
     const short = '/proj/' + 'a'.repeat(80) + '/notes.md' // ~100 chars
-    expect(getFilePanelId(short)).toBe('editor-' + sanitizeFilePath(short))
+    expect(getFilePanelId(short)).toBe('markdown-' + sanitizeFilePath(short))
+    expect(getSourcePanelId(short)).toBe('editor-' + sanitizeFilePath(short))
   })
 
   it('a preview id for a deep path is bounded too', () => {
@@ -118,8 +121,19 @@ describe('getFilePanelId', () => {
     expect(getFilePanelId('/proj/diagram.svg')).toMatch(/^image-/)
   })
 
+  it('prefixes Markdown with markdown-', () => {
+    expect(getFilePanelId('/proj/notes.md')).toMatch(/^markdown-/)
+    expect(getFilePanelId('/proj/NOTES.MARKDOWN')).toMatch(/^markdown-/)
+  })
+
+  it('getSourcePanelId answers editor- for every type', () => {
+    for (const path of ['/proj/notes.md', '/proj/logo.svg', '/proj/page.html', '/proj/a.py']) {
+      expect(getSourcePanelId(path)).toBe('editor-' + sanitizeFilePath(path))
+    }
+  })
+
   it('prefixes everything else with editor-', () => {
-    expect(getFilePanelId('/proj/notes.md')).toMatch(/^editor-/)
+    expect(getFilePanelId('/proj/page.html')).toMatch(/^editor-/)
     expect(getFilePanelId('/proj/script.ts')).toMatch(/^editor-/)
   })
 
@@ -164,10 +178,20 @@ describe('openFileInPanel', () => {
       )
     })
 
-    it('opens everything else in the editor', () => {
+    it('opens Markdown in its preview', () => {
       const { api, addPanel } = makeApi()
 
       openFileInPanel(api, '/proj/notes.md')
+
+      expect(addPanel).toHaveBeenCalledWith(
+        expect.objectContaining({ component: 'markdownPreview', tabComponent: 'markdownTab' })
+      )
+    })
+
+    it('opens everything else in the source code tab', () => {
+      const { api, addPanel } = makeApi()
+
+      openFileInPanel(api, '/proj/main.py')
 
       expect(addPanel).toHaveBeenCalledWith(
         expect.objectContaining({ component: 'editor', tabComponent: 'editorTab' })
@@ -233,6 +257,51 @@ describe('openFileInPanel', () => {
       expect(addPanel).toHaveBeenCalledWith(
         expect.objectContaining({ component: 'editor', renderer: undefined })
       )
+    })
+  })
+
+  describe('Open as source', () => {
+    const PATH = '/proj/notes.md'
+    /** An open source code tab. */
+    function openSourceTab() {
+      const panel = { id: getSourcePanelId(PATH), api: { setActive: vi.fn(), updateParameters: vi.fn() }, group: { focus: vi.fn() } }
+      return { panel, ...makeApi({ [panel.id]: panel }) }
+    }
+
+    it('opens the source beside an open preview of the file, as a tab of its own', () => {
+      const previewId = getFilePanelId(PATH)
+      const { api, addPanel } = makeApi({ [previewId]: { id: previewId } })
+      openAsSource(api, PATH, 12)
+      expect(addPanel).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          id: getSourcePanelId(PATH),
+          component: 'editor',
+          params: { filePath: PATH, panelId: getSourcePanelId(PATH), initialLine: 12 }
+        })
+      )
+    })
+
+    it('uses the open source tab again, and leaves its place alone when no line is asked for', () => {
+      const { api, addPanel, panel } = openSourceTab()
+      expect(openAsSource(api, PATH)).toBe(panel)
+      expect(panel.api.setActive).toHaveBeenCalledOnce()
+      expect(panel.api.updateParameters).not.toHaveBeenCalled()
+      expect(addPanel).not.toHaveBeenCalled()
+    })
+
+    it('sends the open source tab to the line, each time it is asked', () => {
+      const { api, panel } = openSourceTab()
+      openAsSource(api, PATH, 7)
+      openAsSource(api, PATH, 7)
+      const jumps = panel.api.updateParameters.mock.calls.map(([params]) => params.jump)
+      expect(jumps).toEqual([{ line: 7, column: undefined }, { line: 7, column: undefined }])
+      expect(jumps[0]).not.toBe(jumps[1])
+    })
+
+    it('a terminal link, which takes no focus, leaves the open tab where it is', () => {
+      const { api, panel } = openSourceTab()
+      openFileInPanel(api, PATH, { kind: 'editor', focusOnReuse: false, params: { initialLine: 7 } })
+      expect(panel.api.updateParameters).not.toHaveBeenCalled()
     })
   })
 

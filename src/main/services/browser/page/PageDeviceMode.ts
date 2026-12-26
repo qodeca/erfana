@@ -62,6 +62,7 @@ export class PageDeviceMode {
   private port: DeviceEmulationPort | null = null
   private page: DevicePageLink | null = null
   private startTimer: TimerHandle | undefined
+  private detachTimer: TimerHandle | undefined
   /** What abandons the preset reload in flight when it never starts (`BrowserTab.reloadForPreset`'s answer). */
   private abandonReload: (() => void) | null = null
   /**
@@ -156,7 +157,12 @@ export class PageDeviceMode {
     }
     this.port = port
     port.setStartPayload(() => ({ touch: this.mechanism === 'device' && !this.touchSuspended }))
-    this.offDetached = port.onDetached(() => this.dispatch({ type: 'detached', reason: 'detached' }))
+    this.offDetached = port.onDetached((targetClosed) => {
+      const fallBack = (): void => this.dispatch({ type: 'detached', reason: 'detached' })
+      // A closing page is half torn down: the fit's native call would crash the app. Next turn it says destroyed.
+      if (targetClosed) this.detachTimer = this.deps.clock.setTimeout(fallBack, 0)
+      else fallBack()
+    })
   }
 
   /** The page features' side, once they attach. */
@@ -321,6 +327,7 @@ export class PageDeviceMode {
   dispose(): void {
     this.disposed = true
     this.deps.clock.clearTimeout(this.startTimer)
+    this.deps.clock.clearTimeout(this.detachTimer)
     this.sends.dispose()
     this.offDetached?.()
     this.offDetached = null

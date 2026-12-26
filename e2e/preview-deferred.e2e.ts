@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Markdown preview renders behind the editor (finding [31]): deferred, and
- * for a large document debounced until typing pauses. These checks pin the
- * part a user would notice if the scheduling went wrong – the preview must
- * still arrive at exactly what was typed once typing stops, with anchors,
- * link styling, front matter and diagrams intact.
+ * The Markdown preview tab follows the source code tab of the same file. These
+ * checks pin the part a user would notice if that went wrong – back in the
+ * preview, it must show exactly what was typed, with anchors, link styling,
+ * front matter and diagrams intact.
  *
  * Condition-based waits only: every wait is a polled assertion.
  *
@@ -36,7 +35,7 @@ test.use({
   }
 })
 
-/** Open a file in split view with Monaco ready and the cursor after `anchorText`. */
+/** Open a file as source with Monaco ready and the cursor after `anchorText`. */
 async function openAtEndOf(
   page: Page,
   fileName: string,
@@ -47,10 +46,9 @@ async function openAtEndOf(
   await new ProjectTreePage(page).fileRow(fileName).click()
   await new TabBarPage(page).waitForTab(fileName)
   await panel.waitForReady()
-  await panel.setViewMode('split')
+  await panel.openAsSource()
   await monaco.waitForReady()
-  // By model position, not a click on the rendered line: with word wrap on, a
-  // narrow split pane breaks the anchor line across rows (flake-ledger).
+  // By model position, not a click on the rendered line, which can be out of view.
   await monaco.placeCursorAfter(anchorText)
   return { panel, monaco }
 }
@@ -71,20 +69,19 @@ async function typeBurst(monaco: MonacoPage, chunks: string[]): Promise<void> {
   }
 }
 
-test.describe('Deferred Markdown preview', () => {
-  test('a large document catches up with a burst of edits once typing stops', async ({
+test.describe('Markdown preview after typing in the source', () => {
+  test('a large document shows a burst of edits', async ({
     windowWithTestProject: page
   }) => {
     const { panel, monaco } = await openAtEndOf(page, LARGE, 'Typing anchor paragraph.')
     const preview = panel.previewPane()
-    await expect(preview.locator('.mermaid-diagram svg').first()).toBeVisible({ timeout: 30_000 })
 
-    // Twenty separate edits in quick succession – each its own input event,
-    // so the preview sees a stream of changes, not one paste.
+    // Twenty separate edits in quick succession – each its own input event.
     const words = Array.from({ length: 20 }, (_, i) => ` w${i}`)
     await typeBurst(monaco, words)
 
-    // Once typing stops the preview shows every edit, in order.
+    // The preview shows every edit, in order.
+    await panel.openPreview()
     await expect(preview).toContainText(`Typing anchor paragraph.${words.join('')}`, { timeout: 15_000 })
 
     // What the deferred render must not have broken:
@@ -97,40 +94,14 @@ test.describe('Deferred Markdown preview', () => {
     await expect(preview.locator('a.internal-link[href="./other.md"]').first()).toBeVisible()
     await expect(preview.locator('a.broken-link[href="./missing-1.md"]')).toHaveCount(1)
     // – and the diagrams are still drawn.
-    await expect(preview.locator('.mermaid-diagram svg').first()).toBeVisible()
+    await expect(preview.locator('.mermaid-diagram svg').first()).toBeVisible({ timeout: 30_000 })
   })
 
-  test('scroll sync follows the remounted preview after split -> split-horizontal and typing', async ({
-    windowWithTestProject: page
-  }) => {
-    const { panel, monaco } = await openAtEndOf(page, LARGE, 'Typing anchor paragraph.')
-    // The preview is keyed by view mode: this switch replaces its DOM.
-    await panel.setViewMode('split-horizontal')
-    await monaco.waitForReady()
-    await monaco.placeCursorAfter('Typing anchor paragraph.')
-    await typeBurst(monaco, [' after', ' the', ' switch'])
-
-    const preview = panel.previewPane()
-    await expect(preview).toContainText('Typing anchor paragraph. after the switch', { timeout: 15_000 })
-
-    // Jumping the editor to the end must carry the (new) preview to its end:
-    // the scroll map was built from the remounted preview, and kept current
-    // after the typing above.
-    // Monaco's "cursor to end of document": Cmd+Down on macOS, Ctrl+End elsewhere.
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End')
-    await expect
-      .poll(
-        () =>
-          preview.evaluate((el) => (el.scrollTop + el.clientHeight) / el.scrollHeight),
-        { timeout: 15_000 }
-      )
-      .toBeGreaterThan(0.9)
-  })
-
-  test('a small document updates as it is typed', async ({ windowWithTestProject: page }) => {
+  test('a small document shows what was typed, before the save', async ({ windowWithTestProject: page }) => {
     const { panel, monaco } = await openAtEndOf(page, SMALL, 'Short note.')
 
     await monaco.typeWithoutWaiting(' Added live.')
+    await panel.openPreview()
 
     await expect(panel.previewPane()).toContainText('Short note. Added live.', { timeout: 5_000 })
   })
@@ -139,7 +110,9 @@ test.describe('Deferred Markdown preview', () => {
     windowWithTestProject: page,
     testProject
   }) => {
-    const { panel } = await openAtEndOf(page, SMALL, 'Short note.')
+    const panel = new EditorPanelPage(page)
+    await new ProjectTreePage(page).fileRow(SMALL).click()
+    await panel.waitForReady()
     const link = panel.previewPane().locator('a[href="./later.md"]')
     await expect(link).toHaveClass('broken-link', { timeout: 10_000 })
 

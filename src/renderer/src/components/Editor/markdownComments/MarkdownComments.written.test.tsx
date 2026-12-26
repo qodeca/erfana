@@ -19,7 +19,7 @@ import { ErrorCode } from '../../../../../shared/errors'
 import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
-import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
+import { FILE_PATH, Harness, PANEL_ID, SOURCE_PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
 
 const DOC = ['# Plan', '', 'First paragraph.', ''].join('\n')
 
@@ -91,18 +91,14 @@ describe('Markdown Preview comments – the written text reaches the preview fro
     expect(onFileWritten).not.toHaveBeenCalled()
   })
 
-  // Typing during the re-read itself is `useFileWatcher.reloadIfUnedited.test.ts`'s case.
-  it('024-AC-024 a panel that is dirty when the save answers is not asked to re-read the file', async () => {
-    // The editor took a keystroke while main was writing: the watcher's conflict path decides.
+  it('024-AC-024 the preview holds no edits: it re-reads the file even when the source code tab took a keystroke meanwhile', async () => {
     api.save.mockImplementation(async () => {
-      useProjectStore.setState({ dirtyPanelIds: new Set([PANEL_ID]) })
+      useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
       return { ok: true, threadKey: 'new-thread' }
     })
     const onFileWritten = vi.fn()
     render(<Harness content={DOC} onFileWritten={onFileWritten} />)
     await saveNewComment()
-    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(screen.queryByTestId('comment-save')).toBeNull())
-    expect(onFileWritten).not.toHaveBeenCalled()
+    await waitFor(() => expect(onFileWritten).toHaveBeenCalledTimes(1))
   })
 })

@@ -14,7 +14,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { EditorTab } from './EditorTab'
+import { EditorTab, SourceCodeTab } from './EditorTab'
 import { TEST_IDS, getDynamicTestId } from '../../constants/testids'
 import type { IDockviewPanelHeaderProps } from 'dockview'
 import { resetKeyboardMenuEcho } from '../ContextMenu/contextMenuKey'
@@ -612,5 +612,15 @@ describe('EditorTab', () => {
 
       expect(closeButton).toHaveAttribute('title', 'Close')
     })
+  })
+
+  it('the source code tab has its own icon, so two tabs of one file can be told apart', () => {
+    const props = createMockProps({ filePath: '/project/notes.md' })
+    const preview = render(<EditorTab {...props} />)
+    expect(preview.container.querySelector('.lucide-file-code')).toBeNull()
+    preview.unmount()
+    const source = render(<SourceCodeTab {...props} />)
+    expect(source.container.querySelectorAll('.lucide-file-code')).toHaveLength(1)
+    expect(screen.getByText('notes.md')).toBeInTheDocument()
   })
 })

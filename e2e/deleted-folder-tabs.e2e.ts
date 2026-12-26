@@ -57,6 +57,7 @@ test.describe('Open tab whose file vanished where the project watcher cannot see
     await tree.fileRow('dist/notes.md').click()
     await tabs.waitForTab('notes.md')
     await panel.waitForReady()
+    await panel.openAsSource() // Restore file is there, not in the preview
 
     await rename(join(testProject.path, 'dist'), join(testProject.path, 'dist-old'))
 
@@ -92,7 +93,7 @@ test.describe('Open tab restored by a save', () => {
     await tree.fileRow('docs/open.md').click()
     await tabs.waitForTab('open.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     // Deleted outside the app: the tab shows the banner

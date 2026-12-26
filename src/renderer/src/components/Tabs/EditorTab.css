@@ -13,6 +13,7 @@
 
 /* Tab container - dynamic sizing */
 .editor-tab {
+  position: relative; /* for the dirty indicator */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -51,8 +52,11 @@
   overflow: hidden;
 }
 
-/* Dirty indicator (filled circle) */
+/* Dirty indicator (filled circle). It sits in the free space left of the name and takes no width: a tab
+   is as wide as its content, so a dot in the row would move the other tabs at each edit and save. */
 .editor-tab-dirty-indicator {
+  position: absolute;
+  left: var(--space-1);
   width: var(--space-4);
   height: var(--space-4);
   min-width: var(--space-4);
@@ -64,6 +68,17 @@
 /* Active tab dirty indicator - brighter */
 .dv-active-tab .editor-tab-dirty-indicator {
   background-color: var(--color-white);
+}
+
+/* The source code tab's icon */
+.editor-tab-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.dv-active-tab .editor-tab-icon {
+  color: var(--color-text-primary);
 }
 
 /* Filename with truncation */
@@ -149,7 +164,7 @@
 /* Remove default dockview tab padding to use our custom tab */
 .dockview-theme-dark .dv-tab:has(.editor-tab) {
   padding: 0 !important;
-  flex: 1 1 0 !important;
+  flex: 1 1 auto !important;
   min-width: 80px !important;
   max-width: 300px !important;
 }
@@ -159,7 +174,7 @@
   width: auto !important;
   min-width: 80px !important;
   max-width: 300px !important;
-  flex: 1 1 0 !important;
+  flex: 1 1 auto !important;
 }
 
 /* Hide dockview's default close button when using custom tab */
@@ -174,18 +189,17 @@
 
 /* ==================================
    Tab Container Flexbox Setup
-   For Chrome-style equal distribution
    ================================== */
 
-/* Ensure tab container uses flexbox for equal distribution */
+/* The tabs share one row */
 .dockview-theme-dark .dv-tabs-container {
   display: flex;
   flex-wrap: nowrap;
 }
 
-/* Each tab wrapper should flex equally */
+/* Each tab is as wide as its name; a name is cut only once the strip is full */
 .dockview-theme-dark .dv-tab {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 80px;
   max-width: 300px;
 }

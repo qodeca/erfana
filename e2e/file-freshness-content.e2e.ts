@@ -84,10 +84,9 @@ async function openInEditor(page: Page, app: ElectronApplication, relPath: strin
   const { tree, tabs, panel, monaco } = poms(page, app)
   const folders = relPath.split('/').slice(0, -1)
   if (folders.length > 0) await tree.expandTo(folders.map((_, i) => folders.slice(0, i + 1).join('/')))
-  await tree.fileRow(relPath).click()
+  await tree.runContextMenuAction(tree.fileRow(relPath), 'Open as source')
   await tabs.waitForTab(relPath.split('/').pop() ?? relPath)
   await panel.waitForReady()
-  await panel.setViewMode('editor')
   await monaco.waitForReady()
   await expect.poll(() => monaco.getContent()).toContain(marker)
 }

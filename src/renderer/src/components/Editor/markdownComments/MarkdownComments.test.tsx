@@ -33,12 +33,12 @@ import { TEST_IDS } from '../../../constants/testids'
 import { MARKDOWN_COPY, MARKDOWN_WORDS, MD_SURFACE_COPY } from '../../Comments/commentCopyWords'
 import { IDENTITY_COPY } from '../../Comments/commentCopy'
 import { htmlWithoutCommentAttributes } from '../../Comments/overlay/commentContentAttrs'
-import type { ViewMode } from '../MarkdownEditorPanel/types'
 import {
   DRAFT_TOKEN,
   FILE_PATH,
   Harness,
   PANEL_ID,
+  SOURCE_PANEL_ID,
   addCommentOn,
   fileView,
   findCommentDialog,
@@ -59,10 +59,10 @@ const content = (): HTMLElement => document.querySelector<HTMLElement>('.markdow
 const paragraph = (): HTMLElement => content().querySelector<HTMLElement>('p[data-line-start="6"]')!
 const listItem = (line: number): HTMLElement => content().querySelector<HTMLElement>(`li[data-line-start="${line}"]`)!
 
-/** The panel itself, in the dockview the dirty guard reads. */
+/** The file's source code tab, in the dockview the dirty guard reads. */
 function dockWith(conflict = false) {
   const panel = {
-    id: PANEL_ID,
+    id: SOURCE_PANEL_ID,
     params: { filePath: FILE_PATH },
     view: { contentComponent: 'editor' },
     api: { setActive: vi.fn() },
@@ -71,21 +71,16 @@ function dockWith(conflict = false) {
   const save = vi.fn(async () => true)
   const release = vi.fn()
   const holdAutosave = vi.fn(() => release)
-  const unregister = editorSaveRegistry.register(PANEL_ID, { save, hasConflict: () => conflict, holdAutosave })
+  const unregister = editorSaveRegistry.register(SOURCE_PANEL_ID, { save, hasConflict: () => conflict, holdAutosave })
   useProjectStore.setState({
-    dockviewApi: { panels: [panel], getPanel: (id: string) => (id === PANEL_ID ? panel : undefined) } as unknown as DockviewApi,
+    dockviewApi: { panels: [panel], getPanel: (id: string) => (id === SOURCE_PANEL_ID ? panel : undefined) } as unknown as DockviewApi,
     dirtyPanelIds: new Set()
   })
-  return { save, release, holdAutosave, unregister }
+  return { save, release, holdAutosave, unregister, setActive: panel.api.setActive }
 }
 
-function renderPanel(viewMode: ViewMode = 'preview', onViewMode = vi.fn()) {
-  const view = render(<Harness content={DOC} viewMode={viewMode} onViewMode={onViewMode} />)
-  return {
-    ...view,
-    onViewMode,
-    show: (next: ViewMode) => view.rerender(<Harness content={DOC} viewMode={next} onViewMode={onViewMode} />)
-  }
+function renderPanel() {
+  return render(<Harness content={DOC} />)
 }
 
 async function turnModeOn(user: ReturnType<typeof userEvent.setup>): Promise<void> {
@@ -117,16 +112,9 @@ describe('Markdown Preview comments', () => {
     vi.restoreAllMocks()
   })
 
-  describe('024-AC-006: preview-only view', () => {
-    it('024-AC-006: tools, overlay and band show in the preview-only view, never in the editor or split view', async () => {
-      const panel = renderPanel('editor')
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_TOOL_MODE)).toBeNull()
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_OVERLAY)).toBeNull()
-      panel.show('split')
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_TOOL_MODE)).toBeNull()
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_OVERLAY)).toBeNull()
-      expect(api.list).not.toHaveBeenCalled()
-      panel.show('preview')
+  describe('024-AC-006: where the comments show', () => {
+    it('024-AC-006: the tools and the overlay show, and the list asks for this file', async () => {
+      renderPanel()
       expect(modeTool()).toBeVisible()
       await waitFor(() => expect(api.list).toHaveBeenCalledWith({ panelId: PANEL_ID, filePath: FILE_PATH }))
       expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_OVERLAY)).toBeInTheDocument()
@@ -137,26 +125,6 @@ describe('Markdown Preview comments', () => {
       renderPanel()
       expect(screen.queryByTestId(TEST_IDS.COMMENT_TOOL_MODE)).toBeNull()
       expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_OVERLAY)).toBeNull()
-    })
-
-    it('024-AC-006: leaving the view turns comment mode off, and the drawer and the draft come back with it', async () => {
-      const user = userEvent.setup()
-      const panel = renderPanel()
-      await turnModeOn(user)
-      await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST))
-      expect(await screen.findByTestId(TEST_IDS.COMMENT_DRAWER)).toBeVisible()
-      await addCommentOn(user, paragraph())
-      await user.type(await screen.findByTestId('comment-new-field'), 'half a thought')
-
-      panel.show('editor')
-      expect(screen.queryByTestId('comment-window')).toBeNull()
-      panel.show('preview')
-      expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
-      expect(screen.getByTestId(TEST_IDS.COMMENT_DRAWER)).toBeVisible()
-
-      await turnModeOn(user)
-      await addCommentOn(user, paragraph())
-      expect(await screen.findByTestId('comment-new-field')).toHaveValue('half a thought')
     })
   })
 
@@ -409,9 +377,9 @@ describe('Markdown Preview comments', () => {
   })
 
   describe('024-AC-016: paused while an editor holds unsaved edits (F-02, F-03, M-15)', () => {
-    it('024-AC-016 C-09: the band offers Save {file}; the toggle and the menu are disabled with its sentence; the list reads the buffer', async () => {
+    it('024-AC-016 C-09: the band offers Save {file}; the toggle and the menu are disabled with its sentence; the list still reads the file on disk', async () => {
       const user = userEvent.setup()
-      useProjectStore.setState({ dirtyPanelIds: new Set([PANEL_ID]) })
+      useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
       renderPanel()
       const band = await screen.findByTestId(TEST_IDS.COMMENT_HOST_PAUSED)
       expect(band).toHaveAttribute('data-state', 'paused')
@@ -421,7 +389,8 @@ describe('Markdown Preview comments', () => {
       expect(modeTool()).toHaveAttribute('data-tip', sentence)
       await user.click(modeTool())
       expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
-      await waitFor(() => expect(api.list).toHaveBeenCalledWith({ panelId: PANEL_ID, filePath: FILE_PATH, bufferText: DOC }))
+      await waitFor(() => expect(api.list).toHaveBeenCalled())
+      for (const [request] of api.list.mock.calls) expect(request).toEqual({ panelId: PANEL_ID, filePath: FILE_PATH })
 
       // #530 A6: Select mode cannot turn on, so a right-click shows the basic menu – no comment item to disable.
       fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })
@@ -435,7 +404,7 @@ describe('Markdown Preview comments', () => {
 
     it('024-AC-016 C-09: a thread opened while paused is read-only with the band sentence', async () => {
       const user = userEvent.setup()
-      useProjectStore.setState({ dirtyPanelIds: new Set([PANEL_ID]) })
+      useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
       renderPanel()
       await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST))
       await user.click(await screen.findByTestId(TEST_IDS.COMMENT_DRAWER_ROW_OPEN))
@@ -444,22 +413,22 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByTestId(TEST_IDS.COMMENT_REPLY_FIELD)).toBeNull()
     })
 
-    it('024-AC-016 C-09: changed on disk too, the band warns and Go to editor opens this panel\'s editor view (F-03)', async () => {
+    it('024-AC-016 C-09: changed on disk too, the band warns and Go to editor shows the source code tab (F-03)', async () => {
       dock.unregister()
       dock = dockWith(true)
       const user = userEvent.setup()
-      useProjectStore.setState({ dirtyPanelIds: new Set([PANEL_ID]) })
-      const panel = renderPanel()
+      useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
+      renderPanel()
       const band = await screen.findByTestId(TEST_IDS.COMMENT_HOST_PAUSED)
       expect(band).toHaveAttribute('data-state', 'conflict')
       expect(band).toHaveTextContent(MD_SURFACE_COPY.pausedConflict('notes.md'))
       expect(within(band).queryByRole('button', { name: 'Save notes.md' })).toBeNull()
       await user.click(within(band).getByRole('button', { name: MD_SURFACE_COPY.goToEditor }))
-      expect(panel.onViewMode).toHaveBeenCalledWith('editor')
+      expect(dock.setActive).toHaveBeenCalledOnce()
     })
 
     it('024-AC-016: saving clears the pause and comment mode is offered again', async () => {
-      useProjectStore.setState({ dirtyPanelIds: new Set([PANEL_ID]) })
+      useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
       renderPanel()
       expect(await screen.findByTestId(TEST_IDS.COMMENT_HOST_PAUSED)).toBeVisible()
       act(() => useProjectStore.setState({ dirtyPanelIds: new Set() }))

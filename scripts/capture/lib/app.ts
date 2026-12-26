@@ -19,7 +19,6 @@ import path from 'node:path'
 import { buildVisualLaunchOptions, forceCloseApp, resizeBrowserWindow } from '../../../e2e/fixtures/launch-helpers'
 import { TEST_IDS } from '../../../src/renderer/src/constants/testids'
 import { ProjectTreePage } from '../../../e2e/pages/project-tree.page'
-import type { ViewMode } from '../../../e2e/pages/editor-panel.page'
 import { installPtyRecorder, ensureTerminalOpen, waitForShellPrompt } from './terminal'
 
 export const WIDTH = 1280
@@ -222,10 +221,10 @@ export function visible(page: Page, testId: string): Locator {
 
 /**
  * Open a project file from the tree, as a user would: expand its folders,
- * click it, and wait for its panel. A Markdown file opens in Preview; pass a
- * view mode to switch.
+ * click it, and wait for its panel. A Markdown file opens as a preview; pass
+ * `source` for its source code tab.
  */
-export async function openFile(cap: Capture, rel: string, mode?: ViewMode): Promise<void> {
+export async function openFile(cap: Capture, rel: string, tab?: FileTab): Promise<void> {
   const { page } = cap
   const tree = new ProjectTreePage(page)
   // A folded project panel is opened for the click and folded again after.
@@ -251,25 +250,21 @@ export async function openFile(cap: Capture, rel: string, mode?: ViewMode): Prom
   }
   if (rel.endsWith('.md')) {
     await expect(visible(page, TEST_IDS.MARKDOWN_TOOLBAR)).toBeVisible({ timeout: 15_000 })
-    if (mode) await setViewMode(page, mode)
+    if (tab) await showTab(page, tab)
   }
 }
 
-const VIEW_MODE_IDS: Record<ViewMode, string> = {
-  editor: TEST_IDS.VIEW_MODE_BTN_EDITOR,
-  preview: TEST_IDS.VIEW_MODE_BTN_PREVIEW,
-  split: TEST_IDS.VIEW_MODE_BTN_SPLIT,
-  'split-horizontal': TEST_IDS.VIEW_MODE_BTN_SPLIT_HORIZONTAL
-}
+/** The two tabs of a Markdown file. */
+export type FileTab = 'source' | 'preview'
 
-/** Switch the active Markdown panel's view mode and wait for its panes. */
-export async function setViewMode(page: Page, mode: ViewMode): Promise<void> {
-  await visible(page, VIEW_MODE_IDS[mode]).click()
-  const editor = visible(page, TEST_IDS.EDITOR_MONACO)
-  const preview = visible(page, TEST_IDS.EDITOR_PREVIEW)
-  if (mode !== 'preview') await expect(editor).toBeVisible({ timeout: 15_000 })
-  if (mode !== 'editor') await expect(preview).toBeVisible({ timeout: 15_000 })
-  if (mode !== 'preview') await expect(editor.locator('.view-lines')).toBeVisible({ timeout: 15_000 })
+/** Bring the source code tab or the preview tab of the active Markdown file to the front. */
+export async function showTab(page: Page, tab: FileTab): Promise<void> {
+  const target = visible(page, tab === 'source' ? TEST_IDS.EDITOR_MONACO : TEST_IDS.EDITOR_PREVIEW)
+  if (!(await target.isVisible())) {
+    await visible(page, tab === 'source' ? TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE : TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW).click()
+  }
+  await expect(target).toBeVisible({ timeout: 15_000 })
+  if (tab === 'source') await expect(target.locator('.view-lines')).toBeVisible({ timeout: 15_000 })
 }
 
 /**

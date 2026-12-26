@@ -21,8 +21,8 @@ import { MODEL_PINS } from './whisper-model-pins'
  */
 export const APP_ID = 'com.erfana.app'
 
-/** Maximum number of recent projects to track */
-export const MAX_RECENT_PROJECTS = 5
+/** Maximum number of recent projects to track; the Welcome panel shows as many as fit its height */
+export const MAX_RECENT_PROJECTS = 50
 
 /**
  * Logs directory, relative to the user's home directory.

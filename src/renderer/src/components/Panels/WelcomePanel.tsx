@@ -2,13 +2,15 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { IDockviewPanelProps } from 'dockview'
 import { Folder, Clock, X, FileInput, FolderOpen, Replace } from 'lucide-react'
-import { useState, useEffect, useCallback, useRef, useId } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useOpenProjectByPath, useProjectManagementContext } from '../../context/ProjectManagementContext'
 import { isProjectNotFoundError, getUserFriendlyMessage, getDisplayMessage } from '../../../../shared/errors'
 import { showErrorToast, showSuccessToast, showWarningToast } from '../../utils/toastHelpers'
 import { formatRelativeTime } from '../../utils/timeFormatting'
 import { useImport } from '../../hooks/useImport'
+import { useFittingRows } from '../../hooks/useFittingRows'
+import { useKeepRowFocus } from '../../hooks/useKeepRowFocus'
 import { logger } from '../../utils/logger'
 import { TEST_IDS, getDynamicTestId } from '../../constants/testids'
 import { fileGateway } from '../../services/fileGateway'
@@ -76,7 +78,7 @@ type LoadingState =
   | { type: 'idle' }
 
 export function WelcomePanel(_props: IDockviewPanelProps) {
-  const [recentProjects, setRecentProjects] = useState<RecentProject[]>([])
+  const [allRecentProjects, setRecentProjects] = useState<RecentProject[]>([])
   const [loadingState, setLoadingState] = useState<LoadingState>({ type: 'initial' })
   const isProjectChanging = useProjectStore((state) => state.isProjectChanging)
   const { handleOpenProjectByPath } = useOpenProjectByPath()
@@ -92,6 +94,15 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
   const openButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
   const openProjectButtonRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const areaRef = useRef<HTMLDivElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const isLoading = loadingState.type === 'initial'
+  // The panel grows up to the full height; the projects that do not fit are left out, oldest first.
+  const visibleCount = useFittingRows(areaRef, boxRef, listRef, isLoading ? 0 : allRecentProjects.length)
+  const recentProjects = useMemo(
+    () => (isLoading ? allRecentProjects : allRecentProjects.slice(0, visibleCount)),
+    [allRecentProjects, isLoading, visibleCount]
+  )
   // Row index to re-focus once the list re-renders after a row disappears
   // (removed, or found stale on open). Without it focus falls to <body>
   // together with the removed button, and a keyboard user is lost.
@@ -160,6 +171,10 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
     setActivePath(project.path)
     openButtonRefs.current[index]?.focus()
   }
+
+  // A smaller window can take away the row that has the focus
+  const visiblePaths = useMemo(() => recentProjects.map((p) => p.path), [recentProjects])
+  const keepRowFocus = useKeepRowFocus(visiblePaths, () => focusRow(recentProjects.length - 1))
 
   useEffect(() => {
     const pending = pendingFocusIndex.current
@@ -278,12 +293,10 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
     }
   }
 
-  const isLoading = loadingState.type === 'initial'
-
   return (
     <div className="panel-content home-bg" tabIndex={0}>
-      <div className="welcome-panel">
-        <div className="welcome-content">
+      <div ref={areaRef} className="welcome-panel">
+        <div ref={boxRef} className="welcome-content">
           <h2>Welcome to ERFANA v{__APP_VERSION__}</h2>
           <p>Open a project folder to start editing</p>
 
@@ -330,6 +343,7 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
                 className="recent-projects-list"
                 aria-labelledby={headingId}
                 onKeyDown={handleListKeyDown}
+                {...keepRowFocus}
                 data-testid={TEST_IDS.WELCOME_RECENT_PROJECTS}
               >
                 {recentProjects.map((project, index) => {

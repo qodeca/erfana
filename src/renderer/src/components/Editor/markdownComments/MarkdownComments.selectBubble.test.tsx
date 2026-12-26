@@ -64,7 +64,7 @@ describe('Markdown Preview – select, then act (owner decisions 2026-12-16)', (
 
   async function selectMode(): Promise<ReturnType<typeof userEvent.setup>> {
     const user = userEvent.setup()
-    render(<Harness content={DOC} viewMode="preview" isActivePanel />)
+    render(<Harness content={DOC} isActivePanel />)
     await waitFor(() => expect(paragraph()).not.toBeNull())
     layOut()
     await user.click(modeTool())

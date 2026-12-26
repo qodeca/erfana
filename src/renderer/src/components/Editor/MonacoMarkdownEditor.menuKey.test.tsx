@@ -33,16 +33,20 @@ interface FakeEditor {
   actions: FakeAction[]
   commandKeybindings: number[]
   contextMenu: null | ((e: unknown) => void)
+  /** Move the selection: the text now inside it, '' for a bare caret. */
+  select: (text: string) => void
+  edits: string[]
+  options: Record<string, unknown>
 }
 
 const harness = vi.hoisted(() => ({ editors: [] as FakeEditor[], nextCaretLeft: 42 }))
 
 function createFakeEditor(caretLeft: number) {
-  const model = { getValueInRange: () => 'picked' }
+  const model = { getValueInRange: (range?: { text?: string }) => range?.text ?? 'picked' }
   const host = document.createElement('div')
   host.getBoundingClientRect = () =>
     ({ left: 100, top: 50, right: 600, bottom: 450, width: 500, height: 400, x: 100, y: 50, toJSON: () => ({}) }) as DOMRect
-  const record: FakeEditor = { actions: [], commandKeybindings: [], contextMenu: null }
+  const record: FakeEditor = { actions: [], commandKeybindings: [], contextMenu: null, select: () => {}, edits: [], options: {} }
   harness.editors.push(record)
   return {
     getModel: () => model,
@@ -52,7 +56,10 @@ function createFakeEditor(caretLeft: number) {
     getScrolledVisiblePosition: () => ({ left: caretLeft, top: 60, height: 20 }),
     getDomNode: () => host,
     onDidChangeModelContent: () => ({ dispose: () => {} }),
-    onDidChangeCursorSelection: () => ({ dispose: () => {} }),
+    onDidChangeCursorSelection: (listener: (e: unknown) => void) => {
+      record.select = (text) => listener({ selection: { text } })
+      return { dispose: () => {} }
+    },
     onContextMenu: (listener: (e: unknown) => void) => {
       record.contextMenu = listener
       return { dispose: () => {} }
@@ -65,7 +72,11 @@ function createFakeEditor(caretLeft: number) {
       record.actions.push(action)
       return { dispose: () => {} }
     },
-    updateOptions: () => {},
+    updateOptions: (options: Record<string, unknown>) => {
+      Object.assign(record.options, options)
+    },
+    executeEdits: (_source: string, edits: { text: string }[]) => void record.edits.push(...edits.map((edit) => edit.text)),
+    setSelection: () => {},
     dispose: () => {}
   }
 }
@@ -177,5 +188,62 @@ describe('MonacoMarkdownEditor keyboard context menu (#90)', () => {
     editor.contextMenu?.(native(310, 260))
     expect(onContextMenu).toHaveBeenCalledTimes(2)
     expect(onContextMenu).toHaveBeenLastCalledWith(expect.objectContaining({ x: 310, y: 260 }))
+  })
+})
+
+describe('MonacoMarkdownEditor as the source code editor', () => {
+  beforeEach(() => {
+    harness.editors.length = 0
+  })
+  const FORMAT_KEYS = [KeyCode.KeyB, KeyCode.KeyI, KeyCode.KeyK].map((key) => KeyMod.CtrlCmd | key)
+  const keysOf = (editor: FakeEditor): number[] => editor.actions.flatMap((action) => action.keybindings ?? [])
+
+  it('binds Bold, Italic and Insert link in a Markdown file, scoped to this editor', () => {
+    render(<MonacoMarkdownEditor value="" onChange={vi.fn()} filePath="/p/a.md" />)
+    expect(keysOf(harness.editors[0])).toEqual(expect.arrayContaining(FORMAT_KEYS))
+    for (const key of FORMAT_KEYS) expect(harness.editors[0].commandKeybindings).not.toContain(key)
+  })
+
+  it.each(['/p/a.py', '/p/a.html', '/p/a.svg'])('leaves those keys alone in %s, where ** is not bold', (path) => {
+    render(<MonacoMarkdownEditor value="" onChange={vi.fn()} filePath={path} />)
+    for (const key of FORMAT_KEYS) {
+      expect(keysOf(harness.editors[0])).not.toContain(key)
+      expect(harness.editors[0].commandKeybindings).not.toContain(key)
+    }
+  })
+
+  it('scrolls long lines sideways until wrapping is on, and back', () => {
+    const { rerender } = render(<MonacoMarkdownEditor value="" onChange={vi.fn()} filePath="/p/a.md" />)
+    const [editor] = harness.editors
+    expect(editor.options.wordWrap).toBe('off')
+    rerender(<MonacoMarkdownEditor value="" onChange={vi.fn()} filePath="/p/a.md" wrapLines />)
+    expect(editor.options.wordWrap).toBe('on')
+    rerender(<MonacoMarkdownEditor value="" onChange={vi.fn()} filePath="/p/a.md" wrapLines={false} />)
+    expect(editor.options.wordWrap).toBe('off')
+  })
+})
+
+describe('formatting keys in a Markdown file', () => {
+  it.each([
+    ['B', KeyCode.KeyB, '**picked**'],
+    ['I', KeyCode.KeyI, '*picked*'],
+    ['K', KeyCode.KeyK, '[picked](url)']
+  ])('Cmd/Ctrl+%s writes its Markdown around the selection', (_key, code, written) => {
+    render(<MonacoMarkdownEditor value="" onChange={vi.fn()} filePath="/proj/a.md" />)
+    const editor = harness.editors.at(-1)!
+    const action = editor.actions.find(({ keybindings }) => keybindings?.includes(KeyMod.CtrlCmd | code))
+    action?.run(null)
+    expect(editor.edits).toEqual([written])
+  })
+})
+
+describe('MonacoMarkdownEditor selection', () => {
+  it('tells the selected text, and tells when nothing is selected any more', () => {
+    harness.editors.length = 0
+    const onSelectionChange = vi.fn()
+    render(<MonacoMarkdownEditor value="" onChange={vi.fn()} filePath="/p/a.md" onSelectionChange={onSelectionChange} />)
+    harness.editors[0].select('two words')
+    harness.editors[0].select('')
+    expect(onSelectionChange.mock.calls).toEqual([['two words'], ['']])
   })
 })

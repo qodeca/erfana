@@ -226,7 +226,7 @@ export class SettingsService {
     }
   }
 
-  // Recent Projects Management (max 5)
+  // Recent Projects Management (max MAX_RECENT_PROJECTS)
 
   async getRecentProjects(): Promise<RecentProject[]> {
     try {

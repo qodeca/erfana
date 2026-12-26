@@ -277,12 +277,12 @@ test.describe('Context Menu – Explain prompt', () => {
       await openProject(window, projectPath)
       await waitForTestId(window, TEST_IDS.PROJECT_TREE, { timeout: 10000 })
 
-      // Open test.md and switch to split view to get Monaco editor
+      // Open test.md and open its source code tab to get Monaco editor
       await clickFileByName(window, 'test.md')
 
-      const splitViewBtn = byTestId(window, TEST_IDS.VIEW_MODE_BTN_SPLIT)
-      await expect(splitViewBtn).toBeVisible({ timeout: 5000 })
-      await splitViewBtn.click()
+      const openAsSource = byTestId(window, TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE)
+      await expect(openAsSource).toBeVisible({ timeout: 5000 })
+      await openAsSource.click()
 
       await monaco.waitForReady(window)
 

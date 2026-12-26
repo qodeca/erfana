@@ -16,6 +16,8 @@ import { TEST_IDS } from '../../constants/testids'
 import { HtmlPreviewSection } from './sections/HtmlPreviewSection'
 import { EditorSection } from './sections/EditorSection'
 import { ProjectTreeSection } from './sections/ProjectTreeSection'
+import { TerminalSection } from './sections/TerminalSection'
+import { GitStatusSection } from './sections/GitStatusSection'
 import { ImportToolsSection } from './sections/ImportToolsSection'
 import './SettingsOverlay.css'
 import { loggingGateway } from '../../services/loggingGateway'
@@ -36,13 +38,6 @@ const LOG_LEVEL_OPTIONS: { value: LoggingLevel; label: string }[] = [
 ]
 
 // Git status polling interval options (milliseconds)
-const POLLING_INTERVAL_OPTIONS: { value: number; label: string }[] = [
-  { value: 3000, label: '3s' },
-  { value: 5000, label: '5s' },
-  { value: 7000, label: '7s' },
-  { value: 10000, label: '10s' }
-]
-
 // Format bytes as human-readable size
 function formatModelSize(bytes: number): string {
   if (bytes >= 1_000_000_000) return `~${(bytes / 1_000_000_000).toFixed(1)} GB`
@@ -77,8 +72,6 @@ export function SettingsOverlay() {
   const {
     settings,
     updateLoggingLevel,
-    updateGitStatusPollingEnabled,
-    updateGitStatusPollingInterval,
     updateTranscriptionBackend,
     updateWhisperModel
   } = useGlobalSettingsStore()
@@ -388,52 +381,9 @@ export function SettingsOverlay() {
 
             <ProjectTreeSection />
 
-            <section className="settings-section" data-testid={TEST_IDS.SETTINGS_SECTION_GIT}>
-              <h2 className="settings-section-title">Git status</h2>
-              <div className="settings-row">
-                <div className="settings-field">
-                  <label htmlFor="git-polling-enabled" className="settings-label">
-                    Enable polling fallback
-                  </label>
-                  <p className="settings-description">
-                    Periodically check for git changes when file watchers may be unreliable
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  id="git-polling-enabled"
-                  className="settings-checkbox"
-                  checked={settings?.gitStatus.pollingEnabled ?? true}
-                  onChange={(e) => updateGitStatusPollingEnabled(e.target.checked)}
-                  disabled={!settings}
-                  data-testid={TEST_IDS.SETTINGS_TOGGLE_POLLING}
-                />
-              </div>
-              <div className="settings-row">
-                <div className="settings-field">
-                  <label htmlFor="git-polling-interval" className="settings-label">
-                    Polling interval
-                  </label>
-                  <p className="settings-description">
-                    How often to check for changes (lower = more responsive, higher = less CPU)
-                  </p>
-                </div>
-                <select
-                  id="git-polling-interval"
-                  className="settings-select"
-                  value={settings?.gitStatus.pollingInterval ?? 5000}
-                  onChange={(e) => updateGitStatusPollingInterval(Number(e.target.value))}
-                  disabled={!settings || !settings.gitStatus.pollingEnabled}
-                  data-testid={TEST_IDS.SETTINGS_SELECT_POLLING_INTERVAL}
-                >
-                  {POLLING_INTERVAL_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </section>
+            <TerminalSection />
+
+            <GitStatusSection />
 
             <section className="settings-section" data-testid={TEST_IDS.SETTINGS_SECTION_LOGGING}>
               <h2 className="settings-section-title">Logging</h2>

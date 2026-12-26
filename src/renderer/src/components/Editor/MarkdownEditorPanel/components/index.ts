@@ -9,7 +9,10 @@
 export { MarkdownToolbar } from './MarkdownToolbar'
 export type { MarkdownToolbarProps } from './MarkdownToolbar'
 
+export { SourceCodeToolbar } from './SourceCodeToolbar'
+export type { SourceCodeToolbarProps } from './SourceCodeToolbar'
+
 export { EditorErrorBoundary } from './EditorErrorBoundary'
 
 // Re-export types from shared types file
-export type { ViewMode, EditorFile } from '../types'
+export type { EditorFile } from '../types'

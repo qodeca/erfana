@@ -123,6 +123,7 @@ function rebuiltTree(): FileNode[] {
 // first use, so the `file` object identity must stay stable across tests.
 const fileApi = {
   readDirectory: vi.fn(async (_path: string) => baseTree()),
+  onOpenProjectCommand: () => () => {},
   onProjectChanged: vi.fn(),
   moveItem: vi.fn(async () => ({ path: '/moved' })),
   copyItem: vi.fn(async () => ({ path: '/copied' })),

@@ -30,7 +30,7 @@ import {
   TOUCH_OFF,
   TOUCH_ON
 } from './cdpPinned'
-import { isFrameTarget, TOP_TARGET } from './cdpTargetLogs'
+import { isFrameTarget, TARGET_CLOSED_REASON, TOP_TARGET } from './cdpTargetLogs'
 import { isRecord } from './cdpTypes'
 
 /** The longest base64 PNG the device screenshot accepts: 64 MiB, the still image's own cap (#499 plan § 3). */
@@ -76,8 +76,11 @@ export interface DeviceEmulationPort {
    */
   captureScreenshot(): Promise<Uint8Array | null>
   setStartPayload(provider: StartPayloadProvider): void
-  /** The debugger detached without Erfana asking; returns the unsubscribe. */
-  onDetached(listener: () => void): () => void
+  /**
+   * The debugger detached without Erfana asking; returns the unsubscribe. `targetClosed`: the page is
+   * going away, although its `webContents` does not say `isDestroyed()` yet – call nothing on it now.
+   */
+  onDetached(listener: (targetClosed: boolean) => void): () => void
   /** E2e builds only: detach the debugger as if from outside (fault `detach`). */
   detachForTest(): void
 }
@@ -168,7 +171,7 @@ export function deviceEmulationPort(session: BrowserCdpSession): DeviceEmulation
       return bytes.length === 0 ? null : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length)
     },
     setStartPayload: (provider) => session.setStartPayload(provider),
-    onDetached: (listener) => session.on('detached', () => listener()),
+    onDetached: (listener) => session.on('detached', ({ reason }) => listener(reason === TARGET_CLOSED_REASON)),
     detachForTest: () => session.detachForTest()
   }
 }

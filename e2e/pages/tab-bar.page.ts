@@ -29,11 +29,25 @@ export class TabBarPage {
     return this.page.locator('.editor-tab')
   }
 
-  /** One editor tab, addressed by the filename it displays. */
-  tab(fileName: string): Locator {
+  /** Every tab of a file: its preview and, once opened, its source code tab. */
+  tabsOf(fileName: string): Locator {
     return this.page.locator('.editor-tab').filter({
       has: this.page.locator('.editor-tab-filename', { hasText: fileName })
     })
+  }
+
+  /**
+   * The tab of a file, addressed by the filename it displays. A file with both a
+   * preview and a source code tab answers with the one opened last – the source
+   * code tab, when it was opened with **Open as source**.
+   */
+  tab(fileName: string): Locator {
+    return this.tabsOf(fileName).last()
+  }
+
+  /** The source code tab of a file: the only one with the `<>` icon. */
+  sourceTab(fileName: string): Locator {
+    return this.tabsOf(fileName).filter({ has: this.page.locator('.lucide-file-code') })
   }
 
   /** The active editor tab, whichever it is. */

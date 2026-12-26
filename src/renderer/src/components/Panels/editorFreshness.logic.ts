@@ -90,3 +90,29 @@ export function saveTriggerFor(trigger: SaveTrigger, isFileDeleted: boolean): Ad
   if (trigger === 'user' && isFileDeleted) return 'restore'
   return 'explicit'
 }
+
+/** What {@link holdEditorScroll} needs of a Monaco editor. */
+interface ScrollableEditor {
+  getScrollTop(): number
+  getScrollLeft(): number
+  setScrollTop(top: number): void
+  setScrollLeft(left: number): void
+}
+
+/**
+ * Remember where the editor is scrolled to.
+ *
+ * @returns Puts the scroll back on the next frame, after the new text is
+ *   committed; does nothing without an editor
+ */
+export function holdEditorScroll(editor: ScrollableEditor | null | undefined): () => void {
+  if (!editor || typeof editor.getScrollTop !== 'function') return () => {}
+  const top = editor.getScrollTop()
+  const left = editor.getScrollLeft()
+  return () => {
+    requestAnimationFrame(() => {
+      editor.setScrollTop(top)
+      editor.setScrollLeft(left)
+    })
+  }
+}

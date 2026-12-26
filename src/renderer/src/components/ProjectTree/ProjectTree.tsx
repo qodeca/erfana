@@ -22,7 +22,7 @@ import './ProjectTree.css'
 import { showGlobalToast } from '../Toast/toastService'
 import { isPointInElement } from '../../utils/domGeometry'
 import { getBasename, getDirname } from '../../utils/fileUtils'
-import { openFileInPanel } from '../../utils/openFileInPanel'
+import { openAsSource } from '../../utils/openFileInPanel'
 import { openInDefaultBrowser } from '../Panels/HtmlPreviewPanel/previewOpenInBrowser'
 import { useProjectStore } from '../../stores/useProjectStore'
 import type { MenuContext } from './context-menu/types'
@@ -1345,14 +1345,8 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
       return siblings.map((s) => s.name)
     },
     importFile,
-    // "Open as source" bypasses the running preview and opens the `.html` file
-    // in Monaco. The editor-area dockview API lives in the project store (the
-    // same seam MarkdownEditorPanel uses); pinning `kind: 'editor'` skips the
-    // preview eligibility check entirely.
     openAsSource: (filePath: string) => {
-      openFileInPanel(useProjectStore.getState().dockviewApi ?? undefined, filePath, {
-        kind: 'editor'
-      })
+      openAsSource(useProjectStore.getState().dockviewApi ?? undefined, filePath)
     },
     // The same action as the preview toolbar's button, so both raise the same toasts (#124).
     openInBrowser: openInDefaultBrowser

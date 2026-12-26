@@ -206,11 +206,12 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 
 ---
 
-## Markdown toolbar (20 testids)
+## Markdown toolbar (21 testids)
 
 | Testid | Element | Type |
 |--------|---------|------|
-| `markdown-toolbar` | Container | static |
+| `markdown-toolbar` | Container (preview) | static |
+| `source-code-toolbar` | Container (source code tab) | static |
 | `toolbar-btn-bold` | Bold button | static |
 | `toolbar-btn-italic` | Italic button | static |
 | `toolbar-btn-strikethrough` | Strikethrough button | static |
@@ -221,10 +222,10 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 | `toolbar-btn-list` | Bullet list button | static |
 | `toolbar-btn-list-ordered` | Numbered list button | static |
 | `toolbar-btn-search` | Search button | static |
-| `view-mode-btn-editor` | Editor only mode | static |
-| `view-mode-btn-split` | Vertical split mode | static |
-| `view-mode-btn-split-horizontal` | Horizontal split mode | static |
-| `view-mode-btn-preview` | Preview only mode | static |
+| `toolbar-btn-wrap-lines` | Wrap lines (source code tab) | static |
+| `toolbar-btn-open-preview` | Open preview (source code tab) | static |
+| `toolbar-btn-full-width` | Full width (preview) | static |
+| `toolbar-btn-open-as-source` | Open as source (preview) | static |
 | `toolbar-btn-export-pdf` | Export PDF button | static |
 | `toolbar-btn-export-docx` | Export DOCX button | static |
 | `modified-indicator` | Unsaved changes indicator | static |

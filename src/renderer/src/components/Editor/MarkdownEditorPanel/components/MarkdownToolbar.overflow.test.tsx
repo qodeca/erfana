@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * MarkdownToolbar in a narrow panel (#461): buttons that do not fit move into
- * the "More actions" (…) menu, rightmost first, and every action stays
+ * The toolbars of a file tab in a narrow panel (#461): buttons that do not fit
+ * move into the "More actions" (…) menu, rightmost first, and every action stays
  * reachable; the comment tools, the modified dot and the live region never move.
  *
  * jsdom does no layout, so the row's width and each slot's width are stubbed
@@ -12,6 +12,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { MarkdownToolbar, type MarkdownToolbarProps } from './MarkdownToolbar'
+import { SourceCodeToolbar, type SourceCodeToolbarProps } from './SourceCodeToolbar'
 import { MORE_ACTIONS_LABEL } from '../../../ToolbarOverflow/ToolbarOverflow'
 import { TEST_IDS } from '../../../../constants/testids'
 import type { MonacoEditorHandle } from '../../MonacoMarkdownEditor'
@@ -53,57 +54,58 @@ const FORMATTING_IDS = [
   TEST_IDS.TOOLBAR_BTN_LIST,
   TEST_IDS.TOOLBAR_BTN_LIST_ORDERED
 ]
-const TRAILING_IDS = [
+/** The source code toolbar of a Markdown file, left to right. */
+const SOURCE_IDS = [
+  ...FORMATTING_IDS,
   TEST_IDS.TOOLBAR_BTN_SEARCH,
-  TEST_IDS.VIEW_MODE_BTN_EDITOR,
-  TEST_IDS.VIEW_MODE_BTN_SPLIT_HORIZONTAL,
-  TEST_IDS.VIEW_MODE_BTN_SPLIT,
-  TEST_IDS.VIEW_MODE_BTN_PREVIEW,
-  TEST_IDS.TOOLBAR_BTN_EXPORT_PDF,
-  TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX
+  TEST_IDS.TOOLBAR_BTN_WRAP_LINES,
+  TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW
 ]
-const ALL_IDS = [...FORMATTING_IDS, ...TRAILING_IDS]
+/** The two buttons in the right corner take you back and forth, so they are the last to go. */
+const RAISED_IDS: readonly string[] = [TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE, TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW]
+/** The preview's toolbar, left to right. */
+const PREVIEW_IDS = [
+  TEST_IDS.TOOLBAR_BTN_SEARCH,
+  TEST_IDS.TOOLBAR_BTN_FULL_WIDTH,
+  TEST_IDS.TOOLBAR_BTN_EXPORT_PDF,
+  TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX,
+  TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE
+]
 
-function editorRef(): React.RefObject<MonacoEditorHandle | null> {
+function previewProps(overrides: Partial<MarkdownToolbarProps> = {}): MarkdownToolbarProps {
   return {
-    current: {
-      formatBold: vi.fn(),
-      formatItalic: vi.fn(),
-      formatStrikethrough: vi.fn(),
-      formatCode: vi.fn(),
-      formatCodeBlock: vi.fn(),
-      insertLink: vi.fn(),
-      insertImage: vi.fn(),
-      insertHeading: vi.fn(),
-      insertList: vi.fn(),
-      getEditor: vi.fn(),
-      getScrollTop: vi.fn(),
-      setScrollTop: vi.fn(),
-      getTopForLineNumber: vi.fn(),
-      setPositionAndReveal: vi.fn(),
-      getMonaco: vi.fn(() => null)
-    }
-  }
-}
-
-function props(overrides: Partial<MarkdownToolbarProps> = {}): MarkdownToolbarProps {
-  return {
-    viewMode: 'split',
-    currentFile: { path: '/test/file.md', content: '# Test', modified: false },
-    editorRef: editorRef(),
-    isAutoSaving: false,
     isReloading: false,
     isExportingPdf: false,
     isExportingDocx: false,
-    onViewModeChange: vi.fn(),
+    fullWidth: false,
+    onToggleFullWidth: vi.fn(),
+    onOpenAsSource: vi.fn(),
     onExportPdf: vi.fn(),
     onExportDocx: vi.fn(),
     ...overrides
   }
 }
 
+function sourceProps(overrides: Partial<SourceCodeToolbarProps> = {}): SourceCodeToolbarProps {
+  return {
+    currentFile: { path: '/test/file.md', content: '# Test', modified: false },
+    editorRef: { current: null },
+    isAutoSaving: false,
+    isReloading: false,
+    wrapLines: false,
+    onToggleWrapLines: vi.fn(),
+    onOpenPreview: vi.fn(),
+    ...overrides
+  }
+}
+
+const TOOLBARS = [
+  ['preview', PREVIEW_IDS, () => <MarkdownToolbar {...previewProps()} />],
+  ['source code', SOURCE_IDS, () => <SourceCodeToolbar {...sourceProps()} />]
+] as const
+
 function toolbar(): HTMLElement {
-  return screen.getByTestId(TEST_IDS.MARKDOWN_TOOLBAR)
+  return screen.getByRole('toolbar')
 }
 
 function more(): HTMLElement {
@@ -128,7 +130,7 @@ function reachability(ids: readonly string[]): Record<string, 'row' | 'menu' | '
   return result
 }
 
-describe('MarkdownToolbar overflow (#461)', () => {
+describe('file tab toolbars – overflow (#461)', () => {
   beforeEach(() => {
     rowWidth = 2000
     resizeCallbacks = []
@@ -160,152 +162,103 @@ describe('MarkdownToolbar overflow (#461)', () => {
     document.body.innerHTML = ''
   })
 
-  it('keeps every button in the row and shows no … while everything fits', () => {
-    render(<MarkdownToolbar {...props()} />)
-    resizeTo(2000)
-    for (const id of ALL_IDS) expect(within(toolbar()).getByTestId(id)).toBeInTheDocument()
-    expect(within(toolbar()).queryByRole('button', { name: MORE_ACTIONS_LABEL })).toBeNull()
-  })
+  describe.each(TOOLBARS)('the %s toolbar', (_name, ids, element) => {
+    it('keeps every button in the row and shows no … while everything fits', () => {
+      render(element())
+      resizeTo(2000)
+      for (const id of ids) expect(within(toolbar()).getByTestId(id)).toBeInTheDocument()
+      expect(within(toolbar()).queryByRole('button', { name: MORE_ACTIONS_LABEL })).toBeNull()
+    })
 
-  it.each([6, 3, 1])('keeps every action reachable with room for %i buttons', (room) => {
-    render(<MarkdownToolbar {...props()} />)
-    resizeTo(room * BTN)
-    const reach = reachability(ALL_IDS)
-    expect(Object.entries(reach).filter(([, how]) => how === 'unreachable')).toEqual([])
-    expect(Object.values(reach)).toContain('menu')
-  })
+    it.each([4, 3, 1])('keeps every action reachable with room for %i buttons', (room) => {
+      render(element())
+      resizeTo(room * BTN)
+      const reach = reachability(ids)
+      expect(Object.entries(reach).filter(([, how]) => how === 'unreachable')).toEqual([])
+      expect(Object.values(reach)).toContain('menu')
+    })
 
-  it('moves the rightmost first: exports, then view modes, then Find, keeping a run from the left', () => {
-    render(<MarkdownToolbar {...props()} />)
-    // Room for 12 buttons and …: Bold … Numbered list, Find and the editor mode stay.
-    resizeTo(12 * BTN)
-    for (const id of [...FORMATTING_IDS, TEST_IDS.TOOLBAR_BTN_SEARCH, TEST_IDS.VIEW_MODE_BTN_EDITOR]) {
-      expect(within(toolbar()).getByTestId(id)).toBeInTheDocument()
-    }
-    for (const id of TRAILING_IDS.slice(2)) expect(within(toolbar()).queryByTestId(id)).toBeNull()
-    const buttons = within(toolbar()).getAllByRole('button')
-    expect(buttons[buttons.length - 1]).toBe(more())
+    it('moves the rightmost first, keeping a run from the left', () => {
+      render(element())
+      resizeTo(4 * BTN)
+      const raised = ids.filter((id) => RAISED_IDS.includes(id))
+      const kept = [...ids.slice(0, 3 - raised.length), ...raised]
+      expect(ids.filter((id) => within(toolbar()).queryByTestId(id) !== null)).toEqual(kept)
+      const buttons = within(toolbar()).getAllByRole('button')
+      expect(buttons[buttons.length - 1]).toBe(more())
+    })
+
+    it('keeps the live region mounted, and the same node, while buttons move', () => {
+      render(element())
+      const before = within(toolbar()).getByRole('status')
+      resizeTo(3 * BTN)
+      expect(within(toolbar()).getByRole('status')).toBe(before)
+      resizeTo(2000)
+      expect(within(toolbar()).getByRole('status')).toBe(before)
+    })
   })
 
   it('lists moved items in toolbar order with a separator between groups, never first or last', () => {
-    render(<MarkdownToolbar {...props()} />)
-    // Room for the nine formatting buttons and …
-    resizeTo(10 * BTN)
-    const menu = openMenu()
-    const entries = [...menu.children].map((child) =>
+    render(<MarkdownToolbar {...previewProps()} />)
+    resizeTo(1)
+    const entries = [...openMenu().children].map((child) =>
       child.getAttribute('role') === 'separator' ? '|' : child.getAttribute('data-testid')
     )
-    expect(entries).toEqual([
-      `${TEST_IDS.TOOLBAR_BTN_SEARCH}-overflow-item`,
-      '|',
-      `${TEST_IDS.VIEW_MODE_BTN_EDITOR}-overflow-item`,
-      `${TEST_IDS.VIEW_MODE_BTN_SPLIT_HORIZONTAL}-overflow-item`,
-      `${TEST_IDS.VIEW_MODE_BTN_SPLIT}-overflow-item`,
-      `${TEST_IDS.VIEW_MODE_BTN_PREVIEW}-overflow-item`,
-      '|',
-      `${TEST_IDS.TOOLBAR_BTN_EXPORT_PDF}-overflow-item`,
-      `${TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX}-overflow-item`
-    ])
+    const item = (id: string): string => `${id}-overflow-item`
+    const [find, fullWidth, pdf, docx, source] = PREVIEW_IDS
+    expect(entries).toEqual([item(find), '|', item(fullWidth), '|', item(pdf), item(docx), '|', item(source)])
   })
 
-  it('takes a separator with its button: none leads the row or the menu', () => {
-    render(<MarkdownToolbar {...props()} />)
+  it('takes a separator with its button: none leads the row', () => {
+    render(<SourceCodeToolbar {...sourceProps()} />)
     resizeTo(9 * BTN)
-    // Code's separator stays in the row with Code; Find's left with Find.
-    const separators = toolbar().querySelectorAll('.toolbar-separator')
-    expect(separators).toHaveLength(2)
-    expect(toolbar().querySelector('.erf-toolbar-overflow__actions')?.firstElementChild).not.toHaveClass(
-      'toolbar-separator'
-    )
+    // Code's, Heading's and Open preview's separators stay in the row with them; Find's left with Find.
+    expect(toolbar().querySelectorAll('.toolbar-separator')).toHaveLength(3)
+    expect(toolbar().querySelector('.erf-toolbar-overflow__actions')?.firstElementChild).not.toHaveClass('toolbar-separator')
   })
 
-  it('shows the view modes as radio items, the current one checked; the row says it in aria-pressed', () => {
-    const onViewModeChange = vi.fn()
-    render(<MarkdownToolbar {...props({ viewMode: 'split', onViewModeChange })} />)
-    expect(within(toolbar()).getByTestId(TEST_IDS.VIEW_MODE_BTN_SPLIT)).toHaveAttribute('aria-pressed', 'true')
-    expect(within(toolbar()).getByTestId(TEST_IDS.VIEW_MODE_BTN_EDITOR)).toHaveAttribute('aria-pressed', 'false')
-    resizeTo(6 * BTN)
-    const menu = openMenu()
-    const split = within(menu).getByTestId(`${TEST_IDS.VIEW_MODE_BTN_SPLIT}-overflow-item`)
-    expect(split).toHaveAttribute('role', 'menuitemradio')
-    expect(split).toHaveAttribute('aria-checked', 'true')
-    // The item keeps the view mode's own icon, so the current one also shows the lime end check.
-    expect(split.querySelector('.context-menu-icon svg')).not.toBeNull()
-    expect(split.querySelector('.context-menu-check svg')).not.toBeNull()
-    const preview = within(menu).getByTestId(`${TEST_IDS.VIEW_MODE_BTN_PREVIEW}-overflow-item`)
-    expect(preview).toHaveAttribute('role', 'menuitemradio')
-    expect(preview).toHaveAttribute('aria-checked', 'false')
-    expect(preview.querySelector('.context-menu-check svg')).toBeNull()
-    expect(within(menu).queryAllByRole('menuitemcheckbox')).toHaveLength(0)
-    fireEvent.click(preview)
-    expect(onViewModeChange).toHaveBeenCalledWith('preview')
-    expect(screen.queryByRole('menu')).toBeNull()
-  })
-
-  it('keeps a disabled export reachable, with its reason, in the editor-only view', () => {
-    const onExportPdf = vi.fn()
-    render(<MarkdownToolbar {...props({ viewMode: 'editor', onExportPdf })} />)
-    resizeTo(6 * BTN)
-    const menu = openMenu()
-    const pdf = within(menu).getByTestId(`${TEST_IDS.TOOLBAR_BTN_EXPORT_PDF}-overflow-item`)
-    expect(pdf).toHaveAttribute('aria-disabled', 'true')
-    expect(pdf).toHaveAccessibleDescription('Switch to preview or split mode')
-    fireEvent.click(pdf)
-    expect(onExportPdf).not.toHaveBeenCalled()
+  it.each([
+    ['Full width', (on: boolean, toggle: () => void) => <MarkdownToolbar {...previewProps({ fullWidth: on, onToggleFullWidth: toggle })} />],
+    ['Wrap lines', (on: boolean, toggle: () => void) => <SourceCodeToolbar {...sourceProps({ wrapLines: on, onToggleWrapLines: toggle })} />]
+  ])('%s keeps its state in the row and in the menu', (name, element) => {
+    const toggle = vi.fn()
+    const { rerender } = render(element(false, toggle))
+    expect(within(toolbar()).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false')
+    rerender(element(true, toggle))
+    expect(within(toolbar()).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    resizeTo(1)
+    const item = within(openMenu()).getByRole('menuitemcheckbox', { name })
+    expect(item).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(item)
+    expect(toggle).toHaveBeenCalledOnce()
   })
 
   it('runs a formatting command from the menu, with its shortcut in the shortcut column', () => {
-    const ref = editorRef()
-    render(<MarkdownToolbar {...props({ editorRef: ref })} />)
+    const formatBold = vi.fn()
+    render(<SourceCodeToolbar {...sourceProps({ editorRef: { current: { formatBold } as unknown as MonacoEditorHandle } })} />)
     resizeTo(1)
-    const menu = openMenu()
-    const bold = within(menu).getByTestId(`${TEST_IDS.TOOLBAR_BTN_BOLD}-overflow-item`)
+    const bold = within(openMenu()).getByTestId(`${TEST_IDS.TOOLBAR_BTN_BOLD}-overflow-item`)
     expect(bold.querySelector('.context-menu-shortcut')).not.toBeNull()
     fireEvent.click(bold)
-    expect(ref.current?.formatBold).toHaveBeenCalledTimes(1)
+    expect(formatBold).toHaveBeenCalledOnce()
   })
 
-  it('never moves the comment tools, the modified dot or the live region', () => {
-    render(
-      <MarkdownToolbar
-        {...props({
-          viewMode: 'preview',
-          isAutoSaving: true,
-          currentFile: { path: '/test/file.md', content: '# Test', modified: true },
-          commentTools: <button type="button" data-testid="comment-tools-stub">Comments</button>
-        })}
-      />
-    )
+  it('never moves the modified dot or the live region', () => {
+    render(<SourceCodeToolbar {...sourceProps({ isAutoSaving: true, currentFile: { path: '/a.md', content: '', modified: true } })} />)
+    resizeTo(1)
+    expect(within(toolbar()).getByTestId(TEST_IDS.MODIFIED_INDICATOR)).toBeInTheDocument()
+    expect(within(toolbar()).getByRole('status')).toContainElement(screen.getByTestId(TEST_IDS.AUTOSAVE_INDICATOR))
+  })
+
+  it('never moves the comment tools, and counts them in the width: the buttons beside them give way', () => {
+    render(<MarkdownToolbar {...previewProps({ commentTools: <button type="button" data-testid="comment-tools-stub">Comments</button> })} />)
+    const fits = PREVIEW_IDS.length * BTN + COMMENT_TOOLS
+    resizeTo(fits - 1)
+    expect(more()).toBeInTheDocument()
+    resizeTo(fits)
+    expect(within(toolbar()).queryByRole('button', { name: MORE_ACTIONS_LABEL })).toBeNull()
     resizeTo(1)
     expect(within(toolbar()).getByTestId('comment-tools-stub')).toBeInTheDocument()
-    expect(within(toolbar()).getByTestId(TEST_IDS.MODIFIED_INDICATOR)).toBeInTheDocument()
-    const status = within(toolbar()).getByRole('status')
-    expect(status).toContainElement(screen.getByTestId(TEST_IDS.AUTOSAVE_INDICATOR))
-    // Every button has moved; only the pinned content and … are left.
-    expect(within(toolbar()).queryByTestId(TEST_IDS.TOOLBAR_BTN_SEARCH)).toBeNull()
-    const menu = openMenu()
-    expect(within(menu).queryByText('Comments')).toBeNull()
-  })
-
-  it('keeps the live region mounted, and the same node, while buttons move', () => {
-    render(<MarkdownToolbar {...props()} />)
-    const before = within(toolbar()).getByRole('status')
-    resizeTo(3 * BTN)
-    expect(within(toolbar()).getByRole('status')).toBe(before)
-    resizeTo(2000)
-    expect(within(toolbar()).getByRole('status')).toBe(before)
-  })
-
-  it('counts the comment tools in the width: the buttons beside them give way', () => {
-    render(
-      <MarkdownToolbar
-        {...props({ viewMode: 'preview', commentTools: <button type="button">Comments</button> })}
-      />
-    )
-    // Find, the 4 modes and 2 exports (7 buttons) plus the tools would need 7 * 32 + 64.
-    resizeTo(7 * BTN + COMMENT_TOOLS - 1)
-    expect(more()).toBeInTheDocument()
-    resizeTo(7 * BTN + COMMENT_TOOLS)
-    expect(within(toolbar()).queryByRole('button', { name: MORE_ACTIONS_LABEL })).toBeNull()
+    expect(within(openMenu()).queryByText('Comments')).toBeNull()
   })
 })

@@ -8,6 +8,7 @@ import { logger } from '../../utils/logger'
 import { TEST_IDS } from '../../constants/testids'
 import { registerTestEditor } from '../../testHooks/editorTestHook'
 import { registerClipboardActions } from '../../utils/monacoClipboardCommands'
+import { isMarkdownFile } from '../../utils/fileUtils'
 import { getMonacoLanguage } from '../../utils/monacoLanguage'
 import { disableWorkerLanguageServices } from '../../utils/monacoLanguageServices'
 import { createEditorValueSync, type EditorValueSync } from '../../utils/monacoValueSync'
@@ -58,6 +59,8 @@ interface MonacoMarkdownEditorProps {
    * fresh editor model, so undo can never step back into another file.
    */
   filePath?: string
+  /** Break long lines at the edge of the pane; off, the text scrolls sideways */
+  wrapLines?: boolean
   onSelectionChange?: (selection: string) => void
   onEditorMount?: (editor: monaco.editor.IStandaloneCodeEditor) => void
   /** Callback when user right-clicks with a text selection */
@@ -87,11 +90,6 @@ export interface MonacoEditorHandle {
    */
   getMonaco: () => typeof monaco | null
 
-  // Scroll synchronization methods
-  getScrollTop: () => number
-  setScrollTop: (offset: number) => void
-  getTopForLineNumber: (line: number) => number
-
   /**
    * Set cursor position and reveal line in center of editor.
    * Used by terminal file links to open files at specific locations.
@@ -102,7 +100,7 @@ export interface MonacoEditorHandle {
 }
 
 export const MonacoMarkdownEditor = forwardRef<MonacoEditorHandle, MonacoMarkdownEditorProps>(
-  ({ value, onChange, filePath, onSelectionChange, onEditorMount, onContextMenu }, ref) => {
+  ({ value, onChange, filePath, wrapLines = false, onSelectionChange, onEditorMount, onContextMenu }, ref) => {
     const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
     const monacoRef = useRef<typeof monaco | null>(null)
     // Sync state of the mounted editor (null until mount); see monacoValueSync
@@ -112,10 +110,10 @@ export const MonacoMarkdownEditor = forwardRef<MonacoEditorHandle, MonacoMarkdow
     const mountedPathRef = useRef<string | undefined>(undefined)
     // Latest props for listeners registered once at mount. @monaco-editor/react
     // also keeps only the first `onMount`, so anything it closes over is stale.
-    const latestRef = useRef({ value, onChange, filePath, onSelectionChange, onEditorMount, onContextMenu })
+    const latestRef = useRef({ value, onChange, filePath, wrapLines, onSelectionChange, onEditorMount, onContextMenu })
 
     useLayoutEffect(() => {
-      latestRef.current = { value, onChange, filePath, onSelectionChange, onEditorMount, onContextMenu }
+      latestRef.current = { value, onChange, filePath, wrapLines, onSelectionChange, onEditorMount, onContextMenu }
     })
 
     // A new path remounts the inner <Editor> (see its `key`), whose cleanup
@@ -157,6 +155,12 @@ export const MonacoMarkdownEditor = forwardRef<MonacoEditorHandle, MonacoMarkdow
       sync.confirm(editor, latestRef.current.value)
     })
 
+    // After mount the switch is an option of the running editor: the text, the
+    // cursor and the undo steps stay.
+    useLayoutEffect(() => {
+      editorRef.current?.updateOptions({ wordWrap: wrapLines ? 'on' : 'off' })
+    }, [wrapLines])
+
     // Debug logging
     logger.debug('MonacoMarkdownEditor render', {
       valueLength: value?.length,
@@ -194,9 +198,8 @@ export const MonacoMarkdownEditor = forwardRef<MonacoEditorHandle, MonacoMarkdow
         latestRef.current.onChange(text)
       })
 
-      // Configure markdown-specific options
       editor.updateOptions({
-        wordWrap: 'on',
+        wordWrap: latestRef.current.wrapLines ? 'on' : 'off',
         wrappingIndent: 'same',
         lineNumbers: 'on',
         minimap: { enabled: false }, // Disabled per user request
@@ -211,27 +214,23 @@ export const MonacoMarkdownEditor = forwardRef<MonacoEditorHandle, MonacoMarkdow
         occurrencesHighlight: 'off' // Disable word highlighting on click
       })
 
-      // Handle selection changes
+      // Handle selection changes; an empty text says that nothing is selected any more
       editor.onDidChangeCursorSelection((e) => {
-        const selection = editor.getModel()?.getValueInRange(e.selection)
-        const notify = latestRef.current.onSelectionChange
-        if (selection && notify) {
-          notify(selection)
+        latestRef.current.onSelectionChange?.(editor.getModel()?.getValueInRange(e.selection) ?? '')
+      })
+
+      // Bold, italic and link, in a Markdown file only. Actions, not commands:
+      // a command would answer the key in every open editor (see Shift+F10 below).
+      if (isMarkdownFile(latestRef.current.filePath ?? '')) {
+        const formats = [
+          { id: 'erfana.bold', label: 'Bold', key: monaco.KeyCode.KeyB, run: () => wrapSelection('**') },
+          { id: 'erfana.italic', label: 'Italic', key: monaco.KeyCode.KeyI, run: () => wrapSelection('*') },
+          { id: 'erfana.link', label: 'Insert link', key: monaco.KeyCode.KeyK, run: () => insertLink() }
+        ]
+        for (const { id, label, key, run } of formats) {
+          editor.addAction({ id, label, keybindings: [monaco.KeyMod.CtrlCmd | key], run })
         }
-      })
-
-      // Add markdown-specific keybindings
-      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => {
-        wrapSelection('**')
-      })
-
-      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => {
-        wrapSelection('*')
-      })
-
-      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK, () => {
-        insertLink()
-      })
+      }
 
       // Override Cmd/Ctrl+F to prevent Monaco's built-in search
       // Let window-level capture handler (useSearchKeyboard) take over
@@ -475,24 +474,6 @@ export const MonacoMarkdownEditor = forwardRef<MonacoEditorHandle, MonacoMarkdow
     }
 
     // Scroll synchronization methods
-    const getScrollTop = (): number => {
-      const editor = editorRef.current
-      if (!editor) return 0
-      return editor.getScrollTop()
-    }
-
-    const setScrollTop = (offset: number): void => {
-      const editor = editorRef.current
-      if (!editor) return
-      editor.setScrollTop(offset)
-    }
-
-    const getTopForLineNumber = (line: number): number => {
-      const editor = editorRef.current
-      if (!editor) return 0
-      return editor.getTopForLineNumber(line)
-    }
-
     const setPositionAndReveal = (line: number, column: number = 1): void => {
       const editor = editorRef.current
       if (!editor) return
@@ -542,9 +523,6 @@ export const MonacoMarkdownEditor = forwardRef<MonacoEditorHandle, MonacoMarkdow
       getMonaco,
 
       // Scroll synchronization methods
-      getScrollTop,
-      setScrollTop,
-      getTopForLineNumber,
       setPositionAndReveal
     }))
 
@@ -555,9 +533,8 @@ export const MonacoMarkdownEditor = forwardRef<MonacoEditorHandle, MonacoMarkdow
           // this one's undo history or pending emits.
           key={filePath ?? ''}
           height="100%"
-          // Markdown stays markdown; a `.html`/`.css`/`.ts`/… file gets its own
-          // Monarch tokenizer (item 75). Unknown/absent extensions fall back to
-          // 'markdown', so existing `.md` behaviour is unchanged.
+          // Each file type gets its own Monarch tokenizer (item 75); an unknown
+          // one is plain text.
           language={getMonacoLanguage(filePath ?? '')}
           theme="vs-dark"
           // Uncontrolled on purpose – never `value=`. The wrapper's controlled

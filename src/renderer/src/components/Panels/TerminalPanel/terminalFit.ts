@@ -15,7 +15,13 @@
  * @module terminalFit
  */
 
-/** Narrowest size a fit may apply; below it the container is hidden or collapsed. */
+import { DEFAULT_TERMINAL_FONT_SIZE } from '../../../../../shared/ipc/global-settings-schema'
+
+/**
+ * Narrowest size a fit may apply at the default text size; below it the
+ * container is hidden or collapsed. Larger text lowers both floors in step, so
+ * the smallest container that is fitted keeps the same size on the screen.
+ */
 export const MIN_FIT_COLS = 20
 /** Fewest rows a fit may apply. */
 export const MIN_FIT_ROWS = 3
@@ -30,20 +36,26 @@ export interface FitAddonLike {
 export interface TerminalSizeLike {
   readonly cols: number
   readonly rows: number
+  readonly options?: { readonly fontSize?: number }
 }
 
 /**
  * Whether a proposed size is one the terminal and its program may take.
  *
  * @param dims - FitAddon's proposed size, or undefined when it cannot measure
+ * @param fontSize - The terminal's text size in px
  */
-export function isUsableFit(dims: { cols: number; rows: number } | undefined): dims is { cols: number; rows: number } {
+export function isUsableFit(
+  dims: { cols: number; rows: number } | undefined,
+  fontSize: number = DEFAULT_TERMINAL_FONT_SIZE
+): dims is { cols: number; rows: number } {
+  const scale = Math.min(1, DEFAULT_TERMINAL_FONT_SIZE / fontSize)
   return (
     dims !== undefined &&
     Number.isFinite(dims.cols) &&
     Number.isFinite(dims.rows) &&
-    dims.cols >= MIN_FIT_COLS &&
-    dims.rows >= MIN_FIT_ROWS
+    dims.cols >= Math.floor(MIN_FIT_COLS * scale) &&
+    dims.rows >= Math.floor(MIN_FIT_ROWS * scale)
   )
 }
 
@@ -61,9 +73,10 @@ export function fitTerminalIfUsable(
   xterm: TerminalSizeLike | null | undefined
 ): { cols: number; rows: number } | null {
   if (!fitAddon || !xterm) return null
-  if (!isUsableFit(fitAddon.proposeDimensions())) return null
+  const fontSize = xterm.options?.fontSize
+  if (!isUsableFit(fitAddon.proposeDimensions(), fontSize)) return null
   fitAddon.fit()
   // The size the terminal took is what reaches the PTY, so it is checked too
   const size = { cols: Math.floor(xterm.cols), rows: Math.floor(xterm.rows) }
-  return isUsableFit(size) ? size : null
+  return isUsableFit(size, fontSize) ? size : null
 }

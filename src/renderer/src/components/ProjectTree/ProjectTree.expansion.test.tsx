@@ -66,6 +66,7 @@ function treeB(): FileNode[] {
 
 const fileApi = {
   readDirectory: vi.fn(async (_path: string) => [] as FileNode[]),
+  onOpenProjectCommand: () => () => {},
   onProjectChanged: vi.fn(),
   closeProject: vi.fn(async () => undefined),
   moveItem: vi.fn(async () => ({ path: '/moved' })),

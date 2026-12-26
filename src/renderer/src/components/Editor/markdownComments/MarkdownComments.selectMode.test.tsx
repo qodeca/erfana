@@ -15,7 +15,6 @@ import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { usePreviewCommentStore } from '../../../stores/usePreviewCommentStore'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { TEST_IDS } from '../../../constants/testids'
-import type { ViewMode } from '../MarkdownEditorPanel/types'
 import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, layOutForBubble, resetStores, selectMenuOn, setSettings, type FileCommentsMock } from './__test-utils__/harness'
 
 const DOC = ['# Plan', '', 'First paragraph.', '', '- one', '- two', ''].join('\n')
@@ -54,11 +53,11 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
     vi.restoreAllMocks()
   })
 
-  function renderPanel(viewMode: ViewMode = 'preview', isActivePanel = true) {
-    const view = render(<Harness content={DOC} viewMode={viewMode} isActivePanel={isActivePanel} />)
+  function renderPanel(isActivePanel = true) {
+    const view = render(<Harness content={DOC} isActivePanel={isActivePanel} />)
     return {
       ...view,
-      show: (next: ViewMode, active = true) => view.rerender(<Harness content={DOC} viewMode={next} isActivePanel={active} />)
+      show: (active: boolean) => view.rerender(<Harness content={DOC} isActivePanel={active} />)
     }
   }
 
@@ -125,10 +124,11 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
     })
 
-    it('M29: Cmd/Ctrl+E while typing in the editor in a split view does nothing; with focus in the preview pane it toggles', async () => {
+    it('M29: Cmd/Ctrl+E while typing in the source code tab in front does nothing; with this tab in front and focus in the preview pane it toggles', async () => {
       const user = userEvent.setup()
-      const panel = renderPanel('split')
-      // The editor's text field, standing in for Monaco.
+      const { rerender } = render(<Harness content={DOC} isActivePanel={false} />)
+      await waitFor(() => expect(api.list).toHaveBeenCalled())
+      // The source code tab's text field, standing in for Monaco.
       const editor = document.createElement('textarea')
       document.body.appendChild(editor)
       act(() => editor.focus())
@@ -136,8 +136,7 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
       expect(storedMode()).toBe(false)
       editor.remove()
 
-      panel.show('preview')
-      await waitFor(() => expect(api.list).toHaveBeenCalled())
+      rerender(<Harness content={DOC} />)
       expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
       act(() => scroller().focus())
       await user.keyboard('{Control>}e{/Control}')
@@ -163,15 +162,15 @@ describe('Markdown Preview – Select mode (#507, #509)', () => {
     const panel = await ready()
     await user.click(modeTool())
     expect(storedMode()).toBe(true)
-    panel.show('preview', false)
+    panel.show(false)
     await waitFor(() => expect(storedMode()).toBe(false))
-    panel.show('preview', true)
+    panel.show(true)
     expect(modeTool()).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('a panel that was never active keeps its mode: only leaving the active panel ends it', async () => {
     usePreviewCommentStore.getState().patch(PANEL_ID, { mode: true })
-    renderPanel('preview', false)
+    renderPanel(false)
     await waitFor(() => expect(api.list).toHaveBeenCalled())
     expect(storedMode()).toBe(true)
   })

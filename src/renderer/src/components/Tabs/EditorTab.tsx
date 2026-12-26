@@ -3,7 +3,8 @@
 /**
  * EditorTab Component
  *
- * Chrome-style tab component for editor panels with:
+ * Chrome-style tab component for the tabs that show a file as a page or as
+ * text, with:
  * - Dynamic sizing (min 50px, max 240px)
  * - Filename display with text truncation
  * - Dirty indicator (filled circle) for unsaved changes
@@ -13,8 +14,8 @@
  * - Native tooltip showing filename and relative path
  */
 
-import { useState, useCallback, useRef, MouseEvent } from 'react'
-import { X } from 'lucide-react'
+import { useState, useCallback, useRef, MouseEvent, type ReactNode } from 'react'
+import { FileCode, X } from 'lucide-react'
 import { IDockviewPanelHeaderProps } from 'dockview'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useDialog } from '../Dialog'
@@ -35,8 +36,8 @@ interface EditorTabParams {
   panelId?: string
 }
 
-export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
-  const { api, params } = props
+export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams> & { icon?: ReactNode }) {
+  const { api, params, icon = null } = props
   const filePath = params?.filePath || ''
   const panelId = params?.panelId || api.id
 
@@ -145,6 +146,11 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
               data-testid={getDynamicTestId(TEST_IDS.TAB_DIRTY, filePath)}
             />
           )}
+          {icon !== null && (
+            <span className="editor-tab-icon" aria-hidden="true">
+              {icon}
+            </span>
+          )}
           <span className="editor-tab-filename">
             {label}
             {isDeleted && <span className="editor-tab-deleted"> {DELETED_TAB_MARKER}</span>}
@@ -173,4 +179,9 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
       )}
     </>
   )
+}
+
+/** The tab of the source code panel: its icon tells it from the preview of the same file. */
+export function SourceCodeTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
+  return <EditorTab {...props} icon={<FileCode size={14} strokeWidth={2} />} />
 }

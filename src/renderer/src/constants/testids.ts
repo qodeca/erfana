@@ -28,6 +28,7 @@
  * ```
  */
 import { COMMENT_TEST_IDS } from './commentTestids'
+import { TOOLBAR_TEST_IDS } from './toolbarTestids'
 
 /**
  * All static test ID values organized by component.
@@ -583,6 +584,10 @@ export const TEST_IDS = {
   SETTINGS_SECTION_LOGGING: 'settings-section-logging',
   /** Preserve line breaks toggle */
   SETTINGS_TOGGLE_LINE_BREAKS: 'settings-toggle-line-breaks',
+  /** Default width of the Markdown preview */
+  SETTINGS_TOGGLE_FULL_WIDTH: 'settings-toggle-full-width',
+  /** Text size of the terminal */
+  SETTINGS_SELECT_TERMINAL_FONT_SIZE: 'settings-select-terminal-font-size',
   /** Git polling toggle */
   SETTINGS_TOGGLE_POLLING: 'settings-toggle-polling',
   /** Polling interval select */
@@ -713,50 +718,7 @@ export const TEST_IDS = {
   /** Selected text stats */
   STATS_SELECTION: 'stats-selection',
 
-  // =========================================================================
-  // Markdown Toolbar (20)
-  // =========================================================================
-
-  /** Markdown toolbar container */
-  MARKDOWN_TOOLBAR: 'markdown-toolbar',
-  /** Bold formatting button */
-  TOOLBAR_BTN_BOLD: 'toolbar-btn-bold',
-  /** Italic formatting button */
-  TOOLBAR_BTN_ITALIC: 'toolbar-btn-italic',
-  /** Strikethrough formatting button */
-  TOOLBAR_BTN_STRIKETHROUGH: 'toolbar-btn-strikethrough',
-  /** Inline code formatting button */
-  TOOLBAR_BTN_CODE: 'toolbar-btn-code',
-  /** Insert link button */
-  TOOLBAR_BTN_LINK: 'toolbar-btn-link',
-  /** Insert image button */
-  TOOLBAR_BTN_IMAGE: 'toolbar-btn-image',
-  /** Heading level button */
-  TOOLBAR_BTN_HEADING: 'toolbar-btn-heading',
-  /** Unordered list button */
-  TOOLBAR_BTN_LIST: 'toolbar-btn-list',
-  /** Ordered list button */
-  TOOLBAR_BTN_LIST_ORDERED: 'toolbar-btn-list-ordered',
-  /** Open search button */
-  TOOLBAR_BTN_SEARCH: 'toolbar-btn-search',
-  /** Unsaved changes indicator */
-  MODIFIED_INDICATOR: 'modified-indicator',
-  /** Autosave status indicator */
-  AUTOSAVE_INDICATOR: 'autosave-indicator',
-  /** External file change indicator */
-  RELOAD_INDICATOR: 'reload-indicator',
-  /** Editor-only view mode button */
-  VIEW_MODE_BTN_EDITOR: 'view-mode-btn-editor',
-  /** Horizontal split view mode button */
-  VIEW_MODE_BTN_SPLIT_HORIZONTAL: 'view-mode-btn-split-horizontal',
-  /** Vertical split view mode button */
-  VIEW_MODE_BTN_SPLIT: 'view-mode-btn-split',
-  /** Preview-only view mode button */
-  VIEW_MODE_BTN_PREVIEW: 'view-mode-btn-preview',
-  /** Export to PDF button */
-  TOOLBAR_BTN_EXPORT_PDF: 'toolbar-btn-export-pdf',
-  /** Export to DOCX button */
-  TOOLBAR_BTN_EXPORT_DOCX: 'toolbar-btn-export-docx',
+  ...TOOLBAR_TEST_IDS,
   ...COMMENT_TEST_IDS
 } as const
 

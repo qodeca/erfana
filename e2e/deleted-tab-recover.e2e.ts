@@ -106,7 +106,7 @@ test.describe('Editor tab whose file is deleted and comes back', () => {
     await tree.fileRow('docs/returns.md').click()
     await tabs.waitForTab('returns.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     // Both deleted outside the app (a branch switch)
@@ -155,7 +155,7 @@ test.describe('Editor tab typed in while its file is gone', () => {
     await tree.fileRow('drafts/typed.md').click()
     await tabs.waitForTab('typed.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     // The branch switch removes the file and its folder
@@ -210,7 +210,7 @@ test.describe('Editor tab whose file is deleted and written back at once', () =>
     await tree.fileRow('quick.md').click()
     await tabs.waitForTab('quick.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     // A checkout rewrites the file: unlink, then create, back to back
@@ -320,7 +320,7 @@ test.describe('Editor tab typed in while its file is deleted (#460)', () => {
     await tree.fileRow('docs/typed.md').click()
     await tabs.waitForTab('typed.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     await rm(typed)
@@ -355,7 +355,7 @@ test.describe('Editor tab typed in while its file is deleted (#460)', () => {
     await tree.fileRow('docs/typed.md').click()
     await tabs.waitForTab('typed.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     await rm(typed)

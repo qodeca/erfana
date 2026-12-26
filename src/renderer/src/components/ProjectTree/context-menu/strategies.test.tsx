@@ -142,10 +142,9 @@ describe('Context Menu Strategies', () => {
 
       const items = strategy.build(node as FileNodeFile, ctx)
 
-      // Should have: Cut, Copy, Sep, Rename, Sep, Delete
-      expect(items.length).toBeGreaterThanOrEqual(6)
-      expect(items[0].label).toBe('Cut')
-      expect(items[1].label).toBe('Copy')
+      const labels = items.filter((item) => !item.separator).map((item) => item.label)
+      expect(labels.slice(0, 3)).toEqual(['Open as source', 'Cut', 'Copy'])
+      expect(labels).toEqual(expect.arrayContaining(['Rename', 'Delete']))
     })
 
     // Paste is offered on file rows too and lands in the file's folder (#463)
@@ -156,7 +155,7 @@ describe('Context Menu Strategies', () => {
       const items = strategy.build(node as FileNodeFile, ctx)
 
       const labels = items.filter((item) => !item.separator).map((item) => item.label)
-      expect(labels.slice(0, 3)).toEqual(['Cut', 'Copy', 'Paste'])
+      expect(labels.slice(1, 4)).toEqual(['Cut', 'Copy', 'Paste'])
     })
 
     it('should not include paste when the clipboard is empty', () => {
@@ -207,29 +206,19 @@ describe('Context Menu Strategies', () => {
       )
     })
 
-    it('offers "Open as source" first for an .html node', () => {
-      const node = createMockFileNode('page.html', 'file')
+    it.each(['page.html', 'index.htm', 'notes.md', 'logo.svg', 'main.py', 'data.json', 'Makefile', '.gitignore', 'odd.xyz'])(
+      'offers "Open as source" first for the text file %s',
+      (name) => {
+        const items = strategy.build(createMockFileNode(name, 'file') as FileNodeFile, ctx)
+        expect(items[0].label).toBe('Open as source')
+        expect(items[1].separator).toBe(true)
+      }
+    )
 
-      const items = strategy.build(node as FileNodeFile, ctx)
-      const visible = items.filter((item) => !item.separator)
-
-      expect(visible[0].label).toBe('Open as source')
-    })
-
-    it('offers "Open as source" for an .htm node', () => {
-      const node = createMockFileNode('index.htm', 'file')
-
-      const items = strategy.build(node as FileNodeFile, ctx)
-
-      expect(items.some((item) => item.label === 'Open as source')).toBe(true)
-    })
-
-    it('does not offer "Open as source" for a non-HTML node', () => {
-      const node = createMockFileNode('test.md', 'file')
-
-      const items = strategy.build(node as FileNodeFile, ctx)
-
+    it.each(['photo.PNG', 'paper.pdf', 'letter.docx', 'song.mp3', 'backup.zip'])('does not offer it for %s, which holds no text', (name) => {
+      const items = strategy.build(createMockFileNode(name, 'file') as FileNodeFile, ctx)
       expect(items.some((item) => item.label === 'Open as source')).toBe(false)
+      expect(items[0].label).toBe('Cut')
     })
 
     it('omits "Open as source" when openAsSource is not wired', () => {

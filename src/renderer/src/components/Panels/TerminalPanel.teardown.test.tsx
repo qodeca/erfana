@@ -47,6 +47,7 @@ const mockXtermInstance = {
     return inputDisposable
   }),
   attachCustomKeyEventHandler: vi.fn(),
+  options: {},
   attachCustomWheelEventHandler: vi.fn(),
   hasSelection: vi.fn().mockReturnValue(false),
   getSelection: vi.fn().mockReturnValue(''),

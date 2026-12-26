@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
-/** Find in the Markdown tab: one provider for the editor and one for the preview. */
+/** Find in a file tab: the source code tab searches the text, the Markdown preview its page. */
 import { useCallback, useEffect, useMemo, type RefObject } from 'react'
 import { useActivePanelSearch } from '../../../../hooks/useActivePanelSearch'
 import { MonacoSearchProvider, PreviewSearchProvider } from '../../../../providers/search'
@@ -8,29 +8,21 @@ import { useLatestRef } from '../../../../hooks/useLatestRef'
 import { useSearchStore } from '../../../../stores/useSearchStore'
 import type { MonacoEditorHandle } from '../../MonacoMarkdownEditor'
 
-/** Options for {@link useEditorSearch}. */
-export interface EditorSearchOptions {
-  readonly editorRef: RefObject<MonacoEditorHandle>
-  readonly previewRef: RefObject<HTMLDivElement>
+/** What both finds need to know of their tab. */
+export interface TabSearchOptions {
   /** The file on show; a new one starts with Find closed (FR-013). */
   readonly filePath: string | undefined
   /** This tab is the one in front. */
   readonly active: boolean
 }
 
-/** @returns the providers the two find bars search with; they live as long as the tab */
-export function useEditorSearch(options: EditorSearchOptions): {
-  readonly monacoProvider: MonacoSearchProvider
-  readonly previewProvider: PreviewSearchProvider
-} {
-  const { editorRef, previewRef, filePath, active } = options
-  const monacoProvider = useMemo(() => new MonacoSearchProvider(editorRef), [editorRef])
-  const previewProvider = useMemo(() => new PreviewSearchProvider(previewRef), [previewRef])
-  const clearHighlights = useCallback(() => {
-    monacoProvider.clearHighlights()
-    previewProvider.clearHighlights()
-  }, [monacoProvider, previewProvider])
-
+/** Binds a provider to its tab: Find opens in the tab in front, and the provider lives as long as the tab. */
+function useTabSearch(
+  provider: MonacoSearchProvider | PreviewSearchProvider,
+  { filePath, active }: TabSearchOptions,
+  editorRef?: RefObject<MonacoEditorHandle>
+): void {
+  const clearHighlights = useCallback(() => provider.clearHighlights(), [provider])
   useActivePanelSearch({ active, clearHighlights, editorRef })
 
   const activeRef = useLatestRef(active)
@@ -40,12 +32,19 @@ export function useEditorSearch(options: EditorSearchOptions): {
     clearHighlights()
   }, [filePath, clearHighlights, activeRef])
 
-  useEffect(
-    () => () => {
-      monacoProvider.dispose()
-      previewProvider.dispose()
-    },
-    [monacoProvider, previewProvider]
-  )
-  return { monacoProvider, previewProvider }
+  useEffect(() => () => provider.dispose(), [provider])
+}
+
+/** Find in the source code tab. @returns the provider its find bar searches with */
+export function useSourceSearch(editorRef: RefObject<MonacoEditorHandle>, tab: TabSearchOptions): MonacoSearchProvider {
+  const provider = useMemo(() => new MonacoSearchProvider(editorRef), [editorRef])
+  useTabSearch(provider, tab, editorRef)
+  return provider
+}
+
+/** Find in the Markdown preview. @returns the provider its find bar searches with */
+export function usePreviewSearch(previewRef: RefObject<HTMLDivElement>, tab: TabSearchOptions): PreviewSearchProvider {
+  const provider = useMemo(() => new PreviewSearchProvider(previewRef), [previewRef])
+  useTabSearch(provider, tab)
+  return provider
 }

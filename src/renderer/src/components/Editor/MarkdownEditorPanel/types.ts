@@ -10,17 +10,6 @@
  */
 
 /**
- * View mode for the markdown editor panel.
- *
- * Determines the layout and visible panes:
- * - `editor`: Editor only (no preview)
- * - `preview`: Preview only (no editor)
- * - `split`: Vertical split (editor left, preview right)
- * - `split-horizontal`: Horizontal split (preview top, editor bottom)
- */
-export type ViewMode = 'split' | 'split-horizontal' | 'editor' | 'preview'
-
-/**
  * State for the editor context menu.
  *
  * Stores the position and context for the right-click context menu

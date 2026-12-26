@@ -59,8 +59,8 @@
  *
  *   full     everything (UX spec §1.1)
  *   compact  below the width the full row needs
- *   narrow   below the width the compact row needs: Show comment icons and
- *            Export to PDF leave, Find stays
+ *   narrow   below the width the compact row needs: Export to PDF and Open in
+ *            default browser leave, Find and Open as source stay
  *   minimal  below the width the narrow row needs: Find leaves too
  *
  * Each threshold is the width the next-wider row NEEDS, measured on the
@@ -87,10 +87,9 @@
 /* Compact. Tighter padding and gaps, and the chip drops its "· 34 allowed"
    tail. What stays visible is the START of the chip's accessible name, so
    label-in-name (SC 2.5.3) still holds. Buttons keep their 32 x 28.
-   534px is what the full row needs with the three comment tools, measured on
-   docs/designs/comments/html-comments/toolbar.html (was 385px before
-   them). */
-@container (width < 534px) {
+   558px is what the full row needs with the comment tools and Open as source,
+   measured in the app (534px before Open as source). */
+@container (width < 558px) {
   .erf-band .erf-band__bar {
     padding-inline: var(--space-3);
   }
@@ -108,29 +107,28 @@
   }
 }
 
-/* Narrow, below what the compact row needs (446px with the comment tools).
-   Export to PDF leaves first, as Cmd/Ctrl+S keeps exporting with focus in the
-   page (Show comment icons is the drawer's checkbox now, C-20). Find STAYS, so it
+/* Narrow, below what the compact row needs (458px). Export to PDF leaves first,
+   as Cmd/Ctrl+S keeps exporting with focus in the page, and Open in default
+   browser, which the file's menu in the project tree has too. Find STAYS, so it
    is on the row at every width the editor area can have (its minimum is
-   400px; the narrow row needs 378px). `display: none`, so a hidden tool
+   400px; the narrow row needs 390px). `display: none`, so a hidden tool
    leaves the Tab order too. Matched by accessible names because
    PreviewToolbarTools and CommentToolbarTools own those buttons; the names are
    pinned by their tests and by the UX spec. */
-@container (width < 446px) {
-  .erf-band .erf-band__tool[aria-label='Export to PDF'] {
+@container (width < 458px) {
+  .erf-band .erf-band__tool[aria-label='Export to PDF'],
+  .erf-band .erf-band__tool[aria-label='Open in default browser'] {
     display: none;
   }
 }
 
-/* Minimal, below what the narrow row needs (378px; was 293px before the
-   comment tools). Find leaves too, while Cmd/Ctrl+F keeps working with focus
-   in the page, which is reachable by keyboard, so a keyboard reader loses the
-   button but not the action. Open in default browser stays: it has no
-   shortcut, and it is the natural way out of a panel too small to use.
-   Comment mode and the list stay - the feature's front door and the keyboard
-   route to every thread (the list has no shortcut, Find does). The minimal
-   row itself needs 351px; below that it scrolls sideways. */
-@container (width < 378px) {
+/* Minimal, below what the narrow row needs (390px). Find leaves too, while
+   Cmd/Ctrl+F keeps working with focus in the page, which is reachable by
+   keyboard, so a keyboard reader loses the button but not the action. Comment
+   mode and the list stay - the feature's front door and the keyboard route to
+   every thread (the list has no shortcut, Find does). The minimal row itself
+   needs 356px; below that it scrolls sideways. */
+@container (width < 390px) {
   .erf-band .erf-band__tool[aria-label='Find'] {
     display: none;
   }

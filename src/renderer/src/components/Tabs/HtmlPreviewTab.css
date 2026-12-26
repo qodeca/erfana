@@ -221,7 +221,7 @@
 
 .dockview-theme-dark .dv-tab:has(.html-preview-tab) {
   padding: 0 !important;
-  flex: 1 1 0 !important;
+  flex: 1 1 auto !important;
   min-width: 80px !important;
   max-width: 300px !important;
 }
@@ -231,7 +231,7 @@
   width: auto !important;
   min-width: 80px !important;
   max-width: 300px !important;
-  flex: 1 1 0 !important;
+  flex: 1 1 auto !important;
 }
 
 /* With the failure badge showing, the fixed parts of the tab (icon, badge,

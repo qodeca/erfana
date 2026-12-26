@@ -74,5 +74,12 @@ export const fileBridge: FileBridge = {
       ipcRenderer.removeListener(FILE_EVENTS.projectChanged, listener)
     }
   },
+  onOpenProjectCommand: (callback) => {
+    const listener = () => callback()
+    ipcRenderer.on(FILE_EVENTS.openProjectCommand, listener)
+    return () => {
+      ipcRenderer.removeListener(FILE_EVENTS.openProjectCommand, listener)
+    }
+  },
   closeProject: (request) => ipcRenderer.invoke(FILE_CHANNELS.closeProject, request)
 }

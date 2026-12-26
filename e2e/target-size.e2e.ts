@@ -153,8 +153,8 @@ test.describe('Target size', () => {
     await openSettings(page)
     const boxes = page.locator('.settings-checkbox')
     // Editor, git polling, HTML preview, HTML Preview comments, (spec 024) Markdown Preview
-    // comments and (#453) Project tree follow-the-active-tab toggles; an empty list would prove nothing
-    await expect(boxes).toHaveCount(6)
+    // comments, (#453) Project tree follow-the-active-tab and full width preview toggles; an empty list would prove nothing
+    await expect(boxes).toHaveCount(7)
     for (const box of await boxes.all()) {
       expectTarget(await measureLocator(box, `settings checkbox ${await box.getAttribute('id')}`))
     }

@@ -39,7 +39,7 @@ import {
 } from '../../utils/linkProtocols'
 import { logger } from '../../utils/logger'
 import { stablePathDigest } from '../../utils/fileUtils'
-import { textClipboard } from '../../services/textClipboard'
+import { usePreviewCopyShortcut } from './usePreviewCopyShortcut'
 import { TEST_IDS } from '../../constants/testids'
 import { notePreviewRenderStart, notePreviewRenderCommit } from '../../utils/previewRenderTiming'
 import { useIdleDebouncedValue } from '../../hooks/useIdleDebouncedValue'
@@ -104,6 +104,8 @@ interface MarkdownPreviewProps {
    * link re-checks and image reads until it is shown again.
    */
   isVisible?: boolean
+  /** The page fills the pane instead of keeping its reading width (default false) */
+  fullWidth?: boolean
 }
 
 export interface MarkdownPreviewHandle {
@@ -621,7 +623,7 @@ const MarkdownBody = memo(function MarkdownBody({
 })
 
 export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreviewProps>(
-  ({ content, filePath, className = '', onOpenFile, onRendered, isVisible = true }, ref) => {
+  ({ content, filePath, className = '', onOpenFile, onRendered, isVisible = true, fullWidth = false }, ref) => {
     // Outside Select mode the preview's right-click is the basic menu – Copy, Select all (#530 A6).
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null)
     const [resolvedLinks, setResolvedLinks] = useState<ReadonlyMap<string, ResolvedLink | null>>(NO_RESOLUTIONS)
@@ -1009,31 +1011,10 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
       setContextMenu(null)
     }
 
-    // Keyboard shortcut for copy (Cmd/Ctrl+C)
-    useEffect(() => {
-      const handleKeyDown = async (e: KeyboardEvent) => {
-        // Check for Cmd/Ctrl+C
-        if ((e.metaKey || e.ctrlKey) && e.key === 'c') {
-          // Only handle if selection exists and is within the preview
-          const sel = window.getSelection()
-          if (sel && sel.toString().trim().length > 0 && previewRef.current) {
-            // Check if selection is within the preview element
-            const range = sel.rangeCount > 0 ? sel.getRangeAt(0) : null
-            if (range && previewRef.current.contains(range.commonAncestorContainer)) {
-              e.preventDefault()
-              // Transport errors handled centrally by the service (issue #203).
-              await textClipboard.writeText(sel.toString())
-            }
-          }
-        }
-      }
-
-      document.addEventListener('keydown', handleKeyDown)
-      return () => document.removeEventListener('keydown', handleKeyDown)
-    }, [])
+    usePreviewCopyShortcut(previewRef)
 
     return (
-      <div className={`markdown-preview ${className}`} ref={previewRef} data-testid={TEST_IDS.EDITOR_PREVIEW}>
+      <div className={`markdown-preview ${fullWidth ? 'markdown-preview--full-width ' : ''}${className}`} ref={previewRef} data-testid={TEST_IDS.EDITOR_PREVIEW}>
         <div
           className="markdown-preview-content"
           onContextMenu={handleContextMenu}

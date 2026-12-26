@@ -58,7 +58,7 @@ async function openAtStart(page: Page): Promise<Opened> {
   await tree.fileRow('notes.md').click()
   await tabs.waitForTab('notes.md')
   await panel.waitForReady()
-  await panel.setViewMode('editor')
+  await panel.openAsSource()
   await monaco.waitForReady()
   await monaco.focus()
   // Document start: Cmd+Up on macOS (Cmd+Home is unbound there), Ctrl+Home elsewhere

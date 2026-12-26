@@ -11,12 +11,10 @@ import { expect, test } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { TEST_IDS } from '../../../src/renderer/src/constants/testids'
-import { launch, openFile, openProject, setViewMode, visible, type Capture } from '../lib/app'
+import { launch, openFile, openProject, showTab, visible, type Capture } from '../lib/app'
 import { anySelected, drawTitleTooltip, removeDrawnTooltips, shot } from '../lib/shots'
 
 const ROWS = [
-  'edit-and-preview/view-modes',
-  'edit-and-preview/split-horizontal',
   'edit-and-preview/formatting-toolbar',
   'edit-and-preview/find-bar',
   'edit-and-preview/stats-bar',
@@ -49,13 +47,9 @@ test('editor', async () => {
     await expect(preview.locator('table.frontmatter-table')).toBeVisible()
     await shot(cap, 'edit-and-preview/frontmatter', { crop: visible(page, TEST_IDS.PREVIEW_PANE), pad: 0 })
 
-    // View-mode buttons (Split vertical active) and the formatting buttons.
-    await setViewMode(page, 'split')
+    // The formatting buttons of the source code tab.
+    await showTab(page, 'source')
     const buttons = (ids: string[]) => ids.map((id) => visible(page, id))
-    await shot(cap, 'edit-and-preview/view-modes', {
-      crop: buttons([TEST_IDS.VIEW_MODE_BTN_EDITOR, TEST_IDS.VIEW_MODE_BTN_SPLIT_HORIZONTAL, TEST_IDS.VIEW_MODE_BTN_SPLIT, TEST_IDS.VIEW_MODE_BTN_PREVIEW]),
-      pad: 10
-    })
     const boldTip = await drawTitleTooltip(page, visible(page, TEST_IDS.TOOLBAR_BTN_BOLD), 'capture-tip-bold')
     await shot(cap, 'edit-and-preview/formatting-toolbar', {
       crop: [...buttons([TEST_IDS.TOOLBAR_BTN_BOLD, TEST_IDS.TOOLBAR_BTN_LIST_ORDERED]), boldTip],
@@ -64,21 +58,14 @@ test('editor', async () => {
     })
     await removeDrawnTooltips(page)
 
-    // Split horizontal: preview on top, editor below.
-    await setViewMode(page, 'split-horizontal')
-    const panel = page.locator('.markdown-editor-panel').filter({ visible: true })
-    await shot(cap, 'edit-and-preview/split-horizontal', { crop: panel, pad: 0 })
-    await setViewMode(page, 'split')
-
     // The statistics bar with a selection.
     const firstLine = visible(page, TEST_IDS.EDITOR_MONACO).locator('.view-line', { hasText: /Welcome\sto\sthe/ }).first()
     await firstLine.click({ clickCount: 3 })
     await expect(visible(page, TEST_IDS.STATS_SELECTION)).toBeVisible()
     await shot(cap, 'edit-and-preview/stats-bar', { crop: visible(page, TEST_IDS.DOCUMENT_STATS_BAR), pad: 0 })
 
-    // Find: "compost" in the volunteer guide (three matches), in Editor Only
-    // view so the find bar has the editor's full width and is not clipped.
-    await openFile(cap, 'handbook/getting-involved.md', 'editor')
+    // Find: "compost" in the volunteer guide (three matches), as source.
+    await openFile(cap, 'handbook/getting-involved.md', 'source')
     await visible(page, TEST_IDS.TOOLBAR_BTN_SEARCH).click()
     const input = visible(page, TEST_IDS.SEARCH_BAR_INPUT)
     await expect(input).toBeVisible()
@@ -91,7 +78,7 @@ test('editor', async () => {
       // An unsaved edit, then the file changes on disk. The file is made
       // read-only first, so the autosave 2 s later fails and cannot clear the
       // notice before the shot (the failure's toast is dismissed by `shot`).
-      await openFile(cap, 'handbook/getting-involved.md', 'split')
+      await openFile(cap, 'handbook/getting-involved.md', 'source')
       const file = path.join(sb.project, 'handbook', 'getting-involved.md')
       await typeInEditor(cap, ' (draft)')
       fs.appendFileSync(file, '\nTools are kept in the blue shed.\n')
@@ -107,9 +94,9 @@ test('editor', async () => {
 
     if (anySelected(['several-windows/unsaved-changes'])) {
       // Close a tab with an unsaved edit; the prompt holds autosave while open.
-      await openFile(cap, 'handbook/season-plan.md', 'split')
+      await openFile(cap, 'handbook/season-plan.md', 'source')
       await typeInEditor(cap, ' (draft)')
-      await page.locator('.editor-tab', { hasText: 'season-plan.md' }).locator('[data-testid^="tab-close-"]').click()
+      await page.locator('.editor-tab', { hasText: 'season-plan.md' }).last().locator('[data-testid^="tab-close-"]').click()
       const confirm = page.getByTestId(TEST_IDS.DIALOG_CONTAINER)
       await expect(confirm).toBeVisible()
       await shot(cap, 'several-windows/unsaved-changes', { crop: confirm, pad: 16 })

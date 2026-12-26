@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
- * {@link MarkdownEditorPanel} – no keystroke is lost when a deleted file comes
+ * {@link SourceCodePanel} – no keystroke is lost when a deleted file comes
  * back (issue #450).
  *
  * A branch switch deletes an open file and puts it back with the other
@@ -13,8 +13,7 @@
  * The real panel, `useFileWatcher`, the freshness tracker (its deleted-state
  * probe) and `useAutoSave` run here; only the leaves jsdom cannot host are
  * replaced: Monaco (a textarea that answers `getEditor().getValue()` with what
- * was typed), the toolbar, the comment layer, the scroll sync and the export
- * handlers. The disk and the watch layer are the freshness core's fakes,
+ * was typed) and the toolbar. The disk and the watch layer are the freshness core's fakes,
  * installed as the window's freshness environment (#478). The hook-level rules
  * are in `useFileWatcher.restore.test.ts`; this file proves the panel wires
  * them so the typed text survives.
@@ -35,62 +34,29 @@ import { DELETED_PROBE_BACKOFF, TIMING_PROFILES } from '../../../../shared/fresh
 import { TEST_IDS } from '../../constants/testids'
 import { setFreshnessEnvironmentForTests, setPausableSourceForTests } from '../../services/freshness/windowFreshness'
 import { FRESHNESS_NOTICE_TEST_IDS } from '../FileConflictNotification/freshnessNoticeCopy'
-import type { EditorContentLayoutProps } from './EditorContentLayout'
-import { MarkdownEditorPanel } from './MarkdownEditorPanel'
+import { SourceCodePanel } from './SourceCodePanel'
 
 vi.mock('monaco-editor', () => ({}))
 
 // Monaco does not run in jsdom: an uncontrolled-looking textarea stands in,
 // with the one handle method the panel's save and take-back paths read.
-vi.mock('./EditorContentLayout', () => ({
-  EditorContentLayout: ({ currentFile, editorRef, onContentChange }: EditorContentLayoutProps) => {
-    const textarea = useRef<HTMLTextAreaElement>(null)
-    useImperativeHandle(editorRef, () => ({
-      getEditor: () => ({ getValue: () => textarea.current?.value ?? '', deltaDecorations: () => [] }),
-      setPositionAndReveal: () => {}
-    }) as never)
-    return (
-      <textarea
-        aria-label="Editor"
-        ref={textarea}
-        value={currentFile.content}
-        onChange={(event) => onContentChange(event.target.value)}
-      />
-    )
+vi.mock('../Editor/MonacoMarkdownEditor', async () => {
+  const { forwardRef } = await import('react')
+  return {
+    MonacoMarkdownEditor: forwardRef<unknown, { value: string; onChange: (text: string) => void }>(({ value, onChange }, ref) => {
+      const textarea = useRef<HTMLTextAreaElement>(null)
+      useImperativeHandle(ref, () => ({
+        getEditor: () => ({ getValue: () => textarea.current?.value ?? '', deltaDecorations: () => [] }),
+        setPositionAndReveal: () => {}
+      }))
+      return <textarea aria-label="Editor" ref={textarea} value={value} onChange={(event) => onChange(event.target.value)} />
+    })
   }
-}))
+})
 
 vi.mock('../Editor/MarkdownEditorPanel/components', () => ({
-  MarkdownToolbar: () => null,
+  SourceCodeToolbar: () => null,
   EditorErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>
-}))
-
-vi.mock('../Editor/MarkdownEditorPanel/hooks/useScrollSync', () => ({
-  useScrollSync: () => ({
-    isEditorReady: false,
-    setIsEditorReady: () => {},
-    rebuildScrollMap: () => {},
-    handlePreviewRendered: () => {}
-  })
-}))
-
-vi.mock('../Editor/MarkdownEditorPanel/hooks/useExportHandlers', () => ({
-  useExportHandlers: () => ({
-    isExportingPdf: false,
-    isExportingDocx: false,
-    handleExportPdf: () => {},
-    handleExportDocx: () => {}
-  })
-}))
-
-vi.mock('../Editor/markdownComments/useMarkdownComments', () => ({
-  useMarkdownComments: () => ({
-    tools: null,
-    band: null,
-    overlay: null,
-    prefetch: () => {},
-    panelKeys: {}
-  })
 }))
 
 const mockShowToast = vi.fn()
@@ -137,7 +103,7 @@ async function advance(ms: number): Promise<void> {
 
 /** The panel with notes.md loaded in the stand-in editor. */
 async function renderPanel(): Promise<HTMLTextAreaElement> {
-  render(<MarkdownEditorPanel {...panelProps()} />)
+  render(<SourceCodePanel {...panelProps()} />)
   await advance(0)
   const editor = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Editor' })
   expect(editor.value).toBe(ORIGINAL)
@@ -161,7 +127,7 @@ function backOnDisk(content: string): void {
 
 const conflictBar = (): HTMLElement | null => screen.queryByTestId(TEST_IDS.FILE_CONFLICT_NOTIFICATION)
 
-describe('MarkdownEditorPanel – typing in a deleted tab, then the file comes back (#450)', () => {
+describe('SourceCodePanel – typing in a deleted tab, then the file comes back (#450)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     disk = new FakeDisk(realClock)

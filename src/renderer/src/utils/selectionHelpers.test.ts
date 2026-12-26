@@ -71,9 +71,6 @@ function createMockEditorRef(options: {
     insertImage: vi.fn(),
     insertHeading: vi.fn(),
     insertList: vi.fn(),
-    getScrollTop: vi.fn(),
-    setScrollTop: vi.fn(),
-    getTopForLineNumber: vi.fn(),
     setPositionAndReveal: vi.fn(),
     getMonaco: vi.fn(() => null)
   }

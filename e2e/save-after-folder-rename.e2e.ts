@@ -54,7 +54,7 @@ test.describe('Save after the parent folder is renamed outside the app', () => {
     await tree.fileRow('docs/open.md').click()
     await tabs.waitForTab('open.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     // Rename the folder behind the app's back

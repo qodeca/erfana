@@ -44,7 +44,7 @@ test('window', async () => {
     const from = await ptyLength(page)
     await typeLine(page, 'ls handbook')
     await waitForShellPrompt(page, { from })
-    await openFile(cap, 'handbook/getting-involved.md', 'split')
+    await openFile(cap, 'handbook/getting-involved.md', 'source')
     await visible(page, TEST_IDS.EDITOR_MONACO).locator('.view-line').first().click({ position: { x: 1, y: 4 } })
     await page.keyboard.press('End')
     await page.keyboard.type(' (draft)')

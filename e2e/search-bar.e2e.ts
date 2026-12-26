@@ -119,7 +119,7 @@ test.describe('Matching in the editor', () => {
     keyboardHelper
   }) => {
     const { panel, search, monaco } = await openHaystack(windowWithTestProject)
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     await windowWithTestProject.keyboard.press(`${await keyboardHelper.getModifier()}+f`)
@@ -137,7 +137,7 @@ test.describe('Matching in the editor', () => {
     keyboardHelper
   }) => {
     const { panel, search, monaco } = await openHaystack(windowWithTestProject)
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     await windowWithTestProject.keyboard.press(`${await keyboardHelper.getModifier()}+f`)
@@ -152,7 +152,7 @@ test.describe('Matching in the editor', () => {
     keyboardHelper
   }) => {
     const { panel, search, monaco } = await openHaystack(windowWithTestProject)
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     await windowWithTestProject.keyboard.press(`${await keyboardHelper.getModifier()}+f`)
@@ -175,7 +175,7 @@ test.describe('Matching in the editor', () => {
     keyboardHelper
   }) => {
     const { panel, search, monaco } = await openHaystack(windowWithTestProject)
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     await windowWithTestProject.keyboard.press(`${await keyboardHelper.getModifier()}+f`)
@@ -199,7 +199,7 @@ test.describe('Matching in the editor', () => {
     keyboardHelper
   }) => {
     const { panel, search, monaco } = await openHaystack(windowWithTestProject)
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     await windowWithTestProject.keyboard.press(`${await keyboardHelper.getModifier()}+f`)

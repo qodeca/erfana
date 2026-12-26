@@ -75,14 +75,10 @@ test('first ten minutes: from first launch to a reviewed agent edit', async ({
     await expect(window.getByRole('listitem').filter({ hasText: 'bread' })).toBeVisible()
   })
 
-  await timed('Open a project 3: "Select **Split Vertical** in the toolbar to see source and preview together."', async () => {
-    const splitVertical = window
-      .getByRole('button', { name: /Split Vertical/ })
-      .or(window.getByTitle(/Split Vertical/))
-      .first()
-    await splitVertical.click()
-    // Source: the raw Markdown heading line is drawn by the editor; preview: the rendered heading.
+  await timed('Open a project 3: "Select **Open as source** in the toolbar to see the source, and **Open preview** to go back."', async () => {
+    await window.getByRole('button', { name: 'Open as source' }).click()
     await expect(window.getByText(/#\s+Shopping\s+list/).first()).toBeVisible({ timeout: 15_000 })
+    await window.getByRole('button', { name: 'Open preview' }).click()
     await expect(window.getByRole('heading', { name: 'Shopping list' })).toBeVisible()
   })
 

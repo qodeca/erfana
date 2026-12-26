@@ -107,6 +107,7 @@ describe('channel names', () => {
           "writeFile": "file:writeFile",
         },
         "FILE_EVENTS": {
+          "openProjectCommand": "project:openCommand",
           "projectChanged": "project:changed",
         },
         "TERMINAL_CHANNELS": {
@@ -250,8 +251,19 @@ describe('file bridge', () => {
   })
 
   it('has one method per contract entry, and nothing else', () => {
-    const expected = [...new Set(calls.map((c) => c.method)), 'onProjectChanged'].sort()
+    const expected = [...new Set(calls.map((c) => c.method)), 'onProjectChanged', 'onOpenProjectCommand'].sort()
     expect(Object.keys(fileBridge).sort()).toEqual(expected)
+  })
+
+  it('onOpenProjectCommand calls back without a payload and unsubscribes the same listener', () => {
+    const callback = vi.fn()
+    const unsubscribe = fileBridge.onOpenProjectCommand(callback)
+    const [channel, listener] = ipc.on.mock.calls.at(-1)!
+    expect(channel).toBe(FILE_EVENTS.openProjectCommand)
+    listener({ sender: 'main' }, undefined)
+    expect(callback).toHaveBeenCalledExactlyOnceWith()
+    unsubscribe()
+    expect(ipc.removeListener).toHaveBeenCalledWith(FILE_EVENTS.openProjectCommand, listener)
   })
 
   it('onProjectChanged delivers the payload and unsubscribes the same listener', () => {

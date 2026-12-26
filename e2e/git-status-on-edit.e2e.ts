@@ -145,15 +145,15 @@ test.describe('Git status badge auto-refresh on editor save', () => {
       const modifiedBadge = fileRow.locator('.git-status-badge[data-git-status="modified"]')
       await expect(modifiedBadge).toHaveCount(0)
 
-      // Open the file in the editor area. Markdown files default to preview-only
-      // view (Monaco hidden), so after the row click we toggle into editor view
+      // Open the file in the editor area. A Markdown file opens as a preview
+      // (no Monaco), so after the row click we open its source code tab
       // before waiting for Monaco to mount. See fixture-smoke.e2e.ts:104-108 for
       // the same constraint.
       const keyboard = new KeyboardHelper(window)
       const projectTree = new ProjectTreePage(window)
       const monaco = new MonacoPage(window, keyboard)
       await projectTree.clickFileByName(fileName)
-      await byTestId(window, TEST_IDS.VIEW_MODE_BTN_EDITOR).click()
+      await byTestId(window, TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE).click()
       await monaco.waitForReady()
       await monaco.appendContent('\nAdded by e2e to trigger modified status.\n')
 

@@ -7,14 +7,15 @@ import {
   ISplitviewPanelProps,
   IDockviewPanelProps
 } from 'dockview'
-import { MarkdownEditorPanel } from '../../Panels/MarkdownEditorPanel'
+import { MarkdownPreviewPanel, type MarkdownPreviewPanelParams } from '../../Panels/MarkdownPreviewPanel'
+import { SourceCodePanel, type SourceCodePanelParams } from '../../Panels/SourceCodePanel'
 import { ImageViewerPanel, type ImageViewerPanelParams } from '../../Panels/ImageViewerPanel'
 import { SwitchableHtmlPreviewPanel, type HtmlPreviewPanelParams } from '../../Panels/HtmlPreviewPanel'
 import { BrowserPanel } from '../../Panels/BrowserPanel'
 import { PanelErrorBoundary } from '../../Panels/PanelErrorBoundary'
 import { WelcomePanel } from '../../Panels/WelcomePanel'
 import { WelcomeTab } from '../../Panels/WelcomeTab'
-import { EditorTab, ImageTab, HtmlPreviewTab, BrowserTab, NewBrowserTabButton } from '../../Tabs'
+import { EditorTab, SourceCodeTab, ImageTab, HtmlPreviewTab, BrowserTab, NewBrowserTabButton } from '../../Tabs'
 import { closePanel } from '../../Tabs/tabOperations'
 import { useOptionalDialog } from '../../Dialog/DialogContext'
 import { getOverlayGuard } from '../../../services/preview/OverlayGuardService'
@@ -62,6 +63,20 @@ const ImageViewerPanelWithBoundary = (
     componentName="Image viewer"
   >
     <ImageViewerPanel {...props} />
+  </PanelErrorBoundary>
+)
+
+/** Source code tab registration wrapper: same rationale as {@link ImageViewerPanelWithBoundary}. */
+const SourceCodePanelWithBoundary = (props: IDockviewPanelProps<SourceCodePanelParams>): JSX.Element => (
+  <PanelErrorBoundary key={props.params?.filePath ?? 'none'} componentName="Source code">
+    <SourceCodePanel {...props} />
+  </PanelErrorBoundary>
+)
+
+/** Markdown preview registration wrapper: same rationale as {@link ImageViewerPanelWithBoundary}. */
+const MarkdownPreviewPanelWithBoundary = (props: IDockviewPanelProps<MarkdownPreviewPanelParams>): JSX.Element => (
+  <PanelErrorBoundary key={props.params?.filePath ?? 'none'} componentName="Markdown preview">
+    <MarkdownPreviewPanel {...props} />
   </PanelErrorBoundary>
 )
 
@@ -241,7 +256,8 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
   // `htmlPreviewTab` ids MUST match `openFileInPanel`'s PANEL_KIND_DESCRIPTORS
   // (issue #74, work item 80) or a `.html` file opens on an unknown component.
   const editorComponents = {
-    editor: MarkdownEditorPanel,
+    editor: SourceCodePanelWithBoundary,
+    markdownPreview: MarkdownPreviewPanelWithBoundary,
     imageViewer: ImageViewerPanelWithBoundary,
     htmlPreview: HtmlPreviewPanelWithBoundary,
     [BROWSER_PANEL_COMPONENT]: BrowserPanelWithBoundary,
@@ -254,7 +270,8 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
         components={editorComponents}
         tabComponents={{
           welcomeTab: WelcomeTab,
-          editorTab: EditorTab,
+          editorTab: SourceCodeTab,
+          markdownTab: EditorTab,
           imageTab: ImageTab,
           htmlPreviewTab: HtmlPreviewTab,
           [BROWSER_TAB_COMPONENT]: BrowserTab

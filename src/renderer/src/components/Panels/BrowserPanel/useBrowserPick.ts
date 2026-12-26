@@ -55,7 +55,7 @@ import { promptDraftKey } from '../../../stores/usePromptDraftStore'
 import { browserTabGateway } from '../../../services/browserTabGateway'
 import { browserStill, PICK_STILL_HOLDER } from '../../../services/browser/browserStill'
 import { executePromptTemplate } from '../../../utils/panelUtils'
-import { openFileInPanel } from '../../../utils/openFileInPanel'
+import { openAsSource, openFileInPanel } from '../../../utils/openFileInPanel'
 import { joinPath } from '../../../utils/fileUtils'
 import { showErrorToast, showInfoToast } from '../../../utils/toastHelpers'
 import { showSendProblem } from '../../../services/prompts/sendToast'
@@ -441,7 +441,7 @@ export function useBrowserPick(options: UseBrowserPickOptions): BrowserPick {
   const openCommentSource = useCallback(
     (filePath: string, line: number) => {
       closeWith('cancel')
-      openFileInPanel(containerApi, filePath, { kind: 'editor', params: { initialLine: line } })
+      openAsSource(containerApi, filePath, line)
     },
     [closeWith, containerApi]
   )

@@ -53,9 +53,9 @@ describe('MonacoMarkdownEditor language selection', () => {
     expect(captured.language).toBe('markdown')
   })
 
-  it('uses markdown when no file path is provided', () => {
+  it('uses plain text when no file path is provided', () => {
     render(<MonacoMarkdownEditor value="" onChange={() => {}} />)
-    expect(captured.language).toBe('markdown')
+    expect(captured.language).toBe('plaintext')
   })
 
   it('uses html for a .html file', () => {

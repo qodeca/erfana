@@ -71,7 +71,7 @@ async function openForEditing(
   await tree.fileRow(fileName).click()
   await tabs.waitForTab(fileName)
   await panel.waitForReady()
-  await panel.setViewMode('editor')
+  await panel.openAsSource()
   await monaco.waitForReady()
 
   return { monaco, panel }

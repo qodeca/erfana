@@ -97,7 +97,7 @@ async function openForEditing(page: Page): Promise<{ monaco: MonacoPage; panel: 
   await tree.fileRow('a.md').click()
   await tabs.waitForTab('a.md')
   await panel.waitForReady()
-  await panel.setViewMode('editor')
+  await panel.openAsSource()
   await monaco.waitForReady()
   await monaco.focus()
   return { monaco, panel }

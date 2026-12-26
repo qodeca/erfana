@@ -8,9 +8,6 @@
  * @module MarkdownEditorPanel/hooks
  */
 
-export { useScrollSync } from './useScrollSync'
-export type { UseScrollSyncOptions, UseScrollSyncReturn } from './useScrollSync'
-
 export { useExportHandlers } from './useExportHandlers'
 export type {
   EditorFile,

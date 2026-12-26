@@ -110,7 +110,7 @@ test.describe('Typing while the app is busy', () => {
     await tree.fileRow('large.md').click()
     await tabs.waitForTab('large.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
     await monaco.focus()
     // Document start: Cmd+Up on macOS (Cmd+Home is unbound there), Ctrl+Home elsewhere

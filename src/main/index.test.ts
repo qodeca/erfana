@@ -208,7 +208,7 @@ describe('Main Process - Window Creation', () => {
 
     // Mock menu module
     vi.doMock('./menu', () => ({
-      createApplicationMenu: vi.fn(() => ({})),
+      installApplicationMenu: vi.fn(),
       setPreviewZoomHandler: vi.fn(),
       setPreviewReloadHandler: mockSetPreviewReloadHandler,
       watchPackagedShortcuts: mockWatchPackagedShortcuts
@@ -747,7 +747,7 @@ describe('Main Process - Window Creation', () => {
         }))
 
         vi.doMock('./menu', () => ({
-          createApplicationMenu: vi.fn(() => ({})),
+          installApplicationMenu: vi.fn(),
           setPreviewZoomHandler: vi.fn(),
           setPreviewReloadHandler: vi.fn(),
           watchPackagedShortcuts: vi.fn()
@@ -1350,18 +1350,12 @@ describe('Main Process - Window Creation', () => {
     it('should set application menu on startup', async () => {
       mockIs.dev = false
 
-      // Get mocked modules
-      const { Menu } = await import('electron')
-      const { createApplicationMenu } = await import('./menu')
+      const { installApplicationMenu } = await import('./menu')
+      const { projectService } = await import('./ipc/file-handlers')
 
       await import('./index')
 
-      // Verify createApplicationMenu was called
-      expect(createApplicationMenu).toHaveBeenCalledTimes(1)
-
-      // Verify Menu.setApplicationMenu was called with the menu
-      expect(Menu.setApplicationMenu).toHaveBeenCalledTimes(1)
-      expect(Menu.setApplicationMenu).toHaveBeenCalledWith({})
+      expect(installApplicationMenu).toHaveBeenCalledExactlyOnceWith(projectService.session)
     })
 
     it('puts the engine line into the About panel on startup (engine plan A13)', async () => {

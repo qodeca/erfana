@@ -42,7 +42,9 @@ export const FILE_CHANNELS = {
 
 /** Events sent from main to the window. */
 export const FILE_EVENTS = {
-  projectChanged: 'project:changed'
+  projectChanged: 'project:changed',
+  /** File > Open project or Change project was chosen; no payload */
+  openProjectCommand: 'project:openCommand'
 } as const
 
 export type FileChannel = (typeof FILE_CHANNELS)[keyof typeof FILE_CHANNELS]

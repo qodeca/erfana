@@ -88,6 +88,7 @@ let unsubscribeToasts: (() => void) | null = null
 
 const fileApi = {
   readDirectory: vi.fn(async () => tree()),
+  onOpenProjectCommand: () => () => {},
   onProjectChanged: vi.fn((cb: any) => {
     onProjectChangedCallback = cb
     return () => {}

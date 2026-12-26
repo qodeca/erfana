@@ -1,37 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown editor panel Page Object Model — the toolbar, the four view modes,
- * and the file-status indicators.
+ * The two tabs of a text file: the source code tab and the Markdown preview tab –
+ * their toolbars, the way from one to the other, and the file-status indicators.
  *
- * The one thing every spec touching the editor needs to know: a file opens in
- * **preview** mode (`MarkdownEditorPanel` seeds `viewMode` to `'preview'`), so
- * Monaco is not in the DOM until the view is switched. Four existing specs
- * each rediscovered that and clicked the view-mode button inline; this POM is
- * where that knowledge now lives.
+ * The one thing every spec touching the editor needs to know: a Markdown file
+ * opens as a **preview**, with no editor at all. `openAsSource()` opens its
+ * source code tab beside it, and `openPreview()` goes back. Only the tab in
+ * front has its content in the DOM, so the locators here mean that tab.
  *
  * The status indicators are three separate testids inside one permanently
  * mounted live region, and only the active one is rendered. Assert their
  * presence, never their absence-by-emptiness.
  *
- * @see src/renderer/src/components/Panels/MarkdownEditorPanel.tsx
+ * @see src/renderer/src/components/Panels/SourceCodePanel.tsx
+ * @see src/renderer/src/components/Panels/MarkdownPreviewPanel.tsx
  * @see src/renderer/src/components/Editor/MarkdownEditorPanel/components/MarkdownToolbar.tsx
  */
 
 import { Page, Locator, expect } from '@playwright/test'
 import { TEST_IDS } from '../../src/renderer/src/constants/testids'
 import { byTestId } from '../utils/locators'
-import { clickToolbarAction, readToolbarAction } from '../utils/toolbarAction'
-
-/** The four layouts the toolbar can switch between. */
-export type ViewMode = 'editor' | 'preview' | 'split' | 'split-horizontal'
-
-const VIEW_MODE_TESTIDS: Record<ViewMode, string> = {
-  editor: TEST_IDS.VIEW_MODE_BTN_EDITOR,
-  preview: TEST_IDS.VIEW_MODE_BTN_PREVIEW,
-  split: TEST_IDS.VIEW_MODE_BTN_SPLIT,
-  'split-horizontal': TEST_IDS.VIEW_MODE_BTN_SPLIT_HORIZONTAL
-}
+import { clickToolbarAction } from '../utils/toolbarAction'
 
 /** Toolbar formatting actions, keyed by the testid each button carries. */
 const FORMAT_TESTIDS = {
@@ -55,21 +45,32 @@ export class EditorPanelPage {
   // Structure
   // ---------------------------------------------------------------------------
 
-  /** The whole editor panel body. Present in every view mode. */
+  /** The body of the tab in front, editor or preview. */
   content(): Locator {
     return byTestId(this.page, TEST_IDS.EDITOR_CONTENT)
   }
 
-  toolbar(): Locator {
+  /** The toolbar of the Markdown preview tab. */
+  previewToolbar(): Locator {
     return byTestId(this.page, TEST_IDS.MARKDOWN_TOOLBAR)
   }
 
-  /** The Monaco host. Absent in preview-only mode. */
+  /** The toolbar of the source code tab. */
+  sourceToolbar(): Locator {
+    return byTestId(this.page, TEST_IDS.SOURCE_CODE_TOOLBAR)
+  }
+
+  /** The toolbar of the tab in front, whichever of the two it is. */
+  toolbar(): Locator {
+    return this.previewToolbar().or(this.sourceToolbar())
+  }
+
+  /** The Monaco host. Only in a source code tab. */
   editorPane(): Locator {
     return byTestId(this.page, TEST_IDS.EDITOR_MONACO)
   }
 
-  /** The rendered markdown. Absent in editor-only mode. */
+  /** The rendered markdown. Only in a preview tab. */
   previewPane(): Locator {
     return byTestId(this.page, TEST_IDS.EDITOR_PREVIEW)
   }
@@ -101,50 +102,32 @@ export class EditorPanelPage {
     })
   }
 
-  /** Wait for the panel chrome to mount, whichever view mode it lands in. */
+  /** Wait for the panel chrome to mount, whichever of the two tabs it is. */
   async waitForReady(): Promise<void> {
     await expect(this.content()).toBeVisible({ timeout: 10_000 })
     await expect(this.toolbar()).toBeVisible({ timeout: 10_000 })
   }
 
   // ---------------------------------------------------------------------------
-  // View modes
+  // From one tab to the other
   // ---------------------------------------------------------------------------
 
-  viewModeButton(mode: ViewMode): Locator {
-    return byTestId(this.page, VIEW_MODE_TESTIDS[mode])
-  }
-
   /**
-   * Switch view mode and wait for the panes that mode implies.
-   *
-   * Waiting on the panes rather than on the button's `active` class is
-   * deliberate: the class is styling, the mounted panes are the contract.
-   * The button is taken from the toolbar row, or from its "More actions" menu
-   * when the toolbar is too narrow for it (#461).
+   * **Open as source** on the preview: the source code tab of the file, with Monaco.
+   * The preview tab stays open behind it. Taken from the toolbar row or its
+   * "More actions" menu (#461).
    */
-  async setViewMode(mode: ViewMode): Promise<void> {
-    await clickToolbarAction(this.page, this.toolbar(), VIEW_MODE_TESTIDS[mode])
-
-    const wantsEditor = mode !== 'preview'
-    const wantsPreview = mode !== 'editor'
-
-    if (wantsEditor) {
-      await expect(this.editorPane()).toBeVisible({ timeout: 10_000 })
-    } else {
-      await expect(this.editorPane()).toHaveCount(0, { timeout: 10_000 })
-    }
-
-    if (wantsPreview) {
-      await expect(this.previewPane()).toBeVisible({ timeout: 10_000 })
-    } else {
-      await expect(this.previewPane()).toHaveCount(0, { timeout: 10_000 })
-    }
+  async openAsSource(): Promise<void> {
+    await clickToolbarAction(this.page, this.previewToolbar(), TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE)
+    await expect(this.editorPane()).toBeVisible({ timeout: 10_000 })
+    await expect(this.previewPane()).toHaveCount(0, { timeout: 10_000 })
   }
 
-  /** True when the toolbar marks this mode as the current one. */
-  async isViewModeActive(mode: ViewMode): Promise<boolean> {
-    return (await readToolbarAction(this.page, this.toolbar(), VIEW_MODE_TESTIDS[mode])).checked
+  /** **Open preview** on the source code tab: the preview tab of the file. */
+  async openPreview(): Promise<void> {
+    await clickToolbarAction(this.page, this.sourceToolbar(), TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW)
+    await expect(this.previewPane()).toBeVisible({ timeout: 10_000 })
+    await expect(this.editorPane()).toHaveCount(0, { timeout: 10_000 })
   }
 
   // ---------------------------------------------------------------------------

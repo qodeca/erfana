@@ -16,28 +16,24 @@ import { DialogProvider } from '../../Dialog'
 import { ToastProvider } from '../../Toast/ToastContext'
 import { COMMENT_TIMING_MARKS, resetCommentTiming } from '../../Comments/overlay/commentTiming'
 import { MarkdownPreview } from '../MarkdownPreview'
-import type { ViewMode } from '../MarkdownEditorPanel/types'
 import { useMarkdownComments } from './useMarkdownComments'
 import { FILE_PATH, PANEL_ID, fileView, installApi, resetStores, setSettings, thread, type FileCommentsMock, addCommentOn } from './__test-utils__/harness'
 
 const DOC = ['# Plan', '', 'First paragraph.', '', '- one', '- two', ''].join('\n')
 
-/** The panel's load, reduced: `load` is what `MarkdownEditorPanel`'s `onLoaded` does. */
-function LoadingPanel({ mode, onLoad }: { mode: ViewMode; onLoad: (load: () => void) => void }): React.JSX.Element {
+/** The panel's load, reduced: `load` is what `MarkdownPreviewPanel`'s `onLoaded` does. */
+function LoadingPanel({ onLoad }: { onLoad: (load: () => void) => void }): React.JSX.Element {
   const [file, setFile] = useState<{ path: string; content: string } | null>(null)
-  const [editorRef] = useState(() => ({ current: null }))
   const comments = useMarkdownComments({
     panelId: PANEL_ID,
     filePath: file?.path,
     content: file?.content ?? '',
-    viewMode: mode,
-    setViewMode: () => {},
-    editorRef,
+    openSource: () => {},
     isActivePanel: true,
     isVisible: true
   })
   onLoad(() => {
-    comments.prefetch(FILE_PATH, mode)
+    comments.prefetch(FILE_PATH)
     setFile({ path: FILE_PATH, content: DOC })
   })
   return (
@@ -50,7 +46,7 @@ function LoadingPanel({ mode, onLoad }: { mode: ViewMode; onLoad: (load: () => v
         {file !== null && (
           <div className="preview-pane">
             <MarkdownPreview content={file.content} filePath={file.path} />
-            {mode === 'preview' && comments.overlay}
+            {comments.overlay}
           </div>
         )}
       </DialogProvider>
@@ -58,9 +54,9 @@ function LoadingPanel({ mode, onLoad }: { mode: ViewMode; onLoad: (load: () => v
   )
 }
 
-function renderLoading(mode: ViewMode = 'preview') {
+function renderLoading() {
   let load: () => void = () => {}
-  const view = render(<LoadingPanel mode={mode} onLoad={next => (load = next)} />)
+  const view = render(<LoadingPanel onLoad={next => (load = next)} />)
   return { ...view, load: () => act(() => load()) }
 }
 
@@ -122,12 +118,6 @@ describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => 
     expect(await screen.findByText('Reading comments…')).toBeVisible()
     await act(async () => answer({ ok: true, file: fileView([thread('t1', 3, 'p')]), placements: [{ threadKey: 't1', line: 3, tag: 'p' }] }))
     await waitFor(() => expect(screen.queryByText('Reading comments…')).toBeNull())
-  })
-
-  it('024-NFR-001: no early read for a view that does not list (the editor view)', () => {
-    const panel = renderLoading('editor')
-    panel.load()
-    expect(api.list).not.toHaveBeenCalled()
   })
 
   it('024-NFR-001: no early read while "Comments in Markdown preview" is off', () => {

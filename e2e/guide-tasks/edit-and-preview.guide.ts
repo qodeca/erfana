@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Guide task: edit a Markdown file and see the live preview.
+ * Guide task: edit a Markdown file and see the preview.
  *
  * Follows docs/user-guide/how-to/edit-and-preview-markdown.md step by step,
  * finding every control by the label the page names, to prove the page alone
@@ -18,7 +18,7 @@ const TYPED_TEXT = 'Guide proof line'
 
 test.use({ testProjectFiles: { [FILE_NAME]: '# Notes\n\nStarting text.\n' } })
 
-test('edit a Markdown file and see the live preview', async ({
+test('edit a Markdown file and see the preview', async ({
   windowWithTestProject: window,
   testProject
 }) => {
@@ -28,13 +28,9 @@ test('edit a Markdown file and see the live preview', async ({
     await window.getByText(FILE_NAME, { exact: true }).first().click()
   })
 
-  await test.step('1. Select Split Vertical (Side by Side) on the toolbar', async () => {
-    const splitVertical = window.getByTitle('Split Vertical (Side by Side)').or(
-      window.getByRole('button', { name: 'Split Vertical (Side by Side)' })
-    )
-    await splitVertical.first().click()
-    // The preview shows the file's existing content beside the editor.
-    await expect(window.getByRole('heading', { name: 'Notes' }).first()).toBeVisible()
+  await test.step('1. Select Open as source on the toolbar', async () => {
+    await window.getByRole('button', { name: 'Open as source' }).click()
+    await expect(window.getByRole('textbox', { name: /editor/i }).first()).toBeVisible()
   })
 
   await test.step('Edit the document: type a new line in the editor', async () => {
@@ -43,14 +39,13 @@ test('edit a Markdown file and see the live preview', async ({
     await window.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End')
     await window.keyboard.press('Enter')
     await window.keyboard.type(TYPED_TEXT)
-    // Live preview: the typed text shows up without saving.
-    await expect(window.getByText(TYPED_TEXT, { exact: true }).last()).toBeVisible()
   })
 
-  await test.step('2. In Split Vertical (Side by Side), use the formatting buttons, such as Bold', async () => {
+  await test.step('2. In the source code tab, use the formatting buttons, such as Bold', async () => {
     await window.keyboard.press('Shift+Home')
     const bold = window.getByTitle(/^Bold/).or(window.getByRole('button', { name: /^Bold/ }))
     await bold.first().click()
+    await window.getByRole('button', { name: 'Open preview' }).click()
     await expect(window.locator('strong', { hasText: TYPED_TEXT }).first()).toBeVisible()
   })
 

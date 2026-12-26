@@ -43,6 +43,7 @@ describe('ProjectTree project switching timing', () => {
     ;(window as any).api = {
       file: {
         readDirectory,
+        onOpenProjectCommand: () => () => {},
         onProjectChanged: (cb: any) => {
           onProjectChangedCallback = cb
           return () => {}
@@ -129,6 +130,7 @@ describe('ProjectTree project switching timing', () => {
     ;(window as any).api = {
       file: {
         readDirectory,
+        onOpenProjectCommand: () => () => {},
         onProjectChanged: (cb: any) => {
           onProjectChangedCallback = cb
           return () => {}
@@ -213,6 +215,7 @@ describe('AC-007: Manual refresh via keyboard shortcut', () => {
     ;(window as any).api = {
       file: {
         readDirectory,
+        onOpenProjectCommand: () => () => {},
         onProjectChanged: (cb: any) => {
           onProjectChangedCallback = cb
           return () => {}

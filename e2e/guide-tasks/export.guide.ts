@@ -68,8 +68,8 @@ test.describe('Guide: export to PDF or Word', () => {
       })
 
       // The page's controls are on the Markdown toolbar, or in its **More actions** (…)
-      // menu when the toolbar is too narrow for them (#461) – at the default window,
-      // Preview Only and both exports are in the menu. The helpers use either.
+      // menu when the toolbar is too narrow for them (#461) – at the default window
+      // the exports can be in the menu. The helpers use either.
       const toolbar = window.getByTestId(TEST_IDS.MARKDOWN_TOOLBAR)
       const select = (testId: string): Promise<void> => clickToolbarAction(window, toolbar, testId)
       const disabled = async (testId: string): Promise<boolean> =>
@@ -77,17 +77,7 @@ test.describe('Guide: export to PDF or Word', () => {
       const PDF = TEST_IDS.TOOLBAR_BTN_EXPORT_PDF
       const WORD = TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX
 
-      await test.step('Before you start: export is unavailable in Editor Only', async () => {
-        // "Export is unavailable in **Editor Only**."
-        await select(TEST_IDS.VIEW_MODE_BTN_EDITOR)
-        await expect.poll(() => disabled(PDF)).toBe(true)
-        await expect.poll(() => disabled(WORD)).toBe(true)
-      })
-
-      await test.step('Before you start: switch to Split Vertical (Side by Side)', async () => {
-        // "switch the Markdown file to **Split Horizontal (Preview Top)**, **Split Vertical
-        // (Side by Side)** or **Preview Only**."
-        await select(TEST_IDS.VIEW_MODE_BTN_SPLIT)
+      await test.step('Before you start: the exports are on the preview', async () => {
         await expect.poll(() => disabled(PDF)).toBe(false)
         await expect.poll(() => disabled(WORD)).toBe(false)
       })
@@ -105,8 +95,7 @@ test.describe('Guide: export to PDF or Word', () => {
         await expect(window.getByText('report-export.pdf', { exact: false }).first()).toBeVisible()
       })
 
-      await test.step('Word – steps 1 to 3 (in Preview Only)', async () => {
-        await select(TEST_IDS.VIEW_MODE_BTN_PREVIEW)
+      await test.step('Word – steps 1 to 3', async () => {
         await expect.poll(() => disabled(WORD)).toBe(false)
         // 2. "Choose a destination in the system save dialog."
         await stubDialog(app, 'showSaveDialog', { filePath: docxPath, canceled: false })

@@ -32,7 +32,7 @@ import type { PreviewApproveResult } from '../../../../../../shared/ipc/preview-
 import type { PreviewPageSearchProvider } from '../../../../providers/search'
 import type { PreviewBannerProps } from '../components'
 import { useSearchStore } from '../../../../stores/useSearchStore'
-import { openFileInPanel } from '../../../../utils/openFileInPanel'
+import { openAsSource as openSourceTab } from '../../../../utils/openFileInPanel'
 import { exportPreviewPdf } from '../previewPdfExport'
 import { openInDefaultBrowser } from '../previewOpenInBrowser'
 import { openBrowserTabAt } from '../../../../utils/openBrowserTabAt'
@@ -127,6 +127,8 @@ export interface PreviewPanelActions {
    * Reload. `ignoreCache` is the menu's Force Reload.
    */
   reload: (ignoreCache?: boolean) => void
+  /** Opens the page's file in the source code tab. */
+  openAsSource: () => void
   /** This file is previewed in another window: the text, and "Open as source". */
   limitReachedBanner: PreviewBannerProps
   /**
@@ -292,7 +294,7 @@ export function usePreviewPanelActions({
   })
 
   const openAsSource = useCallback(() => {
-    openFileInPanel(containerApi, filePath, { kind: 'editor' })
+    openSourceTab(containerApi, filePath)
   }, [containerApi, filePath])
 
   const reload = useCallback(
@@ -319,6 +321,7 @@ export function usePreviewPanelActions({
     openInBrowser,
     openingInBrowser,
     openInBrowserTab,
+    openAsSource,
     reload,
     limitReachedBanner: {
       message: COPY.limitReached,

@@ -605,7 +605,7 @@ describe('DocumentImportDialog', () => {
 
       expect(mockAddPanel).toHaveBeenCalledWith(
         expect.objectContaining({
-          component: 'editor',
+          component: 'markdownPreview',
           title: 'document.md',
           params: expect.objectContaining({ filePath: '/project/import/document.md' })
         })

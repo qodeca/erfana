@@ -1,21 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown toolbar — formatting buttons, the four view modes, and the
- * document statistics footer.
+ * The two tabs of a Markdown file: the preview, with no editor in it, and the
+ * source code tab, with the formatting buttons and the document statistics.
  *
- * Twenty toolbar testids existed and not one of them was touched by an
- * end-to-end test. The formatting commands in particular only ever ran against
- * a mocked Monaco, so nothing proved that clicking Bold puts `**` around the
- * user's actual selection in the actual editor.
+ * The formatting commands otherwise only ever run against a mocked Monaco, so
+ * nothing else proves that clicking Bold puts `**` around the user's actual
+ * selection in the actual editor. The way between the two tabs matters as much:
+ * what is typed in one must be what the other shows.
  *
- * The view-mode cases matter for a different reason: preview is the mode a
- * file opens in, and switching modes mounts and unmounts Monaco. Anything that
- * depends on the editor existing — search, formatting, the context menu —
- * quietly stops working if that wiring breaks, and unit tests cannot see it
- * because they mount the panel directly.
- *
- * @see src/renderer/src/components/Editor/MarkdownEditorPanel/components/MarkdownToolbar.tsx
+ * @see src/renderer/src/components/Editor/MarkdownEditorPanel/components/SourceCodeToolbar.tsx
  * @see src/renderer/src/components/Editor/MonacoMarkdownEditor.tsx
  */
 
@@ -59,7 +53,7 @@ async function openDoc(page: Page): Promise<{
 /**
  * Put the caret in Monaco, retrying the click until the editor really has it.
  *
- * Switching to a mode with an editor mounts Monaco, and for a moment after the
+ * Opening the source code tab mounts Monaco, and for a moment after the
  * mount a click lands on its DOM without Monaco taking focus. The browser then
  * focuses the nearest focusable ancestor – the `tabIndex={0}` panel container –
  * so the caret never appears and every keystroke that follows (select-all,
@@ -74,13 +68,10 @@ async function focusEditor(monaco: MonacoPage): Promise<void> {
   }).toPass({ timeout: 15_000 })
 }
 
-/** Open the fixture, switch to a mode with an editor, and focus Monaco. */
-async function openInEditor(
-  page: Page,
-  mode: 'editor' | 'split' = 'editor'
-): Promise<{ panel: EditorPanelPage; monaco: MonacoPage }> {
+/** Open the fixture as source and focus Monaco. */
+async function openInEditor(page: Page): Promise<{ panel: EditorPanelPage; monaco: MonacoPage }> {
   const { panel, monaco } = await openDoc(page)
-  await panel.setViewMode(mode)
+  await panel.openAsSource()
   await focusEditor(monaco)
   return { panel, monaco }
 }
@@ -89,64 +80,46 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-test.describe('View modes', () => {
-  test('should open a file in preview, with no editor mounted', async ({
+test.describe('Preview tab and source code tab', () => {
+  test('should open a file as a preview, with no editor and no formatting buttons', async ({
     windowWithTestProject
   }) => {
     const { panel } = await openDoc(windowWithTestProject)
 
-    // The default is a product decision, not an accident — pin it, because a
-    // silent flip to editor-first changes what every other spec must do.
     await expect(panel.previewPane()).toBeVisible()
     await expect(panel.editorPane()).toHaveCount(0)
-    expect(await panel.isViewModeActive('preview')).toBe(true)
+    await expect(panel.formatButton('bold')).toHaveCount(0)
   })
 
-  test('should mount the editor and drop the preview in editor-only mode', async ({
-    windowWithTestProject
-  }) => {
+  test('should go to the source and back with two tabs, never a third', async ({ windowWithTestProject }) => {
     const { panel } = await openDoc(windowWithTestProject)
+    const tabs = new TabBarPage(windowWithTestProject)
 
-    await panel.setViewMode('editor')
-    expect(await panel.isViewModeActive('editor')).toBe(true)
+    await panel.openAsSource()
+    await expect(tabs.tabsOf('doc.md')).toHaveCount(2)
+    await expect(tabs.sourceTab('doc.md')).toHaveCount(1)
+
+    await panel.openPreview()
+    await panel.openAsSource()
+    await expect(tabs.tabsOf('doc.md')).toHaveCount(2)
   })
 
-  test('should show both panes in each split mode', async ({ windowWithTestProject }) => {
-    const { panel } = await openDoc(windowWithTestProject)
-
-    await panel.setViewMode('split')
-    expect(await panel.isViewModeActive('split')).toBe(true)
-
-    await panel.setViewMode('split-horizontal')
-    expect(await panel.isViewModeActive('split-horizontal')).toBe(true)
-  })
-
-  test('should carry the document through a full round trip of modes', async ({
+  test('should show what was typed in the preview, and keep it in the source', async ({
     windowWithTestProject
   }) => {
     const { panel, monaco } = await openInEditor(windowWithTestProject)
     await monaco.appendContent('\nround trip line\n')
 
-    // Unmounting Monaco must not drop the buffer.
-    await panel.setViewMode('preview')
+    await panel.openPreview()
     await expect(panel.previewPane()).toContainText('round trip line')
 
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await focusEditor(monaco)
     // Poll rather than read once: a focused editor can still be a frame or
     // two away from painting its lines.
     await expect
       .poll(async () => monaco.visibleText(), { timeout: 10_000 })
       .toContain('round trip line')
-  })
-
-  test('should render the edit live in the preview half of a split', async ({
-    windowWithTestProject
-  }) => {
-    const { panel, monaco } = await openInEditor(windowWithTestProject, 'split')
-    await monaco.appendContent('\nlive rendered\n')
-
-    await expect(panel.previewPane()).toContainText('live rendered')
   })
 })
 

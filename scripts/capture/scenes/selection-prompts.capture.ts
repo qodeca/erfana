@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { TEST_IDS } from '../../../src/renderer/src/constants/testids'
-import { blurAll, launch, openFile, openProject, selectInEditor, visible } from '../lib/app'
+import { blurAll, launch, openFile, openProject, selectInEditor, showTab, visible } from '../lib/app'
 import { anySelected, shot } from '../lib/shots'
 import { startClaude, stopHookCount, waitForPty, ptyLength } from '../lib/terminal'
 
@@ -30,7 +30,7 @@ test('selection-prompts', async () => {
   const { page, sandbox: sb } = cap
   try {
     await openProject(cap)
-    await openFile(cap, MEETING, 'split')
+    await openFile(cap, MEETING, 'source')
     const editorPane = visible(page, TEST_IDS.EDITOR_PANE)
     const previewPane = visible(page, TEST_IDS.PREVIEW_PANE)
     const dialog = page.getByTestId(TEST_IDS.DIALOG_CONTAINER)
@@ -75,6 +75,7 @@ test('selection-prompts', async () => {
     await expect(dialog).toHaveCount(0)
 
     // The preview: the same paragraph selected there; its menu opens on a DOM selection.
+    await showTab(page, 'preview')
     const para = previewPane.locator('p', { hasText: 'The two water butts' })
     await expect(para).toBeVisible()
     await para.evaluate((el) => {
@@ -95,6 +96,7 @@ test('selection-prompts', async () => {
     if (!anySelected(['turn-a-selection/prompt-in-terminal'])) return
     // Modify sent to Claude Code; the shot is taken when its turn has ended
     // (a working spinner never holds still for a screenshot).
+    await showTab(page, 'source')
     await startClaude(page)
     await selectInEditor(page, /The\stwo\swater/, /meeting\./)
     await first.click({ button: 'right', position: { x: 40, y: 4 } })

@@ -107,6 +107,22 @@ describe('ImageViewerToolbar', () => {
     })
   })
 
+  describe('Open as source', () => {
+    it('is the last button, after a rule, when the picture has a source, and opens it', () => {
+      const onOpenAsSource = vi.fn()
+      render(<ImageViewerToolbar {...makeProps({ onOpenAsSource })} />)
+      const button = screen.getByRole('button', { name: 'Open as source' })
+      expect(screen.getAllByRole('button').at(-1)).toBe(button)
+      fireEvent.click(button)
+      expect(onOpenAsSource).toHaveBeenCalledOnce()
+    })
+
+    it('is not there for a picture without one', () => {
+      render(<ImageViewerToolbar {...makeProps()} />)
+      expect(screen.queryByRole('button', { name: 'Open as source' })).toBeNull()
+    })
+  })
+
   describe('Metadata', () => {
     it('shows dimensions, size, format and the update stamp', () => {
       render(<ImageViewerToolbar {...makeProps()} />)
