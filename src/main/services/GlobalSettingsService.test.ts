@@ -327,6 +327,34 @@ describe('GlobalSettingsService', () => {
     })
   })
 
+  describe('flush() (#694)', () => {
+    it('waits for a save that is still being written, and for the ones queued behind it', async () => {
+      let finishWrite: () => void = () => undefined
+      vi.mocked(writeFile).mockImplementationOnce(() => new Promise<void>((resolve) => { finishWrite = resolve }))
+      vi.mocked(writeFile).mockResolvedValue(undefined)
+      const first = service.setSetting('logging', { level: 'warn' })
+      const second = service.setSetting('logging', { level: 'error' })
+      let flushed = false
+      const flush = service.flush().then(() => { flushed = true })
+
+      await new Promise((resolve) => setImmediate(resolve))
+      expect(flushed).toBe(false)
+
+      finishWrite()
+      await flush
+      expect(writeFile).toHaveBeenCalledTimes(2)
+      await Promise.all([first, second])
+    })
+
+    it('resolves when the pending save fails: the save reports its own error', async () => {
+      vi.mocked(writeFile).mockRejectedValueOnce(new Error('EPERM'))
+      const save = service.setSetting('logging', { level: 'warn' })
+      const refused = expect(save).rejects.toMatchObject({ code: ErrorCode.GLOBAL_SETTINGS_WRITE_FAILED })
+      await expect(service.flush()).resolves.toBeUndefined()
+      await refused
+    })
+  })
+
   describe('setSetting()', () => {
     beforeEach(async () => {
       vi.mocked(mkdir).mockResolvedValue(undefined)
