@@ -5,6 +5,8 @@
  * outside the project, or a link a program set. One native box, one rule.
  *
  * Main asks, not the renderer, so the answer cannot be given for the user.
+ *
+ * deviates: docs/design-system/system/foundations/interaction.html – a native dialog, so that the window cannot answer for the user
  */
 import { BrowserWindow, dialog, type WebContents } from 'electron'
 

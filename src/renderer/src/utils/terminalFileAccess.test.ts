@@ -3,9 +3,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mayOpenTerminalFile, revealTerminalFile } from './terminalFileAccess'
 
-const { useFromTerminal, toast, info } = vi.hoisted(() => ({ useFromTerminal: vi.fn(), toast: vi.fn(), info: vi.fn() }))
+const { useFromTerminal, toast } = vi.hoisted(() => ({ useFromTerminal: vi.fn(), toast: vi.fn() }))
 vi.mock('../services/fileGateway', () => ({ fileGateway: { useFromTerminal } }))
-vi.mock('./toastHelpers', () => ({ showWarningToast: toast, showInfoToast: info }))
+vi.mock('./toastHelpers', () => ({ showWarningToast: toast }))
 
 describe('terminal file access', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -23,9 +23,11 @@ describe('terminal file access', () => {
   it.each([
     ['missing', 'File not found', /no longer exists/],
     ['folder', 'Folder not opened', /opens files only/],
-    ['denied', 'File not opened', /permission/],
+    ['denied', 'File not opened', /^You do not have permission to open this file\. Change its permissions, then try again\.$/],
     ['system', 'File not opened', /system folders/],
-    ['refused', 'File not opened', /cannot use this path/]
+    ['no-project', 'File not opened', /^Open a project first\.$/],
+    ['network', 'File not opened', /^Erfana does not open files on a network location outside the project\.$/],
+    ['refused', 'File not opened', /^This is not a file that Erfana can open\.$/]
   ])('main answers %s: not opened, and says why once', async (status, title, message) => {
     useFromTerminal.mockResolvedValue({ status })
     await expect(mayOpenTerminalFile('/t/a.md')).resolves.toBe(false)
@@ -35,8 +37,8 @@ describe('terminal file access', () => {
   it('a link that leads outside the project: opens, and says where the changes go', async () => {
     useFromTerminal.mockResolvedValue({ status: 'done', linkTo: '/h/.zshrc' })
     await expect(mayOpenTerminalFile('/p/notes.md')).resolves.toBe(true)
-    expect(info.mock.calls).toEqual([['This name is a link', 'Your changes are saved to /h/.zshrc']])
-    expect(toast).not.toHaveBeenCalled()
+    // A warning: it stays long enough to read, and is the only sign that another file changes
+    expect(toast.mock.calls).toEqual([['This name is a link', 'Your changes are saved to /h/.zshrc.']])
   })
 
   it('reveals without asking to open', async () => {
@@ -45,7 +47,7 @@ describe('terminal file access', () => {
     expect(useFromTerminal).toHaveBeenCalledWith({ filePath: '/t/a.md', action: 'reveal' })
   })
 
-  it.each(['denied', 'system', 'refused'])('a reveal main answers %s says it was not shown, never "not opened"', async (status) => {
+  it.each(['denied', 'system', 'network', 'refused'])('a reveal main answers %s says it was not shown, never "not opened"', async (status) => {
     useFromTerminal.mockResolvedValue({ status })
     await revealTerminalFile('/t/a.md')
     expect(toast.mock.calls).toEqual([['File not shown', expect.not.stringMatching(/open/)]])

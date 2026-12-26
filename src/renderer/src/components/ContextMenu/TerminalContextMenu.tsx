@@ -3,11 +3,14 @@
 import { CLIPBOARD_ICON_NAMES, clipboardIcon } from './clipboardMenuItems'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { formatShortcut } from '../../utils/shortcutLabel'
-import { terminalPasteShortcut } from '../../utils/terminalClipboard.logic'
+import { terminalCopyShortcut, terminalPasteShortcut, type TerminalCopySource } from '../../utils/terminalClipboard.logic'
 import { terminalMenuActions, type TerminalMenuActions } from '../Panels/TerminalPanel/terminalMenuActions'
 import type { TerminalMenuTarget } from '../Panels/TerminalPanel/terminalMenuTarget'
-import { linkCopyText, linkItems } from './terminalLinkItems'
+import { linkCopyText, linkItems, linkName } from './terminalLinkItems'
 import { TEST_IDS } from '../../constants/testids'
+
+/** The menu's accessible name when it is not for a link */
+const MENU_NAME = 'Terminal actions'
 
 interface TerminalContextMenuProps extends Partial<TerminalMenuTarget> {
   x: number
@@ -36,7 +39,12 @@ export function TerminalContextMenu({
   onPaste,
   onClose
 }: TerminalContextMenuProps): JSX.Element {
-  const copyShortcut = formatShortcut('C', { mod: true })
+  const copySource = ((): TerminalCopySource => {
+    if (hasSelection) return 'terminal'
+    if (appSelection) return 'program'
+    return link ? 'link' : 'none'
+  })()
+  const copyKey = terminalCopyShortcut(copySource)
   // The paste key that really works here: Ctrl+Shift+V on Linux (#463)
   const paste = terminalPasteShortcut()
   const pasteShortcut = formatShortcut(paste.key, paste.modifiers)
@@ -44,7 +52,7 @@ export function TerminalContextMenu({
   const items: ContextMenuItem[] = [
     {
       label: 'Copy',
-      shortcut: copyShortcut,
+      shortcut: copyKey ? formatShortcut(copyKey.key, copyKey.modifiers) : undefined,
       icon: clipboardIcon('copy'),
       iconName: CLIPBOARD_ICON_NAMES.copy,
       action: () => {
@@ -54,7 +62,7 @@ export function TerminalContextMenu({
         else if (link) actions.copyText(linkCopyText(link))
         onClose()
       },
-      disabled: !hasSelection && !appSelection && !link,
+      disabled: copySource === 'none',
       testId: TEST_IDS.CONTEXT_MENU_ITEM_COPY
     },
     {
@@ -89,6 +97,7 @@ export function TerminalContextMenu({
       y={y}
       items={items}
       onClose={onClose}
+      ariaLabel={link ? linkName(link) : MENU_NAME}
       containerTestId={TEST_IDS.CONTEXT_MENU_TERMINAL}
     />
   )

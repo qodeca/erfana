@@ -50,7 +50,7 @@ describe('openTerminalFile', () => {
     await openTerminalFile(null, FILE)
     expect(useFromTerminal).not.toHaveBeenCalled()
     expect(openInPanel).not.toHaveBeenCalled()
-    expect(warningToast.mock.calls).toEqual([['Editor not ready', expect.any(String)]])
+    expect(warningToast.mock.calls).toEqual([['Editor not ready', 'Wait a moment, then select the file again.']])
   })
 
   it.each([

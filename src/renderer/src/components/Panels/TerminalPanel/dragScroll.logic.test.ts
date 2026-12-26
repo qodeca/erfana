@@ -10,6 +10,9 @@ const screen = (top: number, { status = 'ready', line = (n: number) => `line ${n
 ]
 const lines = (from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => `line ${from + i}`)
 
+/** Every row changes when it scrolls by one, and each way looks the same. */
+const alternating = (n: number): string => (n % 2 === 0 ? 'a' : 'b')
+
 /** The text of a drag from a cell of the first screen, over the later ones, to a cell of the last. */
 function drag(screens: string[][], from: [row: number, col: number], to: [row: number, col: number]): string | null {
   const [first] = screens
@@ -29,7 +32,7 @@ describe('findScroll', () => {
     ['only the status row changed', screen(0), screen(0, { status: 'busy' })],
     ['the whole text is another one', screen(0), screen(100)],
     ['too few rows are left to compare', screen(0), screen(HEIGHT - 2)],
-    ['every line is the same', screen(0, { line: () => 'same' }), screen(2, { line: () => 'same' })],
+    ['the text repeats, so it fits a scroll up and one down', screen(0, { line: alternating }), screen(1, { line: alternating })],
     ['the upper half is drawn, the lower not yet', screen(0), [...screen(1).slice(0, 5), ...screen(0).slice(5)]]
   ])('finds none when %s', (_name, before, after) => {
     expect(findScroll(before, after)).toBeNull()
@@ -67,6 +70,7 @@ describe('DragScroll', () => {
   })
 
   it.each([
+    ['the text repeats', [screen(0, { line: alternating }), screen(1, { line: alternating })]],
     ['nothing scrolled', [screen(0), screen(0, { status: 'busy' })]],
     ['the text came back to its place', [screen(0), screen(2), screen(0)]],
     ['a jump left no row in common', [screen(0), screen(2), screen(50)]],
@@ -74,6 +78,17 @@ describe('DragScroll', () => {
     ['the terminal changed its size', [screen(0), screen(2), screen(2).slice(1)]]
   ])('answers null when %s', (_name, screens) => {
     expect(drag(screens, [1, 0], [5, 3])).toBeNull()
+  })
+
+  it.each([
+    ['a jump left no row in common', [screen(0), screen(50)], true],
+    ['it scrolled, and then jumped', [screen(0), screen(2), screen(50)], true],
+    ['only the status row changed', [screen(0), screen(0, { status: 'busy' })], false],
+    ['the text came back to its place', [screen(0), screen(2), screen(0)], false]
+  ])('knows whether rows are missing when %s', (_name, screens, missing) => {
+    const scroll = new DragScroll(screens[0])
+    screens.slice(1).forEach((rows) => scroll.see(rows))
+    expect(scroll.missesRows(1, screens.at(-1)![1])).toBe(missing)
   })
 
   it('answers null when the drag began in the frame', () => {

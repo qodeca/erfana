@@ -132,8 +132,8 @@ export function useTerminalClipboard(
     // Check selection state on-demand (more reliable than state). A program that captures the
     // mouse draws its own selection. Off macOS that one does not count for Ctrl+C, which must
     // stay the interrupt; Ctrl+Shift+C copies it.
-    const appText = xterm.hasSelection() ? null : readAppSelection(xterm)
-    const currentHasSelection = xterm.hasSelection() || (appText !== null && isMacOS())
+    const appSelection = xterm.hasSelection() ? null : readAppSelection(xterm)
+    const currentHasSelection = xterm.hasSelection() || (appSelection !== null && isMacOS())
 
     // Pass through if no clipboard action (e.g., Ctrl+C for SIGINT)
     if (shouldPassThrough(eventInfo, currentHasSelection)) {
@@ -150,7 +150,7 @@ export function useTerminalClipboard(
     const action = getClipboardAction(eventInfo, currentHasSelection)
 
     if (action === 'copy') {
-      void (appText === null ? copy() : copyAppSelection(appText))
+      void (appSelection === null ? copy() : copyAppSelection(appSelection))
       return false // Prevent default (don't send to terminal)
     }
 

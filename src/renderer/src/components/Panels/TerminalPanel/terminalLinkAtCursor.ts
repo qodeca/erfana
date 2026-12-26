@@ -26,8 +26,27 @@ const LOOKUP_TIMEOUT_MS = 300
 const providersOf = new WeakMap<Terminal, Set<ILinkProvider>>()
 
 /**
+ * The provider as xterm's hover may use it: an answer to an older question is
+ * dropped. xterm does not check which row an answer is for, so a late one would
+ * replace the links of the row the pointer is on now.
+ */
+function newestAnswerOnly(provider: ILinkProvider): ILinkProvider {
+  let newest = 0
+  return {
+    provideLinks: (row, callback) => {
+      const question = ++newest
+      provider.provideLinks(row, (links) => {
+        if (question === newest) callback(links)
+      })
+    }
+  }
+}
+
+/**
  * Remembers the link providers registered on a terminal, which xterm does not
- * hand out. Load it before anything that registers one.
+ * hand out, and gives xterm only their newest answers. The lookup below asks the
+ * providers themselves, so the pointer and the keyboard never cancel each other.
+ * Load it before anything that registers a provider.
  */
 export class LinkProvidersAddon implements ITerminalAddon {
   activate(terminal: Terminal): void {
@@ -35,7 +54,7 @@ export class LinkProvidersAddon implements ITerminalAddon {
     providersOf.set(terminal, providers)
     const register = terminal.registerLinkProvider.bind(terminal)
     terminal.registerLinkProvider = (provider) => {
-      const registration = register(provider)
+      const registration = register(newestAnswerOnly(provider))
       providers.add(provider)
       return {
         dispose: () => {

@@ -12,8 +12,8 @@ import { detectTerminalFiles } from '../utils/fileUrlLinks.logic'
 import { findRealFiles, type ProbeText, type RealFile } from '../utils/pathProbe.logic'
 import { spanInRow } from '../utils/tableCellJoin.logic'
 import { createTerminalFileLink } from './terminalFileLink'
-import { findLinkTarget, openLinkTarget, type LinkActions, type LinkLookup } from './terminalLinkTarget'
-import { createFileFinder } from './terminalPathDisk'
+import { findLinkTarget, openLinkTarget, QUESTIONS_PER_TARGET, type LinkActions, type LinkLookup, type LinkTarget } from './terminalLinkTarget'
+import { createFileFinder, RowQuestions } from './terminalPathDisk'
 import { readRowText } from './terminalRowText'
 
 /** A link found by the file's name: blue underline. */
@@ -65,19 +65,41 @@ class RowLinks {
 }
 
 /**
+ * What the paths found by their spelling lead to. A path is left out when the
+ * row has no question left for it: unasked, its name could lead to another file.
+ */
+async function findTargets(text: string, lookup: LinkLookup, questions: RowQuestions): Promise<LinkTarget[]> {
+  const targets: LinkTarget[] = []
+  for (const match of detectTerminalFiles(text)) {
+    if (!questions.hasRoomFor(QUESTIONS_PER_TARGET)) break
+    const target = await findLinkTarget(match, lookup)
+    if (target) targets.push(target)
+  }
+  return targets
+}
+
+/**
  * The links xterm asks for when the pointer is on a row.
  *
  * @param terminal - The terminal
  * @param y - The row, 1-based, as xterm counts
- * @param lookup - Where to look for the paths
+ * @param where - Where to look for the paths
  * @param actions - What a click may call
  */
-export async function findRowLinks(terminal: Terminal, y: number, lookup: LinkLookup, actions: LinkActions): Promise<ILink[]> {
+export async function findRowLinks(
+  terminal: Terminal,
+  y: number,
+  where: Omit<LinkLookup, 'ask'>,
+  actions: LinkActions
+): Promise<ILink[]> {
   const row = readRowText(terminal.buffer.active, y - 1)
   if (!row) return []
 
-  const matches = detectTerminalFiles(row.text)
-  const findFile = createFileFinder(lookup.getCwd, lookup.projectRoot)
+  const questions = new RowQuestions()
+  const lookup: LinkLookup = { ...where, ask: questions.ask }
+  // First, so that a row full of slashes leaves them their questions
+  const targets = await findTargets(row.text, lookup, questions)
+  const findFile = createFileFinder(lookup.getCwd, lookup.projectRoot, lookup.ask)
   const findAll = async (probes: readonly ProbeText[]): Promise<RealFile[][]> =>
     Promise.all(probes.map((probe) => findRealFiles(probe, findFile)))
   const [inCells, inRows] = await Promise.all([findAll(row.cellProbes), findAll(row.probes)])
@@ -94,9 +116,8 @@ export async function findRowLinks(terminal: Terminal, y: number, lookup: LinkLo
   })
   for (const file of inRows.flat()) found.addFile(file, toRange(file.match, file.segments ?? row.segments), actions)
 
-  for (const match of matches) {
-    const target = await findLinkTarget(match, lookup)
-    if (!target) continue
+  for (const target of targets) {
+    const { match } = target
     const range = toRange(match, row.segments)
     if (!found.isFree(range)) continue
     found.links.push(
@@ -105,7 +126,7 @@ export async function findRowLinks(terminal: Terminal, y: number, lookup: LinkLo
         text: match.fullMatch, // with an @ in front, as the program shows it
         path: target.searchesOnClick || target.candidates ? null : target.path,
         decorations: target.byName ? SMART_LINK_DECORATIONS : undefined,
-        open: () => openLinkTarget(match, target, lookup.projectRoot, actions)
+        open: () => openLinkTarget(target, lookup.projectRoot, actions)
       })
     )
   }

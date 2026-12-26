@@ -152,6 +152,18 @@ export class DragScroll {
     return rows.join('\n')
   }
 
+  /**
+   * Whether the drag covers rows that are gone, when {@link text} answered null:
+   * the text moved and was not followed. A row that still stands where the drag
+   * began means that only the rest of the screen changed.
+   *
+   * @param row - The row the drag began on
+   * @param now - The text in that row now
+   */
+  missesRows(row: number, now: string): boolean {
+    return this.offset !== 0 || ((this.lost || !this.settled) && now !== this.first[row])
+  }
+
   private rowAt(place: number, { top, bottom }: { top: number; bottom: number }): string | undefined {
     return this.kept.get(place) ?? (place >= top && place <= bottom ? this.first[place] : undefined)
   }

@@ -239,11 +239,13 @@ export type UseFromTerminalRequest = z.infer<typeof UseFromTerminalRequestSchema
 /**
  * `done`: for `open`, the file may now be read, saved and watched. `folder`: a
  * folder can be revealed, not opened. `denied`: the operating system does not
- * let Erfana reach it. `system`: it lies in a system folder. `refused`: any
- * other reason (an invalid path, a device, an untrusted sender).
+ * let Erfana reach it. `system`: it lies in a system folder. `no-project`: a
+ * file opens only in an open project. `network`: a Windows network path outside
+ * the project. `refused`: any other reason (an invalid path, a device, an
+ * untrusted sender).
  */
 export interface UseFromTerminalResult {
-  status: 'done' | 'cancelled' | 'missing' | 'folder' | 'denied' | 'system' | 'refused'
+  status: 'done' | 'cancelled' | 'missing' | 'folder' | 'denied' | 'system' | 'no-project' | 'network' | 'refused'
   /** The opened name is a link to this file outside the project; text to show, not a path to use. */
   linkTo?: string
 }
@@ -268,7 +270,6 @@ export interface ValidatePathResult {
   exists: boolean
   absolutePath?: string
   isFile?: boolean
-  insideProject?: boolean
   error?: string
 }
 

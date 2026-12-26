@@ -12,7 +12,7 @@ const disk = vi.hoisted(() => new Set<string>())
 vi.mock('../services/fileGateway', () => ({
   fileGateway: {
     validatePath: vi.fn(async ({ filePath }: { filePath: string }) =>
-      disk.has(filePath) ? { exists: true, absolutePath: filePath, insideProject: true } : { exists: false })
+      disk.has(filePath) ? { exists: true, absolutePath: filePath } : { exists: false })
   }
 }))
 vi.mock('../services/terminalGateway', () => ({
@@ -98,6 +98,18 @@ describe('file paths in the terminal', () => {
     const [[link]] = await linksPerRow(['log/a.md:20:5'])
     link.activate(new MouseEvent('click'), link.text)
     await waitFor(() => expect(onFileOpen).toHaveBeenCalledWith('/p/log/a.md', 20, 5))
+  })
+
+  it.each([
+    ['a path', 'log/notes:12', '/p/log/notes:12'],
+    ['a bare name', 'a.md:12', '/p/a.md:12'],
+    ['a file:// address', 'file:///p/log/notes:12', '/p/log/notes:12']
+  ])('opens a file whose name really ends in a number: %s', async (_name, text, file) => {
+    disk.add(file)
+    disk.add(file.replace(':12', ''))
+    const [[link]] = await linksPerRow([text])
+    link.activate(new MouseEvent('click'), link.text)
+    await waitFor(() => expect(onFileOpen).toHaveBeenCalledWith(file, undefined, undefined))
   })
 
   it('keeps two whole paths on neighbouring rows apart', async () => {

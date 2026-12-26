@@ -20,7 +20,7 @@ describe('the selection of a program that owns the mouse', () => {
   const mouse = (type: string, col: number, row: number, init: MouseEventInit = {}): void => {
     element.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: col * 10 + 5, clientY: row * 10 + 5, ...init }))
   }
-  const selected = (): string | null => readAppSelection(xterm)
+  const selected = (): string | null => readAppSelection(xterm)?.text ?? null
 
   beforeEach(() => {
     // A real buffer; the element is a stand-in, because jsdom has no layout.
@@ -73,6 +73,37 @@ describe('the selection of a program that owns the mouse', () => {
     expect(selected()).toBeNull()
   })
 
+  it.each([
+    ['stops tracking the mouse', '\x1b[?1002l'],
+    ['leaves its screen', '\x1b[?1049l']
+  ])('is gone when the program %s, also when it starts again', async (_name, output) => {
+    await write(`\x1b[?1049h${MOUSE_ON}hello`)
+    mouse('mousedown', 0, 0)
+    mouse('mouseup', 4, 0)
+    expect(selected()).toBe('hello')
+    await write(output)
+    expect(selected()).toBeNull()
+    await write(`\x1b[?1049h${MOUSE_ON}`)
+    expect(selected()).toBeNull()
+  })
+
+  it('a plain click selects nothing after a drag whose release never came', async () => {
+    await write(`${MOUSE_ON}hello world`)
+    mouse('mousedown', 0, 0)
+    mouse('mousedown', 8, 0)
+    mouse('mouseup', 8, 0, { detail: 1 })
+    expect(selected()).toBeNull()
+  })
+
+  it('ends a drag with the left button only', async () => {
+    await write(`${MOUSE_ON}hello world`)
+    mouse('mousedown', 0, 0)
+    mouse('mouseup', 2, 0, { button: 2 })
+    expect(selected()).toBeNull()
+    mouse('mouseup', 4, 0)
+    expect(selected()).toBe('hello')
+  })
+
   it('is nothing while xterm owns the mouse', async () => {
     await write('hello')
     mouse('mousedown', 0, 0)
@@ -120,7 +151,15 @@ describe('the selection of a program that owns the mouse', () => {
       mouse('mousedown', 0, 1)
       await draw(50)
       mouse('mouseup', 6, 2)
-      expect(selected()).toBe(expected(50, 51))
+      expect(readAppSelection(xterm)).toEqual({ text: expected(50, 51), visibleOnly: true })
+    })
+
+    it('is complete when only the rows beside it changed', async () => {
+      mouse('mousedown', 0, 1)
+      // A panel opens over the lower half; the drag's rows stay
+      await write(Array.from({ length: 5 }, (_, i) => `\x1b[${5 + i};1H\x1b[2Kpanel ${i}`).join(''))
+      mouse('mouseup', 6, 2)
+      expect(readAppSelection(xterm)).toEqual({ text: expected(0, 1), visibleOnly: false })
     })
 
     it('stops following when the button is released', async () => {
@@ -145,6 +184,8 @@ describe('the selection of a program that owns the mouse', () => {
 
     it.each<[string, boolean, KeyboardEventInit[]]>([
       ['a modifier alone', true, [{ key: 'Shift' }, { key: 'Control' }, { key: 'Meta' }]],
+      ['Shift+F10, which opens the menu with Copy,', false, [{ key: 'Shift' }, { key: 'F10', shiftKey: true }]],
+      ['the Menu key', false, [{ key: 'ContextMenu' }]],
       ['Cmd+C on macOS', true, [{ key: 'Meta' }, { ...C, metaKey: true }]],
       ['Ctrl+Shift+C on Windows and Linux', false, [{ key: 'C', ctrlKey: true, shiftKey: true }]]
     ])('stays after %s, which the program does not get', (_name, mac, keys) => {

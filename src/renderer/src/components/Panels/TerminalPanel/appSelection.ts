@@ -15,6 +15,7 @@
 import type { IBufferCell, IDisposable, Terminal } from '@xterm/xterm'
 import { isMacOS } from '../../../utils/platform'
 import { getClipboardAction } from '../../../utils/terminalClipboard.logic'
+import { isContextMenuKey } from '../../ContextMenu/contextMenuKey'
 import { DragScroll } from './dragScroll.logic'
 
 interface Cell {
@@ -23,8 +24,15 @@ interface Cell {
   readonly line: number
 }
 
+/** What the program shows as selected. */
+export interface AppSelection {
+  readonly text: string
+  /** The program scrolled during the drag and the scroll could not be followed: `text` is only what is on the screen */
+  readonly visibleOnly: boolean
+}
+
 /** Per terminal: reads its program's selection now. */
-const readers = new WeakMap<Terminal, () => string | null>()
+const readers = new WeakMap<Terminal, () => AppSelection | null>()
 
 function cellAt(xterm: Terminal, event: MouseEvent): Cell | null {
   const rect = xterm.element?.querySelector('.xterm-screen')?.getBoundingClientRect()
@@ -66,10 +74,10 @@ function highlightedRun(xterm: Terminal, cell: Cell): string {
 }
 
 /** Follows a program's scrolling from the start of a drag at `start`. */
-function followDrag(xterm: Terminal, start: Cell): IDisposable & { textTo(end: Cell): string | null } {
+function followDrag(xterm: Terminal, start: Cell): IDisposable & { textTo(end: Cell): string | null; missesRows(): boolean } {
   const buffer = xterm.buffer.active
   // On the normal screen the rows that scroll away stay in the scrollback, at their own line
-  if (buffer.type !== 'alternate') return { dispose: () => undefined, textTo: () => null }
+  if (buffer.type !== 'alternate') return { dispose: () => undefined, textTo: () => null, missesRows: () => false }
 
   const readRow = (row: number, from?: number, to?: number): string => buffer.getLine(row)?.translateToString(true, from, to) ?? ''
   const readScreen = (): string[] => Array.from({ length: xterm.rows }, (_, row) => readRow(row))
@@ -90,7 +98,8 @@ function followDrag(xterm: Terminal, start: Cell): IDisposable & { textTo(end: C
       if (xterm.buffer.active.type !== 'alternate') return null
       scroll.see(readScreen())
       return scroll.text(from, { row: end.line, col: end.col }, readRow)
-    }
+    },
+    missesRows: () => scroll.missesRows(start.line, readRow(start.line))
   }
 }
 
@@ -98,11 +107,11 @@ const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', '
 
 /**
  * Whether the program never gets this key, so its selection stays: a modifier
- * alone, or the copy shortcut. Ctrl+C counts as copy only for xterm's own
- * selection; here it interrupts the program.
+ * alone, the copy shortcut, or the key of the menu that offers Copy. Ctrl+C
+ * counts as copy only for xterm's own selection; here it interrupts the program.
  */
 function keepsSelection(event: KeyboardEvent): boolean {
-  return MODIFIER_KEYS.has(event.key) || getClipboardAction(event, isMacOS()) === 'copy'
+  return MODIFIER_KEYS.has(event.key) || isContextMenuKey(event) || getClipboardAction(event, isMacOS()) === 'copy'
 }
 
 /**
@@ -114,47 +123,67 @@ function keepsSelection(event: KeyboardEvent): boolean {
 export function trackAppSelection(xterm: Terminal): void {
   const element = xterm.element
   if (!element) return
-  let read: (() => string) | null = null
-  let following: IDisposable | null = null
-  readers.set(xterm, () => read?.() || null)
+  let read: (() => AppSelection) | null = null
+  let drag: AbortController | null = null
+  /** Tell when the program gives up the screen or the mouse; there from the drag to the end of its selection */
+  let endings: IDisposable[] = []
+  readers.set(xterm, () => {
+    const selection = read?.()
+    return selection?.text ? selection : null
+  })
+  const forget = (): void => {
+    drag?.abort()
+    drag = null
+    read = null
+    endings.forEach((ending) => ending.dispose())
+    endings = []
+  }
 
   element.addEventListener('keydown', (event) => {
     if (!keepsSelection(event)) read = null
   }, true)
   element.addEventListener('mousedown', (down) => {
     if (down.button !== 0) return
-    read = null
-    // Still there when the button was released where no event reached us
-    following?.dispose()
+    // With the drag before it, when its button was released where no event reached us
+    forget()
     if (xterm.modes.mouseTrackingMode === 'none') return
     const start = cellAt(xterm, down)
     if (!start) return
-    const drag = followDrag(xterm, start)
-    following = drag
+    const following = followDrag(xterm, start)
+    const thisDrag = new AbortController()
+    drag = thisDrag
+    endings = [
+      xterm.buffer.onBufferChange(forget),
+      xterm.onWriteParsed(() => {
+        if (xterm.modes.mouseTrackingMode === 'none') forget()
+      })
+    ]
+    thisDrag.signal.addEventListener('abort', () => following.dispose(), { once: true })
     // On the document: a drag may end outside the terminal
     document.addEventListener('mouseup', (up) => {
-      drag.dispose()
+      if (up.button !== 0) return
+      thisDrag.abort()
       const end = cellAt(xterm, up)
       if (!end) return
       // Read now: the screen may scroll before the menu opens
-      const scrolled = drag.textTo(end)
+      const scrolled = following.textTo(end)
       if (scrolled !== null) {
-        read = () => scrolled
+        read = () => ({ text: scrolled, visibleOnly: false })
       } else if (end.col !== start.col || end.line !== start.line) {
-        const text = textBetween(xterm, start, end)
-        read = () => text
+        const visible = { text: textBetween(xterm, start, end), visibleOnly: following.missesRows() }
+        read = () => visible
       } else if (up.detail > 1) {
         // Read later: the program draws the word or line it picked after this
-        read = () => highlightedRun(xterm, end)
+        read = () => ({ text: highlightedRun(xterm, end), visibleOnly: false })
       }
-    }, { capture: true, once: true })
+    }, { capture: true, signal: thisDrag.signal })
   }, true)
 }
 
 /**
- * The text the program in `xterm` shows as selected, or null when it has none
- * or xterm owns the mouse.
+ * What the program in `xterm` shows as selected, or null when it has nothing
+ * selected or xterm owns the mouse.
  */
-export function readAppSelection(xterm: Terminal): string | null {
+export function readAppSelection(xterm: Terminal): AppSelection | null {
   return readers.get(xterm)?.() ?? null
 }

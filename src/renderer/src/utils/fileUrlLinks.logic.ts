@@ -9,12 +9,17 @@
  *
  * @module fileUrlLinks.logic
  */
+import { readFileAddress } from '../../../shared/terminal/fileAddress'
 import { detectFilePaths, type FilePathMatch } from './filePathLinks.logic'
 import { trimSentence } from './trimSentence'
 
 const FILE_URL = /\bfile:\/\/(?:localhost)?(\/[^\s"'<>`|]{1,2048})/gi
-/** A place in the file: `#L12`, `:12` or `:12:5`. */
-const POSITION = /(?:#L(\d{1,6})|:(\d{1,6})(?::(\d{1,6}))?)$/
+
+/** A file named in terminal text. */
+export interface TerminalFileMatch extends FilePathMatch {
+  /** The name with the ending read as a place (`:12`), for a file that is really called so; asked first */
+  readonly wholePath?: string
+}
 
 /** The path an address's path part names, or null when its %-codes are broken or hide a NUL. */
 function decodePath(encoded: string): string | null {
@@ -34,20 +39,21 @@ function decodePath(encoded: string): string | null {
  * @param text - One logical line
  * @returns Matches whose span is the whole address and whose `path` is the file
  */
-export function detectFileUrls(text: string): FilePathMatch[] {
-  const matches: FilePathMatch[] = []
+export function detectFileUrls(text: string): TerminalFileMatch[] {
+  const matches: TerminalFileMatch[] = []
   for (const found of text.matchAll(FILE_URL)) {
     const fullMatch = trimSentence(found[0])
     const encoded = fullMatch.slice(found[0].length - found[1].length)
-    const position = POSITION.exec(encoded)
-    const path = decodePath(position ? encoded.slice(0, position.index) : encoded)
+    const { whole, split } = readFileAddress(encoded)
+    const reading = split ?? whole
+    const path = decodePath(reading.path)
     if (!path) continue
-    const line = position?.[1] ?? position?.[2]
     matches.push({
       fullMatch,
       path,
-      line: line ? Number(line) : undefined,
-      column: position?.[3] ? Number(position[3]) : undefined,
+      wholePath: split ? (decodePath(whole.path) ?? undefined) : undefined,
+      line: reading.line,
+      column: reading.column,
       startIndex: found.index,
       endIndex: found.index + fullMatch.length
     })
@@ -55,7 +61,10 @@ export function detectFileUrls(text: string): FilePathMatch[] {
   return matches
 }
 
+const withWholePath = (match: FilePathMatch): TerminalFileMatch =>
+  match.fullMatch === match.path ? match : { ...match, wholePath: match.fullMatch }
+
 /** Every file named in a line of terminal text: `file://` addresses first, then plain paths. */
-export function detectTerminalFiles(text: string): FilePathMatch[] {
-  return [...detectFileUrls(text), ...detectFilePaths(text)]
+export function detectTerminalFiles(text: string): TerminalFileMatch[] {
+  return [...detectFileUrls(text), ...detectFilePaths(text).map(withWholePath)]
 }

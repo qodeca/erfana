@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /** Over a real xterm buffer and the real web-links addon. */
-import { Terminal, type ILinkProvider } from '@xterm/xterm'
+import { Terminal, type ILink, type ILinkProvider } from '@xterm/xterm'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { terminalHover, type HoveredLink } from '../../../services/terminalHover'
@@ -55,6 +55,18 @@ describe('openMenuAtCursor', () => {
     expect((await menuTarget()).link).toMatchObject({ kind: 'web', url: URL })
   })
 
+  it.each([
+    ['its first row', '\x1b[1;30H', true],
+    ['its second row', '\x1b[2;3H', true],
+    ['the cell behind its last character', '\x1b[2;21H', true],
+    ['the cell after that', '\x1b[2;22H', false]
+  ])('finds a link over two rows from %s', async (_name, moveCursor, found) => {
+    // 60 characters in 40 columns: the link ends at column 20 of the second row
+    const long = `https://a.test/${'x'.repeat(45)}`
+    await write(`${long}${moveCursor}`)
+    expect((await menuTarget()).link).toEqual(found ? { kind: 'web', url: long, hyperlink: false } : null)
+  })
+
   it('takes the cursor\'s link before the pointer\'s, and leaves the pointer\'s in place', async () => {
     terminalHover.enter(POINTED)
     await write(URL)
@@ -104,5 +116,52 @@ describe('openMenuAtCursor', () => {
     terminal.registerLinkProvider(fileProvider).dispose()
     await write('cat a.md')
     expect((await menuTarget()).link).toBeNull()
+  })
+})
+
+describe('what the pointer gets', () => {
+  /** A provider that answers when it is told to, and the same one as xterm's hover has it. */
+  function slowProvider() {
+    const answers: (() => void)[] = []
+    // Under the addon, so it sees what the addon hands to xterm
+    terminal = new Terminal({ allowProposedApi: true, cols: 40, rows: 5 })
+    const register = vi.spyOn(terminal, 'registerLinkProvider')
+    terminal.loadAddon(new LinkProvidersAddon())
+    terminal.registerLinkProvider({
+      provideLinks: (y, callback) => void answers.push(() => fileProvider.provideLinks(y, callback))
+    })
+    const [[hover]] = register.mock.calls
+    return { hover, answers }
+  }
+  const callback = () => vi.fn<(links: ILink[] | undefined) => void>()
+
+  beforeEach(() => terminal.dispose())
+
+  it('is never a late answer for a row it has left', () => {
+    const { hover, answers } = slowProvider()
+    const [firstRow, secondRow] = [callback(), callback()]
+    hover.provideLinks(1, firstRow)
+    hover.provideLinks(2, secondRow)
+    answers[1]()
+    answers[0]()
+    expect(secondRow).toHaveBeenCalledTimes(1)
+    expect(firstRow).not.toHaveBeenCalled()
+  })
+
+  it('and what the key gets do not cancel each other', async () => {
+    const { hover, answers } = slowProvider()
+    await write('cat a.md\x1b[1;6H')
+    const [before, after] = [callback(), callback()]
+    hover.provideLinks(1, before)
+    const menu = menuTarget()
+    answers.splice(0).forEach((answer) => answer())
+    expect((await menu).link).toMatchObject({ kind: 'file', path: '/p/a.md' })
+    expect(before).toHaveBeenCalledTimes(1)
+
+    const second = menuTarget()
+    hover.provideLinks(2, after)
+    answers.forEach((answer) => answer())
+    expect((await second).link).toMatchObject({ kind: 'file', path: '/p/a.md' })
+    expect(after).toHaveBeenCalledTimes(1)
   })
 })

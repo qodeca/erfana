@@ -30,7 +30,7 @@ export async function openTerminalFile(
 ): Promise<void> {
   if (!dockviewApi) {
     logger.warn('Cannot open file: dockviewApi not available')
-    showWarningToast('Editor not ready', 'Cannot open file - editor not available')
+    showWarningToast('Editor not ready', 'Wait a moment, then select the file again.')
     return
   }
   try {

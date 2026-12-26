@@ -9,7 +9,7 @@
  */
 import type { UseFromTerminalRequest, UseFromTerminalResult } from '../../../shared/ipc/file-schema'
 import { fileGateway } from '../services/fileGateway'
-import { showInfoToast, showWarningToast } from './toastHelpers'
+import { showWarningToast } from './toastHelpers'
 
 type Action = UseFromTerminalRequest['action']
 /** The answers the user is told about; `done` and `cancelled` need no words. */
@@ -18,19 +18,29 @@ type Refusal = Exclude<UseFromTerminalResult['status'], 'done' | 'cancelled'>
 /** The toast title when the file did not open, or was not shown in its folder. */
 export const NOT_DONE_TITLE: Record<Action, string> = { open: 'File not opened', reveal: 'File not shown' }
 
+const VERB: Record<Action, string> = { open: 'open', reveal: 'show' }
+
 const REFUSAL_TOAST: Record<Refusal, (action: Action) => readonly [title: string, message: string]> = {
   missing: () => ['File not found', 'The file no longer exists.'],
   folder: () => ['Folder not opened', 'Erfana opens files only. Right-click the link to reveal the folder.'],
-  denied: (action) => [NOT_DONE_TITLE[action], 'You do not have permission to access this file.'],
+  denied: (action) => [
+    NOT_DONE_TITLE[action],
+    `You do not have permission to ${VERB[action]} this file. Change its permissions, then try again.`
+  ],
   system: (action) => [NOT_DONE_TITLE[action], 'Erfana does not use files in system folders.'],
-  refused: (action) => [NOT_DONE_TITLE[action], 'Erfana cannot use this path.']
+  'no-project': (action) => [NOT_DONE_TITLE[action], 'Open a project first.'],
+  network: (action) => [
+    NOT_DONE_TITLE[action],
+    `Erfana does not ${VERB[action]} files on a network location outside the project.`
+  ],
+  refused: (action) => [NOT_DONE_TITLE[action], `This is not a file that Erfana can ${VERB[action]}.`]
 }
 
 async function askMain(filePath: string, action: Action): Promise<boolean> {
   const { status, linkTo } = await fileGateway.useFromTerminal({ filePath, action })
   if (status === 'done') {
     // Main asks once per session; behind a link, say each time where the changes go
-    if (linkTo !== undefined) showInfoToast('This name is a link', `Your changes are saved to ${linkTo}`)
+    if (linkTo !== undefined) showWarningToast('This name is a link', `Your changes are saved to ${linkTo}.`)
     return true
   }
   if (status !== 'cancelled') showWarningToast(...REFUSAL_TOAST[status](action))

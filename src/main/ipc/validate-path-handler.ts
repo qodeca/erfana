@@ -3,12 +3,11 @@
 /**
  * `file:validatePath` - does a path printed in the terminal name a file?
  *
- * The path may lie outside the project; the answer says whether it is inside
- * the one main has open (`insideProject`), and the request carries no project
- * root. Nothing is read or changed. The terminal asks this while it looks for
- * links, before any click, so the text of any program reaches it: system
- * folders are refused, and a Windows network path outside the project is
- * refused before the file system is asked.
+ * The path may lie outside the project. Nothing is read or changed. The
+ * terminal asks this while it looks for links, before any click, so the text of
+ * any program reaches it: system folders are refused, unless the open project
+ * lies in one, and a Windows network path outside the project is refused before
+ * the file system is asked.
  */
 import { realpath, stat } from 'fs/promises'
 import path from 'path'
@@ -60,7 +59,8 @@ export function registerValidatePathHandler(session: ProjectSession, confinement
           // One string for the system-folder check and the stat: the canonical path
           const resolvedPath = filePath.requested
           const canonicalPath = await canonicalForCheck(resolvedPath)
-          if (isSystemPath([resolvedPath, canonicalPath], process.platform, process.env)) {
+          const inProject = snapshot !== null && isInsideRoot(canonicalPath, snapshot.realRoot, snapshot.caseSensitive)
+          if (!inProject && isSystemPath([resolvedPath, canonicalPath], process.platform, process.env)) {
             return { exists: false, error: 'Access to system paths not allowed' }
           }
 
@@ -72,10 +72,7 @@ export function registerValidatePathHandler(session: ProjectSession, confinement
           return {
             exists: true,
             absolutePath: trimmedPath,
-            isFile: true,
-            insideProject:
-              snapshot !== null &&
-              isInsideRoot(canonicalPath, snapshot.realRoot, snapshot.caseSensitive)
+            isFile: true
           }
         } catch (error) {
           // ENOENT means file doesn't exist - this is expected, not an error

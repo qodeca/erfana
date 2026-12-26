@@ -19,7 +19,7 @@ import { payloadArgs, UseFromTerminalRequestSchema, type UseFromTerminalResult }
 import { logger } from '../services/LoggingService'
 import { outsideFiles } from '../services/outsideFiles'
 import type { ProjectSession } from '../services/session/ProjectSession'
-import { isInsideRoot, normaliseResolved } from '../utils/pathCompare'
+import { hostPathFlavour, isInsideRoot, isSamePath, normaliseResolved, type PathFlavour } from '../utils/pathCompare'
 import { isSystemPath } from '../utils/systemPathBlock'
 import { registerConfinedHandle } from './confinement/registerConfinedHandle'
 import { defaultConfinementDeps, type ConfinementDeps } from './confinement/resolveConfinedPath'
@@ -34,14 +34,19 @@ export interface NamedFile {
 
 /**
  * Whether the name is a link to another file. macOS keeps `/tmp`, `/var` and
- * `/etc` in `/private`; that detour tells the user nothing.
+ * `/etc` in `/private`; that detour tells the user nothing. Nor does another
+ * letter case or Unicode form of the name, where the disk ignores them. For the
+ * text only: a grant keeps the exact names.
  */
-const leadsElsewhere = ({ requested, real }: NamedFile): boolean => real !== requested && real !== `/private${requested}`
+function leadsElsewhere({ requested, real }: NamedFile, flavour: PathFlavour = hostPathFlavour): boolean {
+  const caseSensitive = flavour.platform !== 'darwin' && flavour.platform !== 'win32'
+  return ![requested, `/private${requested}`].some((name) => isSamePath(name, real, caseSensitive, flavour))
+}
 
 /** The warning. Behind a link it names the real file too: that is the one the user's changes go to. */
-export const describeOutsideFile = (file: NamedFile): OpenQuestionText => ({
+export const describeOutsideFile = (file: NamedFile, flavour?: PathFlavour): OpenQuestionText => ({
   message: 'Open a file outside this project?',
-  detail: `${shownPath(file.requested)}${leadsElsewhere(file) ? `\n\nThis name is a link. The file is:\n${shownPath(file.real)}` : ''}\n\nIt opens like a project file, so your changes are saved to it. Erfana asks only once per session.`
+  detail: `${shownPath(file.requested)}${leadsElsewhere(file, flavour) ? `\n\nThis name is a link. The file is:\n${shownPath(file.real)}` : ''}\n\nIt opens like a project file, so your changes are saved to it. Erfana asks only once per session.`
 })
 
 /** What to answer for a path the file system does not resolve. */
@@ -69,7 +74,7 @@ export interface OutsideFileDeps {
 }
 
 const APP_DEPS: OutsideFileDeps = {
-  ask: nativeOpenQuestion(describeOutsideFile),
+  ask: nativeOpenQuestion((file: NamedFile) => describeOutsideFile(file)),
   isBlocked: (spellings) => isSystemPath(spellings, process.platform, process.env)
 }
 
@@ -86,20 +91,26 @@ export function registerOutsideFileHandlers(
       paths: { filePath: { arg: 0, key: 'filePath', mode: 'external', check: 'none', network: 'refuse' } },
       confinementDeps,
       senderGate: { allow: isTrustedSender, denied: (): UseFromTerminalResult => ({ status: 'refused' }) },
-      onRefusal: (): UseFromTerminalResult => ({ status: 'refused' }),
+      // The policy above refuses nothing but a network path for its place; the rest is no usable path
+      onRefusal: ({ code }): UseFromTerminalResult => ({ status: code === 'OUTSIDE_PROJECT' ? 'network' : 'refused' }),
       handler: async ({ session: snapshot, sender }, [{ action }], { filePath }): Promise<UseFromTerminalResult> => {
         const { requested } = filePath
-        // Before the disk is asked, so the answer never says whether a system path exists
-        if (isBlocked([requested])) return { status: 'system' }
+        const isInProject = (target: string): boolean =>
+          snapshot !== null &&
+          [snapshot.root, snapshot.realRoot].some((root) => isInsideRoot(target, root, snapshot.caseSensitive))
+        const isSystemName = !isInProject(requested) && isBlocked([requested])
         let real: string
         let target: Stats
         try {
           real = normaliseResolved(await realpath(requested), defaultConfinementDeps)
           target = await stat(real)
         } catch (error) {
-          return { status: statusOf(error) }
+          // The answer never says whether a system path exists
+          return { status: isSystemName ? 'system' : statusOf(error) }
         }
-        if (isBlocked([real])) return { status: 'system' }
+        // A project may lie in a folder of the system (`/run/build/app`); its files are the user's
+        const isProjectFile = snapshot !== null && isInsideRoot(real, snapshot.realRoot, snapshot.caseSensitive)
+        if (!isProjectFile && (isSystemName || isBlocked([real]))) return { status: 'system' }
         if (!target.isFile() && !target.isDirectory()) return { status: 'refused' }
 
         if (action === 'reveal') {
@@ -108,8 +119,8 @@ export function registerOutsideFileHandlers(
         }
         if (target.isDirectory()) return { status: 'folder' }
         // A grant belongs to an open project (`services/outsideFiles`)
-        if (!snapshot) return { status: 'refused' }
-        if (isInsideRoot(real, snapshot.realRoot, snapshot.caseSensitive)) return { status: 'done' }
+        if (!snapshot) return { status: 'no-project' }
+        if (isProjectFile) return { status: 'done' }
         const file: NamedFile = { requested, real }
         if (!(await confirm(sender, file))) return { status: 'cancelled' }
         // The question can outlive its project; then it opens nothing in the next one

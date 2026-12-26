@@ -586,7 +586,7 @@ describe('useTerminalClipboard', () => {
       }
 
       beforeEach(() => {
-        mockReadAppSelection.mockReturnValue('drawn by the program')
+        mockReadAppSelection.mockReturnValue({ text: 'drawn by the program', visibleOnly: false })
       })
 
       it('Cmd+C copies it on macOS', async () => {

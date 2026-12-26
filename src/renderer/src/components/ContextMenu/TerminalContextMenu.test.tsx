@@ -284,6 +284,7 @@ describe('TerminalContextMenu', () => {
 
   describe('on what the pointer is on', () => {
     const web = { kind: 'web', url: 'https://a.test/', hyperlink: false } as const
+    const picked = { text: 'picked', visibleOnly: false }
     const open = vi.fn()
     const file = { kind: 'file', text: 'log/a.md', path: '/p/log/a.md', open } as const
     const actions = { copyText: vi.fn(), copyAppSelection: vi.fn(), openWebLink: vi.fn(), revealFile: vi.fn() }
@@ -291,6 +292,36 @@ describe('TerminalContextMenu', () => {
       render(<TerminalContextMenu {...defaultProps} actions={actions} {...props} />)
     const labels = (): (string | null)[] => screen.getAllByRole('menuitem').map((item) => item.textContent).slice(2)
     const choose = (label: string): Promise<void> => userEvent.click(screen.getByText(label))
+
+    it.each([
+      ['macOS', true, false, '⌘C', '⌘C'],
+      ['Windows', false, true, 'Ctrl+C', 'Ctrl+Shift+C'],
+      ['Linux', false, false, 'Ctrl+C', 'Ctrl+Shift+C']
+    ])('Copy shows the key that copies the same on %s, and none for a link', (_os, mac, windows, own, program) => {
+      mockIsMacOS.mockReturnValue(mac)
+      mockIsWindows.mockReturnValue(windows)
+      const hint = (props: Partial<Parameters<typeof TerminalContextMenu>[0]>): string | null => {
+        const { unmount } = show(props)
+        const text = screen.getAllByRole('menuitem')[0].textContent!.replace('Copy', '')
+        unmount()
+        return text || null
+      }
+      expect(hint({ hasSelection: true, appSelection: picked, link: web })).toBe(own)
+      expect(hint({ hasSelection: false, appSelection: picked, link: web })).toBe(program)
+      expect(hint({ hasSelection: false, link: web })).toBeNull()
+      expect(hint({ hasSelection: false, link: file })).toBeNull()
+      expect(hint({ hasSelection: false })).toBe(own)
+    })
+
+    it.each([
+      ['Terminal actions', null],
+      ['a.test:8080', { ...web, url: 'https://a.test:8080/page?q=1' }],
+      ['a.md', file],
+      ['a.md', { ...file, text: 'log/a.md:12:5', path: null }]
+    ])('is called "%s"', (name, link) => {
+      show({ link })
+      expect(screen.getByRole('menu', { name })).toBeInTheDocument()
+    })
 
     it('adds nothing without a link', () => {
       show({})
@@ -342,13 +373,14 @@ describe('TerminalContextMenu', () => {
     it('cannot reveal a file while several match the text, and says why', async () => {
       show({ link: { ...file, path: null } })
       expect(screen.getByRole('menuitem', { name: 'Reveal in Explorer' })).toHaveAccessibleDescription(REVEAL_UNCLEAR_REASON)
+      expect(REVEAL_UNCLEAR_REASON).toBe('Several files may match this name. Open one, then reveal it from the project tree.')
       await choose('Reveal in Explorer')
       expect(actions.revealFile).not.toHaveBeenCalled()
     })
 
     it.each([
-      ['the terminal selection first', { hasSelection: true, appSelection: 'picked', link: web }, () => expect(defaultProps.onCopy).toHaveBeenCalledTimes(1)],
-      ["then the running program's selection", { hasSelection: false, appSelection: 'picked', link: web }, () => expect(actions.copyAppSelection).toHaveBeenCalledWith('picked')],
+      ['the terminal selection first', { hasSelection: true, appSelection: picked, link: web }, () => expect(defaultProps.onCopy).toHaveBeenCalledTimes(1)],
+      ["then the running program's selection", { hasSelection: false, appSelection: picked, link: web }, () => expect(actions.copyAppSelection).toHaveBeenCalledWith(picked)],
       ['then the web link', { hasSelection: false, link: web }, () => expect(actions.copyText).toHaveBeenCalledWith(web.url)],
       ['or the full path of the file', { hasSelection: false, link: file }, () => expect(actions.copyText).toHaveBeenCalledWith('/p/log/a.md')],
       ['or its text while several match', { hasSelection: false, link: { ...file, path: null } }, () => expect(actions.copyText).toHaveBeenCalledWith('log/a.md')]

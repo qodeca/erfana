@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTerminalLinkHandler } from './terminalPanel.logic'
 import { terminalHover } from '../../../services/terminalHover'
 import { HyperlinkFilterAddon } from './hyperlinkFilterAddon'
-import { newTerminalLinkOptions, openTerminalHyperlink, openWebLinkIn, terminalWebLinkHover } from './terminalLinks'
+import { openMenuAtCursor } from './terminalLinkAtCursor'
+import type { TerminalMenuTarget } from './terminalMenuTarget'
+import { loadTerminalLinkAddons, newTerminalLinkOptions, openTerminalHyperlink, openWebLinkIn, terminalWebLinkHover } from './terminalLinks'
 
 const { confirmHyperlink, resolveFileLink } = vi.hoisted(() => ({ confirmHyperlink: vi.fn(), resolveFileLink: vi.fn() }))
 vi.mock('../../../services/terminalGateway', () => ({ terminalGateway: { confirmHyperlink, resolveFileLink } }))
@@ -147,5 +149,30 @@ describe('HyperlinkFilterAddon', () => {
 
   it('a link that follows an unfinished one always ends it', async () => {
     await expect(reaching(`\x1b]8;;${URL_A}\x07a\x1b]8;;vscode://file/b\x07b`)).resolves.toEqual([URL_A, 'vscode://file/b'])
+  })
+})
+
+describe('loadTerminalLinkAddons, in a real terminal', () => {
+  let terminal: Terminal
+  const write = (output: string): Promise<void> => new Promise((resolve) => terminal.write(output, resolve))
+  beforeEach(() => {
+    terminal = new Terminal({ allowProposedApi: true, cols: 40, rows: 5 })
+  })
+  afterEach(() => terminal.dispose())
+
+  it('drops a hyperlink of another scheme and keeps its text', async () => {
+    const reached = vi.fn((_data: string) => false)
+    terminal.parser.registerOscHandler(8, reached)
+    loadTerminalLinkAddons(terminal)
+    await write('\x1b]8;;vscode://file/p/a.ts\x07src/a.ts\x1b]8;;\x07')
+    expect(reached.mock.calls.flat().filter((data) => data !== ';')).toEqual([])
+    expect(terminal.buffer.active.getLine(0)?.translateToString(true)).toBe('src/a.ts')
+  })
+
+  it('lets the menu key find a web address', async () => {
+    loadTerminalLinkAddons(terminal)
+    await write(`open ${URL_A}`)
+    const target = await new Promise<TerminalMenuTarget>((resolve) => openMenuAtCursor(terminal, resolve))
+    expect(target.link).toEqual({ kind: 'web', url: URL_A, hyperlink: false })
   })
 })

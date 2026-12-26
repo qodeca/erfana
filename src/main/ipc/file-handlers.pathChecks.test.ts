@@ -204,6 +204,7 @@ describe('file:* path checks', () => {
 
   afterEach(() => {
     rmSync(base, { recursive: true, force: true })
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
 
@@ -385,7 +386,6 @@ describe('file:* path checks', () => {
       await expect(invoke('file:validatePath', '~/hosts')).resolves.toMatchObject({
         error: 'Access to system paths not allowed'
       })
-      vi.unstubAllEnvs()
     })
 
     it('read channels keep the read wording; channels that change things name a link as a reason', async () => {
@@ -447,7 +447,7 @@ describe('file:* path checks', () => {
       }
     )
 
-    it('file:validatePath still reports on a path outside, and refuses a malformed one', async () => {
+    it('file:validatePath answers a path that is not absolute as invalid', async () => {
       await expect(invoke('file:validatePath', 'relative.md')).resolves.toEqual({
         exists: false,
         error: 'Invalid file path'

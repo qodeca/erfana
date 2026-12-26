@@ -7,10 +7,7 @@
  */
 import { fileURLToPath } from 'url'
 import type { TerminalFileLink } from '../../shared/ipc/terminal-link-schema'
-
-/** A place in the file, as the terminal's printed addresses give it: `#L12`, `:12` or `:12:5`. */
-const HASH_LINE = /^#L(\d{1,6})\b/
-const PATH_POSITION = /:(\d{1,6})(?::(\d{1,6}))?$/
+import { readFileAddress } from '../../shared/terminal/fileAddress'
 
 /** This computer. */
 export interface TerminalFileUrlHost {
@@ -18,15 +15,29 @@ export interface TerminalFileUrlHost {
   readonly platform: NodeJS.Platform
 }
 
+/** The path an address's path part names, or null: broken %-codes, an encoded separator, or no drive on Windows. */
+function toPath(encoded: string, { platform }: TerminalFileUrlHost): string | null {
+  try {
+    return fileURLToPath(`file://${encoded}`, { windows: platform === 'win32' })
+  } catch {
+    return null
+  }
+}
+
 /**
- * Read a `file://` address.
+ * Find the file a `file://` address names.
  *
  * @param address - The hyperlink's destination, untrusted
  * @param host - {@link TerminalFileUrlHost}
+ * @param isFile - Whether a local path is a file; asked only when the address ends like a place in a file
  * @returns The path in this platform's spelling, with the place in the file when
  *   the address gives one, or why there is none
  */
-export function parseTerminalFileUrl(address: string, host: TerminalFileUrlHost): TerminalFileLink {
+export async function resolveTerminalFileUrl(
+  address: string,
+  host: TerminalFileUrlHost,
+  isFile: (path: string) => Promise<boolean>
+): Promise<TerminalFileLink> {
   let url: URL
   try {
     url = new URL(address)
@@ -37,17 +48,14 @@ export function parseTerminalFileUrl(address: string, host: TerminalFileUrlHost)
   // The parser has already turned `localhost` into an empty host
   if (url.host !== '' && url.host.toLowerCase() !== host.hostname.toLowerCase()) return { refused: 'host' }
 
-  const position = PATH_POSITION.exec(url.pathname)
-  const line = position?.[1] ?? HASH_LINE.exec(url.hash)?.[1]
-  const encoded = position ? url.pathname.slice(0, position.index) : url.pathname
-  try {
-    return {
-      path: fileURLToPath(`file://${encoded}`, { windows: host.platform === 'win32' }),
-      ...(line !== undefined && { line: Number(line) }),
-      ...(position?.[2] !== undefined && { column: Number(position[2]) })
-    }
-  } catch {
-    // Broken %-codes, an encoded separator, or no drive on Windows
-    return { refused: 'invalid' }
+  const lineHash = url.hash.startsWith('#L') ? url.hash : ''
+  const { whole, split } = readFileAddress(url.pathname + lineHash)
+  const wholePath = toPath(whole.path, host)
+  // A Windows name has no colon; asked for one, Windows looks for a hidden stream of the file
+  const mayBeWhole = host.platform !== 'win32' && wholePath !== null
+  if (!split || (mayBeWhole && (await isFile(wholePath)))) {
+    return wholePath === null ? { refused: 'invalid' } : { ...whole, path: wholePath }
   }
+  const path = toPath(split.path, host)
+  return path === null ? { refused: 'invalid' } : { ...split, path }
 }

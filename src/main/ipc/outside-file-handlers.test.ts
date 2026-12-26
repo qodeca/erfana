@@ -4,6 +4,7 @@
  * Files outside the project, over real files and the real confinement: closed
  * until the user accepts the warning, then open per file, never per folder.
  */
+import { execFileSync } from 'child_process'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
@@ -45,6 +46,8 @@ describe('file:useFromTerminal', () => {
   let system: string
   let session: ProjectSession
   let generation: number
+  let root: string
+  let isProjectOpen: boolean
   const ask = vi.fn<(sender: unknown, file: NamedFile) => Promise<boolean>>()
 
   const use = (filePath: string, action = 'open') => handlers['file:useFromTerminal']({ sender: { id: 1 } }, { filePath, action })
@@ -65,7 +68,8 @@ describe('file:useFromTerminal', () => {
     trusted.value = true
     ask.mockResolvedValue(true)
     base = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'erfana-outside-')))
-    const root = path.join(base, 'proj')
+    root = path.join(base, 'proj')
+    isProjectOpen = true
     mkdirSync(root)
     inside = path.join(root, 'a.md')
     secret = path.join(base, 'secret file.md')
@@ -75,7 +79,7 @@ describe('file:useFromTerminal', () => {
     for (const file of [inside, secret, other, path.join(system, 'hosts')]) writeFileSync(file, path.basename(file))
     generation = 1
     session = {
-      current: () => ({ root, realRoot: root, caseSensitive: true, ownerWebContentsId: null, generation })
+      current: () => (isProjectOpen ? { root, realRoot: root, caseSensitive: true, ownerWebContentsId: null, generation } : null)
     } as unknown as ProjectSession
     // The temp folder is itself a system folder on macOS, so the rule is given here
     registerOutsideFileHandlers(session, { ask, isBlocked: (paths) => paths.some((p) => p.startsWith(system)) })
@@ -152,6 +156,16 @@ describe('file:useFromTerminal', () => {
       expect(detail('/p/notes.md', '/h/.zsh\u202Erc')).toContain('/p/notes.md\n\nThis name is a link. The file is:\n/h/.zsh\uFFFDrc\n\n')
     })
 
+    it.each([
+      ['macOS', 'darwin', '/H/Notes/za\u017C.md', '/h/notes/zaz\u0307.md', false],
+      ['macOS, through /private', 'darwin', '/TMP/a.md', '/private/tmp/a.md', false],
+      ['Windows', 'win32', 'c:\\Work\\A.md', 'C:\\work\\a.md', false],
+      ['Linux, where they are two files', 'linux', '/h/A.md', '/h/a.md', true]
+    ] as const)('another spelling of the name on %s', (_os, platform, requested, real, isLink) => {
+      const shown = describeOutsideFile({ requested, real }, { path: platform === 'win32' ? path.win32 : path.posix, platform }).detail
+      expect(shown.includes('This name is a link')).toBe(isLink)
+    })
+
     it('does not call the macOS detour through /private a link', () => {
       expect(detail('/tmp/a.md', '/private/tmp/a.md')).not.toContain('link')
     })
@@ -173,16 +187,16 @@ describe('file:useFromTerminal', () => {
   })
 
   it.each([
-    '\\\\server\\share\\a.md',
-    '//server/share/a.md',
-    '\\\\?\\UNC\\server\\share\\a.md',
-    '\\\\.\\C:\\a.md'
-  ])('Windows: refuses %s without asking the user', async (filePath) => {
+    ['\\\\server\\share\\a.md', 'network'],
+    ['//server/share/a.md', 'network'],
+    ['\\\\?\\UNC\\server\\share\\a.md', 'refused'],
+    ['\\\\.\\C:\\a.md', 'refused']
+  ])('Windows: refuses %s without asking the user, as %s', async (filePath, status) => {
     const confinementDeps = { ...defaultConfinementDeps, path: path.win32, platform: 'win32' as const }
     registerOutsideFileHandlers(session, { ask, isBlocked: () => false, confinementDeps })
     // `missing` would mean that the disk was asked
-    await expect(use(filePath)).resolves.toEqual({ status: 'refused' })
-    await expect(use(filePath, 'reveal')).resolves.toEqual({ status: 'refused' })
+    await expect(use(filePath)).resolves.toEqual({ status })
+    await expect(use(filePath, 'reveal')).resolves.toEqual({ status })
     expect(ask).not.toHaveBeenCalled()
   })
 
@@ -210,6 +224,41 @@ describe('file:useFromTerminal', () => {
     await expect(use(path.join(system, 'gone'))).resolves.toEqual({ status: 'system' })
     expect(ask).not.toHaveBeenCalled()
     expect(showItemInFolder).not.toHaveBeenCalled()
+  })
+
+  it('never calls a file of the open project a system file, wherever the project lies', async () => {
+    root = path.join(system, 'build')
+    mkdirSync(root)
+    const file = path.join(root, 'a.md')
+    writeFileSync(file, 'a')
+    await expect(use(file)).resolves.toEqual({ status: 'done' })
+    await expect(use(file, 'reveal')).resolves.toEqual({ status: 'done' })
+    await expect(use(path.join(root, 'gone.md'))).resolves.toEqual({ status: 'missing' })
+    // Its neighbours are
+    await expect(use(path.join(system, 'hosts'))).resolves.toEqual({ status: 'system' })
+    await expect(use(path.join(root, '..', 'hosts'))).resolves.toEqual({ status: 'system' })
+  })
+
+  it.skipIf(process.platform === 'win32')('refuses a link in the project that leads into a system folder', async () => {
+    const link = path.join(root, 'hosts.md')
+    symlinkSync(path.join(system, 'hosts'), link)
+    await expect(use(link)).resolves.toEqual({ status: 'system' })
+  })
+
+  it('with no project open: says that opening needs one, and reveals', async () => {
+    isProjectOpen = false
+    await expect(use(secret)).resolves.toEqual({ status: 'no-project' })
+    expect(ask).not.toHaveBeenCalled()
+    await expect(use(secret, 'reveal')).resolves.toEqual({ status: 'done' })
+    expect(showItemInFolder).toHaveBeenCalledWith(secret)
+  })
+
+  it.skipIf(process.platform === 'win32')('refuses a pipe: reading one never ends', async () => {
+    const pipe = path.join(base, 'pipe')
+    execFileSync('mkfifo', [pipe])
+    await expect(use(pipe)).resolves.toEqual({ status: 'refused' })
+    await expect(use(pipe, 'reveal')).resolves.toEqual({ status: 'refused' })
+    expect(ask).not.toHaveBeenCalled()
   })
 
   it.skipIf(process.platform === 'win32')('refuses a link that leads into a system folder', async () => {

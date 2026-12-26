@@ -63,7 +63,11 @@ function readings(text: string, start: number, breaks: readonly number[]): FileP
     const fullMatch = trimSentence(rest.slice(0, end))
     if (fullMatch.length < 2 || seen.has(fullMatch)) continue
     seen.add(fullMatch)
-    found.push({ fullMatch, ...parseLineColumn(fullMatch), startIndex: start, endIndex: start + fullMatch.length })
+    const span = { fullMatch, startIndex: start, endIndex: start + fullMatch.length }
+    const split = parseLineColumn(fullMatch)
+    // A name may itself end in `:12`, so the ending is a place only when no file is called so
+    found.push({ ...span, path: fullMatch })
+    if (split.path !== fullMatch) found.push({ ...span, ...split })
   }
   return found
 }

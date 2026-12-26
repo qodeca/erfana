@@ -16,6 +16,7 @@ import { describe, it, expect } from 'vitest'
 import {
   getClipboardAction,
   shouldPassThrough,
+  terminalCopyShortcut,
   terminalPasteShortcut,
   type ClipboardAction,
   type KeyEventInfo
@@ -304,6 +305,18 @@ describe('terminalClipboard.logic', () => {
           }
         }
       })
+    })
+  })
+
+  describe('terminalCopyShortcut()', () => {
+    it.each(['darwin', 'win32', 'linux'] as const)('on %s names a key that copies what the menu copies', (platform) => {
+      const plain = { key: 'C', modifiers: { mod: true } }
+      const shifted = { key: 'C', modifiers: { mod: true, shift: true } }
+      expect(terminalCopyShortcut('terminal', platform)).toEqual(plain)
+      expect(terminalCopyShortcut('none', platform)).toEqual(plain)
+      // Ctrl+C is the interrupt while xterm itself has nothing selected
+      expect(terminalCopyShortcut('program', platform)).toEqual(platform === 'darwin' ? plain : shifted)
+      expect(terminalCopyShortcut('link', platform)).toBeNull()
     })
   })
 

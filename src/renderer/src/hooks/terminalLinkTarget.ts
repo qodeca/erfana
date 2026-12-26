@@ -8,11 +8,12 @@
  */
 import type { FileNode } from '../../../preload/index'
 import { isSearchableBareName, normalizePath, resolvePath, type FilePathMatch } from '../utils/filePathLinks.logic'
+import type { TerminalFileMatch } from '../utils/fileUrlLinks.logic'
 import type { FilenameIndex } from '../utils/filenameIndex'
 import type { PathScore } from '../utils/pathScoring'
 import { extractFilenameFromPath, mergeNameSearch, resolvePathSmart } from '../utils/smartPathResolver.logic'
 import { NOTHING_FOUND, searchProjectByName } from './projectNameSearch'
-import { validatePath, type GetCwd } from './terminalPathDisk'
+import { isAbsolutePath, type AskDisk, type GetCwd } from './terminalPathDisk'
 
 /** Where to look for a path. */
 export interface LinkLookup {
@@ -21,6 +22,7 @@ export interface LinkLookup {
   readonly files: FileNode[]
   readonly treeTruncated: boolean
   readonly getIndex: () => FilenameIndex
+  readonly ask: AskDisk
 }
 
 /** What a click may call. */
@@ -30,7 +32,12 @@ export interface LinkActions {
   onNameNotFound?: (filename: string, details: { cutShort: boolean }) => void
 }
 
+/** The most paths {@link findLinkTarget} asks about: the whole name, the path, and the path with its `@`. */
+export const QUESTIONS_PER_TARGET = 3
+
 export interface LinkTarget {
+  /** The match, without a line when its ending belongs to the name */
+  readonly match: FilePathMatch
   /** The file, the best of `candidates`, or null when only a search can find it */
   readonly path: string | null
   /** More than one file matches */
@@ -43,20 +50,18 @@ export interface LinkTarget {
 
 type Resolution = Pick<LinkTarget, 'candidates' | 'byName'> & { path: string | null; incomplete: boolean }
 
-const isAbsolute = (path: string): boolean => /^(?:\/|[A-Za-z]:)/.test(path)
-
 /** An `@` before a path marks a file reference (`@src/a.ts`); it is not part of the name. */
 const withoutAt = (path: string): string => (path.startsWith('@') ? path.slice(1) : path)
 
 async function toAbsolute(path: string, { getCwd, projectRoot }: LinkLookup): Promise<string> {
-  return normalizePath(isAbsolute(path) ? path : resolvePath(path, (await getCwd()) || '', projectRoot || ''))
+  return normalizePath(isAbsolutePath(path) ? path : resolvePath(path, (await getCwd()) || '', projectRoot || ''))
 }
 
 /** Find a resolved path: with a file tree by its name too, else only where it says. */
-async function resolve(path: string, { projectRoot, files, treeTruncated, getIndex }: LinkLookup): Promise<Resolution> {
+async function resolve(path: string, { projectRoot, files, treeTruncated, getIndex, ask }: LinkLookup): Promise<Resolution> {
   const nothing: Resolution = { path: null, candidates: null, byName: false, incomplete: false }
   if (files.length === 0) {
-    const { exists, absolutePath } = await validatePath(path)
+    const { exists, absolutePath } = await ask(path)
     return exists ? { ...nothing, path: absolutePath || path } : nothing
   }
 
@@ -67,7 +72,7 @@ async function resolve(path: string, { projectRoot, files, treeTruncated, getInd
     projectRoot,
     index: getIndex(),
     files,
-    validateExactPath: async (asked) => (await validatePath(asked)).exists,
+    validateExactPath: async (asked) => (await ask(asked)).exists,
     treeTruncated
   })
   if (found.status === 'exact') return { ...nothing, path: found.resolvedPath! }
@@ -79,12 +84,30 @@ async function resolve(path: string, { projectRoot, files, treeTruncated, getInd
   return nothing
 }
 
+/** A file whose real name ends like a place in a file (`notes:12`), or null. */
+async function findWholeName(match: TerminalFileMatch, lookup: LinkLookup): Promise<LinkTarget | null> {
+  if (match.wholePath === undefined) return null
+  const whole = await toAbsolute(withoutAt(match.wholePath), lookup)
+  const { exists, absolutePath } = await lookup.ask(whole)
+  if (!exists) return null
+  return {
+    match: { ...match, path: match.wholePath, line: undefined, column: undefined },
+    path: absolutePath || whole,
+    candidates: null,
+    byName: false,
+    searchesOnClick: false
+  }
+}
+
 /**
  * Find what a detected path leads to.
  *
  * @returns The target, or null when the path is no link
  */
-export async function findLinkTarget(match: FilePathMatch, lookup: LinkLookup): Promise<LinkTarget | null> {
+export async function findLinkTarget(match: TerminalFileMatch, lookup: LinkLookup): Promise<LinkTarget | null> {
+  const wholeName = await findWholeName(match, lookup)
+  if (wholeName) return wholeName
+
   const written = withoutAt(match.path)
   const found = await resolve(await toAbsolute(written, lookup), lookup)
   let path = found.path
@@ -92,7 +115,7 @@ export async function findLinkTarget(match: FilePathMatch, lookup: LinkLookup): 
   // The @ may belong to the name after all: @types/node/index.d.ts
   if (!path && written !== match.path) {
     const withAt = await toAbsolute(match.path, lookup)
-    const answer = await validatePath(withAt)
+    const answer = await lookup.ask(withAt)
     if (answer.exists) path = answer.absolutePath || withAt
   }
 
@@ -106,6 +129,7 @@ export async function findLinkTarget(match: FilePathMatch, lookup: LinkLookup): 
   if (!path && !searchOnly) return null
 
   return {
+    match,
     path,
     candidates: found.candidates,
     byName: found.byName || searchOnly,
@@ -114,7 +138,8 @@ export async function findLinkTarget(match: FilePathMatch, lookup: LinkLookup): 
 }
 
 /** Search the project for the clicked name, on the click and never on hover (review of #320). */
-async function searchAndOpen(match: FilePathMatch, target: LinkTarget, projectRoot: string | null, actions: LinkActions): Promise<void> {
+async function searchAndOpen(target: LinkTarget, projectRoot: string | null, actions: LinkActions): Promise<void> {
+  const { match } = target
   const name = extractFilenameFromPath(withoutAt(match.path))
   const found = projectRoot ? await searchProjectByName(projectRoot, name) : NOTHING_FOUND
   const candidates = mergeNameSearch(target.candidates?.map((c) => c.path) ?? [], found, match.path)
@@ -129,13 +154,9 @@ async function searchAndOpen(match: FilePathMatch, target: LinkTarget, projectRo
 }
 
 /** What a click on the link does: open the file, asking first which one when several match. */
-export async function openLinkTarget(
-  match: FilePathMatch,
-  target: LinkTarget,
-  projectRoot: string | null,
-  actions: LinkActions
-): Promise<void> {
-  if (target.searchesOnClick) return searchAndOpen(match, target, projectRoot, actions)
+export async function openLinkTarget(target: LinkTarget, projectRoot: string | null, actions: LinkActions): Promise<void> {
+  if (target.searchesOnClick) return searchAndOpen(target, projectRoot, actions)
+  const { match } = target
   const selected =
     target.candidates && actions.onShowPicker ? await actions.onShowPicker(target.candidates, match.path) : target.path
   // Null: the picker was cancelled
