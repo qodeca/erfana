@@ -474,6 +474,16 @@ describe('the case tables', () => {
     expect(ids.filter((i) => !covered.has(i) && !['TERM-13', 'SET-14'].includes(i))).toEqual([])
   })
 
+  it('reads a chapter with Windows line ends (catches: no scenario found after a checkout on Windows)', () => {
+    const chapter = `# Title\n\n**Contents:** none.\n\nIntro.\n\n${HEAD}${A}\n`
+    fs.mkdirSync(base, { recursive: true })
+    write('win.md', chapter.replaceAll('\n', '\r\n'))
+    const all = readCases(base)
+    expect(faults(all)).toEqual([])
+    expect(all[0].scenario).toMatchObject({ title: 'AB-S1 – Title', covers: ['AB-01', 'CD-02'] })
+    expect(readHead(base, 'win.md')).toBe('# Title\n\n\nIntro.')
+  })
+
   it('reads a cell with an escaped bar as one cell', () => {
     const all = cases([A])
     expect(faults(all)).toEqual([])

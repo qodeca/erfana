@@ -14,10 +14,13 @@ const HEAD = '| Case | P | Who | OS | Steps | Expected |'
 /** Splits a table row at each `|` that has no backslash before it. */
 const cells = (line) => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim())
 
+/** The lines of a file. A checkout on Windows ends them with `\r\n`. */
+const linesOf = (text) => text.split(/\r?\n/)
+
 /** What is true for a whole chapter: its text from the title to the first scenario, without the contents list. */
 export function readHead(dir, file) {
   const text = readFileSync(join(dir, file), 'utf8').replace(/^<!--[\s\S]*?-->\s*/, '')
-  return text.slice(0, text.search(/^## /m)).split('\n').filter((l) => !l.startsWith('**Contents:**')).join('\n').trim()
+  return linesOf(text.slice(0, text.search(/^## /m))).filter((l) => !l.startsWith('**Contents:**')).join('\n').trim()
 }
 
 /** Every case of the folder, in reading order. */
@@ -25,7 +28,7 @@ export function readCases(dir) {
   const out = []
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'README.md').sort()) {
     let scenario = null
-    for (const [i, line] of readFileSync(join(dir, file), 'utf8').split('\n').entries()) {
+    for (const [i, line] of linesOf(readFileSync(join(dir, file), 'utf8')).entries()) {
       const h = line.match(/^## (([A-Z]+-[SX]\d+) .*)$/)
       if (h) scenario = { id: h[2], title: h[1], file, start: '', covers: [] }
       else if (line.startsWith('## ')) scenario = null
