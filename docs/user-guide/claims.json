@@ -11266,7 +11266,7 @@
       "quote": "copied to `~/.erfana/settings.json.bak-<timestamp>`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/GlobalSettingsService.ts:308",
+      "source": "src/main/services/GlobalSettingsService.ts:318",
       "match": "`${this.settingsPath}.bak-${stamp}`"
     },
     {
@@ -24226,7 +24226,7 @@
       "quote": "| `src/main/index.test.ts:610` (`Window Title Configuration",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.test.ts:626",
+      "source": "src/main/index.test.ts:628",
       "match": "should set title to \"ERFANA v{version}\" in production mode"
     },
     {
@@ -35094,7 +35094,7 @@
       "quote": "keeps a copy of the old file before it ever replaces it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/GlobalSettingsService.ts:308",
+      "source": "src/main/services/GlobalSettingsService.ts:318",
       "match": "await copyFile(this.settingsPath, `${this.settingsPath}.bak-${stamp}`)"
     },
     {
@@ -45108,7 +45108,7 @@
       "quote": "A file that could not be read is copied before it is first overwritten",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/GlobalSettingsService.ts:308",
+      "source": "src/main/services/GlobalSettingsService.ts:318",
       "match": "await copyFile(this.settingsPath, `${this.settingsPath}.bak-${stamp}`)"
     },
     {
