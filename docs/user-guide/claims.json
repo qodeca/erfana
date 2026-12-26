@@ -319,7 +319,7 @@
       "quote": "everything past 50,000 entries as `lazy` rows",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:185",
+      "source": "src/main/services/FileService.ts:186",
       "match": "MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -565,7 +565,7 @@
       "quote": "`previewCommentsGateway` (`previewGateway.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/services/previewGateway.ts:64",
+      "source": "src/renderer/src/services/previewGateway.ts:65",
       "match": "export const previewCommentsGateway: PreviewCommentsBridge",
       "note": "Gateway row added"
     },
@@ -1183,7 +1183,7 @@
       "quote": "- Empty name (`'Name cannot be empty'`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:947",
+      "source": "src/main/services/FileService.ts:945",
       "match": "throw new Error('Name cannot be empty')"
     },
     {
@@ -3435,7 +3435,7 @@
       "quote": "Once per walk, `READ_DIRECTORY_SLOW_WARN_MS` (60 s) after it started",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:52",
+      "source": "src/main/services/FileService.ts:53",
       "match": "export const READ_DIRECTORY_SLOW_WARN_MS = 60_000"
     },
     {
@@ -3445,7 +3445,7 @@
       "quote": "the walk hit `MAX_WALK_ENTRIES`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:185",
+      "source": "src/main/services/FileService.ts:186",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -3475,7 +3475,7 @@
       "quote": "| `FileService: readDirectory joined follow-up read` | info |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:367",
+      "source": "src/main/services/FileService.ts:365",
       "match": "logger.info('FileService: readDirectory joined follow-up read', {"
     },
     {
@@ -8593,7 +8593,7 @@
       "quote": "The placeholder's `img` role pre-paint (`HtmlPreviewPanel.tsx:454-463`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:461",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:465",
       "match": "role={isViewHidden ? 'img'"
     },
     {
@@ -8821,7 +8821,7 @@
       "quote": "(`PREVIEW_VIEW_LIMIT_REACHED` in `PreviewViewService.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/PreviewViewService.ts:142",
+      "source": "src/main/services/preview/PreviewViewService.ts:145",
       "match": "errorCode: ErrorCode.PREVIEW_VIEW_LIMIT_REACHED",
       "note": "Cited PreviewViewService.ts:132; the refusal is at :134. Line number dropped."
     },
@@ -9752,7 +9752,7 @@
       "quote": "| Source/derived detection | `src/main/services/FileService.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:280",
+      "source": "src/main/services/FileService.ts:278",
       "match": "export class FileService implements"
     },
     {
@@ -10865,7 +10865,7 @@
       "quote": "Settings section (#250) that lists which import formats work",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:259",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:252",
       "match": "        Import tools"
     },
     {
@@ -17927,7 +17927,7 @@
       "quote": "the other comment buttons (**Comments** and **Show comment icons**, when comments are on",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:423",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:427",
       "match": "{comments.enabled && <CommentToolbarTools {...comments.toolbar} part=\"list\" />}",
       "note": "#530 moved Select mode first"
     },
@@ -18428,7 +18428,7 @@
       "quote": "Cross-filesystem move support (fallback to copy+delete)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/file/moveEntry.ts:29",
+      "source": "src/main/services/file/moveEntry.ts:39",
       "match": "if (errorCode(error) !== 'EXDEV') throw error"
     },
     {
@@ -18662,7 +18662,7 @@
       "quote": "same-path guard, project-root guard (`isProjectRoot`), circular-move guard,",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1012",
+      "source": "src/main/services/FileService.ts:1010",
       "match": "if (this.isProjectRoot(sourcePath)) {",
       "note": "Listed in-project guards in moveItem; those moved to the IPC confinement layer."
     },
@@ -18673,7 +18673,7 @@
       "quote": "const targetPath = childPath(targetParentPath, finalName)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1004",
+      "source": "src/main/services/FileService.ts:1002",
       "match": "const targetPath = childPath(targetParentPath, finalName)",
       "note": "Code showed join(); the service uses childPath()."
     },
@@ -18695,7 +18695,7 @@
       "quote": "const move = () => moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1025",
+      "source": "src/main/services/FileService.ts:1023",
       "match": "moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)"
     },
     {
@@ -18705,8 +18705,8 @@
       "quote": "A copy that fails is removed; a delete that fails",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/file/moveEntry.ts:36",
-      "match": "await rollback.rollbackCopyOnDeleteFailure(sourcePath, targetPath, deleteError)"
+      "source": "src/main/services/file/moveEntry.ts:46",
+      "match": "await rollback.rollbackCopyOnDeleteFailure(sourcePath, targetPath, copied, deleteError)"
     },
     {
       "id": "docs-drag-drop-clipboard/01",
@@ -19088,7 +19088,7 @@
       "quote": "- \"Cannot move the project root directory\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1013",
+      "source": "src/main/services/FileService.ts:1011",
       "match": "throw new Error('Cannot move the project root directory')"
     },
     {
@@ -19098,7 +19098,7 @@
       "quote": "- \"Target must be a directory\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1000",
+      "source": "src/main/services/FileService.ts:998",
       "match": "throw new Error('Target must be a directory')",
       "note": "Added a FileService error the list omitted."
     },
@@ -19106,11 +19106,11 @@
       "id": "docs-drag-drop-integration/16",
       "audience": "developer",
       "doc": "docs/drag-drop/integration.md",
-      "quote": "- \"Move failed: Could not delete source file. Operation rolled back.\"",
+      "quote": "- \"Move failed: Could not delete source item. Operation rolled back.\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/RollbackHandler.ts:56",
-      "match": "throw new Error('Move failed: Could not delete source file. Operation rolled back.')"
+      "source": "src/main/utils/RollbackHandler.ts:59",
+      "match": "throw new Error('Move failed: Could not delete source item. Operation rolled back.')"
     },
     {
       "id": "docs-drag-drop-integration/17",
@@ -19203,7 +19203,7 @@
       "quote": "if (this.isProjectRoot(sourcePath)) {",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1012",
+      "source": "src/main/services/FileService.ts:1010",
       "match": "if (this.isProjectRoot(sourcePath)) {",
       "note": "Code compared sourcePath === this.projectPath."
     },
@@ -19235,7 +19235,7 @@
       "quote": "| Copy overflow | `copyNumber > MAX_COPY_ATTEMPTS` (1000) |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:45",
+      "source": "src/main/services/FileService.ts:46",
       "match": "export const MAX_COPY_ATTEMPTS = 1000"
     },
     {
@@ -19307,10 +19307,9 @@
       "audience": "developer",
       "doc": "docs/drag-drop/validation.md",
       "quote": "async rollbackDelete(path: string, operationDescription: string): Promise<void>",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/main/utils/RollbackHandler.ts:66",
-      "match": "async rollbackDelete(path: string, operationDescription: string): Promise<void> {"
+      "note": "The function had no caller and was removed on 2026-12-26"
     },
     {
       "id": "docs-drag-drop-visual-feedback/01",
@@ -19723,7 +19722,7 @@
       "quote": "and is logged as `readDirectory still running` after 60 s",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:52",
+      "source": "src/main/services/FileService.ts:53",
       "match": "export const READ_DIRECTORY_SLOW_WARN_MS = 60_000"
     },
     {
@@ -20748,7 +20747,7 @@
       "quote": "and past 50,000 entries leaves the rest unread too",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:185",
+      "source": "src/main/services/FileService.ts:186",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -21314,7 +21313,7 @@
       "quote": "past 50,000 entries (`MAX_WALK_ENTRIES` in `FileService.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:185",
+      "source": "src/main/services/FileService.ts:186",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -21528,7 +21527,7 @@
       "quote": "`SettingsOverlay.css:252` sizes the checkbox tick, a different icon, through the `var(--space-6)` token",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/SettingsOverlay.css:252",
+      "source": "src/renderer/src/components/Settings/SettingsOverlay.css:258",
       "match": "background-size: var(--space-6);",
       "note": "Said :240 sets background-size: 12px; the tick now uses the token at :252"
     },
@@ -22361,7 +22360,7 @@
       "quote": "at most `WALK_READ_CONCURRENCY` (24) file-system calls in flight per walk",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:176",
+      "source": "src/main/services/FileService.ts:177",
       "match": "export const WALK_READ_CONCURRENCY = 24"
     },
     {
@@ -22371,7 +22370,7 @@
       "quote": "After `MAX_WALK_ENTRIES` (50,000) rows, a folder whose turn comes is left lazy",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:185",
+      "source": "src/main/services/FileService.ts:186",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -22411,7 +22410,7 @@
       "quote": "Adds `folderReadCount`, `lazyFolderCount`, `entryCapReached`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:129",
+      "source": "src/main/services/FileService.ts:130",
       "match": "folderReadCount: number"
     },
     {
@@ -22431,7 +22430,7 @@
       "quote": "Since v0.22.0 the walk keeps up to `WALK_READ_CONCURRENCY` (24) file-system calls in flight",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:176",
+      "source": "src/main/services/FileService.ts:177",
       "match": "export const WALK_READ_CONCURRENCY = 24",
       "note": "Added a status note: 'The walk is sequential' read as current; the walk is parallel since v0.22.0"
     },
@@ -23032,7 +23031,7 @@
       "quote": "to test the `MAX_COPY_ATTEMPTS` safety guard without creating 1001 real files",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:45",
+      "source": "src/main/services/FileService.ts:46",
       "match": "export const MAX_COPY_ATTEMPTS = 1000"
     },
     {
@@ -24493,7 +24492,7 @@
       "quote": "│   ├── services/       # Business logic (FileService, TerminalService, etc.)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:280",
+      "source": "src/main/services/FileService.ts:278",
       "match": "export class FileService"
     },
     {
@@ -25260,7 +25259,7 @@
       "quote": "so an inactive tab's placeholder – dockview keeps it mounted – is never in the tab order",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:465",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:469",
       "match": "tabIndex={pageEntry.enabled ? 0 : -1}"
     },
     {
@@ -25300,7 +25299,7 @@
       "quote": "the panel root's `onKeyDown` is not a `window` listener",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:367",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:371",
       "match": "onKeyDown={onRootKeyDown}"
     },
     {
@@ -27141,7 +27140,7 @@
       "quote": "lists PDF and images as built in",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:267",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:260",
       "match": "state=\"ready\" text=\"Ready – built in\""
     },
     {
@@ -27201,7 +27200,7 @@
       "quote": "**Check again** calls `import:toolStatus` with a recheck",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:300",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:293",
       "match": "{isChecking ? 'Checking…' : 'Check again'}"
     },
     {
@@ -27251,7 +27250,7 @@
       "quote": "which scrolls to the section and focuses its heading",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:233",
+      "source": "src/renderer/src/components/Settings/sections/useSectionFocus.ts:19",
       "match": "headingRef.current?.focus({ preventScroll: true })"
     },
     {
@@ -27459,7 +27458,7 @@
       "quote": "calls `import:toolStatus` with a recheck",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:240",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:233",
       "match": "const result = await loadToolStatus(true)"
     },
     {
@@ -28592,7 +28591,7 @@
       "quote": "folders beyond the first 50,000 rows read on expand",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:185",
+      "source": "src/main/services/FileService.ts:186",
       "match": "export const MAX_WALK_ENTRIES = 50_000",
       "note": "Said folders past 50,000 entries; the cap counts rows the first walk lists, after which folders load on expand."
     },
@@ -28987,7 +28986,7 @@
       "quote": "external links ask first | all | S/preview-limits.ts, M/ipc/preview/externalLinkConsent.ts",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/ipc/preview/externalLinkConsent.ts:139",
+      "source": "src/main/ipc/preview/externalLinkConsent.ts:141",
       "match": "const { response } = await deps.showMessageBox(window, {",
       "note": "Source cited a Markdown doc; now cites the consent box."
     },
@@ -29041,7 +29040,7 @@
       "quote": "Stopped preview with Reload | all | HtmlPreviewPanel/hooks/usePreviewPanelActions.ts",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:48",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:50",
       "match": "reload: 'Reload',",
       "note": "Source named PreviewFallback.tsx, which only draws the still frame; the stopped state and Reload are in usePreviewPanelActions.ts."
     },
@@ -29063,7 +29062,7 @@
       "quote": "Off-switch: **Run HTML files** setting",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:43",
+      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:48",
       "match": "Run HTML files"
     },
     {
@@ -29146,7 +29145,7 @@
       "quote": "Clickable file paths, in the project or outside it (incl. `@path`, `~/path`, `file://`, `:line-line`), picker when several match",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:54",
+      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:58",
       "match": "path.startsWith('@') ? path.slice(1) : path"
     },
     {
@@ -29716,7 +29715,7 @@
       "quote": "install hint per OS, Check again",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:300",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:293",
       "match": "{isChecking ? 'Checking…' : 'Check again'}"
     },
     {
@@ -30158,7 +30157,7 @@
       "quote": "External link confirmation (native message box)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/preview/externalLinkConsent.ts:139",
+      "source": "src/main/ipc/preview/externalLinkConsent.ts:141",
       "match": "const { response } = await deps.showMessageBox(window, {"
     },
     {
@@ -30315,7 +30314,7 @@
       "quote": "ignored build folders and folders beyond",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:238",
+      "source": "src/main/services/FileService.ts:236",
       "match": "An ignored folder (`watcher.ignoreList`, on whole segments): shown, but not"
     },
     {
@@ -31480,7 +31479,7 @@
       "quote": "[Settings > Import tools](../reference/settings.md#import-tools)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:259",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:252",
       "match": "Import tools"
     },
     {
@@ -32128,7 +32127,7 @@
       "quote": "check that **Run HTML files** is on in **Settings** > **HTML preview**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:43",
+      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:48",
       "match": "Run HTML files",
       "note": "Added the Settings section name (HTML preview) to the location."
     },
@@ -32139,8 +32138,8 @@
       "quote": "**HTML preview**. It is on by default.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:39",
-      "match": "<h2 className=\"settings-section-title\">HTML preview</h2>",
+      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:42",
+      "match": "<h2 ref={headingRef} tabIndex={-1} className=\"settings-section-title\">",
       "note": "Settings section heading added; previously only 'Settings'."
     },
     {
@@ -32389,7 +32388,7 @@
       "quote": "If the preview stops running, select **Reload**.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:48",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:50",
       "match": "reload: 'Reload'",
       "note": "Reload was not bolded as a UI label."
     },
@@ -32422,7 +32421,7 @@
       "quote": "Select an HTML file in the project tree. It opens as a running page.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:46",
+      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:51",
       "match": "files as a live, running page. When off, they open as source",
       "note": "Checker: with Run HTML files off, a selected HTML file opens as source instead (ties step 1 to the Before you start check)."
     },
@@ -34896,7 +34895,7 @@
       "quote": "Saves the running HTML page as a PDF.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/PreviewViewService.ts:459",
+      "source": "src/main/services/preview/PreviewViewService.ts:462",
       "match": "async exportPdf(panelId: string, suggestedName: string)"
     },
     {
@@ -35291,7 +35290,7 @@
       "quote": "[**Run HTML files**](settings.md#html-preview)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:43",
+      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:48",
       "match": "Run HTML files"
     },
     {
@@ -35412,7 +35411,7 @@
       "quote": "external links ask before opening",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/preview/externalLinkConsent.ts:144",
+      "source": "src/main/ipc/preview/externalLinkConsent.ts:146",
       "match": "message: 'Open this link outside Erfana?'"
     },
     {
@@ -35524,7 +35523,7 @@
       "quote": "A stopped preview offers **Reload**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:48",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:50",
       "match": "reload: 'Reload',"
     },
     {
@@ -35700,7 +35699,7 @@
       "quote": "can turn it off so files open as source",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:46",
+      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:51",
       "match": "When off, they open as source"
     },
     {
@@ -36587,7 +36586,7 @@
       "quote": "[Settings > Import tools](settings.md#import-tools) shows the status and how to install LibreOffice.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:259",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:252",
       "match": "Import tools"
     },
     {
@@ -38779,7 +38778,7 @@
       "quote": "their contents are read only when you expand them",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:707",
+      "source": "src/main/services/FileService.ts:705",
       "match": "if (isLazyFolder(rel, scope)) return 'ignored'"
     },
     {
@@ -38789,7 +38788,7 @@
       "quote": "A project with more than 50,000 entries opens too",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:185",
+      "source": "src/main/services/FileService.ts:186",
       "match": "export const MAX_WALK_ENTRIES = 50_000"
     },
     {
@@ -38938,7 +38937,7 @@
       "quote": "the remaining folders are read when you expand them",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:532",
+      "source": "src/main/services/FileService.ts:530",
       "match": "scope.entryCount >= MAX_WALK_ENTRIES"
     },
     {
@@ -39528,7 +39527,7 @@
       "quote": "| **PDF documents** | Ready – built in |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:267",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:260",
       "match": "title=\"PDF documents\" extensions=\".pdf\" state=\"ready\" text=\"Ready – built in\""
     },
     {
@@ -39538,7 +39537,7 @@
       "quote": "| **Images (reads the text in them)** | Ready – built in |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:270",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:263",
       "match": "title=\"Images (reads the text in them)\""
     },
     {
@@ -39598,7 +39597,7 @@
       "quote": "After installing, choose **Check again** – no restart is needed. If it still shows as not found, restart Erfana.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:290",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:283",
       "match": "Look for it again – no restart needed. If it still shows as not found, restart Erfana."
     },
     {
@@ -39628,7 +39627,7 @@
       "quote": "When off, HTML files open as source only; live previews stop and no preview process is started.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:15",
+      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:16",
       "match": "the main process reacts"
     },
     {
@@ -39650,7 +39649,7 @@
       "quote": "**How to reach it:** **Settings > Comments**, right below HTML preview.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:62",
+      "source": "src/renderer/src/components/Settings/sections/HtmlPreviewSection.tsx:67",
       "match": "<CommentsSection />"
     },
     {
@@ -39859,7 +39858,7 @@
       "quote": "Tree hidden patterns match entry names exactly",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:219",
+      "source": "src/main/services/FileService.ts:217",
       "match": "if (scope.hiddenPatterns.includes(name)) return true"
     },
     {
@@ -39889,7 +39888,7 @@
       "quote": "An excluded folder is not shown in the project tree, not read when the tree loads",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:222",
+      "source": "src/main/services/FileService.ts:220",
       "match": "!scope.filter.isEntryExcluded(rel)) return false"
     },
     {
@@ -40516,7 +40515,7 @@
       "quote": "including `@path`, `~/path`, a `file://` address or a line range such as `:10-20`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:54",
+      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:58",
       "match": "path.startsWith('@') ? path.slice(1) : path"
     },
     {
@@ -40526,7 +40525,7 @@
       "quote": "if several files match, choose in the picker",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:161",
+      "source": "src/renderer/src/hooks/terminalLinkTarget.ts:167",
       "match": "await actions.onShowPicker(target.candidates, match.path)"
     },
     {
@@ -40585,7 +40584,7 @@
       "id": "user-guide-reference-terminal/36",
       "audience": "user",
       "doc": "docs/user-guide/reference/terminal.md",
-      "quote": "<kbd>Ctrl+C</kbd> copies a selection but interrupts the running process if nothing is selected",
+      "quote": "<kbd>Ctrl+C</kbd> copies text you selected in the terminal itself. With no selection",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/utils/terminalClipboard.logic.ts:75",
@@ -41401,7 +41400,7 @@
       "quote": "A stopped preview offers **Reload**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:48",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:50",
       "match": "reload: 'Reload'"
     },
     {
@@ -41555,7 +41554,7 @@
       "quote": "Follow the install hint there, then choose **Check again**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:300",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:293",
       "match": "'Check again'"
     },
     {
@@ -41811,7 +41810,7 @@
       "quote": "or open **Settings > Import tools**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:259",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:252",
       "match": "Import tools"
     },
     {
@@ -42056,7 +42055,7 @@
       "quote": "**Settings > Import tools**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:259",
+      "source": "src/renderer/src/components/Settings/sections/ImportToolsSection.tsx:252",
       "match": "Import tools"
     },
     {
@@ -43471,7 +43470,7 @@
       "quote": "An excluded folder is never read when the tree loads",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:214",
+      "source": "src/main/services/FileService.ts:212",
       "match": "so an excluded folder is never read",
       "note": "Added for #60/#208/#211: what excluding a big folder buys."
     },
@@ -47135,7 +47134,7 @@
       "quote": "@-prefixed paths from CLI tools",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/cliWrapJoin.logic.ts:119",
+      "source": "src/renderer/src/utils/cliWrapJoin.logic.ts:121",
       "match": "@-prefixed file reference"
     },
     {
@@ -48019,7 +48018,7 @@
       "quote": "xterm-wrap joining + CLI-wrap joining for tool output",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/cliWrapJoin.logic.ts:119",
+      "source": "src/renderer/src/utils/cliWrapJoin.logic.ts:121",
       "match": "Pattern C"
     },
     {
@@ -49706,7 +49705,7 @@
       "quote": "a second external link clicked while the first is still waiting is refused rather than queued",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/preview/externalLinkConsent.ts:128",
+      "source": "src/main/ipc/preview/externalLinkConsent.ts:130",
       "match": "throw new Error('An external-link question is already open')"
     },
     {
@@ -49976,7 +49975,7 @@
       "quote": "Each preview keeps its own zoom level, including across a sleep and wake.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/PreviewViewService.ts:249",
+      "source": "src/main/services/preview/PreviewViewService.ts:252",
       "match": "const remembered = this.panelState.zoomLevel(panelId)"
     },
     {
@@ -51057,7 +51056,7 @@
       "quote": "wired into `FileService.createFile`/`createFolder`/`rename` (throws `AppError(INVALID_FILENAME)`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:845",
+      "source": "src/main/services/FileService.ts:843",
       "match": "assertValidUserFilename(fileName)"
     },
     {
@@ -51118,7 +51117,7 @@
       "quote": "The older separator strip in `FileService.createFile`/`createFolder`/`rename` stays behind it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:825",
+      "source": "src/main/services/FileService.ts:823",
       "match": "fileName = fileName.replace(/[/\\\\]/g, '')"
     },
     {
@@ -52620,7 +52619,7 @@
       "quote": "`PreviewViewService.applyApprovedHosts` returns early when no live view exists",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/PreviewViewService.ts:372",
+      "source": "src/main/services/preview/PreviewViewService.ts:375",
       "match": "async applyApprovedHosts(panelId: string, hosts: readonly string[]): Promise<void> {"
     },
     {
@@ -52683,7 +52682,7 @@
       "quote": "`HtmlPreviewPanel.tsx` 477 (491 after #507)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:490",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx:494",
       "match": "}",
       "note": "Re-measured: 477 on 2026-10-29, 491 (last line) after #507; 488 (last line) after #530 QG-6 M2, a historical figure the quote keeps; 485 (last line) after the 2026-12-20 screen-reader removal."
     },
@@ -52694,7 +52693,7 @@
       "quote": "`PreviewViewService.ts` 472 (475 after #463)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/PreviewViewService.ts:475",
+      "source": "src/main/services/preview/PreviewViewService.ts:478",
       "match": "}",
       "note": "Added a 2026-10-29 re-measure: was 470 in the table, now 472 (last line)"
     },
@@ -52736,7 +52735,7 @@
       "quote": "`emit.ts` sends one `preview:pageChanged` per same-document step",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/preview/emit.ts:315",
+      "source": "src/main/ipc/preview/emit.ts:327",
       "match": "pageChanged(panelId: string, change: PreviewPageChange): void {"
     },
     {
@@ -52856,7 +52855,7 @@
       "quote": "`emit.ts` imports `previewInputForward`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/ipc/preview/emit.ts:45",
+      "source": "src/main/ipc/preview/emit.ts:46",
       "match": "from '../../services/preview/previewInputForward'",
       "note": "Said no violation exists today; ipc files import preview modules past the facade by value"
     },
@@ -53337,7 +53336,7 @@
       "quote": "- **New Methods**: `moveItem()`, `copyItem()`, `checkNameConflict()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:980",
+      "source": "src/main/services/FileService.ts:978",
       "match": "async checkNameConflict(targetParentPath: string, itemName: string)"
     },
     {
@@ -53347,7 +53346,7 @@
       "quote": "- **Dependencies**: RollbackHandler, SymlinkDetector",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:284",
+      "source": "src/main/services/FileService.ts:282",
       "match": "private rollbackHandler = new RollbackHandler()"
     },
     {
@@ -53407,7 +53406,7 @@
       "quote": "- \"Source and target paths are the same\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/FileService.ts:1008",
+      "source": "src/main/services/FileService.ts:1006",
       "match": "throw new Error('Source and target paths are the same')"
     },
     {
@@ -56001,7 +56000,7 @@
       "quote": "on the selected element opens the same menu as the **…** button",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browser/input/browserMouseRouter.ts:262",
+      "source": "src/main/services/browser/input/browserMouseRouter.ts:273",
       "match": "right press on what is selected",
       "note": "#530 D4"
     },
@@ -56012,7 +56011,7 @@
       "quote": "There, a press of the mouse button in Select mode opens the Select menu at once",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/browser/input/browserMouseRouter.ts:43",
+      "source": "src/main/services/browser/input/browserMouseRouter.ts:44",
       "match": "Elsewhere (Wayland) a click confirms.",
       "note": "#530 D4: no bubble on Wayland"
     },

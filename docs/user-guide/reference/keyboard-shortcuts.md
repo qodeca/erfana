@@ -111,7 +111,7 @@ A comment, a reply and a thread open in a dialog in the middle of the window. It
 | Paste (also) | – | <kbd>Shift+Insert</kbd> |
 | Interrupt without selected text | <kbd>⌃C</kbd> | <kbd>Ctrl+C</kbd> |
 
-On macOS the explicit copy and paste keys and the interrupt key use the Control key (⌃), not Command (⌘). Other keys go to the shell or program running in the terminal, so what they do depends on that program.
+On macOS the explicit copy and paste keys and the interrupt key use the Control key (⌃), not Command (⌘). On Windows and Linux, <kbd>Ctrl+C</kbd> copies text you selected in the terminal itself. With no selection, or when a full-screen program shows its own, it interrupts the program; use <kbd>Ctrl+Shift+C</kbd> there. Other keys go to the shell or program running in the terminal, so what they do depends on that program.
 
 ## HTML preview
 
