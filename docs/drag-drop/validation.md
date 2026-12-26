@@ -198,16 +198,20 @@ Common errors and their handling:
 ### Rollback Strategy
 
 ```typescript
-// src/main/services/file/undoCopy.ts
-// Cross-filesystem move (copy + delete) whose delete failed. Always throws:
-// - the original is complete and unchanged: the copy is removed (only what the move made,
-//   `file/entryRecord.ts`): 'Move failed: Could not delete source item. Operation rolled back.'
-// - part of the copy could not be removed: a copy may remain in the new folder
-// - the original is not complete: the copy stays, and the error says where it is
-export async function undoCopy(move: FailedMove): Promise<never>
+// src/main/services/file/moveEntry.ts – cross-filesystem move (copy + delete)
+// 1. Records the original, copies it under a hidden name, records both again. The original
+//    changed meanwhile: the copy goes, and '"<name>" changed while Erfana copied it…'.
+// 2. Gives the copy its name, then deletes the recorded entries of the original one by one
+//    (file/entryRecord.ts). It never deletes a file that is new or changed, and it stops at
+//    the first entry that stays.
+// 3. An entry stayed: file/undoCopy.ts, which always throws:
+//    - the original is complete and unchanged: the copy is removed (only what the move made),
+//      'Move failed: Could not delete source item. Operation rolled back.'
+//    - part of the copy could not be removed: a copy may remain in the new folder
+//    - the original is not complete: the copy stays, and the error says where it is
 ```
 
-**Usage**: `moveEntry` (`src/main/services/file/moveEntry.ts`), which `FileService.moveItem` runs, calls `undoCopy` in its EXDEV copy+delete path. There is no generic operation stack.
+`FileService.moveItem` runs `moveEntry`. There is no generic operation stack.
 
 ## Testing
 

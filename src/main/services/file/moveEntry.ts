@@ -7,9 +7,9 @@ import { basename, dirname } from 'path'
 import { childPath } from '../../utils/childPath'
 import { logger } from '../LoggingService'
 import { errorCode, PROBE_NAME_PREFIX, renameBack } from './entryProbe'
-import { recordEntry, type EntryRecord } from './entryRecord'
+import { isSameRecord, recordEntry, removeRecorded } from './entryRecord'
 import { releaseHiddenName, takeHiddenName } from './hiddenName'
-import { undoCopy } from './undoCopy'
+import { undoCopy, type UnfinishedMove } from './undoCopy'
 
 /** The start of the name a copy has until it is complete. */
 export const COPY_NAME_PREFIX = `${PROBE_NAME_PREFIX}copy-`
@@ -22,7 +22,8 @@ const NAME_TAKEN_CODES: ReadonlySet<string> = new Set(['name-taken', 'EEXIST', '
  * is impossible – copies it and deletes the original.
  *
  * A move that fails leaves nothing of its own at the target, so an item that
- * was set aside for it can go back.
+ * was set aside for it can go back. One exception: the full copy, when the
+ * original is no longer complete.
  *
  * @param targetPath - A free path; the caller has checked it
  */
@@ -34,22 +35,26 @@ export async function moveEntry(sourcePath: string, targetPath: string, isDirect
     if (errorCode(error) !== 'EXDEV') throw error
   }
 
-  // Before the copy, so that a change made while it runs counts as a change
-  const original = await recordEntry(sourcePath)
-  const copied = await copyToFreePath(sourcePath, targetPath, isDirectory)
-  try {
-    await rm(sourcePath, { recursive: true, force: true })
-  } catch (deleteError) {
-    await undoCopy({ sourcePath, targetPath, original, copied, deleteError })
-  }
+  const { original, copied } = await copyToFreePath(sourcePath, targetPath, isDirectory)
+  // Not one recursive delete: that would take what other programs saved meanwhile too
+  const left = await removeRecorded(sourcePath, original, true)
+  if (left === null) return
+  logger.error('Failed to delete source during move', undefined, { code: left })
+  await undoCopy({ sourcePath, targetPath, original, copied })
 }
 
 /**
  * Copies under a hidden name next to the target, then gives the copy its name.
  * Until then nothing at the target is touched, so a failure removes the hidden
- * copy only, never what another program put there.
+ * copy only, never what another program put there. An original that changes
+ * during the copy is a failure too: the copy could miss the change.
  */
-async function copyToFreePath(sourcePath: string, targetPath: string, isDirectory: boolean): Promise<EntryRecord> {
+async function copyToFreePath(
+  sourcePath: string,
+  targetPath: string,
+  isDirectory: boolean
+): Promise<Pick<UnfinishedMove, 'original' | 'copied'>> {
+  const original = await recordEntry(sourcePath)
   const hiddenName = takeHiddenName(COPY_NAME_PREFIX)
   const hiddenPath = childPath(dirname(targetPath), hiddenName)
   try {
@@ -61,8 +66,11 @@ async function copyToFreePath(sourcePath: string, targetPath: string, isDirector
     }
     // While nobody else knows the name
     const copied = await recordEntry(hiddenPath)
+    if (!isSameRecord(original, await recordEntry(sourcePath))) {
+      throw new Error(`"${basename(sourcePath)}" changed while Erfana copied it, so it was not moved. Try again.`)
+    }
     await giveName(hiddenPath, targetPath, isDirectory)
-    return copied
+    return { original, copied }
   } catch (error) {
     await removeHidden(hiddenPath)
     throw error

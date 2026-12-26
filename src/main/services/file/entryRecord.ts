@@ -7,7 +7,7 @@
  */
 import type { BigIntStats } from 'fs'
 import { lstat, readdir, rmdir, unlink } from 'fs/promises'
-import { join } from 'path'
+import { dirname, join } from 'path'
 import { errorCode, GONE_CODES } from './entryProbe'
 
 /** Path below the item (`''` is the item itself) -> its state; a folder comes before what is in it. */
@@ -47,19 +47,37 @@ export async function isUnchanged(rootPath: string, record: EntryRecord): Promis
   }
 }
 
+/** Whether two records list the same entries in the same state. */
+export const isSameRecord = (a: EntryRecord, b: EntryRecord): boolean =>
+  a.size === b.size && [...a].every(([below, state]) => b.get(below) === state)
+
+/** Whether every folder on the way to an entry is still a folder: a link in its place leads to files of others. */
+async function hasOwnFolders(rootPath: string, below: string): Promise<boolean> {
+  for (let folder = below; folder !== ''; ) {
+    const parent = dirname(folder)
+    folder = parent === '.' ? '' : parent
+    if (stateOf(await lookAt(join(rootPath, folder))) !== FOLDER) return false
+  }
+  return true
+}
+
 /**
- * Removes the recorded entries that nobody changed. Files of other programs
- * stay, and so do the folders that hold them.
+ * Deletes the recorded entries that nobody changed, one after the other. Files
+ * of other programs stay, and so do the folders that hold them.
  *
- * @returns `null` when nothing of the copy is left, else why something is:
+ * Known rest: a change in the moment between the look at an entry and its delete.
+ *
+ * @param stopAtFirst - Stop when one entry stays, so that the rest stays complete
+ * @returns `null` when no recorded entry is left, else why one is:
  *   the file system's code, `changed`, or `none`
  */
-export async function removeRecorded(copyPath: string, record: EntryRecord): Promise<string | null> {
+export async function removeRecorded(rootPath: string, record: EntryRecord, stopAtFirst = false): Promise<string | null> {
   let left: string | null = null
   for (const [below, state] of [...record].reverse()) {
-    const path = join(copyPath, below)
+    if (left !== null && stopAtFirst) break
+    const path = join(rootPath, below)
     try {
-      if (stateOf(await lookAt(path)) !== state) left ??= 'changed'
+      if (!(await hasOwnFolders(rootPath, below)) || stateOf(await lookAt(path)) !== state) left ??= 'changed'
       else if (state === FOLDER) await rmdir(path)
       else await unlink(path)
     } catch (error) {

@@ -8,7 +8,7 @@
  * hoists to module scope. The calls are real; `root/disk2` stands for a second
  * disk, and a test can make the calls on one path fail.
  */
-import { existsSync, mkdirSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, renameSync, symlinkSync, utimesSync, writeFileSync } from 'fs'
 import type * as FsPromises from 'fs/promises'
 import { mkdir, mkdtemp, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
@@ -20,7 +20,7 @@ import { isTemporaryName } from './file/hiddenName'
 import { COPY_NAME_PREFIX } from './file/moveEntry'
 import { REPLACED_NAME_PREFIX } from './file/replaceEntry'
 
-type Call = 'rename' | 'link' | 'cp' | 'copyFile' | 'rm' | 'unlink'
+type Call = 'rename' | 'link' | 'cp' | 'copyFile' | 'rm' | 'rmdir' | 'unlink'
 const { fail, made } = vi.hoisted(() => ({
   /** The code a call fails with, or null to run it. */
   fail: { code: (_call: string, _from: string, _to?: string): string | null => null },
@@ -49,6 +49,10 @@ vi.mock('fs/promises', async (importOriginal) => {
     unlink: async (path: string) => {
       check('unlink', path)
       return real.unlink(path)
+    },
+    rmdir: async (path: string) => {
+      check('rmdir', path)
+      return real.rmdir(path)
     },
     // A copy that fails has already written something
     copyFile: async (from: string, to: string, mode?: number) => {
@@ -203,6 +207,23 @@ describe('FileService.moveItem – when the file system refuses', () => {
       expect([await read('a.md'), await read(hidden), await read('disk2/a.md')]).toEqual(['from another program', 'old', 'new'])
     })
 
+    it('names both items when the full copy from another disk keeps the name of the old one', async () => {
+      await mkdir(at('pack'))
+      await put('pack/old.md', 'old')
+      await mkdir(at('disk2/pack'))
+      await put('disk2/pack/new.md', 'new')
+      fail.code = (call, path) => (call === 'rmdir' && path === at('disk2/pack') ? 'EBUSY' : null)
+
+      const text = await message(service.moveItem(at('disk2/pack'), root, undefined, true))
+
+      const hidden = (await readdir(root)).find((name) => name.startsWith(REPLACED_NAME_PREFIX))!
+      expect(text).toContain('A full copy is in the new folder')
+      expect(text).toContain(`"${hidden}"`)
+      expect(text).toContain('another item has its name now')
+      expect(text).not.toContain('rename it back')
+      expect([await read('pack/new.md'), await read(`${hidden}/old.md`)]).toEqual(['new', 'old'])
+    })
+
     it('keeps the old item when a copy from another disk stops halfway', async () => {
       await put('disk2/a.md', 'new')
       fail.code = (call) => (call === 'copyFile' ? 'ENOSPC' : null)
@@ -247,38 +268,74 @@ describe('FileService.moveItem – when the file system refuses', () => {
       expect(await readdir(root)).toContain(name)
     })
 
-    it.each(['a.md', 'pack'])('an original that cannot be deleted (%s) stays, and the copy is removed', async (name) => {
-      fail.code = (call, path) => (call === 'rm' && path === at(name) ? 'EBUSY' : null)
+    /** The delete of one entry of the original fails, after what other programs did. */
+    const refuseDelete = (path: string, meanwhile?: () => void) => {
+      fail.code = (call, entry) => {
+        if ((call !== 'unlink' && call !== 'rmdir') || entry !== at(path)) return null
+        meanwhile?.()
+        return 'EBUSY'
+      }
+    }
+
+    it.each([
+      ['a.md', 'a.md'],
+      ['pack', 'pack/sub/b.md']
+    ])('an original that cannot be deleted (%s) stays, and the copy is removed', async (name, first) => {
+      refuseDelete(first)
       expect(await message(service.moveItem(at(name), at('disk2/to')))).toBe(
         'Move failed: Could not delete source item. Operation rolled back.'
       )
       expect(await readdir(at('disk2/to'))).toEqual([])
-      expect(await readdir(root)).toContain(name)
+      expect([await read('a.md'), await read('pack/sub/b.md')]).toEqual(['text', 'deep'])
     })
 
-    it('a delete that stops halfway keeps the complete copy, and says so by name', async () => {
-      await put('pack/c.md', 'still there')
-      fail.code = (call, path) => {
-        if (call !== 'rm' || path !== at('pack')) return null
-        rmSync(at('pack/sub'), { recursive: true })
-        return 'EBUSY'
-      }
+    it('a delete that stops halfway keeps the full copy, and says so by name', async () => {
+      refuseDelete('pack')
       const text = await message(service.moveItem(at('pack'), at('disk2/to')))
-      expect(text).toContain('The complete copy of "pack" is in the new folder')
-      expect(text).not.toContain(root)
-      expect([await read('disk2/to/pack/sub/b.md'), await read('disk2/to/pack/c.md')]).toEqual(['deep', 'still there'])
-      expect(await read('pack/c.md')).toBe('still there')
+      expect(text).toBe(
+        'Could not finish moving "pack". A full copy is in the new folder. ' +
+          'The original may miss files or hold newer changes, so compare the two before you delete one.'
+      )
+      expect([await read('disk2/to/pack/sub/b.md'), await readdir(at('pack'))]).toEqual(['deep', []])
     })
 
-    it('keeps the copy when another program made a lost file of the original again', async () => {
+    it('stops at the first entry that cannot be deleted', async () => {
+      const asked: string[] = []
       fail.code = (call, path) => {
-        if (call !== 'rm' || path !== at('pack')) return null
-        rmSync(at('pack/sub/b.md'))
-        writeFileSync(at('pack/sub/b.md'), 'theirs, and new')
+        if ((call !== 'unlink' && call !== 'rmdir') || path.includes('disk2')) return null
+        asked.push(path)
         return 'EBUSY'
       }
-      expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toContain('The complete copy of "pack"')
-      expect([await read('pack/sub/b.md'), await read('disk2/to/pack/sub/b.md')]).toEqual(['theirs, and new', 'deep'])
+      await message(service.moveItem(at('pack'), at('disk2/to')))
+      expect(asked).toEqual([at('pack/sub/b.md')])
+    })
+
+    describe('and another program works in the original', () => {
+      it.each([
+        ['makes a new file', 'pack/new.md'],
+        ['changes a file', 'pack/sub/b.md']
+      ])('moves nothing when it %s during the copy', async (_what, file) => {
+        fail.code = (call) => {
+          if (call === 'cp') writeFileSync(at(file), 'saved meanwhile')
+          return null
+        }
+        expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toBe(
+          '"pack" changed while Erfana copied it, so it was not moved. Try again.'
+        )
+        expect([await read(file), await readdir(at('disk2/to'))]).toEqual(['saved meanwhile', []])
+      })
+
+      it.each([
+        ['makes a new file', 'pack/new.md'],
+        ['makes a deleted file again', 'pack/sub/b.md']
+      ])('deletes nothing of it when it %s during the delete', async (_what, file) => {
+        fail.code = (call, path) => {
+          if (call === 'rmdir' && path === at('pack/sub')) writeFileSync(at(file), 'theirs, and new')
+          return null
+        }
+        expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toContain('A full copy is in the new folder')
+        expect([await read(file), await read('disk2/to/pack/sub/b.md')]).toEqual(['theirs, and new', 'deep'])
+      })
     })
 
     describe('and another program works at the target', () => {
@@ -332,12 +389,10 @@ describe('FileService.moveItem – when the file system refuses', () => {
       })
 
       it('undoing the move leaves a file that others changed without changing its size', async () => {
-        fail.code = (call, path) => {
-          if (call !== 'rm' || path !== at('pack')) return null
+        refuseDelete('pack/sub/b.md', () => {
           writeFileSync(at('disk2/to/pack/sub/b.md'), 'flat')
           utimesSync(at('disk2/to/pack/sub/b.md'), 1000, 1000)
-          return 'EBUSY'
-        }
+        })
         expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toContain('a copy may remain')
         expect(await read('disk2/to/pack/sub/b.md')).toBe('flat')
       })
@@ -352,24 +407,31 @@ describe('FileService.moveItem – when the file system refuses', () => {
       })
 
       it('undoing the move leaves files that others added to the copy or changed in it, and says that a copy may remain', async () => {
-        fail.code = (call, path) => {
-          if (call !== 'rm' || path !== at('pack')) return null
+        refuseDelete('pack/sub/b.md', () => {
           writeFileSync(at('disk2/to/pack/added.md'), 'theirs')
           writeFileSync(at('disk2/to/pack/sub/b.md'), 'changed by them')
-          return 'EBUSY'
-        }
+        })
         expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toBe(
           'Could not move "pack". The original is unchanged, but a copy may remain in the new folder.'
         )
         expect([await read('disk2/to/pack/added.md'), await read('disk2/to/pack/sub/b.md')]).toEqual(['theirs', 'changed by them'])
         expect([await read('pack/sub/b.md'), await readdir(at('pack'))]).toEqual(['deep', ['sub']])
       })
+
+      it.skipIf(process.platform === 'win32')('undoing the move deletes nothing behind a link that took the place of a folder', async () => {
+        refuseDelete('pack/sub/b.md', () => {
+          renameSync(at('disk2/to/pack/sub'), at('in/sub'))
+          symlinkSync(at('in/sub'), at('disk2/to/pack/sub'))
+        })
+        expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toContain('a copy may remain')
+        expect(await read('in/sub/b.md')).toBe('deep')
+      })
     })
 
     it('a copy that cannot be removed either is said so, and no name or path reaches the log', async () => {
       fail.code = (call, path) => {
-        if (call === 'rm' && path === at('pack')) return 'EBUSY'
-        return call === 'unlink' ? 'EACCES' : null
+        if (call !== 'unlink') return null
+        return path === at('pack/sub/b.md') ? 'EBUSY' : 'EACCES'
       }
       expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toBe(
         'Could not move "pack". The original is unchanged, but a copy may remain in the new folder.'

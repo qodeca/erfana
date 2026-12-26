@@ -16,7 +16,7 @@ import { rename, rm } from 'fs/promises'
 import { basename, dirname } from 'path'
 import { childPath } from '../../utils/childPath'
 import { logger } from '../LoggingService'
-import { errorCode, IN_USE_CODES, PROBE_NAME_PREFIX, renameBack } from './entryProbe'
+import { errorCode, IN_USE_CODES, PROBE_NAME_PREFIX, renameBack, type RenameBackFailure } from './entryProbe'
 import { releaseHiddenName, takeHiddenName } from './hiddenName'
 
 /** The start of the name an item has while its replacement moves in. */
@@ -35,11 +35,18 @@ function cannotReplace(name: string, error: unknown): Error {
   )
 }
 
+/** How the user gets the old item back, by why it has no name. */
+const wayBack = ({ code }: RenameBackFailure): string =>
+  code === 'name-taken'
+    ? 'another item has its name now, so give the old one a new name in Finder, Explorer or your file manager, with hidden files shown.'
+    : 'rename it back in Finder, Explorer or your file manager, with hidden files shown.'
+
 /**
  * Runs `move` with the item at `existingPath` out of the way, then deletes that item.
  *
  * @param existingPath - The item to replace, already checked by the caller's guards
- * @param move - Puts the new item in place; when it throws, it must leave nothing there
+ * @param move - Puts the new item in place; when it throws, it must leave nothing there of its own,
+ *   or say in its error what it left
  * @throws the error of `move`, with the old item back under its name; when that
  *   fails too, an error that names the hidden item
  */
@@ -69,7 +76,7 @@ async function replaceUnder(hiddenName: string, existingPath: string, move: () =
     logger.error('Replace left the old item under its hidden name', undefined, { hiddenName, code: failure.code })
     throw new Error(
       `The move failed (${reason(error)}), and the old "${basename(existingPath)}" could not get its name back. ` +
-        `It is now the hidden item "${hiddenName}" in the same folder – rename it back in Finder, Explorer or your file manager, with hidden files shown.`
+        `It is now the hidden item "${hiddenName}" in the same folder – ${wayBack(failure)}`
     )
   }
 
