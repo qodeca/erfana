@@ -1381,15 +1381,51 @@ describe('Main Process - Window Creation', () => {
   })
 
   describe('View menu Reload', () => {
-    it('is wired to the previews, and falls back to the window when none is on screen', async () => {
+    type Reload = (windowId: number, ignoreCache: boolean) => boolean
+    async function wiredReload(): Promise<Reload> {
       mockSetPreviewReloadHandler.mockClear()
       mockIs.dev = false
-
       await import('./index')
-
       await vi.waitFor(() => expect(mockSetPreviewReloadHandler).toHaveBeenCalledTimes(1))
-      const reload = mockSetPreviewReloadHandler.mock.calls[0][0] as (windowId: number, ignoreCache: boolean) => boolean
+      return mockSetPreviewReloadHandler.mock.calls[0][0] as Reload
+    }
+
+    it('answers false with no preview on screen, so the window reloads', async () => {
+      const reload = await wiredReload()
       expect(reload(1, false)).toBe(false)
+    })
+
+    it('hands the window and the cache choice to the previews, and their answer back', async () => {
+      const reloadShown = vi.fn<Reload>(() => true)
+      const done = (): Promise<void> => Promise.resolve()
+      vi.doMock('./ipc/preview-handlers', () => ({
+        registerPreviewHandlers: () => ({ reloadShown, closeWindow: done, dispose: done })
+      }))
+      try {
+        const reload = await wiredReload()
+        expect(reload(7, true)).toBe(true)
+        expect(reloadShown).toHaveBeenLastCalledWith(7, true)
+        reloadShown.mockReturnValue(false)
+        expect(reload(8, false)).toBe(false)
+        expect(reloadShown).toHaveBeenLastCalledWith(8, false)
+      } finally {
+        vi.doUnmock('./ipc/preview-handlers')
+      }
+    })
+  })
+
+  describe('Files outside the project', () => {
+    it('registers their channels once, with the session of the open project', async () => {
+      const registerBeyondProjectHandlers = vi.fn()
+      vi.doMock('./ipc/beyond-project-handlers', () => ({ registerBeyondProjectHandlers }))
+      try {
+        await import('./index')
+        await vi.waitFor(() => expect(registerBeyondProjectHandlers).toHaveBeenCalledTimes(1))
+        const { projectService } = await import('./ipc/file-handlers')
+        expect(registerBeyondProjectHandlers.mock.calls[0][0]).toBe(projectService.session)
+      } finally {
+        vi.doUnmock('./ipc/beyond-project-handlers')
+      }
     })
   })
 

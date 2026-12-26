@@ -97,6 +97,16 @@ export interface PreviewFocusPageResult {
 }
 
 /**
+ * Result of `preview:reload`: whether the panel had a page to reload. `false`
+ * – its open failed, or its view was suspended – means only a new
+ * `preview:open` can show one.
+ */
+export interface PreviewReloadResult {
+  /** `true` when a live page was told to reload. */
+  readonly ok: boolean
+}
+
+/**
  * Result of `preview:copySelection` (#463): whether the page was told to copy
  * its selection. A bare flag for the reason {@link PreviewFocusPageResult} is
  * one, and never the copied text: that stays in main and the clipboard.

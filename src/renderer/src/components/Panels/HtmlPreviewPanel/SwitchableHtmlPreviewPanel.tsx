@@ -6,7 +6,7 @@
  * With the switch off, main destroys every live page. A preview tab that was
  * open kept its toolbar over an empty area, said nothing, and stayed empty
  * after the switch came on again. Here the switch decides what the tab holds:
- * the running preview, or a message with a way to the source. The panel is
+ * the running preview, or a message with a way to the source and to Settings. The panel is
  * mounted again when the switch comes on, and a mounted panel opens its page.
  *
  * Main learns here that this tab is the active one, whatever it holds, so View
@@ -17,6 +17,7 @@
 import type { IDockviewPanelProps } from 'dockview'
 
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
+import { useSettingsStore } from '../../../stores/useSettingsStore'
 import { openFileInPanel } from '../../../utils/openFileInPanel'
 import { PreviewBanner } from './components'
 import { usePreviewReloadKey, useReportActivePreview } from './hooks'
@@ -24,8 +25,9 @@ import { HtmlPreviewPanel, type HtmlPreviewPanelParams } from './HtmlPreviewPane
 
 /** User-facing copy (sentence case); the switch is named as Settings names it. */
 const COPY = {
-  off: '“Run HTML files” is off in settings.',
-  openAsSource: 'Open as source'
+  off: 'This page is not running because “Run HTML files” is off. Turn it on in Settings to see the page.',
+  openAsSource: 'Open as source',
+  openSettings: 'Open settings'
 } as const
 
 /** Cmd/Ctrl+R with no page. */
@@ -46,6 +48,7 @@ function PreviewOff({ api, containerApi, params }: IDockviewPanelProps<HtmlPrevi
         message={COPY.off}
         actionLabel={COPY.openAsSource}
         onAction={() => openFileInPanel(containerApi, params.filePath, { kind: 'editor' })}
+        secondaryAction={{ label: COPY.openSettings, onAction: () => useSettingsStore.getState().openSettings() }}
       />
     </div>
   )

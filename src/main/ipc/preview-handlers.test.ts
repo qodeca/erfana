@@ -274,14 +274,16 @@ describe('registerPreviewHandlers', () => {
       vi.mocked(unregisterOn).mockClear()
       const { bundle } = setup({ graph, isTrustedSender: () => isTrustedSender, resolveWindow: () => ({ id: 1 }) })
       const [channel, listener] = vi.mocked(registerOn).mock.calls[0]
-      const sender = { on: vi.fn() }
+      const pageListeners = new Map<string, () => void>()
+      const sender = { on: vi.fn((event: string, heard: () => void) => pageListeners.set(event, heard)) }
       const send = (payload: unknown): void => listener({ sender } as never, payload)
       /** The active panel the menu's reload would be given for a window. */
       const activeIn = (windowId: number): unknown => {
         bundle.reloadShown(windowId, false)
         return (reloadShown.mock.lastCall as unknown[] | undefined)?.[2]
       }
-      return { bundle, channel, listener, send, activeIn }
+      const navigate = (): void => pageListeners.get('did-navigate')?.()
+      return { bundle, channel, listener, send, activeIn, navigate }
     }
 
     it('names the active preview tab to the reload, for its own window only', () => {
@@ -301,6 +303,14 @@ describe('registerPreviewHandlers', () => {
     ])('takes nothing from %s', (_name, trusted, payload) => {
       const { send, activeIn } = reports(trusted)
       send(payload)
+      expect(activeIn(1)).toBeNull()
+    })
+
+    it("ends when Erfana's page navigates", () => {
+      const { send, activeIn, navigate } = reports()
+      send({ panelId: 'panel-A', active: true })
+      expect(activeIn(1)).toBe('panel-A')
+      navigate()
       expect(activeIn(1)).toBeNull()
     })
 

@@ -182,6 +182,13 @@ describe('HtmlPreviewPanel – keys on the dockview group element', () => {
     expect(preview.reload).toHaveBeenCalledWith('preview-1')
   })
 
+  it('goes past the cache on Ctrl+Shift+R, as View > Force Reload does', () => {
+    renderInGroup()
+    act(() => listeners.loadState?.({ panelId: 'preview-1', state: 'ready', dropped: 0 }))
+    fireEvent.keyDown(document.body, { key: 'R', ctrlKey: true, shiftKey: true })
+    expect(preview.reload).toHaveBeenCalledExactlyOnceWith('preview-1', { ignoreCache: true })
+  })
+
   // Seen in the app: focus is on nothing when a page fails, and the key closed the project.
   it('reloads a failed page on Ctrl+R with focus on nothing', async () => {
     renderInGroup()

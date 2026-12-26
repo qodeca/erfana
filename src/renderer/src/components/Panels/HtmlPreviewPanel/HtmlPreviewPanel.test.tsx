@@ -221,6 +221,24 @@ describe('HtmlPreviewPanel', () => {
     expect(preview.reload).toHaveBeenCalledWith('preview-1')
   })
 
+  it.each([
+    ['Reload', () => void fireEvent.click(screen.getByRole('button', { name: 'Reload' }))],
+    ['the reload key', () => void fireEvent.keyDown(document.body, { key: 'r', ctrlKey: true })]
+  ])('opens the page again on %s when the open failed: there is no page to reload', async (_name, press) => {
+    ;(window.api as unknown as { utils: unknown }).utils = { getPlatform: () => 'win32' }
+    preview.open.mockResolvedValueOnce({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_INVALID_REQUEST })
+    preview.reload.mockResolvedValue({ ok: false })
+    render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
+    await screen.findByRole('alert')
+
+    press()
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(preview.open).toHaveBeenCalledTimes(2)
+    expect(preview.open.mock.calls[1]?.[0]).toMatchObject({ panelId: 'preview-1', filePath: '/proj/page.html' })
+    expect(preview.close).not.toHaveBeenCalled()
+  })
+
   it('drops the published rect when the load fails', async () => {
     // THE DEFECT. `isLive` was `loadState !== 'idle'`, which is TRUE for
     // 'failed'. On failure the panel swaps the placeholder for a banner, so

@@ -351,8 +351,8 @@ export class PreviewViewService implements IPreviewViewService, PreviewFindExpor
     return true
   }
 
-  async reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<void> {
-    this.registry.get(panelId)?.reload(opts?.ignoreCache ?? false)
+  async reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<boolean> {
+    return this.registry.get(panelId)?.reload(opts?.ignoreCache ?? false) ?? false
   }
 
   async swapStylesheet(panelId: string, relPath: string): Promise<boolean> {

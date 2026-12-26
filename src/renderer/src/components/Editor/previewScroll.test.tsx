@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 import { render, screen } from '@testing-library/react'
 import { useRef } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { requestHeadingJump } from './headingJumps'
 import { usePreviewScroll } from './previewScroll'
 
@@ -32,7 +32,15 @@ const dockHidesAndShows = (show: (visible: boolean) => void, whileHidden = (): v
   show(true)
 }
 
+// jsdom has none, so a test that needs it adds its own
+const scrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
+
 describe('usePreviewScroll', () => {
+  afterEach(() => {
+    if (scrollIntoView) Object.defineProperty(Element.prototype, 'scrollIntoView', scrollIntoView)
+    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
   it('puts the reader back where they were when the tab is shown again, every time', () => {
     const { rerender } = render(<Preview visible />)
     const show = (visible: boolean): void => rerender(<Preview visible={visible} />)
@@ -63,5 +71,15 @@ describe('usePreviewScroll', () => {
     )
     expect(jump).toHaveBeenCalledOnce()
     expect(preview().scrollTop).toBe(0)
+  })
+
+  it('a link to a heading that does not exist leaves the reader where they were', () => {
+    const { rerender } = render(<Preview visible />)
+    scrollTo(640)
+    dockHidesAndShows(
+      (visible) => rerender(<Preview visible={visible} />),
+      () => requestHeadingJump('/p/guide.md', 'missing')
+    )
+    expect(preview().scrollTop).toBe(640)
   })
 })

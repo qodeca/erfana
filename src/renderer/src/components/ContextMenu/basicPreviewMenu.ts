@@ -10,8 +10,8 @@
  */
 import type { ContextMenuItem } from './ContextMenu'
 import { clipboardMenuItems } from './clipboardMenuItems'
+import { menuIconFields } from './menuIcons'
 import { TEST_IDS } from '../../constants/testids'
-import { renderIcon } from '../../utils/iconRegistry'
 import { formatShortcut } from '../../utils/shortcutLabel'
 import { textClipboard } from '../../services/textClipboard'
 
@@ -49,7 +49,7 @@ export function basicPreviewMenuItems(spec: BasicPreviewMenuSpec): ContextMenuIt
     copy,
     {
       label: SELECT_ALL_LABEL,
-      icon: renderIcon('text-select', { 'aria-hidden': true }),
+      ...menuIconFields('text-select'),
       shortcut: formatShortcut('A', { mod: true }),
       action: spec.selectAll,
       testId: SELECT_ALL_TEST_ID

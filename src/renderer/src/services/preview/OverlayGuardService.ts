@@ -335,7 +335,8 @@ function readPanelGate(panelId: string): PreviewPanelGate | null {
 }
 
 /**
- * Subscribes to every store behind {@link readPanelGate}.
+ * Subscribes to the stores behind {@link readPanelGate}. Not the preview store:
+ * the guard already recomputes on every change of it (`subscribePreview`).
  *
  * @param listener - Called (no args) after any of them changes
  * @returns One unsubscribe that detaches them all
@@ -344,8 +345,7 @@ function subscribePanelGate(listener: () => void): () => void {
   const unsubscribers = [
     usePreviewChromeGateStore.subscribe(listener),
     usePreviewCollapsedStore.subscribe(listener),
-    usePreviewCoveredStore.subscribe(listener),
-    usePreviewStore.subscribe(listener)
+    usePreviewCoveredStore.subscribe(listener)
   ]
   return () => {
     for (const unsubscribe of unsubscribers) unsubscribe()

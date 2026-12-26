@@ -68,7 +68,13 @@ export interface IPreviewViewService {
    * each sits at its settled layout (issue #124, part 1 §1.5).
    */
   setResizeHold(windowId: number, held: boolean): void
-  reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<void>
+  /**
+   * `preview:reload`: reload the panel's page.
+   *
+   * @returns `false` when the panel has no page to reload – its open failed,
+   * or its view was suspended – so only a new open can show one.
+   */
+  reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<boolean>
   /**
    * `preview:navigate` (issue #124, part 3 §3.1): check, or perform, a
    * same-tab move or a history step for a panel of `windowId`. A refusal is an

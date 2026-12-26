@@ -158,7 +158,10 @@ describe('usePreviewPanelActions – Reload (QG-9 F7)', () => {
     ['the reload key', (actions: ReturnType<typeof usePreviewPanelActions>) => actions.reload()]
   ])('%s ends Select mode first, then reloads the page', (_name, press) => {
     const order: string[] = []
-    const reload = vi.fn(async (_panelId: string) => void order.push('reload'))
+    const reload = vi.fn(async (_panelId: string) => {
+      order.push('reload')
+      return { ok: true }
+    })
     ;(window as unknown as { api: unknown }).api = {
       preview: { onForwardedShortcut: vi.fn(() => () => {}), reload }
     }
@@ -178,5 +181,28 @@ describe('usePreviewPanelActions – Reload (QG-9 F7)', () => {
     expect(order).toEqual(['endSelectMode', 'reload'])
     expect(reload).toHaveBeenCalledTimes(1)
     expect(reload.mock.calls[0]?.[0]).toBe('preview-1')
+  })
+
+  it.each([
+    [true, 0],
+    [false, 1]
+  ])('main answers ok: %s – the page is opened again %i time(s)', async (ok, times) => {
+    ;(window as unknown as { api: unknown }).api = {
+      preview: { onForwardedShortcut: vi.fn(() => () => {}), reload: vi.fn(async () => ({ ok })) }
+    }
+    const reopen = vi.fn()
+    const { result } = renderHook(() =>
+      usePreviewPanelActions({
+        panelId: 'preview-1',
+        filePath: '/proj/page.html',
+        api: { close: vi.fn() },
+        containerApi: {} as DockviewApi,
+        searchProvider: { clearHighlights: vi.fn() },
+        chipRef: { current: null },
+        reopen
+      })
+    )
+    await act(async () => result.current.reload())
+    expect(reopen).toHaveBeenCalledTimes(times)
   })
 })

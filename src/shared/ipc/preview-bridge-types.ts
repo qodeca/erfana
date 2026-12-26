@@ -43,7 +43,8 @@ import type {
   PreviewFindResult,
   PreviewFocusPageResult,
   PreviewNavigateResult,
-  PreviewOpenResult
+  PreviewOpenResult,
+  PreviewReloadResult
 } from './preview-types'
 
 /** The `window.api.preview` bridge. */
@@ -72,8 +73,8 @@ export interface PreviewBridge {
    * (fire-and-forget): the tab View > Reload acts on, also without a page.
    */
   reportActiveTab(report: PreviewActiveTab): void
-  /** Reload the previewed page. */
-  reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<void>
+  /** Reload the previewed page; `ok: false` when the panel has none, so only a new `open` can show one. */
+  reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<PreviewReloadResult>
   /** Approve a remote host, writing back to the project allowlist. */
   approveHost(panelId: string, host: string): Promise<PreviewApproveResult>
   /** Start / advance an in-page find. */

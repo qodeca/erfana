@@ -86,6 +86,11 @@ export interface UsePreviewPanelActionsOptions {
    * a save does not come through here, so it keeps the mode (QG-9 F7).
    */
   onReload?: () => void
+  /**
+   * Opens the page again. Called when main answers a reload with "this panel
+   * has no page": the open failed, or the page is gone.
+   */
+  reopen?: () => void
 }
 
 /** Stands in for a missing `navigation`: no history to step, no banner changes. */
@@ -111,8 +116,11 @@ export interface PreviewPanelActions {
   openingInBrowser: boolean
   /** Open the page the tab shows now in a built-in browser tab (spec 025, 025-FR-010); the preview stays. */
   openInBrowserTab: () => void
-  /** Load the page again: the failed banner's Reload, and Cmd/Ctrl+R in the panel's chrome. */
-  reload: () => void
+  /**
+   * Load the page again: the failed banner's Reload, and Cmd/Ctrl+R in the
+   * panel's chrome. `ignoreCache` is the menu's Force Reload.
+   */
+  reload: (ignoreCache?: boolean) => void
   /** This file is previewed in another window: the text, and "Open as source". */
   limitReachedBanner: PreviewBannerProps
   /**
@@ -171,7 +179,8 @@ export function usePreviewPanelActions({
   navigation = NO_NAVIGATION,
   panelRootRef,
   bandCollapseRef,
-  onReload
+  onReload,
+  reopen
 }: UsePreviewPanelActionsOptions): PreviewPanelActions {
   /**
    * Approve one host, and RETURN the result.
@@ -278,10 +287,16 @@ export function usePreviewPanelActions({
     openFileInPanel(containerApi, filePath, { kind: 'editor' })
   }, [containerApi, filePath])
 
-  const reload = useCallback(() => {
-    onReload?.()
-    void previewGateway.reload(panelId)
-  }, [panelId, onReload])
+  const reload = useCallback(
+    (ignoreCache = false) => {
+      onReload?.()
+      const answer = ignoreCache ? previewGateway.reload(panelId, { ignoreCache }) : previewGateway.reload(panelId)
+      void answer.then(({ ok }) => {
+        if (!ok) reopen?.()
+      })
+    },
+    [panelId, onReload, reopen]
+  )
 
   return {
     approveHost,
@@ -300,7 +315,7 @@ export function usePreviewPanelActions({
     failedBanner: {
       message: navigation.failedBanner.message ?? COPY.failed,
       actionLabel: COPY.reload,
-      onAction: reload,
+      onAction: () => reload(),
       autoFocusAction: true,
       returnAction: navigation.failedBanner.returnAction
     },

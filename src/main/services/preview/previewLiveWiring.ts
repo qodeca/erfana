@@ -60,7 +60,8 @@ import { createPreviewLivePipeline, type PreviewLivePipeline } from './previewLi
 import { createPreviewLiveBackdrop } from './previewLiveBackdrop'
 import { forwardWithHostFocus } from './previewHostFocus'
 import { errorFieldsOf } from './previewErrorFields'
-import { createPreviewHangRecovery } from './previewHangRecovery'
+import { createPreviewHangRecovery, type PreviewHangRecovery } from './previewHangRecovery'
+import type { PreviewLoadState } from './previewLoadState'
 import { unwindConstruction } from './previewLiveTeardown'
 import {
   attachStillFrameFreshness,
@@ -82,10 +83,12 @@ export interface PreviewLiveWiringOwner {
   readonly isTornDown: () => boolean
   /** Latch the view destroyed: its construction failed. */
   readonly markDestroyed: () => void
-  /** `render-process-gone` / `unresponsive`, with Electron's reason. */
+  /** The view's load state; the pipeline reports `ready` into it. */
+  readonly loadState: PreviewLoadState
+  /** `render-process-gone`, with Electron's reason. */
   readonly onCrash: (reason: string) => void
-  /** A hung page answers again: it may be shown. */
-  readonly onHangEnded: () => void
+  /** The page stopped answering. */
+  readonly onHung: () => void
   /** A page `console-message` already classified into a failure input. */
   readonly onConsoleMessage: (input: PreviewFailureInput) => void
   /** The page on screen was unlinked (or renamed away). */
@@ -106,6 +109,8 @@ export interface PreviewLiveParts {
   /** The panel's history and the moves main starts (issue #124, WI-17b). */
   readonly navigator: PreviewPageNavigator
   readonly pipeline: PreviewLivePipeline
+  /** Reload for a page that hangs. */
+  readonly hang: PreviewHangRecovery
   readonly watchCoordinator: IPreviewWatchCoordinator
   readonly reloadPolicy: IPreviewReloadPolicy
   readonly findController: IPreviewFindController
@@ -189,9 +194,10 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     if (late.comments === undefined) reloadPolicy.record(path)
     else late.comments.filterChange(path, () => reloadPolicy.record(path))
   }
-  const hang = createPreviewHangRecovery(wc)
+  const hang = createPreviewHangRecovery(panelId, wc)
   const pipeline = createPreviewLivePipeline({
     ...core,
+    emit: { loadStateChanged: (_panelId, state, dropped) => owner.loadState.report(state, dropped) },
     now: () => deps.now(),
     readEntryHtml: deps.readEntryHtml,
     linkScanner: deps.linkScanner,
@@ -210,6 +216,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
           ignoreCache ? wc.reloadIgnoringCache() : wc.reload()
         )
       }),
+    isHung: () => hang.isHung(),
     isWanted: () => visibility.isWanted(),
     captureWhileVisible: () => visibility.captureWhileVisible(),
     // The latch AND the contents' own state (#120): a contents that died outside
@@ -353,10 +360,10 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
         },
         onUnresponsive: () => {
           hang.unresponsive()
-          owner.onCrash('unresponsive')
+          owner.onHung()
         },
         onResponsive: () => {
-          if (hang.responsive()) owner.onHangEnded()
+          if (hang.responsive()) owner.loadState.hangEnded()
         },
         onDidFinishLoad: () => {
           pipeline.schedule()
@@ -465,6 +472,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     page,
     navigator,
     pipeline,
+    hang,
     watchCoordinator,
     reloadPolicy,
     findController,

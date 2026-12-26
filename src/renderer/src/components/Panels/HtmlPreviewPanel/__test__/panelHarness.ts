@@ -189,7 +189,7 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
       reportActiveTab: vi.fn(),
       open: vi.fn().mockResolvedValue({ ok: true }),
       close: vi.fn().mockResolvedValue(undefined),
-      reload: vi.fn().mockResolvedValue(undefined),
+      reload: vi.fn().mockResolvedValue({ ok: true }),
       setBounds: vi.fn(),
       find: vi.fn().mockResolvedValue(undefined),
       stopFind: vi.fn().mockResolvedValue(undefined),

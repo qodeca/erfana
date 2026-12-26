@@ -45,7 +45,8 @@ import type {
   PreviewFindResult,
   PreviewFocusPageResult,
   PreviewNavigateResult,
-  PreviewOpenResult
+  PreviewOpenResult,
+  PreviewReloadResult
 } from '../shared/ipc/preview-types'
 
 /** Subscribe to a preview event, returning an unsubscribe that removes the same wrapper. */
@@ -88,7 +89,7 @@ export const previewBridge: PreviewBridge = {
 
   reportActiveTab: (report: PreviewActiveTab): void => ipcRenderer.send(PreviewChannels.ACTIVE_TAB, report),
 
-  reload: (panelId: string, opts?: { ignoreCache?: boolean }): Promise<void> =>
+  reload: (panelId: string, opts?: { ignoreCache?: boolean }): Promise<PreviewReloadResult> =>
     ipcRenderer.invoke(PreviewChannels.RELOAD, {
       panelId,
       ...(opts?.ignoreCache !== undefined ? { ignoreCache: opts.ignoreCache } : {})

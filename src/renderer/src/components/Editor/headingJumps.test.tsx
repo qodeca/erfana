@@ -76,9 +76,9 @@ describe('useHeadingJumps', () => {
     else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   })
 
-  function Preview({ heading }: { heading?: string }): JSX.Element {
+  function Preview({ heading, onJumped }: { heading?: string; onJumped?: () => void }): JSX.Element {
     const ref = useRef<HTMLDivElement>(null)
-    useHeadingJumps('/p/second.md', ref)
+    useHeadingJumps('/p/second.md', ref, onJumped)
     return <div ref={ref}>{heading && <h2 id={heading}>Part</h2>}</div>
   }
 
@@ -91,6 +91,20 @@ describe('useHeadingJumps', () => {
     await act(() => vi.advanceTimersByTimeAsync(0))
 
     expect(scroll).toHaveBeenCalledOnce()
+  })
+
+  it('says that it jumped only once the heading is found, never for one that does not exist', async () => {
+    const onJumped = vi.fn()
+    const { rerender } = render(<Preview onJumped={onJumped} />)
+    requestHeadingJump('/p/second.md', 'missing')
+    await act(() => vi.advanceTimersByTimeAsync(ANCHOR_WAIT_MS))
+    expect(onJumped).not.toHaveBeenCalled()
+
+    requestHeadingJump('/p/second.md', 'part')
+    expect(onJumped).not.toHaveBeenCalled()
+    rerender(<Preview heading="part" onJumped={onJumped} />)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(onJumped).toHaveBeenCalledOnce()
   })
 
   it('does nothing after the preview is closed', async () => {

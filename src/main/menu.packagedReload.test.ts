@@ -88,7 +88,7 @@ describe('watchPackagedShortcuts', () => {
   it('gives the menu its keys back with the next key, and not before: a modifier comes up while the page still answers', () => {
     const { contents, press } = watched()
     press(CMD_R)
-    press({ type: 'keyUp', key: 'r', code: 'KeyR', meta: true })
+    press({ type: 'keyUp', key: 'r', code: 'KeyR', meta: false })
     press({ key: 'Shift', code: 'ShiftLeft', meta: true, shift: true })
     expect(contents.menuIgnored).toBe(true)
     expect(press({ key: 't', code: 'KeyT', meta: true })).toEqual({ page: true, menu: true })

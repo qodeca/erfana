@@ -25,6 +25,16 @@ describe('usePreviewReloadKey', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['Cmd+R', { key: 'r', metaKey: true }, false],
+    ['Cmd+Shift+R', { key: 'R', metaKey: true, shiftKey: true }, true]
+  ])('%s says whether to go past the cache, as Reload and Force Reload do', (_name, init, ignoreCache) => {
+    const reload = vi.fn()
+    renderHook(() => usePreviewReloadKey({ isActive: true }, reload))
+    expect(press(init)).toBe(true)
+    expect(reload).toHaveBeenCalledExactlyOnceWith(ignoreCache)
+  })
+
   it('reads the platform: Ctrl+R off macOS', () => {
     vi.mocked(isMacOS).mockReturnValue(false)
     const reload = vi.fn()

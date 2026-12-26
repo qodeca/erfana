@@ -163,7 +163,7 @@ describe('EditorAreaSplitPanel – what it wires around a live preview', () => {
     useGlobalSettingsStore.setState({ settings: { htmlPreview: { enabled: false } } as never })
     const Preview = captured.components!.htmlPreview as ComponentType<Record<string, unknown>>
     render(<Preview params={{ filePath: '/project/a.html' }} api={{ id: 'preview-1', isActive: false, onDidActiveChange: () => ({ dispose: () => {} }) }} containerApi={{}} />)
-    expect(screen.getByRole('alert')).toHaveTextContent('“Run HTML files” is off in settings.')
+    expect(screen.getByRole('alert')).toHaveTextContent('This page is not running because “Run HTML files” is off. Turn it on in Settings to see the page.')
   })
 
   it('the open list of tabs that do not fit covers a live page', async () => {

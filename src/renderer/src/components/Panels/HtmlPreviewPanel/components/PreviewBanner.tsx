@@ -63,6 +63,8 @@ export interface PreviewBannerProps {
   autoFocusAction?: boolean
   /** The failed state's return button (issue #124); absent everywhere else. */
   returnAction?: PreviewBannerReturnAction
+  /** A second way on, after the primary action; it never takes focus. */
+  secondaryAction?: { label: string; onAction: () => void }
 }
 
 /** Props for one banner button. */
@@ -70,7 +72,7 @@ interface BannerButtonProps {
   label: string
   onAction: () => void
   busy: boolean
-  buttonRef: React.RefObject<HTMLButtonElement>
+  buttonRef?: React.RefObject<HTMLButtonElement>
 }
 
 /** One banner button; busy ignores presses but stays focusable. */
@@ -136,7 +138,8 @@ export function PreviewBanner({
   onAction,
   isBusy = false,
   autoFocusAction = false,
-  returnAction
+  returnAction,
+  secondaryAction
 }: PreviewBannerProps): JSX.Element {
   const actionRef = useRef<HTMLButtonElement>(null)
   const returnRef = useRef<HTMLButtonElement>(null)
@@ -167,6 +170,7 @@ export function PreviewBanner({
       {returnLeads && returnButton}
       <BannerButton label={actionLabel} onAction={onAction} busy={isBusy} buttonRef={actionRef} />
       {!returnLeads && returnButton}
+      {secondaryAction && <BannerButton label={secondaryAction.label} onAction={secondaryAction.onAction} busy={false} />}
     </div>
   )
 }

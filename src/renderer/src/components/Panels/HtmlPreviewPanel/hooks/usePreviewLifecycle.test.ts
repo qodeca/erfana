@@ -203,6 +203,76 @@ describe('usePreviewLifecycle – refusals', () => {
     )
   })
 
+  it('reopen sends the open again, and its answer decides', async () => {
+    open.mockResolvedValueOnce({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_INVALID_REQUEST })
+    const { result } = mount()
+    await waitFor(() => expect(result.current.openFailed).toBe(true))
+
+    open.mockResolvedValueOnce({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_INVALID_REQUEST })
+    await act(async () => result.current.reopen())
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(result.current.openFailed).toBe(true)
+
+    open.mockResolvedValueOnce({ ok: true })
+    await act(async () => result.current.reopen())
+    expect(open).toHaveBeenCalledTimes(3)
+    expect(result.current.openFailed).toBe(false)
+  })
+
+  it('reopen waits for an open that still runs', async () => {
+    let answer: (value: unknown) => void = () => {}
+    open.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const { result } = mount()
+    act(() => result.current.reopen())
+    expect(open).toHaveBeenCalledTimes(1)
+
+    await act(async () => answer({ ok: true }))
+    await act(async () => result.current.reopen())
+    expect(open).toHaveBeenCalledTimes(2)
+  })
+
+  it('reopen leaves a suspended panel to the resume, unless that failed', async () => {
+    open.mockResolvedValue({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_SUPERSEDED })
+    const { result } = mount()
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1))
+    act(() => usePreviewStore.getState().setLoadState('preview-a', 'suspended', 0))
+    // The resume and its bounded retries end first
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(5))
+    await act(async () => result.current.reopen())
+    expect(open).toHaveBeenCalledTimes(5)
+  })
+
+  it('reopen brings a suspended panel back when its resume failed', async () => {
+    open.mockResolvedValueOnce({ ok: true })
+    const { result } = mount()
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1))
+    open.mockResolvedValueOnce({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_INVALID_REQUEST })
+    act(() => usePreviewStore.getState().setLoadState('preview-a', 'suspended', 0))
+    await waitFor(() => expect(result.current.openFailed).toBe(true))
+
+    open.mockResolvedValueOnce({ ok: true })
+    await act(async () => result.current.reopen())
+    expect(open).toHaveBeenCalledTimes(3)
+    expect(result.current.openFailed).toBe(false)
+  })
+
+  it('ignores the answer to a reopen that lands after unmount, and reopens nothing then', async () => {
+    open.mockResolvedValueOnce({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_INVALID_REQUEST })
+    const { result, unmount } = mount()
+    await waitFor(() => expect(result.current.openFailed).toBe(true))
+    let answer: (value: unknown) => void = () => {}
+    open.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    act(() => result.current.reopen())
+    mockLogger.warn.mockClear()
+
+    unmount()
+    await act(async () => answer({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_INVALID_REQUEST }))
+    result.current.reopen()
+
+    expect(mockLogger.warn).not.toHaveBeenCalled()
+    expect(open).toHaveBeenCalledTimes(2)
+  })
+
   it('ignores an answer that lands after unmount', async () => {
     let answer: (value: unknown) => void = () => {}
     open.mockReturnValue(new Promise((resolve) => (answer = resolve)))

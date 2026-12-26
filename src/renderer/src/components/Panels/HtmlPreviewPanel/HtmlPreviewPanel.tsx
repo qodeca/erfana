@@ -162,7 +162,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   // Lifecycle, events, bounds, shortcuts
   // ========================================
 
-  const { limitReached, openFailed } = usePreviewLifecycle({
+  const { limitReached, openFailed, reopen } = usePreviewLifecycle({
     panelId,
     filePath,
     placeholderRef,
@@ -318,7 +318,8 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     navigation,
     panelRootRef,
     bandCollapseRef,
-    onReload: comments.endSelectMode
+    onReload: comments.endSelectMode,
+    reopen
   })
 
   // The panel's key chain, comments first: the mode toggle claims its chord

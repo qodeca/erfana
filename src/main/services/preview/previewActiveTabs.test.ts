@@ -7,11 +7,12 @@ import { createPreviewActiveTabs } from './previewActiveTabs'
 
 /** A window's page, which can navigate. */
 function page() {
-  const listeners: Array<() => void> = []
+  const listeners = new Map<string, Array<() => void>>()
+  const heardOn = (event: string): Array<() => void> => listeners.get(event) ?? []
   return {
-    on: (_event: 'did-navigate', listener: () => void) => listeners.push(listener),
-    navigate: () => listeners.forEach(listener => listener()),
-    listeners
+    on: (event: string, listener: () => void) => listeners.set(event, [...heardOn(event), listener]),
+    navigate: () => heardOn('did-navigate').forEach(listener => listener()),
+    heardOn
   }
 }
 
@@ -51,6 +52,6 @@ describe('createPreviewActiveTabs', () => {
     expect(tabs.panelIn(1)).toBeNull()
     tabs.report(1, contents, { panelId: 'a', active: true })
     expect(tabs.panelIn(1)).toBe('a')
-    expect(contents.listeners).toHaveLength(1)
+    expect(contents.heardOn('did-navigate')).toHaveLength(1)
   })
 })

@@ -43,12 +43,12 @@ export function answerHeadingJumps(filePath: string, jump: Jump): () => void {
 /**
  * Lets links in other files reach the headings of this preview.
  *
- * @param onJump - A jump starts now. Must be stable between renders.
+ * @param onJumped - The heading was found and the preview is on its way there. Must be stable between renders.
  */
 export function useHeadingJumps(
   filePath: string | undefined,
   previewRef: RefObject<HTMLElement>,
-  onJump?: () => void
+  onJumped?: () => void
 ): void {
   useEffect(() => {
     if (!filePath) return
@@ -57,11 +57,11 @@ export function useHeadingJumps(
     const stop = answerHeadingJumps(filePath, (anchorId) => {
       cancel()
       if (!previewRef.current) return
-      onJump?.()
       unfinished = anchorId
       cancel = jumpWhenReady(previewRef.current, anchorId, (found) => {
         unfinished = null
-        if (!found) logger.warn('Anchor not found after timeout', { anchorId })
+        if (found) onJumped?.()
+        else logger.warn('Anchor not found after timeout', { anchorId })
       })
     })
     return () => {
@@ -70,5 +70,5 @@ export function useHeadingJumps(
       // A preview that is mounted again (React StrictMode) goes on with the jump
       if (unfinished !== null) requestHeadingJump(filePath, unfinished)
     }
-  }, [filePath, previewRef, onJump])
+  }, [filePath, previewRef, onJumped])
 }

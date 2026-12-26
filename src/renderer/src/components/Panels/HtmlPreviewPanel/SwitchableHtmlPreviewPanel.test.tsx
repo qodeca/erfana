@@ -8,6 +8,7 @@ import type { IDockviewPanelProps } from 'dockview'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
+import { useSettingsStore } from '../../../stores/useSettingsStore'
 import type { HtmlPreviewPanelParams } from './HtmlPreviewPanel'
 
 const { openFileInPanel, opened, closed, reportActiveTab } = vi.hoisted(() => ({ openFileInPanel: vi.fn(), opened: vi.fn(), closed: vi.fn(), reportActiveTab: vi.fn() }))
@@ -39,7 +40,10 @@ function setSwitch(enabled: boolean): void {
 
 describe('SwitchableHtmlPreviewPanel', () => {
   beforeEach(() => vi.clearAllMocks())
-  afterEach(() => useGlobalSettingsStore.setState({ settings: initial }))
+  afterEach(() => {
+    useGlobalSettingsStore.setState({ settings: initial })
+    useSettingsStore.getState().closeSettings()
+  })
 
   it.each([
     ['the switch is on', () => setSwitch(true)],
@@ -57,7 +61,9 @@ describe('SwitchableHtmlPreviewPanel', () => {
     act(() => setSwitch(false))
     expect(closed).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('the page')).not.toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('“Run HTML files” is off in settings.')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This page is not running because “Run HTML files” is off. Turn it on in Settings to see the page.'
+    )
   })
 
   it('switched on again: the page opens by itself', () => {
@@ -95,6 +101,15 @@ describe('SwitchableHtmlPreviewPanel', () => {
     })
     // The platform's own chord, and only that one.
     expect(taken).toHaveLength(1)
+  })
+
+  it('opens Settings, where the switch is', async () => {
+    setSwitch(false)
+    render(<SwitchableHtmlPreviewPanel {...props} />)
+    expect(useSettingsStore.getState().isOpen).toBe(false)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Open settings' }))
+    expect(useSettingsStore.getState().isOpen).toBe(true)
+    expect(openFileInPanel).not.toHaveBeenCalled()
   })
 
   it('offers the source while it is off', async () => {

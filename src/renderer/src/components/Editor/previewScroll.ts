@@ -5,7 +5,8 @@
  *
  * The dock takes a hidden tab out of the page, and the engine then forgets how
  * far it was scrolled. The place is kept here and put back when the tab is
- * shown again. A jump to a heading asked for meanwhile wins.
+ * shown again. A jump to a heading asked for meanwhile wins, once it finds the
+ * heading: a link to one that does not exist leaves the reader where they were.
  */
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useHeadingJumps } from './headingJumps'
