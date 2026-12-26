@@ -114,6 +114,9 @@ describe('second row: icons only (#508, #530)', () => {
     expect(decl(declarationsFor(query?.[2] ?? '', '.erf-brw-address__badge-word'), 'display')).toBe('none')
     expect(decl(declarationsFor(query?.[2] ?? '', '.erf-brw-address'), 'margin-inline')).toBe('var(--space-2)')
     expect(decl(declarationsFor(PANEL_CSS, '.erf-brw-nav'), 'container')).toBe('erf-brw-nav / inline-size')
+    // Same specificity, so the later rule wins: the query must come after the rules it changes.
+    expect(PANEL_CSS.indexOf('@container erf-brw-nav')).toBeGreaterThan(PANEL_CSS.indexOf('\n.erf-brw-address {'))
+    expect(PANEL_CSS.indexOf('@container erf-brw-nav')).toBeGreaterThan(PANEL_CSS.indexOf('\n.erf-brw-address__badge {'))
   })
 
   it('has nothing left that folds by width: no container query, status slot, banner, tag or label', () => {

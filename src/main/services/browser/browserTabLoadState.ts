@@ -29,19 +29,39 @@ export interface TabLoadStateHost {
 
 type LoadStateContents = Pick<WebContents, 'on' | 'navigationHistory'>
 
+/** How many names of pages a tab remembers. */
+const MAX_TOLD_NAMES = 100
+
+/** The newest names that pages of this tab told, as they told them. */
+class ToldNames {
+  private readonly names = new Set<string>()
+
+  add(name: string): void {
+    this.names.delete(name)
+    this.names.add(name)
+    if (this.names.size > MAX_TOLD_NAMES) this.names.delete(this.names.values().next().value!)
+  }
+
+  has(name: string): boolean {
+    return this.names.has(name)
+  }
+}
+
 /**
  * Take the name the history already has for the page. The engine tells a name only when it changes, so a reload of
- * the same page tells nothing. A page without a name has '' here, never its address.
+ * the same page tells nothing. For a page without a name the history has its address, with the start of a long host
+ * first (#448), so only a name that a page told counts.
  */
-function takeKnownTitle(contents: LoadStateContents, host: Pick<TabLoadStateHost, 'title' | 'setTitle'>): void {
+function takeKnownTitle(contents: LoadStateContents, host: Pick<TabLoadStateHost, 'title' | 'setTitle'>, told: ToldNames): void {
   if (host.title() !== '') return
   const history = contents.navigationHistory
   const known = history.getEntryAtIndex(history.getActiveIndex())?.title ?? ''
-  if (known !== '') host.setTitle(sanitizePageText(known))
+  if (told.has(known)) host.setTitle(sanitizePageText(known))
 }
 
 /** Listen on `contents` for the main frame's navigations and loads. */
 export function listenForLoadState(contents: LoadStateContents, host: TabLoadStateHost): void {
+  const told = new ToldNames()
   contents.on('did-start-navigation', (details) => {
     if (!details.isMainFrame || details.isSameDocument || host.firstDocument.isPrime(details.url)) return
     host.deviceMode.navigationStarted()
@@ -54,7 +74,7 @@ export function listenForLoadState(contents: LoadStateContents, host: TabLoadSta
     host.firstDocument.committed()
     host.localLoad.end()
     host.setCommitted(url, true)
-    takeKnownTitle(contents, host)
+    takeKnownTitle(contents, host, told)
     host.setPending(null, true)
     host.deviceMode.committed()
   })
@@ -73,11 +93,12 @@ export function listenForLoadState(contents: LoadStateContents, host: TabLoadSta
   contents.on('did-start-loading', () => host.changed())
   contents.on('did-stop-loading', () => {
     if (host.firstDocument.isPriming) return
-    takeKnownTitle(contents, host)
+    takeKnownTitle(contents, host, told)
     host.localLoad.end()
     host.setPending(null, true)
   })
   contents.on('page-title-updated', (_event, title) => {
+    told.add(title)
     host.setTitle(sanitizePageText(title))
     host.changed()
   })

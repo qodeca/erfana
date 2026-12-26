@@ -205,19 +205,43 @@ describe('the page name after a load that tells none', () => {
     expect(tab.state().title).toBe('Page A')
   })
 
-  it('takes a name that is known only when the load ends', () => {
+  it('takes the name back when the history has it only at the end of the load', () => {
     contents.commit('https://a.test/')
+    contents.emit('page-title-updated', {}, 'Page A', true)
+    contents.entries[0].title = ''
+    reloadSamePage()
     expect(tab.state().title).toBe('')
-    contents.entries[0].title = 'Late'
+    contents.entries[0].title = 'Page A'
     contents.emit('did-stop-loading')
-    expect(tab.state().title).toBe('Late')
+    expect(tab.state().title).toBe('Page A')
   })
 
   it('cleans that name as any other one', () => {
     contents.commit('https://a.test/')
     contents.entries[0].title = 'Bad\u202etxt.exe'
-    contents.emit('did-stop-loading')
+    contents.emit('page-title-updated', {}, 'Bad\u202etxt.exe', true)
+    reloadSamePage()
     expect(tab.state().title).toBe('Badtxt.exe')
+  })
+
+  it('never takes the address that the engine puts in the place of a missing name (#448)', () => {
+    contents.commit('http://accounts.google.com.evil.test/')
+    contents.entries[0].title = 'accounts.google.com.evil.test'
+    contents.emit('did-stop-loading')
+    reloadSamePage()
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('')
+  })
+
+  it('remembers the newest names only, so a page that renames itself all the time costs no memory', () => {
+    contents.commit('https://a.test/')
+    for (let n = 0; n <= 100; n++) contents.emit('page-title-updated', {}, `Name ${n}`, true)
+    contents.entries[0].title = 'Name 0'
+    reloadSamePage()
+    expect(tab.state().title).toBe('')
+    contents.entries[0].title = 'Name 1'
+    reloadSamePage()
+    expect(tab.state().title).toBe('Name 1')
   })
 
   it('a new name told by the page wins', () => {
