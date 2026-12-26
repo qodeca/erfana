@@ -13,6 +13,7 @@
  *   - `will-navigate`        ⇒ `preventDefault` (the page cannot navigate away)
  *   - `render-process-gone`  ⇒ `onRenderProcessGone` (design: `failed` + badge)
  *   - `unresponsive`         ⇒ `onUnresponsive`      (design: `failed` + badge)
+ *   - `responsive`           ⇒ `onResponsive`        (a hung page answers again)
  *   - `did-finish-load`      ⇒ `onDidFinishLoad`     (the rate-limited pipeline)
  *   - `did-fail-load`        ⇒ `onDidFailLoad`, the main frame's only — a
  *     frame's failure is not the page's (issue #124, RX2-3)
@@ -45,6 +46,7 @@ export interface PreviewLifecycleHooks {
   /** The render process is gone; `reason` is Electron's crash reason if known. */
   onRenderProcessGone(reason?: string): void
   onUnresponsive(): void
+  onResponsive(): void
   onDidFinishLoad(): void
   /**
    * The frame tree started loading. Fires for the initial navigation AND for
@@ -152,6 +154,7 @@ export function wirePreviewLifecycle(
     hooks.onRenderProcessGone(details?.reason)
   }
   const onUnresponsive = (): void => hooks.onUnresponsive()
+  const onResponsive = (): void => hooks.onResponsive()
   const onDidFinishLoad = (): void => hooks.onDidFinishLoad()
   const onDidStartLoading = (): void => hooks.onDidStartLoading()
   const onDidStopLoading = (): void => hooks.onDidStopLoading()
@@ -181,6 +184,7 @@ export function wirePreviewLifecycle(
   wc.on('will-navigate', onWillNavigate as (...args: never[]) => void)
   wc.on('render-process-gone', onRenderProcessGone as (...args: never[]) => void)
   wc.on('unresponsive', onUnresponsive as (...args: never[]) => void)
+  wc.on('responsive', onResponsive as (...args: never[]) => void)
   wc.on('did-finish-load', onDidFinishLoad as (...args: never[]) => void)
   // Registered as SIBLINGS of `did-finish-load`, deliberately not routed through
   // it: `onDidFinishLoad` delegates to the rate-limited post-load pipeline,
@@ -243,6 +247,7 @@ export function wirePreviewLifecycle(
       wc.removeListener('will-navigate', onWillNavigate as (...args: never[]) => void)
       wc.removeListener('render-process-gone', onRenderProcessGone as (...args: never[]) => void)
       wc.removeListener('unresponsive', onUnresponsive as (...args: never[]) => void)
+      wc.removeListener('responsive', onResponsive as (...args: never[]) => void)
       wc.removeListener('did-finish-load', onDidFinishLoad as (...args: never[]) => void)
       wc.removeListener('did-start-loading', onDidStartLoading as (...args: never[]) => void)
       wc.removeListener('did-stop-loading', onDidStopLoading as (...args: never[]) => void)

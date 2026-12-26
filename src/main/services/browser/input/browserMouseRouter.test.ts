@@ -14,7 +14,8 @@ vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn()
 import { logger } from '../../LoggingService'
 import { DEFAULT_DOUBLE_CLICK_MS, INITIAL_ROUTING_STATE, reduceRouting, type RoutingEffect, type RoutingEvent, type RoutingState } from '../../../../shared/browser/routingState'
 import { BrowserMouseRouter, type RoutedPoint, type RouterSelection } from './browserMouseRouter'
-import { fakeEvent } from './__test-helpers__/fakeInputContents'
+import { CTRL_PRESS_MAX_MS } from './macCtrlPress'
+import { fakeEvent, keyDown, keyUp } from './__test-helpers__/fakeInputContents'
 
 const BROWSE: RoutingState = { ...INITIAL_ROUTING_STATE, focus: 'page', pageLoaded: true }
 
@@ -27,10 +28,12 @@ let selection: RouterSelection & { hit: 'none' | 'on' | 'off'; calls: string[]; 
 let router: BrowserMouseRouter
 const PICK: RoutingState = { ...BROWSE, pick: true }
 const CLICK = { type: 'pageClick', now: 1234, doubleClickMs: 400 }
+/** The Control key's press, as the engine reports it on `before-input-event`. */
+const CTRL = keyDown('Control', ['control'], { code: 'ControlLeft' })
 
-function send(type: string, button?: 'left' | 'middle' | 'right', at?: RoutedPoint): boolean {
+function send(type: string, button?: 'left' | 'middle' | 'right', at?: RoutedPoint, modifiers?: string[]): boolean {
   const event = fakeEvent()
-  router.handle(event, { type, ...(button === undefined ? {} : { button }), ...(at ?? {}) })
+  router.handle(event, { type, ...(button === undefined ? {} : { button }), ...(at ?? {}), ...(modifiers === undefined ? {} : { modifiers }) })
   return event.prevented
 }
 
@@ -98,6 +101,185 @@ describe('BrowserMouseRouter', () => {
     expect(dispatch).not.toHaveBeenCalled()
     expect(focusPage).not.toHaveBeenCalled()
     expect(replayPress).not.toHaveBeenCalled()
+  })
+
+  describe('a right press on what is selected opens its menu (owner decision 2026-12-25)', () => {
+    const OPEN = { type: 'openMenu', now: 1234, doubleClickMs: 400 }
+    const over = { enabled: true, bubble: 'none' as 'none' | 'element' | 'words', element: false }
+    beforeEach(() => {
+      Object.assign(over, { enabled: true, bubble: 'none', element: false })
+      state = PICK
+      effects = [{ type: 'startCapture', forSelected: true }]
+      const selected = { get enabled() { return over.enabled }, bubbleAt: () => over.bubble, onElement: () => over.element }
+      router = new BrowserMouseRouter({ state: () => state, dispatch, now: () => 1234, doubleClickMs: 400, focusPage, replayPress, selection: () => selection, selected: () => selected })
+    })
+
+    it('on the selected element: at the press, once, and the page sees none of it', () => {
+      over.element = true
+      expect(send('mouseDown', 'right')).toBe(true)
+      expect(dispatch.mock.calls).toEqual([[OPEN]])
+      expect(focusPage).toHaveBeenCalledTimes(1)
+      expect(send('contextMenu')).toBe(true)
+      expect(send('mouseUp', 'right')).toBe(true)
+      expect(dispatch).toHaveBeenCalledTimes(1)
+      expect(selection.calls).toEqual([])
+    })
+
+    it('on its bubble too', () => {
+      over.bubble = 'element'
+      send('mouseDown', 'right')
+      expect(dispatch.mock.calls).toEqual([[OPEN]])
+    })
+
+    it.each([['the selected words', 'none' as const, 'on' as const], ['their bubble', 'words' as const, 'off' as const]])('on %s: the menu is for the words', (_name, bubble, hit) => {
+      over.bubble = bubble
+      selection.hit = hit
+      send('mouseDown', 'right')
+      expect(dispatch.mock.calls).toEqual([[OPEN]])
+      expect(selection.calls).toEqual(['arm'])
+    })
+
+    it('words armed for a menu that did not open are let go', () => {
+      over.bubble = 'words'
+      effects = [{ type: 'note', note: 'pageMoved' }]
+      send('mouseDown', 'right')
+      expect(selection.calls).toEqual(['arm', 'takeArmed'])
+    })
+
+    it('from outside the tab: the page gets the focus first, then the menu opens', () => {
+      state = { ...PICK, focus: 'out' }
+      over.element = true
+      send('mouseDown', 'right')
+      expect(dispatch.mock.calls).toEqual([[CLICK], [OPEN]])
+    })
+
+    it.each([
+      ['another element', () => undefined],
+      ['a tab that cannot draw the bubble', () => Object.assign(over, { enabled: false, element: true })],
+      ['an open menu', () => (Object.assign(over, { element: true }), (state = { ...PICK, surface: 'menu' }))]
+    ])('does nothing on %s', (_name, arrange) => {
+      arrange()
+      expect(send('mouseDown', 'right')).toBe(true)
+      expect(send('mouseUp', 'right')).toBe(true)
+      expect(dispatch).not.toHaveBeenCalled()
+      expect(focusPage).not.toHaveBeenCalled()
+    })
+
+    it('a right press before anything can be selected (no Select marks yet) does nothing', () => {
+      router = new BrowserMouseRouter({ state: () => state, dispatch, now: () => 1234, doubleClickMs: 400, focusPage, replayPress })
+      over.element = true
+      expect(send('mouseDown', 'right')).toBe(true)
+      expect(dispatch).not.toHaveBeenCalled()
+      expect(focusPage).not.toHaveBeenCalled()
+    })
+
+    it('a Ctrl+click on the selected element opens its menu also without a click point to turn', () => {
+      const selected = { enabled: true, bubbleAt: () => over.bubble, onElement: () => over.element }
+      router = new BrowserMouseRouter({ state: () => state, dispatch, now: () => 1234, doubleClickMs: 400, mac: true, focusPage, replayPress, selected: () => selected })
+      over.element = true
+      expect(send('mouseDown', 'left', undefined, ['control', 'leftbuttondown'])).toBe(true)
+      expect(dispatch.mock.calls).toEqual([[OPEN]])
+    })
+
+    describe.each([
+      ['Erfana\'s own engine: the Control key goes down, then a left press without `modifiers`', (): boolean[] => {
+        router.key(CTRL)
+        return [send('mouseDown', 'left'), send('mouseUp', 'left')]
+      }],
+      ['an engine that sends `modifiers` with the press', (): boolean[] => [send('mouseDown', 'left', undefined, ['control', 'leftbuttondown']), send('mouseUp', 'left', undefined, ['control'])]]
+    ])('a Ctrl+click, %s', (_engine, ctrlClick) => {
+      const pressIsRight = vi.fn()
+      const on = (mac: boolean): void => {
+        const selected = { enabled: true, bubbleAt: () => over.bubble, onElement: () => over.element }
+        const clickPoint = { arm: vi.fn(), takeClick: vi.fn(() => null), pressIsRight }
+        router = new BrowserMouseRouter({ state: () => state, dispatch, now: () => 1234, doubleClickMs: 400, mac, focusPage, replayPress, selection: () => selection, selected: () => selected, clickPoint: () => clickPoint })
+      }
+      beforeEach(() => pressIsRight.mockClear())
+
+      it('on the selected element opens its menu on macOS, at the press, and the release does nothing more', () => {
+        on(true)
+        over.element = true
+        expect(ctrlClick()).toEqual([true, true])
+        expect(dispatch.mock.calls).toEqual([[OPEN]])
+        expect(pressIsRight).toHaveBeenCalledTimes(1)
+      })
+
+      it.each([
+        ['on macOS off the selected element', true, false],
+        ['on another system', false, true]
+      ])('stays a left click %s: it selects at the release', (_name, mac, element) => {
+        on(mac)
+        over.element = element
+        expect(ctrlClick()).toEqual([true, true])
+        expect(dispatch.mock.calls).toEqual([[{ ...CLICK, select: true }]])
+        expect(pressIsRight).not.toHaveBeenCalled()
+      })
+
+      it('a left click without Ctrl on the selected element stays a left click on macOS', () => {
+        on(true)
+        over.element = true
+        send('mouseDown', 'left')
+        send('mouseUp', 'left')
+        expect(dispatch.mock.calls).toEqual([[{ ...CLICK, select: true }]])
+      })
+    })
+
+    describe('macOS, a press without `modifiers`: a plain click on the selected element opens nothing', () => {
+      let now: number
+      const plainClick = (): void => {
+        send('mouseDown', 'left')
+        send('mouseUp', 'left')
+      }
+      const SELECTS = [[{ type: 'pageClick', now: expect.any(Number), doubleClickMs: 400, select: true }]]
+      beforeEach(() => {
+        now = 1234
+        over.element = true
+        const selected = { enabled: true, bubbleAt: () => over.bubble, onElement: () => over.element }
+        router = new BrowserMouseRouter({ state: () => state, dispatch, now: () => now, doubleClickMs: 400, mac: true, focusPage, replayPress, selection: () => selection, selected: () => selected })
+      })
+
+      it.each<[string, () => void]>([
+        ['Ctrl held and released before it', () => (router.key(CTRL), router.key(keyUp(CTRL)))],
+        ['Ctrl held, and focus lost before its release', () => (router.key(CTRL), router.reset())],
+        ['Ctrl+C typed before it, no release reported (Select mode keeps both keys from the page)', () => (router.key(CTRL), router.key(keyDown('c', ['control'])))],
+        ['Ctrl held and released long before it, the release not reported', () => (router.key(CTRL), (now += CTRL_PRESS_MAX_MS + 1))]
+      ])('%s', (_name, before) => {
+        before()
+        plainClick()
+        expect(dispatch.mock.calls).toEqual(SELECTS)
+      })
+
+      it.each(['left', 'middle', 'right'] as const)('one Control press counts for one press of the mouse: after a %s press elsewhere it is spent', (button) => {
+        router.key(CTRL)
+        over.element = false
+        send('mouseDown', button)
+        send('mouseUp', button)
+        over.element = true
+        dispatch.mockClear()
+        plainClick()
+        expect(dispatch.mock.calls).toEqual(SELECTS)
+      })
+
+      it('up to the limit the press is still a Ctrl+click: time to aim', () => {
+        router.key(CTRL)
+        now += CTRL_PRESS_MAX_MS
+        send('mouseDown', 'left')
+        expect(dispatch.mock.calls).toEqual([[{ ...OPEN, now }]])
+      })
+
+      it('`modifiers` without Ctrl, when the engine sends them, decide against the key', () => {
+        router.key(CTRL)
+        send('mouseDown', 'left', undefined, ['leftbuttondown'])
+        send('mouseUp', 'left', undefined, [])
+        expect(dispatch.mock.calls).toEqual(SELECTS)
+      })
+    })
+
+    it('a middle press on the selected element does nothing', () => {
+      over.element = true
+      expect(send('mouseDown', 'middle')).toBe(true)
+      expect(dispatch).not.toHaveBeenCalled()
+    })
   })
 
   it('#530 a left press in Select mode is held from the page and confirms at its release, not at the press', () => {
@@ -347,7 +529,7 @@ describe('BrowserMouseRouter – a click while the selection read runs (#530)', 
   const AT = { x: 5, y: 5, globalX: 105, globalY: 205 }
   let now: number
   let land: () => void
-  let points: { arm: Mock<(at: RoutedPoint) => void>; takeClick: Mock<() => null> }
+  let points: { arm: Mock<(at: RoutedPoint) => void>; takeClick: Mock<() => null>; pressIsRight: Mock<() => void> }
 
   /** Let the read's continuation and the decision run. */
   const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
@@ -362,7 +544,7 @@ describe('BrowserMouseRouter – a click while the selection read runs (#530)', 
     now = 1234
     effects = [{ type: 'startCapture' }]
     selection.reading = new Promise<void>((resolve) => (land = resolve))
-    points = { arm: vi.fn(), takeClick: vi.fn(() => null) }
+    points = { arm: vi.fn(), takeClick: vi.fn(() => null), pressIsRight: vi.fn() }
     router = new BrowserMouseRouter({ state: () => state, dispatch, now: () => now, doubleClickMs: 400, focusPage, replayPress, selection: () => selection, clickPoint: () => points })
     vi.mocked(logger.warn).mockClear()
   })

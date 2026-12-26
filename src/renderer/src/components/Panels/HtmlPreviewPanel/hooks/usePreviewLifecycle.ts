@@ -35,7 +35,7 @@
  * @see Issue #74 - HTML preview with CSS and JavaScript execution
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ErrorCode } from '../../../../../../shared/errors'
 import { usePreviewStore } from '../../../../stores/usePreviewStore'
 import { deriveBounds } from '../htmlPreview.logic'
@@ -72,6 +72,11 @@ export interface UsePreviewLifecycleResult {
   holderPanelId: string | null
   /** `true` when `open` failed for a non-limit reason (collapse to failed view). */
   openFailed: boolean
+  /**
+   * Send the `open` again, for a panel that main has no page for. Does nothing
+   * while an `open` runs, or for a suspended panel that the resume brings back.
+   */
+  reopen: () => void
 }
 
 /**
@@ -89,7 +94,7 @@ function initialBounds(el: HTMLElement | null): { x: number; y: number; width: n
  * Opens the preview on mount and closes it on unmount, reporting refusal state.
  *
  * @param options - Panel id, file path, and the placeholder ref.
- * @returns Limit-reached / holder / open-failed flags for the panel body.
+ * @returns Limit-reached / holder / open-failed flags for the panel body, and `reopen`.
  *
  * @example
  * ```tsx
@@ -117,6 +122,8 @@ export function usePreviewLifecycle(
   const [holderPanelId, setHolderPanelId] = useState<string | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
 
+  const openFailedRef = useLatestRef(openFailed)
+
   // `placeholderRef` is read once at open time only; excluding it from deps
   // keeps the open/close to exactly one run per panel id.
   const placeholderRefStable = useLatestRef(placeholderRef)
@@ -126,6 +133,9 @@ export function usePreviewLifecycle(
   // history. Main is authoritative for the page of a live view; the renderer's
   // value matters only when an `open` is sent (first open, crash retry, resume).
   const filePathRef = useLatestRef(filePath)
+
+  /** How many `open`s wait for main's answer. */
+  const opensRunning = useRef(0)
 
   /**
    * Ask main to open this preview. Shared by the mount effect and the resume
@@ -141,6 +151,7 @@ export function usePreviewLifecycle(
       setLimitReached(false)
 
       const filePath = filePathRef.current
+      opensRunning.current++
       try {
         const result = await previewGateway.open({
           panelId,
@@ -200,19 +211,25 @@ export function usePreviewLifecycle(
         logger.error('Preview open threw', error instanceof Error ? error : undefined, {
           panelId: stablePathDigest(panelId)
         })
+      } finally {
+        opensRunning.current--
       }
     },
     [panelId, filePathRef, placeholderRefStable]
   )
 
+  // The open/close run of the current panel id; it also ends a `reopen` still in flight.
+  const runRef = useRef<{ cancelled: boolean } | null>(null)
+
   useEffect(() => {
-    let cancelled = false
+    const run = { cancelled: false }
+    runRef.current = run
 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sending the open is the effect's job; requestOpen clears the last attempt's banners before its first await
-    void requestOpen(() => cancelled)
+    void requestOpen(() => run.cancelled)
 
     return () => {
-      cancelled = true
+      run.cancelled = true
       // Bounded destroy main-side; idempotent (design §5(f)).
       void previewGateway.close(panelId).catch(() => {})
       const store = usePreviewStore.getState()
@@ -220,6 +237,15 @@ export function usePreviewLifecycle(
       if (store.holderPanelId === panelId) store.clearHolder()
     }
   }, [panelId, requestOpen])
+
+  const reopen = useCallback(() => {
+    const run = runRef.current
+    if (!run || run.cancelled || opensRunning.current > 0) return
+    // A resume that failed is not tried again by itself: then the panel says so, and Reload is the way out.
+    const suspended = usePreviewStore.getState().getLoadState(panelId) === 'suspended'
+    if (suspended && !openFailedRef.current) return
+    void requestOpen(() => run.cancelled)
+  }, [panelId, requestOpen, openFailedRef])
 
   // Resume a suspended preview when its tab becomes visible again. Main emits
   // `suspended` after evicting the least recently active view; the still frame
@@ -263,5 +289,5 @@ export function usePreviewLifecycle(
     }
   }, [isVisible, loadState, panelId, requestOpen, resumeAttempt])
 
-  return { limitReached, holderPanelId, openFailed }
+  return { limitReached, holderPanelId, openFailed, reopen }
 }

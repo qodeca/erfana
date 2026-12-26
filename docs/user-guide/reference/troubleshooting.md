@@ -46,7 +46,7 @@ Related issues: [#404](https://github.com/qodeca/erfana/issues/404).
 
 ## HTML preview stopped or reports issues
 
-**What it does:** A stopped preview offers **Reload**. The **Preview issues** list groups problems by kind, such as script errors, blocked hosts, blocked links, missing local files and blocked remote frames. **How to reach it:** Open an HTML file; select the warning count on the preview tab, or **Reload** under **The preview stopped running.** Check the listed issue, correct the project file, and reload. A blocked remote host requires an explicit [permission](html-preview.md#remote-host-permission); an HTML file inside a folder such as `node_modules`, `dist` or `.git` opens as source instead.
+**What it does:** A stopped preview offers **Reload**. The **Preview issues** list groups problems by kind, such as script errors, blocked hosts, blocked links, missing local files and blocked remote frames. **How to reach it:** Open an HTML file; select the warning count on the preview tab, or **Reload** under **The preview stopped running.** or **The page could not be opened.** Check the listed issue, correct the project file, and reload. A blocked remote host requires an explicit [permission](html-preview.md#remote-host-permission); an HTML file inside a folder such as `node_modules`, `dist` or `.git` opens as source instead.
 
 ![Screenshot of the HTML preview issues list.](../images/html-preview/problems.png)
 

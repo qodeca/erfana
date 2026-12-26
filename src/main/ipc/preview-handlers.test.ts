@@ -15,6 +15,7 @@ import { logger } from '../services/LoggingService'
 import { redactedLogError } from '../utils/redactUserInput'
 import { registerPreviewHandlers, type PreviewHandlerDeps } from './preview-handlers'
 import type { PreviewGraph } from './preview/buildPreviewGraph'
+import { registerOn, unregisterOn } from './registry'
 import { registerPreviewLifecycleHandlers } from './preview/lifecycle-handlers'
 import { registerPreviewNavigationHandlers } from './preview/navigation-handlers'
 import { registerPreviewFocusHandlers } from './preview/focus-handlers'
@@ -42,6 +43,12 @@ vi.mock('./preview/find-handlers', () => ({
 }))
 vi.mock('./preview/allowlist-handlers', () => ({
   registerPreviewAllowlistHandlers: vi.fn(() => unregisterAllowlist)
+}))
+vi.mock('./registry', () => ({
+  registerHandle: vi.fn(),
+  registerOn: vi.fn(),
+  unregisterHandle: vi.fn(),
+  unregisterOn: vi.fn()
 }))
 vi.mock('./preview/isTrustedPreviewSender', () => ({ isTrustedPreviewSender: vi.fn(() => true) }))
 vi.mock('../services/LoggingService', () => ({
@@ -244,6 +251,77 @@ describe('registerPreviewHandlers', () => {
     expect(logged).not.toBe(errno)
     expect(logged.message).toBe(redactedLogError(errno)?.message)
     expect(`${logged.message}${logged.stack ?? ''}`).not.toContain('jane')
+  })
+
+  it("hands the menu's Reload to the view service, and its answer back", () => {
+    const { graph } = makeGraph()
+    const reloadShown = vi.fn((windowId: number, _ignoreCache: boolean, _activePanelId: string | null) => windowId === 1)
+    Object.assign(graph.service, { reloadShown })
+    const { bundle } = setup({ graph })
+
+    expect(bundle.reloadShown(1, true)).toBe(true)
+    expect(reloadShown).toHaveBeenLastCalledWith(1, true, null)
+    expect(bundle.reloadShown(2, false)).toBe(false)
+  })
+
+  describe('preview:activeTab', () => {
+    /** The registered listener, over a window whose page can navigate. */
+    function reports(isTrustedSender = true) {
+      const { graph } = makeGraph()
+      const reloadShown = vi.fn(() => true)
+      Object.assign(graph.service, { reloadShown, closeWindow: vi.fn(async () => undefined) })
+      vi.mocked(registerOn).mockClear()
+      vi.mocked(unregisterOn).mockClear()
+      const { bundle } = setup({ graph, isTrustedSender: () => isTrustedSender, resolveWindow: () => ({ id: 1 }) })
+      const [channel, listener] = vi.mocked(registerOn).mock.calls[0]
+      const pageListeners = new Map<string, () => void>()
+      const sender = { on: vi.fn((event: string, heard: () => void) => pageListeners.set(event, heard)) }
+      const send = (payload: unknown): void => listener({ sender } as never, payload)
+      /** The active panel the menu's reload would be given for a window. */
+      const activeIn = (windowId: number): unknown => {
+        bundle.reloadShown(windowId, false)
+        return (reloadShown.mock.lastCall as unknown[] | undefined)?.[2]
+      }
+      const navigate = (): void => pageListeners.get('did-navigate')?.()
+      return { bundle, channel, listener, send, activeIn, navigate }
+    }
+
+    it('names the active preview tab to the reload, for its own window only', () => {
+      const { channel, send, activeIn } = reports()
+      expect(channel).toBe('preview:activeTab')
+      expect(activeIn(1)).toBeNull()
+      send({ panelId: 'panel-A', active: true })
+      expect([activeIn(1), activeIn(2)]).toEqual(['panel-A', null])
+      send({ panelId: 'panel-A', active: false })
+      expect(activeIn(1)).toBeNull()
+    })
+
+    it.each([
+      ['an untrusted sender', false, { panelId: 'panel-A', active: true }],
+      ['a payload with more in it', true, { panelId: 'panel-A', active: true, windowId: 2 }],
+      ['no payload', true, undefined]
+    ])('takes nothing from %s', (_name, trusted, payload) => {
+      const { send, activeIn } = reports(trusted)
+      send(payload)
+      expect(activeIn(1)).toBeNull()
+    })
+
+    it("ends when Erfana's page navigates", () => {
+      const { send, activeIn, navigate } = reports()
+      send({ panelId: 'panel-A', active: true })
+      expect(activeIn(1)).toBe('panel-A')
+      navigate()
+      expect(activeIn(1)).toBeNull()
+    })
+
+    it('ends with the window, and its listener with the bundle', async () => {
+      const { bundle, listener, send, activeIn } = reports()
+      send({ panelId: 'panel-A', active: true })
+      await bundle.closeWindow(1)
+      expect(activeIn(1)).toBeNull()
+      await bundle.dispose()
+      expect(unregisterOn).toHaveBeenCalledWith('preview:activeTab', listener)
+    })
   })
 
   it('tolerates an absent project-change source (no subscribeProjectChanged)', () => {

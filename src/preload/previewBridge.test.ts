@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PreviewChannels, PreviewEvents } from '../shared/ipc/preview-channels'
 import { PreviewNavigateRequestSchema } from '../shared/ipc/preview-navigation-schema'
-import { PreviewSetBoundsSchema } from '../shared/ipc/preview-schema'
+import { PreviewActiveTabSchema, PreviewSetBoundsSchema } from '../shared/ipc/preview-schema'
 import type { PreviewBridge } from '../shared/ipc/preview-bridge-types'
 import { previewBridge } from './previewBridge'
 
@@ -256,6 +256,11 @@ const EVENT_MEMBERS = [
     method: 'onResizeHold',
     channel: PreviewEvents.RESIZE_HOLD,
     payload: { panelId: PANEL_ID, held: true }
+  },
+  {
+    method: 'onReloadRequested',
+    channel: PreviewEvents.RELOAD_REQUESTED,
+    payload: { panelId: PANEL_ID, ignoreCache: true }
   }
 ] as const
 
@@ -417,6 +422,12 @@ describe.each([
     call: () => previewBridge.copySelection(PANEL_ID),
     channel: PreviewChannels.COPY_SELECTION,
     payload: { panelId: PANEL_ID }
+  },
+  {
+    name: 'selectAll',
+    call: () => previewBridge.selectAll(PANEL_ID),
+    channel: PreviewChannels.SELECT_ALL,
+    payload: { panelId: PANEL_ID }
   }
 ])('previewBridge.$name', ({ call, channel, payload }) => {
   it(`invokes ${channel} with the payload the handler expects`, async () => {
@@ -453,6 +464,15 @@ describe('previewBridge.setVisibility', () => {
   })
 })
 
+describe('previewBridge.reportActiveTab', () => {
+  it('sends the report as main validates it, fire-and-forget', () => {
+    const report = { panelId: PANEL_ID, active: true }
+    expect(previewBridge.reportActiveTab(report)).toBeUndefined()
+    expect(ipc.send).toHaveBeenCalledExactlyOnceWith(PreviewChannels.ACTIVE_TAB, report)
+    expect(PreviewActiveTabSchema.safeParse(lastSent()).success).toBe(true)
+  })
+})
+
 /**
  * The bridge's member list, pinned (QG-8 TQ3).
  *
@@ -470,6 +490,7 @@ const BRIDGE_MEMBERS: Record<keyof PreviewBridge, true> = {
   close: true,
   setBounds: true,
   setVisibility: true,
+  reportActiveTab: true,
   reload: true,
   approveHost: true,
   find: true,
@@ -478,6 +499,7 @@ const BRIDGE_MEMBERS: Record<keyof PreviewBridge, true> = {
   navigate: true,
   focusPage: true,
   copySelection: true,
+  selectAll: true,
   onFailuresChanged: true,
   onHostBlocked: true,
   onVisibilityApplied: true,
@@ -490,7 +512,8 @@ const BRIDGE_MEMBERS: Record<keyof PreviewBridge, true> = {
   onForwardedShortcut: true,
   onOpenFileRequested: true,
   onPageChanged: true,
-  onResizeHold: true
+  onResizeHold: true,
+  onReloadRequested: true
 }
 
 describe('previewBridge surface', () => {

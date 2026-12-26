@@ -78,6 +78,7 @@ function makeHooks(): PreviewLifecycleHooks {
   return {
     onRenderProcessGone: vi.fn(),
     onUnresponsive: vi.fn(),
+    onResponsive: vi.fn(),
     onDidFinishLoad: vi.fn(),
     onDidStartLoading: vi.fn(),
     onDidStopLoading: vi.fn(),

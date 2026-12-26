@@ -11,6 +11,7 @@
 
 import type { ITheme } from '@xterm/xterm'
 import type { TerminalState } from './types'
+import { isMenuClick } from '../../../utils/menuClick'
 
 /**
  * Compute terminal state from availability and error status.
@@ -198,6 +199,8 @@ export function shouldApplyResize(
  * call, which validates it in the main process). A refusal or failure is
  * reported through `onError` and never thrown into the addon's mouse handler.
  *
+ * A click that opens the context menu is dropped ({@link isMenuClick}).
+ *
  * @param open - Opens a URL; gets the click for its modifier keys
  * @param onError - Called with the error when the open is refused or fails
  */
@@ -207,6 +210,7 @@ export function createTerminalLinkHandler(
 ): (event: MouseEvent, uri: string) => void {
   return (event, uri) => {
     event.preventDefault()
+    if (isMenuClick(event)) return
     open(uri, event).catch((error: unknown) => onError(error, uri))
   }
 }

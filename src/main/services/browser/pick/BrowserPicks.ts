@@ -83,6 +83,8 @@ export interface BrowserPicksDeps {
     readonly bounds: (hostId: number) => readonly Box[]
     readonly watch: (hostId: number, listener: () => void) => () => void
   }
+  /** Whether window `hostId`'s menu layer draws a menu opened now, above a native page that stays live under it; absent: never. */
+  readonly menuInLayer?: (hostId: number) => boolean
   /** The system highlight colour while forced colours are on, else null (`pickAppSetup.forcedHighlight`); absent: never forced. */
   readonly forcedHighlight?: () => string | null
   /** Add comment's target per confirm (#530 slice 13); absent: no capture has a comment item. */
@@ -137,6 +139,7 @@ export class BrowserPicks {
     // The band places itself synchronously, with the pan and pinch the pick read last (none before the pick exists).
     const read = { latest: (): PageViewport => UNPINCHED }
     const comments = this.deps.comments
+    const heldInPage = (): boolean => tab.surface.engine === 'webview' || (!host.isDestroyed() && this.deps.menuInLayer?.(host.id) === true)
     const pick = new BrowserTabPick({
       tabId: tab.id,
       contents: tab.contents,
@@ -150,12 +153,13 @@ export class BrowserPicks {
       },
       viewSize: () => tab.surface.placement()?.view ?? null,
       watchPlacement: (listener) => tab.surface.watchPlacement(listener),
+      watchZoom: (listener) => tab.zoomSignal.watch(listener),
       viewPerCssPx: () => tab.deviceMode.viewPerCssPx(),
       deviceFrozen: (frozen) => tab.deviceMode.setFrozen(frozen),
       suspendTouch: (suspended) => tab.deviceMode.setTouchSuspended(suspended),
       captureDevice: () => tab.deviceMode.captureDevice(tab.surface.placement()?.view.width ?? 0),
       pickEnded: () => tab.deviceMode.pickEnded(),
-      deviceImage: this.deps.decodePng === undefined ? undefined : deviceSizeImage(tab, this.deps.decodePng, this.deps.clock),
+      deviceImage: this.deps.decodePng === undefined ? undefined : deviceSizeImage(tab, this.deps.decodePng, this.deps.clock, heldInPage),
       // Without facts to decide it (025-FR-013): the applied preset.
       widthPreset: () => ({ kind: 'preset', name: presetOf(tab.deviceMode.applied).recordName }),
       projectRoot: () => tab.projectRoot,
@@ -164,6 +168,7 @@ export class BrowserPicks {
       // One hardened `git check-ignore` for every tab (S-13); it fails open on a project without git.
       isGitIgnored: (root, rel) => this.gitIgnore.isIgnored(root, rel),
       band: this.bandFor(tab, host, () => read.latest()),
+      heldInPage,
       forcedHighlight: this.deps.forcedHighlight,
       commentTarget: comments === undefined ? undefined : (input) => comments.target(input),
       documentAddress: tab.documentAddress,
@@ -217,7 +222,7 @@ export class BrowserPicks {
     return entry?.tab === tab ? entry.pick : null
   }
 
-  /** **Pick this element** from the context menu of tab `tabId` at `at` (page view px). Never rejects. */
+  /** **Select this element** from the context menu of tab `tabId` at `at` (page view px). Never rejects. */
   pickAt(tabId: string, at: { x: number; y: number }): void {
     const pick = this.byTab.get(tabId)?.pick
     if (pick === undefined) return
@@ -352,12 +357,13 @@ export const STILL_COVER_WAIT_MS = 1_000
  * the window, and the view is held out until it ends – or until the menu closes (`menuClosed`), so the page comes
  * back with the menu even while the screenshot is still out. `null` – keep the view-size image – when the view
  * stays in for {@link STILL_COVER_WAIT_MS}, outside device mode, when the menu closed first, or when the capture fails.
- * On the `<webview>` engine at once (engine plan A5, T5.2): an element cannot be taken out of the window, and the
- * screenshot draws it at the device size, cropped, while it runs (measured on Linux).
+ * At once where the page stays in the window under the menu (`heldInPage`): a `<webview>` element cannot be taken out
+ * of it, and the screenshot draws it at the device size, cropped, while it runs (measured on Linux; engine plan A5,
+ * T5.2); a native view under the menu layer has the outline and the bubble painted on it, which the image must not show.
  */
-function deviceSizeImage(tab: BrowserTab, decodePng: (png: Uint8Array) => Bitmap | null, clock: Clock): (menuClosed: AbortSignal) => Promise<Bitmap | null> {
+function deviceSizeImage(tab: BrowserTab, decodePng: (png: Uint8Array) => Bitmap | null, clock: Clock, heldInPage: () => boolean): (menuClosed: AbortSignal) => Promise<Bitmap | null> {
   return async (menuClosed) => {
-    if (tab.deviceMode.mechanism !== 'device' || menuClosed.aborted || tab.surface.engine === 'webview') return null
+    if (tab.deviceMode.mechanism !== 'device' || menuClosed.aborted || heldInPage()) return null
     if (!(await viewOutOfWindow(tab, clock)) || menuClosed.aborted) return null
     const release = tab.surface.holdOut()
     menuClosed.addEventListener('abort', release, { once: true })

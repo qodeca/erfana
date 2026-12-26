@@ -230,7 +230,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByText(/^Comment on /)).toBeNull()
     })
 
-    it('M-13: in Select mode a right-click does nothing; the bubble\'s Select menu is Add comment, then the prompts, and no Copy selection', async () => {
+    it('M-13: in Select mode a right-click with nothing selected does nothing; the bubble\'s Select menu is Add comment, then the prompts, and no Copy selection', async () => {
       const user = userEvent.setup()
       renderPanel()
       await turnModeOn(user)

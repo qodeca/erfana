@@ -14,7 +14,7 @@ Start an import from the project tree, choose a file in your system's file picke
 1. Select **Import a file** in the tree toolbar, or right-click a folder and select **Import...**.
 2. Choose the source document in the file picker. PDF, image and Office files open the **Import document** dialog.
 3. Set **Enable OCR text recognition**, **OCR language**, **Generate page screenshots** and **Screenshot DPI**. Parsing covers at most 1,000 pages. Screenshots cover the first 100 pages only.
-4. Select **Import**. The Markdown file is saved in the project's `import` folder, not in the folder you right-clicked, and page screenshots go under `import/screenshots/`. When it finishes, select **Done** to open the Markdown file. **Done** also sends the **Organize Import** prompt to the terminal. Start your agent first: with only a shell running, the shell runs the prompt as a command.
+4. Select **Import**. The Markdown file is saved in the project's `import` folder, not in the folder you right-clicked, and page screenshots go under `import/screenshots/`. When it finishes, select **Done** to open the Markdown file. **Done** also sends the **Organize Import** prompt to the terminal. Start your agent first: with only a shell running, Erfana sends nothing and says **Prompt not sent**.
 
 ![Screenshot of the Import document dialog with Enable OCR text recognition checked.](../images/import/import-dialog.png)
 ![Screenshot of an imported Markdown file open with its preview side by side.](../images/import/imported-file.png)

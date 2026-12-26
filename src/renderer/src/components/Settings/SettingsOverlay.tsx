@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useSettingsStore } from '../../stores/useSettingsStore'
@@ -311,8 +311,8 @@ export function SettingsOverlay() {
     }
   }, [])
 
-  // Store the currently focused element when overlay opens
-  useEffect(() => {
+  // Remember what opened the overlay. A layout effect runs before the effect in which a section takes the focus.
+  useLayoutEffect(() => {
     if (isOpen) {
       previousActiveElement.current = document.activeElement as HTMLElement
     }

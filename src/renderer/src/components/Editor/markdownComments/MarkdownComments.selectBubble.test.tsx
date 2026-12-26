@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
  * The Markdown Preview's Select mode, select-then-act (owner decisions
- * 2026-12-16): a click only selects, a right-click does nothing, the "…"
+ * 2026-12-16): a click only selects, a right-click opens the menu only on what is selected, the "…"
  * bubble opens the Select menu, Enter selects and then opens, and Esc closes
  * the menu, then clears the selection, then leaves the mode – the real
  * preview, host and menu, with only the bridge mocked.
@@ -102,7 +102,25 @@ describe('Markdown Preview – select, then act (owner decisions 2026-12-16)', (
     expect(await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)).toHaveAccessibleName('H1 heading, line 1')
   })
 
-  it('a right-click does nothing at all in Select mode', async () => {
+  it('a right-click on the selected block opens its Select menu where the pointer is', async () => {
+    const user = await selectMode()
+    await user.click(paragraph())
+    fireEvent.contextMenu(paragraph(), { button: 2, clientX: 40, clientY: 70 })
+    const opened = await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)
+    expect(opened).toHaveAccessibleName('Paragraph, line 3')
+    expect(opened).toHaveStyle({ left: '48px', top: '78px' })
+  })
+
+  it('a right-click on another block does nothing and keeps the selection', async () => {
+    const user = await selectMode()
+    await user.click(paragraph())
+    fireEvent.contextMenu(heading(), { button: 2, clientX: 5, clientY: 5 })
+    expect(menu()).toBeNull()
+    await user.click(bubble() as HTMLElement)
+    expect(await screen.findByTestId(TEST_IDS.CONTEXT_MENU_PREVIEW)).toHaveAccessibleName('Paragraph, line 3')
+  })
+
+  it('a right-click with nothing selected does nothing in Select mode', async () => {
     await selectMode()
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })
     act(() => void paragraph().dispatchEvent(event))

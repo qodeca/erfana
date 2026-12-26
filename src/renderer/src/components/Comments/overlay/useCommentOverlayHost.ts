@@ -243,8 +243,8 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
         if (!answer.ok && answer.reason === 'changed-during-save') void refreshList()
         return answer
       }
-      // OD-06: a thread Erfana removes itself is never "removed outside Erfana".
-      if (request.op === 'deleteThread' || request.op === 'deleteMessage') ownDelete(request.threadKey)
+      // OD-06: a comment Erfana removes itself is never "removed outside Erfana".
+      ownDelete(request)
       if (request.op !== 'add') return src.save(request).then(relistOnUnconfirmed)
       const target = picks.current.get(request.draftToken)
       if (target === undefined) return Promise.resolve({ ok: false, code: ErrorCode.COMMENT_KEY_INVALID, reason: 'key-invalid' })

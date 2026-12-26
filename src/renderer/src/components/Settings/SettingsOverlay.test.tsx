@@ -20,7 +20,7 @@
  * - Transcription section (31 tests)
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest'
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SettingsOverlay } from './SettingsOverlay'
@@ -294,6 +294,28 @@ describe('SettingsOverlay', () => {
 
       expect(control).toHaveFocus()
       expect(close).not.toHaveFocus()
+    })
+
+    it('gives focus back to the button that opened it at a section', () => {
+      // jsdom has no scrolling
+      const hadScroll = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
+      Element.prototype.scrollIntoView = vi.fn()
+      onTestFinished(() => {
+        if (hadScroll) Object.defineProperty(Element.prototype, 'scrollIntoView', hadScroll)
+        else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+      })
+      const opener = document.createElement('button')
+      document.body.appendChild(opener)
+      onTestFinished(() => opener.remove())
+      act(() => useSettingsStore.setState({ isOpen: false, focusSection: null }))
+      render(<SettingsOverlay />)
+      opener.focus()
+
+      act(() => useSettingsStore.getState().openSettings({ section: 'html-preview' }))
+      expect(screen.getByRole('heading', { name: 'HTML preview' })).toHaveFocus()
+
+      act(() => useSettingsStore.getState().closeSettings())
+      expect(opener).toHaveFocus()
     })
 
     it('restores focus when closed', () => {

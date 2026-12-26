@@ -272,6 +272,8 @@ export const CommentDraftOpenedSchema = z
         reason: CommentRefusalReasonSchema.optional(),
         /** The pick was made on a text selection: the menu is the selection menu (M-02, M-04). */
         selection: z.literal(true).optional(),
+        /** A right-click menu outside Select mode, while text is selected in the page: Copy has something to copy – also where {@link selection} is absent. */
+        copyable: z.literal(true).optional(),
         /** The target's text, and the selected words in it when main found them there (024-FR-004). */
         words: CommentDraftWordsSchema.optional(),
         /** Words were selected, but they are not in the file as written (a script added them): the window says so. */

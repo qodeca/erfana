@@ -207,6 +207,7 @@ export function installBrowserPicks(deps: BrowserPicksSetupDeps): BrowserPicksSe
     sessionOf: (contents) => sessions.get(contents) ?? null,
     openBand: bandOpener(),
     covers: windowCovers,
+    menuInLayer: (hostId) => menuLayerOfWindow(BrowserWindow.fromId(hostId))?.status().menu ?? false,
     forcedHighlight,
     ...(comments === undefined ? {} : { comments })
   })

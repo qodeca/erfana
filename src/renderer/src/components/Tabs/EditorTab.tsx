@@ -25,6 +25,7 @@ import { isKeyboardMenuEcho } from '../ContextMenu/contextMenuKey'
 import { useTabTitle } from './useTabTitle'
 import { useProjectManagementContext } from '../../context/ProjectManagementContext'
 import { TEST_IDS, getDynamicTestId } from '../../constants/testids'
+import { closeUnsavedTab } from '../../utils/closeUnsavedTab'
 import { getBasename, getDisplayRelativePath } from '../../utils/fileUtils'
 import { DELETED_TAB_MARKER } from '../../utils/tabTitle'
 import './EditorTab.css'
@@ -76,20 +77,16 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
     async (e?: MouseEvent) => {
       e?.stopPropagation()
 
-      if (isDirty) {
-        const confirmed = await showConfirm({
-          title: 'Unsaved Changes',
-          message: `File "${fileName}" has unsaved changes. Close anyway?`,
-          confirmLabel: 'Close Without Saving',
-          danger: true
-        })
-
-        if (!confirmed) return
-      }
-
-      // Mark as clean before closing to prevent stale state
-      useProjectStore.getState().setEditorDirty(panelId, false)
-      api.close()
+      await closeUnsavedTab({
+        isUnsaved: isDirty,
+        fileName,
+        showConfirm,
+        close: () => {
+          // Mark as clean before closing to prevent stale state
+          useProjectStore.getState().setEditorDirty(panelId, false)
+          api.close()
+        }
+      })
     },
     [api, isDirty, fileName, panelId, showConfirm]
   )

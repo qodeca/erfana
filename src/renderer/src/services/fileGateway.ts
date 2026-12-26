@@ -105,6 +105,7 @@ export const fileGateway: FileBridge = {
   copyItem: forwardStructural('copyItem'),
   checkConflict: forward('checkConflict'),
   validatePath: forward('validatePath'),
+  useFromTerminal: forward('useFromTerminal'),
   readImage: forward('readImage'),
   validateExternal: forward('validateExternal'),
   copyFromExternal: forwardStructural('copyFromExternal'),

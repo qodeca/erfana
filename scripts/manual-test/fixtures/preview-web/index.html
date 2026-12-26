@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser test</title>
+<style>body { font: 16px/1.6 sans-serif; margin: 16px; } button, input { font: inherit; margin: 4px; }</style>
+</head>
+<body>
+<h1>Browser test</h1>
+<p id="facts">Loaded <span id="loaded"></span> · Width <span id="width"></span> · Touch <span id="touch"></span></p>
+<p>The quick brown fox jumps over the lazy dog.</p>
+<p>
+  <a href="two.html">Page two</a> ·
+  <a href="two.html" target="_blank">New tab link</a> ·
+  <a href="long.html">Long page</a> ·
+  <a href="hang.html">Hang page</a>
+</p>
+<p>
+  <button id="popup">Open pop-up</button>
+  <button id="late">Late pop-up</button>
+  <button id="microphone">Microphone</button>
+  <button id="alert">Alert</button>
+  <button id="confirm">Confirm</button>
+</p>
+<p>Result: <span id="result">none</span></p>
+<p><input placeholder="type here" aria-label="type here"></p>
+<script>
+  const at = (id) => document.getElementById(id)
+  const say = (text) => { at('result').textContent = text }
+  const facts = () => {
+    at('width').textContent = innerWidth
+    at('touch').textContent = navigator.maxTouchPoints > 0 ? 'yes' : 'no'
+  }
+  at('loaded').textContent = new Date().toLocaleTimeString('en-GB')
+  facts()
+  addEventListener('resize', facts)
+  const open2 = () => window.open('two.html', '', 'width=400,height=300')
+  at('popup').onclick = open2
+  at('late').onclick = () => setTimeout(open2, 4000)
+  at('microphone').onclick = async () => {
+    say('waits')
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream.getTracks().forEach((t) => t.stop())
+      say('microphone allowed')
+    } catch (e) {
+      say(`microphone refused (${e.name})`)
+    }
+  }
+  at('alert').onclick = () => { alert('Text of the page'); say('alert closed') }
+  at('confirm').onclick = () => say(confirm('Do you agree?'))
+</script>
+</body>
+</html>

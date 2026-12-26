@@ -117,7 +117,10 @@ export function SearchBar({ provider, nativePage }: SearchBarProps) {
         if (!provider) return
         try {
           const results = await provider.search(q, opts)
-          setMatches(results)
+          // Closed, cleared or typed on meanwhile: these are results of other words
+          const wanted = useSearchStore.getState().query
+          if (wanted === q) setMatches(results)
+          else if (wanted === '') provider.clearHighlights()
         } catch {
           // Graceful degradation: log and clear matches (per NFR-006)
           setMatches([])
@@ -131,7 +134,8 @@ export function SearchBar({ provider, nativePage }: SearchBarProps) {
     if (query && provider) {
       debouncedSearch(query, options)
     } else if (!query && provider) {
-      // Clear matches when query is empty
+      // Clear matches when query is empty, and drop the search still waiting for the last words
+      debouncedSearch.cancel()
       setMatches([])
       provider.clearHighlights()
     }

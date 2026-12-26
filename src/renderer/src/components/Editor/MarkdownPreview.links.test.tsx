@@ -409,6 +409,31 @@ describe('MarkdownPreview Link Features', () => {
       expect(link?.getAttribute('title')).toBe('Jump to section: section')
     })
 
+    it('jumps inside its own file when two open files have the same heading', () => {
+      const scrolled: Element[] = []
+      const scroll = vi.fn(function (this: Element) {
+        scrolled.push(this)
+      })
+      vi.stubGlobal('CSS', { escape: (value: string) => value })
+      const before = Element.prototype.scrollIntoView
+      Element.prototype.scrollIntoView = scroll
+      try {
+        const markdown = '[Go](#part)\n\n## Part'
+        const open = ['/test/first.md', '/test/second.md'].map(
+          (filePath) => renderWithToast(<MarkdownPreview content={markdown} filePath={filePath} />).container
+        )
+
+        for (const file of open) act(() => file.querySelector<HTMLElement>('a.anchor-link')?.click())
+
+        // toBe: toEqual calls two headings with the same text equal
+        expect(scrolled).toHaveLength(2)
+        open.forEach((file, index) => expect(scrolled[index]).toBe(file.querySelector('h2')))
+      } finally {
+        Element.prototype.scrollIntoView = before
+        vi.unstubAllGlobals()
+      }
+    })
+
     it('should style anchor links differently from internal links', async () => {
       const markdown = '[Anchor](#section)\n\n[Internal](./file.md)'
       const { container } = await renderWithToastAsync(<MarkdownPreview content={markdown} filePath="/test/file.md" />)

@@ -11,6 +11,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { Terminal } from '@xterm/xterm'
 import { useXtermSession, type UseXtermSessionOptions } from './useXtermSession'
 import { resetKeyboardMenuEcho } from '../../../ContextMenu/contextMenuKey'
+import { terminalHover } from '../../../../services/terminalHover'
 
 type KeyHandler = (event: KeyboardEvent) => boolean
 
@@ -42,7 +43,7 @@ vi.mock('@xterm/xterm', () => ({
       textarea: Object.assign(document.createElement('textarea'), {
         getBoundingClientRect: () => ({ left: -9999, top: -9999, right: -9999, bottom: -9999, width: 0, height: 0 })
       }),
-      buffer: { active: { cursorX: 2, cursorY: 1, baseY: 0, viewportY: 0 } },
+      buffer: { active: { cursorX: 2, cursorY: 1, baseY: 0, viewportY: 0, getLine: () => undefined } },
       open: vi.fn(),
       loadAddon: vi.fn(),
       dispose: vi.fn(),
@@ -121,11 +122,21 @@ describe('useXtermSession menu key (#90)', () => {
     expect(down.defaultPrevented).toBe(true)
     expect(options.onContextMenu).toHaveBeenCalledTimes(1)
     // Below the cursor cell (col 2, row 1), not the parked textarea's corner
-    expect(options.onContextMenu).toHaveBeenCalledWith(104 + 2 * 8, 204 + 2 * 16)
+    expect(options.onContextMenu).toHaveBeenCalledWith(104 + 2 * 8, 204 + 2 * 16, { link: null, appSelection: null })
     // The matching keyup is swallowed too, without opening a second menu
     expect(keyHandler!(key('keyup', { key: 'F10', shiftKey: true }))).toBe(false)
     expect(options.onContextMenu).toHaveBeenCalledTimes(1)
     expect(options.keyEventHandler).not.toHaveBeenCalled()
+  })
+
+  it('Shift+F10 opens the menu for the link the pointer rests on, as a right-click does', async () => {
+    const options = await startSession()
+    const link = { kind: 'web', url: 'https://a.test/', hyperlink: true } as const
+    terminalHover.enter(link)
+
+    keyHandler!(key('keydown', { key: 'F10', shiftKey: true }))
+    expect(options.onContextMenu).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), { link, appSelection: null })
+    terminalHover.leave()
   })
 
   it('the Menu key opens it too, and the native contextmenu echo that follows is ignored', async () => {
@@ -144,7 +155,7 @@ describe('useXtermSession menu key (#90)', () => {
     const options = await startSession()
 
     contextMenuListener!(new MouseEvent('contextmenu', { cancelable: true, clientX: 12, clientY: 34 }))
-    expect(options.onContextMenu).toHaveBeenCalledWith(12, 34)
+    expect(options.onContextMenu).toHaveBeenCalledWith(12, 34, { link: null, appSelection: null })
     const xterm = options.xtermRef.current as unknown as { blur: Mock }
     expect(xterm.blur).not.toHaveBeenCalled()
   })

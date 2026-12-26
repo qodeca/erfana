@@ -28,5 +28,7 @@ export const terminalGateway: TerminalBridge = {
   onError: (...args) => bridge().onError(...args),
   onClear: (...args) => bridge().onClear(...args),
   markClearComplete: (...args) => bridge().markClearComplete(...args),
-  ackOutput: (...args) => bridge().ackOutput(...args)
+  ackOutput: (...args) => bridge().ackOutput(...args),
+  confirmHyperlink: (...args) => bridge().confirmHyperlink(...args),
+  resolveFileLink: (...args) => bridge().resolveFileLink(...args)
 }

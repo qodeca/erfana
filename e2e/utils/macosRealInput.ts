@@ -24,7 +24,11 @@ const EXEC_TIMEOUT_MS = 30_000
 /** The key names the real-key specs use, as xdotool spells them, in the helper's names (`ctrl` is Cmd on macOS). */
 const KEYS: Record<string, string> = {
   'ctrl+a': 'cmd+a',
+  'ctrl+c': 'cmd+c',
   'ctrl+f': 'cmd+f',
+  'ctrl+r': 'cmd+r',
+  'ctrl+shift+r': 'cmd+shift+r',
+  F12: 'f12',
   Return: 'return',
   Escape: 'escape'
 }
@@ -77,6 +81,11 @@ export class MacosRealInput {
   /** Move the pointer to global point (`x`, `y`) without a click. */
   move(x: number, y: number): void {
     this.run('move', String(x), String(y))
+  }
+
+  /** Turn the wheel at global point (`x`, `y`): the page moves down by `px` (up when negative). */
+  scroll(x: number, y: number, px: number): void {
+    this.run('scroll', String(x), String(y), String(px))
   }
 
   /** A drag's start: move to global point (`x`, `y`) and press the left button there. */

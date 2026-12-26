@@ -16,6 +16,7 @@
  */
 
 import { useEffect } from 'react'
+import { closeUnsavedTab } from '../utils/closeUnsavedTab'
 import { isMacOS } from '../utils/platform'
 import { useLatestRef } from './useLatestRef'
 
@@ -140,20 +141,12 @@ export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions): void
             ? currentOptions.isModified()
             : currentOptions.isModified
 
-        if (isModified) {
-          // Show confirmation dialog if unsaved changes
-          const confirmed = await currentOptions.showConfirm({
-            title: 'Unsaved Changes',
-            message: `File "${currentOptions.fileName || 'Untitled'}" has unsaved changes. Close anyway?`,
-            confirmLabel: 'Close Without Saving',
-            danger: true
-          })
-          if (confirmed) {
-            currentOptions.onClose()
-          }
-        } else {
-          currentOptions.onClose()
-        }
+        await closeUnsavedTab({
+          isUnsaved: isModified,
+          fileName: currentOptions.fileName || 'Untitled',
+          showConfirm: currentOptions.showConfirm,
+          close: currentOptions.onClose
+        })
       }
     }
 

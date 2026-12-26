@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { describe, it, expect } from 'vitest'
-import { findCliWrapGroup, joinedPosToBuffer } from './cliWrapJoin.logic'
+import { findCliWrapGroup, joinedPosToBuffer, crossesBreak, findPathWrapGroup } from './cliWrapJoin.logic'
 import type { JoinSegment } from './cliWrapJoin.logic'
 
 /** Helper: create a getLine callback from an array of strings */
@@ -615,4 +615,52 @@ describe('cliWrapJoin.logic', () => {
       expect(r4.columnOffset).toBe(3 + 7)
     })
   })
+})
+
+describe('findPathWrapGroup', () => {
+  const group = (rows: string[], target: number, joiner?: '' | ' ') =>
+    findPathWrapGroup(target, (i) => rows[i] ?? null, joiner)
+
+  it('joins two rows from either one, without the indentation', () => {
+    const rows = ['- family/page-', '  1.jpg', '']
+    for (const target of [0, 1]) {
+      expect(group(rows, target)).toMatchObject({ joinedText: '- family/page-1.jpg', groupStart: 0, groupEnd: 1 })
+    }
+  })
+
+  it('goes on through a row only when that row is one word', () => {
+    expect(group(['a/b', '  c/d', '  e.md'], 0)?.joinedText).toBe('a/bc/de.md')
+    expect(group(['a/b', '  c d', '  e.md'], 0)?.joinedText).toBe('a/bc d')
+  })
+
+  it('puts back the space a break replaced, and still maps to the right cell', () => {
+    const joined = group(['/t/file with', '  spaces.md'], 0, ' ')!
+    expect(joined.joinedText).toBe('/t/file with spaces.md')
+    expect(joinedPosToBuffer(joined.joinedText.indexOf('spaces'), joined.segments)).toEqual({ bufferIndex: 1, columnOffset: 2 })
+  })
+
+  it.each([
+    ['a list item below', ['log/a.md', '- log/b.md']],
+    ['an empty row below', ['log/a.md', '']],
+    ['a row that ends its sentence', ['Hard names:', 'log/b.md']],
+    ['the last row', ['log/a.md']]
+  ])('does not join %s', (_name, rows) => expect(group(rows, 0)).toBeNull())
+
+  it('reaches no further than its bound', () => {
+    const rows = Array.from({ length: 40 }, () => 'aaa/')
+    expect(group(rows, 20)).toMatchObject({ groupStart: 16, groupEnd: 24 })
+  })
+})
+
+describe('crossesBreak', () => {
+  const segments = [
+    { text: 'abc', bufferIndex: 0, strippedPrefix: 0, originalLength: 3 },
+    { text: 'def', bufferIndex: 1, strippedPrefix: 0, originalLength: 3 }
+  ]
+  it.each([
+    [0, 3, false],
+    [3, 6, false],
+    [2, 4, true],
+    [0, 6, true]
+  ])('[%i, %i) is %s', (start, end, crosses) => expect(crossesBreak(start, end, segments)).toBe(crosses))
 })

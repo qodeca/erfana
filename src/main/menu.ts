@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { BrowserWindow, Menu, app, MenuItemConstructorOptions, type BaseWindow } from 'electron'
+import {
+  BrowserWindow,
+  Menu,
+  app,
+  MenuItemConstructorOptions,
+  type BaseWindow,
+  type Input,
+  type KeyboardEvent,
+  type WebContents
+} from 'electron'
 import { spawnNewInstance } from './utils/spawnNewInstance'
 import { PREVIEW } from '../shared/constants'
 import { BROWSER_TAB_EVENTS } from '../shared/ipc/browser-tab-channels'
@@ -48,6 +57,89 @@ export function setPreviewZoomHandler(
   handler: ((step: number) => Promise<boolean>) | null
 ): void {
   previewZoomHandler = handler
+}
+
+/**
+ * Reloads the page of the window's active preview tab, when it has one.
+ * Late-bound for the same reasons as {@link previewZoomHandler}. Returns
+ * `true` when the active tab is a preview, also when it has no page to reload:
+ * the window must not reload over it.
+ */
+let previewReloadHandler: ((windowId: number, ignoreCache: boolean) => boolean) | null = null
+
+/**
+ * Register (or clear, with `null`) the preview reload route.
+ *
+ * WHY THE MENU CANNOT KEEP `role: 'reload'`. The role reloads Erfana's own
+ * window, whatever is on screen. With an HTML preview open, Cmd/Ctrl+R means
+ * "reload this page" – as it does in a browser tab – and the role closed the
+ * project and every tab instead.
+ */
+export function setPreviewReloadHandler(
+  handler: ((windowId: number, ignoreCache: boolean) => boolean) | null
+): void {
+  previewReloadHandler = handler
+}
+
+/**
+ * Whether a menu item was run by its key and not picked in the menu. Electron
+ * sets `triggeredByAccelerator` for every run without a mouse button, so an item
+ * picked with the arrows and Enter has it too – but no modifier key.
+ *
+ * @param event - The click event; `undefined` when code runs the item
+ */
+function pressedAsKey(event: KeyboardEvent | undefined): boolean {
+  return event?.triggeredByAccelerator === true && (event.metaKey === true || event.ctrlKey === true)
+}
+
+/**
+ * A View-menu reload item that prefers the active preview tab over the window.
+ * In a packaged build the key never reloads the window: a slip of the hand
+ * would close the project. The item picked in the menu still does.
+ */
+function reloadItem(label: string, accelerator: string, ignoreCache: boolean): MenuItemConstructorOptions {
+  return {
+    label,
+    accelerator,
+    click: (_item, _window, event) => {
+      const window = BrowserWindow.getFocusedWindow()
+      if (window === null || window.isDestroyed()) return
+      if (previewReloadHandler?.(window.id, ignoreCache) === true) return
+      if (app.isPackaged && pressedAsKey(event)) return
+      if (ignoreCache) window.webContents.reloadIgnoringCache()
+      else window.webContents.reload()
+    }
+  }
+}
+
+/** Keys that only modify another one: pressing or holding one runs no menu item. */
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Meta', 'Control', 'Shift', 'Alt'])
+
+/**
+ * The window keys of a packaged build, on one window's `webContents`. Takes the
+ * place of `optimizer.watchWindowShortcuts` (`@electron-toolkit/utils`) there,
+ * whose block on Cmd/Ctrl+R also kept the key from an HTML preview.
+ *
+ * - **Cmd/Ctrl+R, also with Shift**, reaches Erfana's page and never the menu:
+ *   the active preview tab reloads itself (`usePreviewReloadKey.ts`), a terminal
+ *   keeps its Ctrl+R, and otherwise nothing happens. In any other window (a
+ *   popup, an overlay) the key stays blocked.
+ * - **Cmd/Ctrl+Minus and Cmd/Ctrl+Shift+Equal** stay blocked, as the helper has them.
+ *
+ * @param contents - The `webContents` of a window that was just created
+ */
+export function watchPackagedShortcuts(contents: WebContents): void {
+  contents.on('before-input-event', (event, input: Input) => {
+    if (input.type !== 'keyDown') return
+    const primary = input.control || input.meta
+    // The letter too: the menu matches it, and on some keyboards it sits on another key.
+    const reload = primary && (input.code === 'KeyR' || input.key.toLowerCase() === 'r')
+    // Read when the renderer hands the key back, so only the next real key may change it – not a modifier.
+    if (!MODIFIER_KEYS.has(input.key)) contents.setIgnoreMenuShortcuts(reload)
+    const blockedReload = reload && appWebContentsKind(contents) !== 'main'
+    const blockedZoom = primary && (input.code === 'Minus' || (input.code === 'Equal' && input.shift))
+    if (blockedReload || blockedZoom) event.preventDefault()
+  })
 }
 
 /** Apply a zoom step to the focused window's own web contents. */
@@ -155,8 +247,8 @@ export function createApplicationMenu(): Menu {
     {
       label: 'View',
       submenu: [
-        { role: 'reload' },
-        { role: 'forceReload' },
+        reloadItem('Reload', 'CommandOrControl+R', false),
+        reloadItem('Force Reload', 'CommandOrControl+Shift+R', true),
         { role: 'toggleDevTools' },
         { type: 'separator' },
         zoomItem('Actual Size', 'CommandOrControl+0', 0),

@@ -14,8 +14,9 @@
 /**
  * Preview control channels (renderer → main).
  *
- * `setBounds` and `setVisibility` use send/on (not invoke) — they are
- * high-frequency, fire-and-forget updates. The rest use invoke/handle.
+ * `setBounds`, `setVisibility` and `activeTab` use send/on (not invoke) — they
+ * are fire-and-forget updates, the first two high-frequency. The rest use
+ * invoke/handle.
  */
 export const PreviewChannels = {
   /** Check whether a path is eligible to open as a running preview */
@@ -28,6 +29,12 @@ export const PreviewChannels = {
   SET_BOUNDS: 'preview:setBounds',
   /** Update view visibility with a diagnostic reason (send/on) */
   SET_VISIBILITY: 'preview:setVisibility',
+  /**
+   * A preview tab became the window's active tab, or stopped being it (send/on).
+   * Main cannot see it for a page that is hidden or not running, and View >
+   * Reload must act on that tab, never on Erfana's window.
+   */
+  ACTIVE_TAB: 'preview:activeTab',
   /** Reload the previewed page */
   RELOAD: 'preview:reload',
   /** Approve a remote host, writing back to the project allowlist */
@@ -58,7 +65,9 @@ export const PreviewChannels = {
    * (#463): the right-click menu's Copy selection. Main runs the page's own
    * Copy command; the text never travels to the renderer.
    */
-  COPY_SELECTION: 'preview:copySelection'
+  COPY_SELECTION: 'preview:copySelection',
+  /** Select all of the previewed page: the same menu's Select all. Nothing but a flag comes back. */
+  SELECT_ALL: 'preview:selectAll'
 } as const
 
 /**
@@ -130,7 +139,13 @@ export const PreviewEvents = {
    * (`held: false`, issue #124). The renderer answers the end with a settled
    * bounds push, and main shows the view again once that push is applied.
    */
-  RESIZE_HOLD: 'preview:resizeHold'
+  RESIZE_HOLD: 'preview:resizeHold',
+  /**
+   * View > Reload was picked over this preview tab. Sent to the tab's own
+   * window only: the panel does what its reload key does, also for a tab whose
+   * page could not open, which main has no view of.
+   */
+  RELOAD_REQUESTED: 'preview:reloadRequested'
 } as const
 
 /**

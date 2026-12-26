@@ -7,15 +7,16 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { copySelection, logger } = vi.hoisted(() => ({
+const { copySelection, selectAll, logger } = vi.hoisted(() => ({
   copySelection: vi.fn(),
+  selectAll: vi.fn(),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }
 }))
 
-vi.mock('../../../services/previewGateway', () => ({ previewGateway: { copySelection } }))
+vi.mock('../../../services/previewGateway', () => ({ previewGateway: { copySelection, selectAll } }))
 vi.mock('../../../utils/logger', () => ({ logger }))
 
-import { copyPageSelection } from './copyPageSelection'
+import { copyPageSelection, selectAllOfPage } from './copyPageSelection'
 
 const PANEL = 'preview-/users/alice/site/a.html'
 
@@ -46,5 +47,23 @@ describe('copyPageSelection', () => {
 
     await expect(copyPageSelection(PANEL)).resolves.toBe(false)
     expect(logger.error).toHaveBeenCalledWith('HTML preview copy failed', expect.any(Error))
+  })
+})
+
+describe('selectAllOfPage', () => {
+  it('asks main by panel id only, and copies nothing', async () => {
+    selectAll.mockResolvedValueOnce({ ok: true })
+    await expect(selectAllOfPage(PANEL)).resolves.toBe(true)
+    expect(selectAll).toHaveBeenCalledExactlyOnceWith(PANEL)
+    expect(copySelection).not.toHaveBeenCalled()
+  })
+
+  it('logs a refusal and a failed invoke, without the panel id, and never rejects', async () => {
+    selectAll.mockResolvedValueOnce({ ok: false }).mockRejectedValueOnce(new Error('no handler'))
+    await expect(selectAllOfPage(PANEL)).resolves.toBe(false)
+    await expect(selectAllOfPage(PANEL)).resolves.toBe(false)
+    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(logger.error).toHaveBeenCalledWith('HTML preview select all failed', expect.any(Error))
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('alice')
   })
 })

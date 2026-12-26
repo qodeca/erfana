@@ -117,6 +117,18 @@ describe('useSearchKeyboard', () => {
     })
   })
 
+  it('leaves the key alone while another tab is in front, and answers when this one is', () => {
+    const { rerender } = renderHook(({ enabled }) => useSearchKeyboard({ enabled }), { initialProps: { enabled: false } })
+    const behind = createKeyboardEvent('f', { ctrlKey: true })
+    window.dispatchEvent(behind)
+    expect(mockOpenSearch).not.toHaveBeenCalled()
+    expect(behind.defaultPrevented).toBe(false)
+
+    rerender({ enabled: true })
+    window.dispatchEvent(createKeyboardEvent('f', { ctrlKey: true }))
+    expect(mockOpenSearch).toHaveBeenCalledTimes(1)
+  })
+
   describe('macOS platform (Cmd+F)', () => {
     beforeEach(() => {
       setPlatform('MacIntel')

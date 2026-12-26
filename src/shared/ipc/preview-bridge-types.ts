@@ -5,7 +5,7 @@
  *
  * Single source of truth consumed by both the preload implementation and the
  * renderer typing, mirroring `ClaudeStatusBridge`. `setBounds` /
- * `setVisibility` are fire-and-forget sends; the rest are invoke round-trips.
+ * `setVisibility` / `reportActiveTab` are fire-and-forget sends; the rest are invoke round-trips.
  *
  * Moved out of `preview-schema.ts` in issue #124 (WI-7) because that file is at
  * its size cap; it re-exports this interface, so no import path changed. The
@@ -17,9 +17,11 @@
 import type {
   PreviewNavigateRequest,
   PreviewPageChangedPayload,
+  PreviewReloadRequestedPayload,
   PreviewResizeHoldPayload
 } from './preview-navigation-schema'
 import type {
+  PreviewActiveTab,
   PreviewAllowlistChangedPayload,
   PreviewBackdropPayload,
   PreviewBoundsAppliedPayload,
@@ -42,7 +44,8 @@ import type {
   PreviewFindResult,
   PreviewFocusPageResult,
   PreviewNavigateResult,
-  PreviewOpenResult
+  PreviewOpenResult,
+  PreviewReloadResult
 } from './preview-types'
 
 /** The `window.api.preview` bridge. */
@@ -66,8 +69,13 @@ export interface PreviewBridge {
   ): void
   /** Update view visibility with a diagnostic reason (fire-and-forget). */
   setVisibility(panelId: string, visible: boolean, reason: string): void
-  /** Reload the previewed page. */
-  reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<void>
+  /**
+   * This preview tab became the window's active tab, or stopped being it
+   * (fire-and-forget): the tab View > Reload acts on, also without a page.
+   */
+  reportActiveTab(report: PreviewActiveTab): void
+  /** Reload the previewed page; `ok: false` when the panel has none, so only a new `open` can show one. */
+  reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<PreviewReloadResult>
   /** Approve a remote host, writing back to the project allowlist. */
   approveHost(panelId: string, host: string): Promise<PreviewApproveResult>
   /** Start / advance an in-page find. */
@@ -95,6 +103,8 @@ export interface PreviewBridge {
    * the flag: `{ ok: false }` means no live page of this window was there.
    */
   copySelection(panelId: string): Promise<PreviewCopySelectionResult>
+  /** Select all of a panel's page; `{ ok: false }` as for {@link copySelection}. */
+  selectAll(panelId: string): Promise<PreviewCopySelectionResult>
   /** Subscribe to failure-log changes; returns an unsubscribe. */
   onFailuresChanged(callback: (payload: PreviewFailureListPayload) => void): () => void
   /** Subscribe to host-block events; returns an unsubscribe. */
@@ -128,4 +138,6 @@ export interface PreviewBridge {
   onPageChanged(callback: (payload: PreviewPageChangedPayload) => void): () => void
   /** A window-edge resize hid this panel's view, or ended (issue #124). */
   onResizeHold(callback: (payload: PreviewResizeHoldPayload) => void): () => void
+  /** View > Reload was picked over this window's active preview tab. */
+  onReloadRequested(callback: (payload: PreviewReloadRequestedPayload) => void): () => void
 }

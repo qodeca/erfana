@@ -15,10 +15,11 @@
  * checked with `CommentDataSchema`; the readable lines compared trimmed, with
  * the agent note skipped. Pure: no Electron, no file system.
  */
-import { parseDataJson, scanJson, type DamageReason } from '../../../shared/comments/blocks'
+import { parseDataJson, scanJson, type DamageReason, type ParsedBlock } from '../../../shared/comments/blocks'
 import {
   AGENT_NOTE_PREFIX,
   BLOCK_MARKER,
+  COMMENT_ID_PATTERN,
   CommentDataSchema,
   FORMAT_VERSION,
   LINE_BREAK,
@@ -127,4 +128,17 @@ export function rebuildViewOf(raw: string, reason: DamageReason): RebuildView | 
  */
 export function rebuildDataOf(raw: string, reason: DamageReason): CommentData | undefined {
   return REBUILDABLE.has(reason) ? readableOf(raw)?.data : undefined
+}
+
+/**
+ * The id of the thread a damaged block is: its data's, which a repair keeps,
+ * else the one its header names.
+ *
+ * @param raw - The block's text as the file has it.
+ * @param block - The block as the parse read it.
+ * @returns The id, or `undefined` when neither holds one Erfana could have written.
+ */
+export function damagedThreadIdOf(raw: string, block: Extract<ParsedBlock, { kind: 'damaged' }>): string | undefined {
+  const id = rebuildDataOf(raw, block.reason)?.id ?? block.headerId
+  return id !== undefined && COMMENT_ID_PATTERN.test(id) ? id : undefined
 }

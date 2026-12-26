@@ -23,6 +23,7 @@ The preview-page preload may import **exactly one folder outside its own entry: 
 - `modeState.ts` – `reduceCommentMode`, the comment-mode state machine (`set` from the window; Esc while on leaves the mode, tells the window and keeps the key from the page; Esc while off is the page's). The preload's controller follows its steps.
 - `gesture.ts` – `classifyGesture`, the select-or-pick rule, used in comment mode by both previews, and `selectsOutsideMode`, the stricter rule the HTML Preview uses outside it.
 - `pickerKeys.ts` – `pickerStepOf`, the keyboard picker's one key rule, and `movePicker`, its walk over a tree the host hands in. Main reads `pickerStepOf` too, to record the key the page acts on.
+- `rightClick.ts` – `isRightClick`, whether a `contextmenu` event is a right-click and not the Menu key's.
 - `pointerFollow.ts` – `pointerTakesOver`, whether a pointer move hands the picker to what is under it.
 
 This amends **ADR 0005 decision 6 only**, and only its import allow-list.

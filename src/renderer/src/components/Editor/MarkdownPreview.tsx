@@ -27,6 +27,8 @@ import { extractFrontmatter } from '../../utils/frontmatterParser'
 import { useDiagramViewerStore } from '../../stores/useDiagramViewerStore'
 import { useGlobalSettingsStore } from '../../stores/useGlobalSettingsStore'
 import { useToast } from '../Toast/ToastContext'
+import { anchorIdOf, jumpToAnchor } from './previewAnchor'
+import { usePreviewScroll } from './previewScroll'
 import { resolveMarkdownLink, getLinkTooltip, type ResolvedLink } from '../../utils/markdownLinkResolver'
 import {
   isDangerousProtocol,
@@ -49,10 +51,6 @@ import { MarkdownImage, MarkdownImageStoreContext, MARKDOWN_IMAGE_SETTLED_EVENT 
 import { MarkdownImageStore } from './markdownImageStore'
 import './MarkdownPreview.css'
 import { fileGateway } from '../../services/fileGateway'
-
-// Anchor scroll configuration
-const ANCHOR_SCROLL_TIMEOUT_MS = 2000 // Wait up to 2s for anchor element to appear in DOM
-const ANCHOR_SCROLL_RETRY_INTERVAL_MS = 100 // Check every 100ms if anchor exists
 
 // Live-render scheduling (finding [31]: the preview was rebuilt on every keystroke).
 // A body render that fits in one frame keeps the preview live per keystroke; one
@@ -109,15 +107,6 @@ interface MarkdownPreviewProps {
 }
 
 export interface MarkdownPreviewHandle {
-  /**
-   * Scroll to a heading anchor by ID
-   * Uses MutationObserver and polling to wait for the element to appear
-   * @param anchorId - The heading ID to scroll to
-   * @param options - Optional configuration
-   * @param options.timeout - Max time to wait for element (default: 2000ms)
-   * @param options.retryInterval - Interval between retries (default: 100ms)
-   */
-  scrollToAnchor: (anchorId: string, options?: { timeout?: number; retryInterval?: number }) => void
   element: HTMLDivElement | null
   /**
    * Bring the preview fully up to date with the latest content: release any
@@ -445,20 +434,8 @@ function createMarkdownComponents(
 
       // Handle anchor-only links (same-document navigation)
       if (isAnchorOnly) {
-        // Heading ids are the decoded text: `[x](#été)` arrives as `#%C3%A9t%C3%A9`
-        let anchorId = href.slice(1)
-        try {
-          anchorId = decodeURIComponent(anchorId)
-        } catch {
-          // malformed escape: use the text as written
-        }
-        // Scroll to anchor within current preview
-        const targetElement = document.getElementById(anchorId)
-        if (targetElement) {
-          targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        } else {
-          logger.warn('Anchor not found', { anchorId })
-        }
+        const preview = (e.currentTarget as HTMLElement).closest<HTMLElement>('.markdown-preview')
+        if (!jumpToAnchor(preview, anchorIdOf(href))) logger.warn('Anchor not found', { href })
         return
       }
 
@@ -902,72 +879,7 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
       [showToast] // Only depend on showToast, not on filePath or onOpenFile
     )
 
-    /**
-     * Scroll to a heading anchor by ID with retry mechanism
-     * Used for fragment navigation (e.g., #section-name)
-     *
-     * Uses MutationObserver to wait for the anchor element to appear in the DOM,
-     * avoiding the need for arbitrary setTimeout delays.
-     *
-     * @param anchorId - The heading ID to scroll to
-     * @param options - Configuration options
-     * @param options.timeout - Max time to wait for element (default: 2000ms)
-     * @param options.retryInterval - Interval between retries (default: 100ms)
-     */
-    const scrollToAnchor = useCallback((anchorId: string, options?: { timeout?: number; retryInterval?: number }) => {
-      if (!previewRef.current) return
-
-      const { timeout = ANCHOR_SCROLL_TIMEOUT_MS, retryInterval = ANCHOR_SCROLL_RETRY_INTERVAL_MS } = options || {}
-      const startTime = Date.now()
-
-      const attemptScroll = () => {
-        if (!previewRef.current) return
-
-        const targetElement = previewRef.current.querySelector(`#${CSS.escape(anchorId)}`)
-
-        if (targetElement) {
-          targetElement.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-          })
-          return true
-        }
-        return false
-      }
-
-      // Try immediate scroll first
-      if (attemptScroll()) return
-
-      // Set up MutationObserver to watch for the anchor element appearing
-      const observer = new MutationObserver(() => {
-        if (attemptScroll()) {
-          observer.disconnect()
-        }
-      })
-
-      observer.observe(previewRef.current, {
-        childList: true,
-        subtree: true
-      })
-
-      // Fallback: Also poll with intervals in case MutationObserver misses it
-      const intervalId = setInterval(() => {
-        if (attemptScroll() || Date.now() - startTime > timeout) {
-          clearInterval(intervalId)
-          observer.disconnect()
-
-          if (Date.now() - startTime > timeout) {
-            logger.warn('Anchor not found after timeout', { anchorId })
-          }
-        }
-      }, retryInterval)
-
-      // Cleanup after timeout
-      setTimeout(() => {
-        clearInterval(intervalId)
-        observer.disconnect()
-      }, timeout)
-    }, [])
+    usePreviewScroll(filePath, previewRef, isVisible)
 
     // -----------------------------------------------------------------------
     // flush(): used by export so it never captures a preview that is behind
@@ -999,9 +911,8 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
       await workTracker.whenIdle(PREVIEW_FLUSH_TIMEOUT_MS)
     }, [releaseNow, workTracker])
 
-    // Expose scrollToAnchor, flush and the DOM element via ref
+    // Expose flush and the DOM element via ref
     useImperativeHandle(ref, () => ({
-      scrollToAnchor,
       flush,
       element: previewRef.current
     }))

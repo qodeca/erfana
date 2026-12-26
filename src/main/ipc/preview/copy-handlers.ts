@@ -40,7 +40,7 @@ import { redactedLogError } from '../../utils/redactUserInput'
 import { registerHandle, unregisterHandle } from '../registry'
 
 /** The copy service surface (a slice of {@link IPreviewViewService}). */
-export type PreviewCopyService = Pick<IPreviewViewService, 'copySelection'>
+export type PreviewCopyService = Pick<IPreviewViewService, 'copySelection' | 'selectAll'>
 
 /** Injected collaborators for the copy handler. */
 export interface PreviewCopyHandlerDeps {
@@ -53,7 +53,7 @@ export interface PreviewCopyHandlerDeps {
 /** Every refusal, so the renderer has one shape to read. */
 const REFUSED: PreviewCopySelectionResult = { ok: false }
 
-/** Register `preview:copySelection`. Returns the function that removes it. */
+/** Register `preview:copySelection` and `preview:selectAll`. Returns the function that removes them. */
 export function registerPreviewCopyHandlers(deps: PreviewCopyHandlerDeps): () => void {
   const { service, isTrustedSender } = deps
   const resolveWindow =
@@ -61,18 +61,18 @@ export function registerPreviewCopyHandlers(deps: PreviewCopyHandlerDeps): () =>
     ((event: IpcMainInvokeEvent) =>
       BrowserWindow.fromWebContents(event.sender) as Pick<PreviewWindowLike, 'id'> | null)
 
-  registerHandle(
-    PreviewChannels.COPY_SELECTION,
-    async (event, arg: unknown): Promise<PreviewCopySelectionResult> => {
+  /** One edit command on a panel's page: sender gate, payload, the sender's window, then `run`. */
+  const register = (channel: string, run: (panelId: string, windowId: number) => boolean): void =>
+    registerHandle(channel, async (event, arg: unknown): Promise<PreviewCopySelectionResult> => {
       // No sender URL in the line: main's drop lines carry fixed fields only.
       if (!isTrustedSender(event)) {
-        logger.warn('Rejected preview:copySelection from untrusted sender')
+        logger.warn(`Rejected ${channel} from untrusted sender`)
         return REFUSED
       }
       try {
         const parsed = PreviewPanelRequestSchema.safeParse(arg)
         if (!parsed.success) {
-          logger.warn('Rejected preview:copySelection with invalid payload', {
+          logger.warn(`Rejected ${channel} with invalid payload`, {
             error: parsed.error.message
           })
           return REFUSED
@@ -81,13 +81,18 @@ export function registerPreviewCopyHandlers(deps: PreviewCopyHandlerDeps): () =>
         if (window === null) {
           return REFUSED
         }
-        return { ok: service.copySelection(parsed.data.panelId, window.id) }
+        return { ok: run(parsed.data.panelId, window.id) }
       } catch (error) {
-        logger.error('preview:copySelection failed', redactedLogError(error))
+        logger.error(`${channel} failed`, redactedLogError(error))
         return REFUSED
       }
-    }
-  )
+    })
 
-  return () => unregisterHandle(PreviewChannels.COPY_SELECTION)
+  register(PreviewChannels.COPY_SELECTION, (panelId, windowId) => service.copySelection(panelId, windowId))
+  register(PreviewChannels.SELECT_ALL, (panelId, windowId) => service.selectAll(panelId, windowId))
+
+  return () => {
+    unregisterHandle(PreviewChannels.COPY_SELECTION)
+    unregisterHandle(PreviewChannels.SELECT_ALL)
+  }
 }

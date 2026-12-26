@@ -47,6 +47,7 @@ import type { RectLike } from '../preview/previewBoundsClamp'
 import type { BrowserSurface, SurfaceFactory } from './surface/BrowserSurface'
 import { focusPlaceOf, TabPageFocus } from './page/TabPageFocus'
 import { PageDeviceMode, type PresetReloadOutcome } from './page/PageDeviceMode'
+import { TabZoomSignal } from './page/TabZoomSignal'
 import type { BrowserTabCdpHook, BrowserTabCdpLink, TabLocalFiles } from './browserTabLinks'
 import type { LeaveOutcome } from './dialogs/leavePage'
 import { mainClock } from '../../utils/mainClock'
@@ -88,10 +89,7 @@ export interface BrowserTabDeps {
   /** Told once when the page's `webContents` is gone, whoever closed it. */
   readonly onDestroyed: (tab: BrowserTab) => void
   readonly attachCdp?: BrowserTabCdpHook
-  /**
-   * Told when a shown page's top edge moved – a row above it appeared or
-   * went – for the click guard (025-FR-047, `input/BrowserTabInput.ts`).
-   */
+  /** Told when a shown page's top edge moved – a row above it appeared or went – for the click guard (025-FR-047, `input/BrowserTabInput.ts`). */
   readonly onPageMoved?: () => void
   /** Erfana is about to move keyboard focus into the page (`page/TabPageFocus.ts`): the window's key guard lets go. */
   readonly onFocusPage?: () => void
@@ -135,6 +133,8 @@ export class BrowserTab {
   readonly surface: BrowserSurface
   /** The width preset and device mode, the one owner of the page's size, scale and identity (#499, `page/PageDeviceMode.ts`). */
   readonly deviceMode: PageDeviceMode
+  /** Told of each new zoom of the page (`page/BrowserTabPage.ts`); Select mode listens. */
+  readonly zoomSignal = new TabZoomSignal()
   /** An empty tab's first document at Phone or Tablet: `about:blank` first (#499 probe P1). */
   readonly firstDocument: TabFirstDocument
   private withdrawDevTools: (() => void) | null = null
@@ -199,6 +199,7 @@ export class BrowserTab {
         if (newDocument) this.title = ''
       },
       setPending: (url, alwaysEmit) => this.setPending(url, alwaysEmit),
+      title: () => this.title,
       setTitle: (title) => (this.title = title),
       changed: () => this.changed()
     })

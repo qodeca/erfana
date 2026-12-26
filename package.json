@@ -50,6 +50,7 @@
     "check:secrets": "node scripts/tools.mjs run gitleaks detect --source . --log-opts=--all --redact",
     "tools": "node scripts/tools.mjs install",
     "doctor": "node scripts/doctor.mjs",
+    "manual": "node scripts/manual-test/cli.mjs",
     "docs:screenshots": "node scripts/capture/run.mjs",
     "docs:brand": "node scripts/capture/brand.mjs",
     "design": "node scripts/design-sync.mjs",

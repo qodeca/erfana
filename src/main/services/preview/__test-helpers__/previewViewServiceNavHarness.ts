@@ -119,6 +119,8 @@ function makePage() {
     getURL: () => shown,
     reload: vi.fn<() => void>(),
     reloadIgnoringCache: vi.fn<() => void>(),
+    /** A Reload of a hung page ends its process with this. */
+    forcefullyCrashRenderer: vi.fn<() => void>(),
     destroy: vi.fn<() => void>(() => {
       destroyed = true
     }),
@@ -141,6 +143,8 @@ function makePage() {
     focus: vi.fn<() => void>(),
     /** `preview:copySelection` (#463) calls this on the live page. */
     copy: vi.fn<() => void>(),
+    /** `preview:selectAll` calls this on the live page. */
+    selectAll: vi.fn<() => void>(),
     on: (event: string, listener: Listener) => add(listeners, event, listener),
     once: (event: string, listener: Listener) => add(listeners, event, listener),
     removeListener: (event: string, listener: Listener) => remove(listeners, event, listener)
@@ -198,7 +202,7 @@ export function makeHarness(
   const contexts: PreviewSessionCreateContext[] = []
   const logs: SpiedLog[] = []
   const decisions: Array<(decision: ReloadDecision) => void> = []
-  const entryWatchers: Array<{ filePath: string; close: Mock }> = []
+  const entryWatchers: Array<{ filePath: string; close: Mock; onUnlink: () => void }> = []
   const frames = new Map<string, PreviewStillFrame>()
   let clock = 0
   /** The host window's own page: a forwarded focus-moving key focuses it (QG-11a H1). */
@@ -258,7 +262,8 @@ export function makeHarness(
     backdropChanged: vi.fn(),
     loadStateChanged: vi.fn(),
     boundsApplied: vi.fn(),
-    pageChanged: vi.fn()
+    pageChanged: vi.fn(),
+    reloadRequested: vi.fn()
   }
   const checkEligibility = vi.fn<PreviewEligibilityCheck>(async () => ({ eligible: true }))
   const readEntryHtml = vi.fn(async (filePath: string) => {
@@ -292,8 +297,8 @@ export function makeHarness(
       logs.push(log as SpiedLog)
       return log
     },
-    createEntryWatcher: (filePath) => {
-      const watcher = { filePath, close: vi.fn(() => Promise.resolve()) }
+    createEntryWatcher: (filePath, { onUnlink }) => {
+      const watcher = { filePath, close: vi.fn(() => Promise.resolve()), onUnlink }
       entryWatchers.push(watcher)
       return watcher
     },

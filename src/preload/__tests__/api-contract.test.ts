@@ -101,6 +101,7 @@ describe('channel names', () => {
           "rename": "file:rename",
           "revealInFileManager": "file:revealInFileManager",
           "selectExternalFiles": "file:selectExternalFiles",
+          "useFromTerminal": "file:useFromTerminal",
           "validateExternal": "file:validateExternal",
           "validatePath": "file:validatePath",
           "writeFile": "file:writeFile",
@@ -111,6 +112,7 @@ describe('channel names', () => {
         "TERMINAL_CHANNELS": {
           "ackOutput": "terminal:ackOutput",
           "clearComplete": "terminal:clearComplete",
+          "confirmHyperlink": "terminal:confirmHyperlink",
           "create": "terminal:create",
           "getActivity": "terminal:getActivity",
           "getInfo": "terminal:getInfo",
@@ -118,6 +120,7 @@ describe('channel names', () => {
           "kill": "terminal:kill",
           "list": "terminal:list",
           "resize": "terminal:resize",
+          "resolveFileLink": "terminal:resolveFileLink",
           "sendPrompt": "terminal:sendPrompt",
           "write": "terminal:write",
         },
@@ -179,6 +182,7 @@ describe('file bridge', () => {
       args: [{ targetParentPath: 't', itemName: 'n' }]
     },
     { method: 'validatePath', channel: FILE_CHANNELS.validatePath, args: [{ filePath: 'f' }] },
+    { method: 'useFromTerminal', channel: FILE_CHANNELS.useFromTerminal, args: [{ filePath: 'f', action: 'open' }] },
     { method: 'readImage', channel: FILE_CHANNELS.readImage, args: [{ filePath: 'f', knownVersion: 'v' }] },
     { method: 'validateExternal', channel: FILE_CHANNELS.validateExternal, args: [{ sourcePath: 's' }] },
     {
@@ -295,7 +299,19 @@ describe('terminal bridge', () => {
     { method: 'kill', channel: TERMINAL_CHANNELS.kill, args: ['t'], wire: ['t'] },
     { method: 'getInfo', channel: TERMINAL_CHANNELS.getInfo, args: ['t'], wire: ['t'] },
     { method: 'list', channel: TERMINAL_CHANNELS.list, args: [], wire: [] },
-    { method: 'getActivity', channel: TERMINAL_CHANNELS.getActivity, args: ['t'], wire: ['t'] }
+    { method: 'getActivity', channel: TERMINAL_CHANNELS.getActivity, args: ['t'], wire: ['t'] },
+    {
+      method: 'confirmHyperlink',
+      channel: TERMINAL_CHANNELS.confirmHyperlink,
+      args: [{ url: 'https://a.test/', extra: 'dropped' }],
+      wire: [{ url: 'https://a.test/' }]
+    },
+    {
+      method: 'resolveFileLink',
+      channel: TERMINAL_CHANNELS.resolveFileLink,
+      args: [{ url: 'file:///a.md', extra: 'dropped' }],
+      wire: [{ url: 'file:///a.md' }]
+    }
   ]
 
   it.each(requests)('$method sends $channel', async ({ method, channel, args, wire }) => {

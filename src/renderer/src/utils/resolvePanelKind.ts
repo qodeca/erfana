@@ -61,9 +61,9 @@ async function computePanelKind(filePath: string): Promise<FilePanelKind> {
     const result = await previewGateway.checkEligibility(filePath)
     return result.eligible ? 'preview' : 'editor'
   } catch (error) {
+    // The name only: the path is private, and the message can quote it
     logger.warn('Preview eligibility check failed; opening as source', {
-      filePath,
-      error: error instanceof Error ? error.message : String(error)
+      error: error instanceof Error ? error.name : typeof error
     })
     return 'editor'
   }

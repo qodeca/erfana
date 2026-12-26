@@ -36,7 +36,7 @@ import {
 import type { BoundsDrop } from '../../../shared/dropReporter'
 import { PreviewChannels } from '../../../shared/ipc/preview-channels'
 import { ErrorCode } from '../../../shared/errors'
-import type { PreviewOpenResult } from '../../../shared/ipc/preview-types'
+import type { PreviewOpenResult, PreviewReloadResult } from '../../../shared/ipc/preview-types'
 import type { IPreviewViewService, PreviewOpenRequest } from '../../services/preview/PreviewViewService'
 import type { PreviewWindowLike } from '../../services/preview/PreviewViewService'
 import type { IPreviewEligibilityService } from '../../services/preview/PreviewEligibilityService'
@@ -175,9 +175,9 @@ export function registerPreviewLifecycleHandlers(
     }
   })
 
-  registerHandle(PreviewChannels.RELOAD, async (event, arg: unknown): Promise<void> => {
+  registerHandle(PreviewChannels.RELOAD, async (event, arg: unknown): Promise<PreviewReloadResult> => {
     if (rejectUntrusted(PreviewChannels.RELOAD, event)) {
-      return
+      return { ok: false }
     }
     try {
       const parsed = PreviewReloadRequestSchema.safeParse(arg)
@@ -185,11 +185,12 @@ export function registerPreviewLifecycleHandlers(
         logger.warn('Rejected preview:reload with invalid payload', {
           error: parsed.error.message
         })
-        return
+        return { ok: false }
       }
-      await service.reload(parsed.data.panelId, { ignoreCache: parsed.data.ignoreCache })
+      return { ok: await service.reload(parsed.data.panelId, { ignoreCache: parsed.data.ignoreCache }) }
     } catch (error) {
       logger.error('preview:reload failed', redactedLogError(error))
+      return { ok: false }
     }
   })
 

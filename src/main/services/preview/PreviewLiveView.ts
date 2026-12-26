@@ -54,6 +54,8 @@ import type {
 } from './previewLiveTypes'
 import type { PreviewNavigationMove } from './previewPageNavigator'
 import { wirePreviewLiveView, type PreviewLiveParts } from './previewLiveWiring'
+import { errorFieldsOf } from './previewErrorFields'
+import { createPreviewLoadState, type PreviewLoadState } from './previewLoadState'
 import { teardownLiveView } from './previewLiveTeardown'
 import type { PreviewResizeHoldTarget } from './previewResizeHold'
 
@@ -62,18 +64,6 @@ export type {
   PreviewLiveViewParams,
   PreviewWindowLike
 } from './previewLiveTypes'
-
-/**
- * An error as a log line carries it: its name, plus `code` when it has one.
- * Never the message, which can quote a path or a preview URL (QG-7 S3).
- */
-function errorFieldsOf(error: unknown): { error: string; code?: string } {
-  if (!(error instanceof Error)) {
-    return { error: typeof error }
-  }
-  const { code } = error as NodeJS.ErrnoException
-  return typeof code === 'string' ? { error: error.name, code } : { error: error.name }
-}
 
 export class PreviewLiveView {
   readonly panelId: string
@@ -89,6 +79,8 @@ export class PreviewLiveView {
   /** The view's page scopes: created by the service, disposed by `teardown`. */
   private readonly pageScopes: PreviewPageScopeHolder
   private readonly deps: PreviewLiveViewDeps
+  /** What the renderer is told about the load; a hang never becomes it. */
+  private readonly loadState: PreviewLoadState
   /** The state owners and collaborators `previewLiveWiring` built for this view. */
   private readonly parts: PreviewLiveParts
   private readonly factoryTeardown: () => void
@@ -115,6 +107,8 @@ export class PreviewLiveView {
     this.factoryTeardown = params.session.teardown
     this.sessionRelease = params.session.release
 
+    this.loadState = createPreviewLoadState(this.panelId, this.deps.emit)
+
     // Throws when the wiring throws, by which time the wiring has latched this
     // view destroyed and started unwinding what it built.
     this.parts = wirePreviewLiveView({
@@ -124,7 +118,9 @@ export class PreviewLiveView {
       markDestroyed: () => {
         this.destroyed = true
       },
+      loadState: this.loadState,
       onCrash: (reason) => this.onCrash(reason),
+      onHung: () => this.onHung(),
       onConsoleMessage: (input) => this.onConsoleMessage(input),
       onEntryDeleted: () => this.onEntryDeleted(),
       onMoveLanded: (failed) => this.onMoveLanded(failed)
@@ -137,7 +133,7 @@ export class PreviewLiveView {
    * new and empty). Failures surface via events.
    */
   async load(): Promise<void> {
-    this.deps.emit.loadStateChanged(this.panelId, 'loading', 0)
+    this.loadState.report('loading', 0)
     try {
       await this.parts.navigator.loadFirst(this.currentPage())
     } catch {
@@ -245,6 +241,11 @@ export class PreviewLiveView {
     return !this.isDefunct && this.wc.isFocused()
   }
 
+  /** Whether the page is on screen now: its tab is active and nothing hides it. */
+  isDrawn(): boolean {
+    return this.parts.visibility.isDrawn()
+  }
+
   /**
    * Give the previewed page keyboard focus (issue #124, QG-8 U1).
    *
@@ -288,8 +289,19 @@ export class PreviewLiveView {
     return true
   }
 
-  reload(ignoreCache: boolean): void {
+  /** Select all of the page, as Ctrl+A / ⌘A does; `true` when a live page was told to. */
+  selectAll(): boolean {
+    if (this.isDefunct || typeof this.wc.selectAll !== 'function') {
+      return false
+    }
+    this.wc.selectAll()
+    return true
+  }
+
+  /** @returns `false` when there is no page to reload any more: only a new open brings one. */
+  reload(ignoreCache: boolean): boolean {
     this.parts.pipeline.reload(ignoreCache)
+    return !this.isDefunct
   }
 
   swapStylesheet(relPath: string): Promise<boolean> {
@@ -331,10 +343,10 @@ export class PreviewLiveView {
     // reload commits, its new page scope replaces the failure log, the
     // blocked-host ledger and the CSP dedupe together, and every host the reader
     // did NOT approve is refused, listed and approvable again. A reload that
-    // never commits leaves the page as it was.
-    void this.parts.page.startPageLoad(this.currentPage(), 'reload', () =>
-      this.wc.reloadIgnoringCache()
-    )
+    // never commits leaves the page as it was. A page that hangs has its process ended first.
+    this.parts.hang.reload(() => {
+      void this.parts.page.startPageLoad(this.currentPage(), 'reload', () => this.wc.reloadIgnoringCache())
+    })
   }
 
   find(text: string, options: PreviewFindOptions): void {
@@ -373,12 +385,20 @@ export class PreviewLiveView {
   }
 
   /**
-   * `render-process-gone` / `unresponsive`: mark failed, badge, keep Reload live.
+   * `render-process-gone`: mark failed, badge, keep Reload live.
    * Uses the distinct `render-crash` type carrying the crash reason, so a whole-
    * renderer crash or OOM reads differently from a page's uncaught JS exception.
    */
   private onCrash(reason: string): void {
     this.recordFailureAndFail('render-crash', reason, ErrorCode.UNKNOWN_ERROR)
+  }
+
+  /** `unresponsive`: the same badge entry, but the load state behind it is kept for when the page answers. */
+  private onHung(): void {
+    const reasonCode = ErrorCode.UNKNOWN_ERROR
+    const failure = { type: 'render-crash', resourceUrlOrHost: 'unresponsive', reasonCode } as const
+    this.pageScopes.committed().recordFailure(failure)
+    this.loadState.hung()
   }
 
   /** A page `console-message` already classified into a failure input. */
@@ -408,7 +428,7 @@ export class PreviewLiveView {
       this.wc.setZoomLevel(this.zoomLevel)
     }
     if (failed) {
-      this.deps.emit.loadStateChanged(this.panelId, 'failed', 0)
+      this.loadState.report('failed', 0)
     }
   }
 
@@ -418,7 +438,7 @@ export class PreviewLiveView {
     reasonCode: ErrorCode
   ): void {
     this.pageScopes.committed().recordFailure({ type, resourceUrlOrHost, reasonCode })
-    this.deps.emit.loadStateChanged(this.panelId, 'failed', 0)
+    this.loadState.report('failed', 0)
   }
 
   /**
@@ -457,6 +477,7 @@ export class PreviewLiveView {
           runAsync: () => this.parts.watchCoordinator.dispose()
         },
         { label: 'linkBridge.dispose', run: () => this.parts.linkBridge.dispose() },
+        { label: 'hang.dispose', run: () => this.parts.hang.dispose() },
         { label: 'reloadPolicy.dispose', run: () => this.parts.reloadPolicy.dispose() },
         { label: 'findController.dispose', run: () => this.parts.findController.dispose() },
         // Where `failureLog.drop()` ran: both page scopes and their timers go,

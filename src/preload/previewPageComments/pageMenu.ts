@@ -25,6 +25,21 @@ import type { PageWords } from './words'
 /** A `contextmenu` this soon after the key is the key's own (the Menu key's lands on its release). */
 const KEY_ECHO_MS = 1_000
 
+/**
+ * Whether an event's path ends in a field the reader can type in. A right-click
+ * there belongs to the field: the browser moves the caret or the selection into
+ * it, so text selected elsewhere in the page is not what Copy would take.
+ *
+ * @param path - `event.composedPath()`, read during the dispatch
+ */
+function inTextField(path: readonly EventTarget[]): boolean {
+  const elements = path.filter((target): target is Element => target instanceof Element)
+  if (elements.some(element => element.matches('input, textarea'))) return true
+  // The nearest one decides: a part can be switched off inside editable text.
+  const editable = elements.find(element => element.hasAttribute('contenteditable'))
+  return editable !== undefined && editable.getAttribute('contenteditable') !== 'false'
+}
+
 /** What the menu reads from its frame. */
 export interface PageMenuDeps {
   readonly win: Window
@@ -36,6 +51,8 @@ export interface PageMenuDeps {
   readonly words: () => PageWords | null
   /** The selected words the pointer at this point is on, if any: only those are what a right-click is about (I-22). */
   readonly wordsAt: (point: Point) => PageWords | null
+  /** Text is selected in the page – and, with a point, the pointer is on it: Copy has something to copy. */
+  readonly selectedAt: (point?: Point) => boolean
   /** The selection's last line, for a keyboard menu on the words. */
   readonly wordsPoint: () => Point | null
   /** What a keyboard menu with no words is about (menu matrix § 4). */
@@ -61,7 +78,7 @@ export class PageMenu {
     this.keyAt = deps.now()
     this.echo = null
     const point = (words === null ? null : deps.wordsPoint()) ?? elementPoint(element)
-    const payload = contextKeyPayload(deps.tokens, element, words, point, deps.win)
+    const payload = contextKeyPayload(deps.tokens, element, { words, selected: deps.selectedAt() }, point, deps.win)
     setTimeout(() => {
       if (!event.defaultPrevented && this.echo?.defaultPrevented !== true) deps.send(payload)
     }, 0)
@@ -75,8 +92,11 @@ export class PageMenu {
       this.echo = event
       return
     }
-    const words = deps.wordsAt({ x: event.clientX, y: event.clientY })
-    const payload = contextPayload(deps.tokens, event.target, event, words, deps.win)
+    const at = { x: event.clientX, y: event.clientY }
+    // A comment is about the words under the pointer (I-22); Copy takes what is still highlighted, wherever the pointer is.
+    const selected = inTextField(event.composedPath()) ? deps.selectedAt(at) : deps.selectedAt()
+    const selection = { words: deps.wordsAt(at), selected }
+    const payload = contextPayload(deps.tokens, event.target, event, selection, deps.win)
     setTimeout(() => {
       if (!event.defaultPrevented) deps.send(payload)
     }, 0)

@@ -13,8 +13,9 @@
  *   for the selected element (`pickPageMark.ts`, the 025-FR-054 fallback).
  * - **Pinned.** Every command goes through the tab's CDP allow-list (`cdpAllowList.ts`): the node by
  *   `backendNodeId` only, the `hover` or `selected` id, a token colour as RGBA 0–255, width
- *   {@link ENGINE_OUTLINE_WIDTH}, never a fill or the patch's own bubble – the "…" bubble stays host-drawn
- *   (secondary default O-12, design-system card "Host-drawn bubble").
+ *   {@link ENGINE_OUTLINE_WIDTH}, never a fill. The "…" bubble stays host-drawn (secondary default O-12,
+ *   design-system card "Host-drawn bubble") but for one case: while its menu is open over a live page the patch's
+ *   own badge stands in for it, under the menu ({@link EngineOutlineBubble}, `pickHeldBubble.ts`).
  * - **Out of every screenshot.** {@link PickEngineOutline.conceal} stops the painting
  *   (`Overlay.setPersistentOutlinesHidden`) before a capture's picture, on every session that has an outline,
  *   and it stays stopped while the Select menu is open – the device-size image is taken then;
@@ -27,7 +28,7 @@
  */
 import { CdpRefusedError } from '../cdp/cdpAllowList'
 import { persistentOutlineSupport, type OutlineProbeSession, type OutlineSupport } from '../cdp/cdpOutlineSupport'
-import { TOP_SESSION, type PickNode } from './pickCdp'
+import { sameNode, TOP_SESSION, type PickNode } from './pickCdp'
 
 /** The line's width, DIP – the band's `BAND_LINE_PX` (`--border-width-thick`), just outside the border box. */
 export const ENGINE_OUTLINE_WIDTH = 2
@@ -40,11 +41,25 @@ export interface EngineOutlineSender {
   call(method: string, params: unknown, sessionKey: string): Promise<unknown>
 }
 
+/** The three-dot badge the engine paints with an outline: paint only, it takes no press. */
+export interface EngineOutlineBubble {
+  /** Its top left corner from the top left corner of the node's first box, DIP. */
+  readonly offsetX: number
+  readonly offsetY: number
+  /** Its side, DIP. */
+  readonly size: number
+  /** Its body and its dots, `#rrggbb`. */
+  readonly body: string
+  readonly ink: string
+}
+
 /** One outline as the engine was asked to draw it. */
 export interface EngineOutlineRecord {
   readonly node: PickNode
   /** The line, `#rrggbb`. */
   readonly line: string
+  /** The badge drawn with it, or null. */
+  readonly bubble: EngineOutlineBubble | null
 }
 
 /** What the engine draws now, for the test hook. */
@@ -62,6 +77,19 @@ export function rgbaOf(hex: string): { r: number; g: number; b: number; a: numbe
   const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
   if (match === null) return null
   return { r: parseInt(match[1], 16), g: parseInt(match[2], 16), b: parseInt(match[3], 16), a: 1 }
+}
+
+/** The badge as the protocol's `bubble`; nothing without one, or with a colour that is none. */
+function badgeOf(bubble: EngineOutlineBubble | null): { bubble?: object } {
+  if (bubble === null) return {}
+  const [color, dotColor] = [rgbaOf(bubble.body), rgbaOf(bubble.ink)]
+  if (color === null || dotColor === null) return {}
+  return { bubble: { offsetX: bubble.offsetX, offsetY: bubble.offsetY, size: bubble.size, color, dotColor } }
+}
+
+function sameBubble(a: EngineOutlineBubble | null, b: EngineOutlineBubble | null): boolean {
+  if (a === null || b === null) return a === b
+  return a.offsetX === b.offsetX && a.offsetY === b.offsetY && a.size === b.size && a.body === b.body && a.ink === b.ink
 }
 
 export class PickEngineOutline {
@@ -101,21 +129,21 @@ export class PickEngineOutline {
   }
 
   /**
-   * Outline `node` under `id` in `line` (`#rrggbb`); the same outline already drawn is not sent again. False when
+   * Outline `node` under `id` in `line` (`#rrggbb`), with `bubble` when given; the same outline already drawn is not sent again. False when
    * the engine has no outline or refused it – the caller then draws its fallback.
    */
-  async show(id: EngineOutlineId, node: PickNode, line: string): Promise<boolean> {
+  async show(id: EngineOutlineId, node: PickNode, line: string, bubble: EngineOutlineBubble | null = null): Promise<boolean> {
     const colour = rgbaOf(line)
     // Known present: nothing is awaited before the outline is recorded and sent, so a clear made right after this
     // call starts is sent after the set (commands go out in order).
     if (colour === null || (this.answer !== 'present' && !(await this.available()))) return false
     const was = this.shown.get(id)
-    if (was !== undefined && was.line === line && was.node.sessionKey === node.sessionKey && was.node.backendNodeId === node.backendNodeId) return true
+    if (was !== undefined && was.line === line && sameNode(was.node, node) && sameBubble(was.bubble, bubble)) return true
     if (was !== undefined && was.node.sessionKey !== node.sessionKey) this.send('Overlay.clearPersistentOutlines', { outlineId: id }, was.node.sessionKey)
-    this.shown.set(id, { node, line })
+    this.shown.set(id, { node, line, bubble })
     this.used.add(node.sessionKey)
     if (this.hiding) this.hideOn(node.sessionKey)
-    const params = { outlineId: id, backendNodeId: node.backendNodeId, style: { color: colour, width: ENGINE_OUTLINE_WIDTH } }
+    const params = { outlineId: id, backendNodeId: node.backendNodeId, style: { color: colour, width: ENGINE_OUTLINE_WIDTH }, ...badgeOf(bubble) }
     const sent = await this.sender.call('Overlay.setPersistentOutline', params, node.sessionKey).then(
       () => true,
       () => false

@@ -21,6 +21,7 @@
  * It renders the list only – no portal, no placement, no focus return.
  */
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -28,7 +29,7 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
-  type RefObject
+  type RefCallback
 } from 'react'
 import { Check } from 'lucide-react'
 import { TEST_IDS } from '../../constants/testids'
@@ -69,7 +70,8 @@ export interface MenuListProps {
   readonly dismissible?: boolean
   /** Move real DOM focus to the roving item (not in a measure pass). Default `true`. */
   readonly takeFocus?: boolean
-  readonly menuRef: RefObject<HTMLDivElement>
+  /** Told the menu's element when it is drawn, and `null` when it goes, while it is still in the DOM. */
+  readonly menuRef: RefCallback<HTMLDivElement>
   readonly containerTestId?: string
   readonly className?: string
   readonly style?: CSSProperties
@@ -123,6 +125,14 @@ export function MenuList({
   style,
   ariaHidden
 }: MenuListProps): JSX.Element {
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const attachList = useCallback(
+    (element: HTMLDivElement | null) => {
+      listRef.current = element
+      menuRef(element)
+    },
+    [menuRef]
+  )
   // Unique per menu, so the label and reason ids of two menus never clash.
   const idBase = `cm${useId().replace(/[^\w-]/g, '')}`
   const itemRefs = useRef<Array<HTMLDivElement | null>>([])
@@ -140,9 +150,9 @@ export function MenuList({
   // Real DOM focus follows the roving stop; the first run is "focus moves into the menu on open".
   useEffect(() => {
     if (!takeFocus) return
-    const target = current >= 0 ? itemRefs.current[current] : menuRef.current
+    const target = current >= 0 ? itemRefs.current[current] : listRef.current
     if (target && document.activeElement !== target) target.focus({ preventScroll: true })
-  }, [current, takeFocus, menuRef])
+  }, [current, takeFocus])
 
   const activate = (index: number): void => {
     const item = items[index]
@@ -221,7 +231,7 @@ export function MenuList({
 
   return (
     <div
-      ref={menuRef}
+      ref={attachList}
       className={className ? `context-menu ${className}` : 'context-menu'}
       role="menu"
       aria-label={ariaLabel}

@@ -11,21 +11,10 @@
  */
 import { logger } from '../LoggingService'
 import { PreviewLiveView, type PreviewLiveViewParams } from './PreviewLiveView'
+import { errorFieldsOf } from './previewErrorFields'
 import type { IPreviewRootRegistry } from './PreviewRootRegistry'
 import type { PreviewSession } from './PreviewSessionFactory'
 import type { PreviewPageScopeHolder } from './previewPageScope'
-
-/**
- * An error as a log line carries it: its name, plus `code` when it has one.
- * Never the message, which can quote a path or a preview URL (QG-7 S3).
- */
-function errorFieldsOf(error: unknown): { error: string; code?: string } {
-  if (!(error instanceof Error)) {
-    return { error: typeof error }
-  }
-  const { code } = error as NodeJS.ErrnoException
-  return typeof code === 'string' ? { error: error.name, code } : { error: error.name }
-}
 
 export interface PreviewOpenDiscard {
   /**

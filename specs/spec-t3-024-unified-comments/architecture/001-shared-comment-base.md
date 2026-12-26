@@ -80,6 +80,7 @@ All shipped comment code is HTML-specific. Three facts constrain the split:
 | **Added since** `src/renderer/src/components/Comments/overlay/useHostStepKeys.ts` (1) | S (for renderer-hosted previews) | – |
 | **Added since** `src/renderer/src/components/Comments/overlay/useHostCommentMode.ts` (1) | S (for renderer-hosted previews) | – |
 | **Added since** `src/renderer/src/components/Comments/overlay/useHostThreads.ts` (1) | S (for renderer-hosted previews) | – |
+| **Added since** `src/shared/comments/overlayCore/rightClick.ts` (1) | S | Pure rule both overlays run: which `contextmenu` events are a right-click, not a key. No imports, no DOM |
 | **Added since** `src/shared/comments/overlayCore/pointerFollow.ts` (1) | S | Pure rule both overlays run: when the pointer takes the picker over. No imports, no DOM |
 | **Added since** `src/shared/comments/overlayCore/pickerKeys.ts` (1) | S | Pure rule both overlays run: the picker's keys and its tree walk. No imports, no DOM |
 | **Added since** `src/shared/comments/overlayCore/selectionRules.ts` (1) | S | Pure rule both overlays run: the last selected line in view and whether a pointer is on the selected lines (where the "…" bubble goes after selected words, and whether a press is on the selection), and a comment mark's key. The Comment button it once placed is gone (#530); its constants remain. No imports, no DOM |
@@ -118,6 +119,7 @@ All shipped comment code is HTML-specific. Three facts constrain the split:
 | **Added since** `usePreviewSelectMode`, `htmlPreviewPromptItems` (2) | stay in `HtmlPreviewPanel/comments/` | H | #507/#509: the second Cmd/Ctrl+E reaches the native page only through main's `select-menu` command and the forwarded `select-mode` key, and the prompts send the DOM path and outer HTML only the page's preload can read; the Markdown host builds its Select menu in the renderer |
 | **Added since** `commentDrawerFilter`, `commentStepKeys` (2) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `commentTargetNoun` (1) | `src/renderer/src/components/Comments/` | S | – |
+| **Added since** `commentFollow` (1) | `src/renderer/src/components/Comments/` | S | One comment under its two keys: the thread key it has when it can be read, the block key while it is damaged (OD-05, OD-06) |
 | **Added since** `commentBulk`, `useDrawerBulk`, `CommentDrawerBulk` (3) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `CommentWindowHead`, `ThreadReplyDialog`, `useThreadReply` (3) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `usePageCommentStepKeys` (1) | stays in `HtmlPreviewPanel/comments/` | H | The page's Alt+F9 / Alt+Shift+F9 reach the renderer only as keys main forwards from another process (C-13) |

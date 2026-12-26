@@ -76,6 +76,14 @@ export function quadBounds(q: Quad): Box {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
 }
 
+/** The box around `boxes`; null for none. */
+export function boundsOf(boxes: readonly Box[]): Box | null {
+  return boxes.length === 0 ? null : boxes.reduce((a, b) => {
+    const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)]
+    return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y }
+  })
+}
+
 export function applyAffine(m: Affine, p: Point): Point {
   return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f }
 }
@@ -162,6 +170,12 @@ export function pointerCandidates(report: PointerReport, origin: Point): Pointer
   const fromGlobals = { x: globalX - origin.x, y: globalY - origin.y }
   if (distance(fromGlobals, local) <= FRAME_ORIGIN_TOLERANCE_PX) return { kind: 'view', point: fromGlobals }
   return { kind: 'frame', local, frameOrigin: { x: fromGlobals.x - local.x, y: fromGlobals.y - local.y }, fallback: fromGlobals }
+}
+
+/** Where a pointer report is in the view, DIP – over a frame's widget too. `origin`: the view's top-left on the screen, when known. */
+export function pointInView(report: PointerReport, origin: Point | null): Point {
+  const candidates = pointerCandidates(report, origin ?? { x: 0, y: 0 })
+  return candidates.kind === 'view' ? candidates.point : candidates.fallback
 }
 
 export function distance(a: Point, b: Point): number {

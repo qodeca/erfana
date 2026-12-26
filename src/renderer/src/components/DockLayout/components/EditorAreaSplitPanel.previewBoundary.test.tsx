@@ -155,6 +155,7 @@ function mountPreview(initial: HtmlPreviewPanelParams) {
     setTitle: vi.fn(),
     close: vi.fn(),
     updateParameters: vi.fn(),
+    onDidActiveChange: vi.fn(() => ({ dispose: vi.fn() })),
     onDidVisibilityChange: vi.fn(() => ({ dispose: vi.fn() }))
   }
   const containerApi = { getPanel: vi.fn(), addPanel: vi.fn() }

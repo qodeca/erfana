@@ -2,6 +2,8 @@
 
 Pre-defined test scenarios for Erfana using Circuit Electron MCP. For full MCP API, see docs/testing/README.md.
 
+For manual tests of the whole app on a real screen, see [manual test scenarios](./manual/README.md).
+
 ## Prerequisites
 
 1. Build: `npm run build`

@@ -35,6 +35,7 @@ import { useSearchStore } from '../../../../stores/useSearchStore'
 import { ErrorCode } from '../../../../../../shared/errors'
 import type {
   PreviewPageChangedPayload,
+  PreviewReloadRequestedPayload,
   PreviewResizeHoldPayload
 } from '../../../../../../shared/ipc/preview-navigation-schema'
 import type {
@@ -65,6 +66,8 @@ export interface Listeners {
   stillFrame: ((p: PreviewStillFramePayload) => void) | null
   visibilityApplied: ((p: PreviewVisibilityAppliedPayload) => void) | null
   resizeHold: ((p: PreviewResizeHoldPayload) => void) | null
+  /** View > Reload over this tab. */
+  reloadRequested: ((p: PreviewReloadRequestedPayload) => void) | null
 }
 
 /**
@@ -126,7 +129,8 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
     pageChanged: null,
     stillFrame: null,
     visibilityApplied: null,
-    resizeHold: null
+    resizeHold: null,
+    reloadRequested: null
   }
   const preview = {} as MockPreview
   const addPanel = vi.fn()
@@ -180,15 +184,17 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
     listeners.stillFrame = null
     listeners.visibilityApplied = null
     listeners.resizeHold = null
+    listeners.reloadRequested = null
     addPanel.mockReset()
     addPanel.mockImplementation(() => ({ api: { setActive: vi.fn() }, group: { focus: vi.fn() } }))
 
     Object.assign(preview, {
       checkEligibility: vi.fn().mockResolvedValue({ eligible: true }),
       setVisibility: vi.fn(),
+      reportActiveTab: vi.fn(),
       open: vi.fn().mockResolvedValue({ ok: true }),
       close: vi.fn().mockResolvedValue(undefined),
-      reload: vi.fn().mockResolvedValue(undefined),
+      reload: vi.fn().mockResolvedValue({ ok: true }),
       setBounds: vi.fn(),
       find: vi.fn().mockResolvedValue(undefined),
       stopFind: vi.fn().mockResolvedValue(undefined),
@@ -237,6 +243,10 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
         listeners.resizeHold = cb
         return vi.fn()
       }),
+      onReloadRequested: vi.fn((cb: (p: PreviewReloadRequestedPayload) => void) => {
+        listeners.reloadRequested = cb
+        return vi.fn()
+      }),
       // The link router's bridge members, for a suite that mounts the real one.
       // A move nobody scripted is "not ready", never an accidental success.
       navigate: vi
@@ -247,7 +257,8 @@ export function installHtmlPreviewPanelHarness(): HtmlPreviewPanelHarness {
       // scripted is a refusal, so focus never lands anywhere by accident.
       focusPage: vi.fn().mockResolvedValue({ ok: false }),
       // #463: the menu's Copy selection. Unscripted, it is a refusal.
-      copySelection: vi.fn().mockResolvedValue({ ok: false })
+      copySelection: vi.fn().mockResolvedValue({ ok: false }),
+      selectAll: vi.fn().mockResolvedValue({ ok: false })
     } satisfies MockPreview & PreviewBridge)
 
     ;(window as unknown as { api: unknown }).api = { preview }

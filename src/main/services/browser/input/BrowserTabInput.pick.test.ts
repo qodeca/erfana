@@ -44,6 +44,20 @@ beforeEach(() => {
 })
 
 describe('BrowserTabInput.attachPick', () => {
+  it('macOS: the Control key, then a left press on the selected element, opens the Select menu; the page gets neither', () => {
+    const openMenu = vi.fn<TabInputPick['onEffect']>()
+    pick = { ...pick, onEffect: openMenu, selected: { enabled: true, bubbleAt: () => 'none', onElement: () => true, keyConfirm: () => null, dismiss: () => false } }
+    const input = make()
+    input.attachPick(pick)
+    loadAndFocus()
+    contents.press(keyDown('e', ['meta']))
+    input.dispatch({ type: 'hover', element: true })
+    const ctrl = contents.key(keyDown('Control', ['control'], { code: 'ControlLeft' }))
+    expect(contents.mouse('mouseDown', 'left', { x: 5, y: 5 }).prevented).toBe(true)
+    expect(ctrl.prevented).toBe(true)
+    expect(openMenu).toHaveBeenCalledWith(expect.objectContaining({ type: 'startCapture' }))
+  })
+
   it('tells the attached pipeline when pick mode turns on and off', () => {
     const input = make()
     input.attachPick(pick)
@@ -198,7 +212,7 @@ describe('BrowserTabInput.attachPick', () => {
 
   describe('a click selects, the bubble opens the menu (owner decisions 2026-12-16)', () => {
     function selecting(keyConfirm: 'select' | 'open' | null, dismissed = false) {
-      const selected = { enabled: true, bubbleAt: () => 'none' as const, keyConfirm: vi.fn(() => keyConfirm), dismiss: vi.fn(() => dismissed) }
+      const selected = { enabled: true, bubbleAt: () => 'none' as const, onElement: () => false, keyConfirm: vi.fn(() => keyConfirm), dismiss: vi.fn(() => dismissed) }
       const input = make()
       input.attachPick({ ...pick, selected })
       loadAndFocus()
@@ -226,7 +240,7 @@ describe('BrowserTabInput.attachPick', () => {
     })
 
     it('a confirm key pressed while arrows still move the selection waits for them, then asks what it does', async () => {
-      const selected = { enabled: true, bubbleAt: () => 'none' as const, keyConfirm: vi.fn((): 'select' | 'open' | null => 'open'), dismiss: vi.fn(() => false) }
+      const selected = { enabled: true, bubbleAt: () => 'none' as const, onElement: () => false, keyConfirm: vi.fn((): 'select' | 'open' | null => 'open'), dismiss: vi.fn(() => false) }
       let finish: () => void = () => undefined
       let moving: Promise<void> | null = new Promise<void>((resolve) => (finish = resolve))
       const input = make()
@@ -295,7 +309,7 @@ describe('BrowserTabInput – the routers wired to the pick (#530)', () => {
 
   it('a click that waited for the selection read arms the pick\'s click point before the confirm', async () => {
     const { selection, land } = waitingSelection()
-    const clickPoint = { arm: vi.fn(), takeClick: vi.fn(() => null) }
+    const clickPoint = { arm: vi.fn(), takeClick: vi.fn(() => null), pressIsRight: vi.fn() }
     selecting({ selection, clickPoint })
     contents.mouse('mouseDown', 'left', { x: 10, y: 10 })
     contents.mouse('mouseUp', 'left', { x: 10, y: 10 })

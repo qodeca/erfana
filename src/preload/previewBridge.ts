@@ -5,7 +5,7 @@
  *
  * The whole `window.api.preview` surface in its own module, typed as
  * {@link PreviewBridge} (the shared contract in `preview-bridge-types.ts`). `setBounds`
- * / `setVisibility` are fire-and-forget `send`s (high-frequency, no round-trip);
+ * / `setVisibility` / `reportActiveTab` are fire-and-forget `send`s (no round-trip);
  * the rest are `invoke` round-trips. Event subscriptions wrap the callback so the
  * returned unsubscribe removes the SAME listener reference (identity never
  * drifts), mirroring the `claudeStatus` bridge.
@@ -19,9 +19,11 @@ import type { PreviewBridge } from '../shared/ipc/preview-bridge-types'
 import type {
   PreviewNavigateRequest,
   PreviewPageChangedPayload,
+  PreviewReloadRequestedPayload,
   PreviewResizeHoldPayload
 } from '../shared/ipc/preview-navigation-schema'
 import type {
+  PreviewActiveTab,
   PreviewBoundsPayload,
   PreviewCheckEligibilityResponse,
   PreviewFailureListPayload,
@@ -44,7 +46,8 @@ import type {
   PreviewFindResult,
   PreviewFocusPageResult,
   PreviewNavigateResult,
-  PreviewOpenResult
+  PreviewOpenResult,
+  PreviewReloadResult
 } from '../shared/ipc/preview-types'
 
 /** Subscribe to a preview event, returning an unsubscribe that removes the same wrapper. */
@@ -85,7 +88,9 @@ export const previewBridge: PreviewBridge = {
   setVisibility: (panelId: string, visible: boolean, reason: string): void =>
     ipcRenderer.send(PreviewChannels.SET_VISIBILITY, { panelId, visible, reason }),
 
-  reload: (panelId: string, opts?: { ignoreCache?: boolean }): Promise<void> =>
+  reportActiveTab: (report: PreviewActiveTab): void => ipcRenderer.send(PreviewChannels.ACTIVE_TAB, report),
+
+  reload: (panelId: string, opts?: { ignoreCache?: boolean }): Promise<PreviewReloadResult> =>
     ipcRenderer.invoke(PreviewChannels.RELOAD, {
       panelId,
       ...(opts?.ignoreCache !== undefined ? { ignoreCache: opts.ignoreCache } : {})
@@ -111,6 +116,9 @@ export const previewBridge: PreviewBridge = {
 
   copySelection: (panelId: string): Promise<PreviewCopySelectionResult> =>
     ipcRenderer.invoke(PreviewChannels.COPY_SELECTION, { panelId }),
+
+  selectAll: (panelId: string): Promise<PreviewCopySelectionResult> =>
+    ipcRenderer.invoke(PreviewChannels.SELECT_ALL, { panelId }),
 
   onFailuresChanged: (callback: (payload: PreviewFailureListPayload) => void): (() => void) =>
     subscribe(PreviewEvents.FAILURES_CHANGED, callback),
@@ -152,5 +160,8 @@ export const previewBridge: PreviewBridge = {
     subscribe(PreviewEvents.PAGE_CHANGED, callback),
 
   onResizeHold: (callback: (payload: PreviewResizeHoldPayload) => void): (() => void) =>
-    subscribe(PreviewEvents.RESIZE_HOLD, callback)
+    subscribe(PreviewEvents.RESIZE_HOLD, callback),
+
+  onReloadRequested: (callback: (payload: PreviewReloadRequestedPayload) => void): (() => void) =>
+    subscribe(PreviewEvents.RELOAD_REQUESTED, callback)
 }

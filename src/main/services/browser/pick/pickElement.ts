@@ -112,6 +112,23 @@ export async function boxInView(reader: PickReader, frames: PickFrames, node: Pi
   }
 }
 
+/**
+ * The element's own boxes in the top-level viewport (CSS px): one, or one per line of an inline element that wraps –
+ * where the engine draws its outline. Empty when it has none, or its frame went. Never rejects.
+ */
+export async function lineBoxesInView(reader: PickReader, frames: PickFrames, node: PickNode): Promise<Box[]> {
+  try {
+    const [answer, toView] = await Promise.all([
+      reader.call('DOM.getContentQuads', { backendNodeId: node.backendNodeId }, node.sessionKey),
+      frames.toView(node.sessionKey)
+    ])
+    const quads = isRecord(answer) && Array.isArray(answer.quads) ? answer.quads.map(quadFrom) : []
+    return quads.filter((quad) => quad !== null).map((quad) => mapBox(toView, quadBounds(quad)))
+  } catch {
+    return []
+  }
+}
+
 interface RawChain {
   chain: Array<{ name: ElementNameInput; attrs: Array<[string, string]>; shadow: 'open' | 'closed' | null; box: Box }>
   selectors: string[]

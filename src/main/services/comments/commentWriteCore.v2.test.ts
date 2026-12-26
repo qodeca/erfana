@@ -117,6 +117,39 @@ describe('OD-05 Rebuild from data', () => {
     expect(summary.threads[0].status).toBe('open')
   })
 
+  it('OD-05 a damaged block is listed with the id of the thread it is, and a repair gives that thread back', async () => {
+    const good = await commented()
+    const { threadId } = (await list(good)).threads[0]
+    const other = `c-${'z'.repeat(16)}`
+    const cases = {
+      'readable-mismatch': good.replace('  Please look.\n@data', '  Please lok.\n@data'),
+      // Repair keeps the data's id, so that is the thread – not the header's.
+      'id-mismatch': good.replace(`id=${threadId}`, `id=${other}`)
+    }
+    for (const [reason, damaged] of Object.entries(cases)) {
+      const [block] = (await list(damaged)).damaged
+      expect(block).toMatchObject({ reason, threadId })
+      const { text } = await write(damaged, { op: 'rebuild', rawHash: block.rawHash, start: block.start })
+      expect((await list(text ?? '')).threads.map(t => t.threadId)).toEqual([threadId])
+    }
+  })
+
+  it('OD-05 a header that lost its id, over valid data, still names the thread; with neither there is no id', async () => {
+    const good = await commented()
+    const { threadId } = (await list(good)).threads[0]
+    const headless = good.replace(` id=${threadId}`, '')
+    expect((await list(headless)).damaged[0]).toMatchObject({ reason: 'readable-mismatch', threadId })
+    expect((await list(headless.replace('@data {', '@data {,'))).damaged[0]).not.toHaveProperty('threadId')
+  })
+
+  it('OD-05 without valid data the header names the thread – only an id Erfana could have written', async () => {
+    const good = await commented()
+    const { threadId } = (await list(good)).threads[0]
+    const broken = good.replace('@data {', '@data {,')
+    expect((await list(broken)).damaged[0]).toMatchObject({ reason: 'bad-json', threadId })
+    expect((await list(broken.replace(threadId, 'c-NOT-ONE'))).damaged[0]).not.toHaveProperty('threadId')
+  })
+
   it('OD-05 when only the status line differs the file claims resolved, and Mark resolved resolves', async () => {
     const good = await commented()
     const damaged = good.replace('status: open', 'status: resolved')

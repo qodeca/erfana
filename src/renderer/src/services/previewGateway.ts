@@ -25,6 +25,7 @@ export const previewGateway: PreviewBridge = {
   close: (...args) => bridge().close(...args),
   setBounds: (...args) => bridge().setBounds(...args),
   setVisibility: (...args) => bridge().setVisibility(...args),
+  reportActiveTab: (...args) => bridge().reportActiveTab(...args),
   reload: (...args) => bridge().reload(...args),
   approveHost: (...args) => bridge().approveHost(...args),
   find: (...args) => bridge().find(...args),
@@ -33,6 +34,7 @@ export const previewGateway: PreviewBridge = {
   navigate: (...args) => bridge().navigate(...args),
   focusPage: (...args) => bridge().focusPage(...args),
   copySelection: (...args) => bridge().copySelection(...args),
+  selectAll: (...args) => bridge().selectAll(...args),
   onFailuresChanged: (...args) => bridge().onFailuresChanged(...args),
   onHostBlocked: (...args) => bridge().onHostBlocked(...args),
   onVisibilityApplied: (...args) => bridge().onVisibilityApplied(...args),
@@ -45,7 +47,8 @@ export const previewGateway: PreviewBridge = {
   onForwardedShortcut: (...args) => bridge().onForwardedShortcut(...args),
   onOpenFileRequested: (...args) => bridge().onOpenFileRequested(...args),
   onPageChanged: (...args) => bridge().onPageChanged(...args),
-  onResizeHold: (...args) => bridge().onResizeHold(...args)
+  onResizeHold: (...args) => bridge().onResizeHold(...args),
+  onReloadRequested: (...args) => bridge().onReloadRequested(...args)
 }
 
 /** The comments bridge, read per call like the preview bridge above. */

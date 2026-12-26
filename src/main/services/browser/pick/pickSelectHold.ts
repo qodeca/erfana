@@ -50,8 +50,8 @@
  *   ({@link PickSelectHold.walkStart}): each reads the live page. A new
  *   selection holds the page once it is drawn ({@link PickSelectHold.drawn});
  *   a press or an arrow that changed nothing puts the hold back
- *   ({@link PickSelectHold.restore}). The wheel on a frozen page lets it run
- *   (`pickMouse.ts`): a scroll has to be read.
+ *   ({@link PickSelectHold.restore}). The wheel, or a zoom step, on a frozen page lets it run
+ *   (`pickMouse.ts`): it has to be drawn and read.
  *
  * Every step runs after the one before it, so a release asked while a hold is
  * still freezing resumes the page only once that freeze has answered.

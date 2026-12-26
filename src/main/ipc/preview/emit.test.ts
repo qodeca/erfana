@@ -177,6 +177,17 @@ describe('createPreviewEmitters', () => {
     ])
   })
 
+  it('asks only the window whose menu was used to reload, and drops a broken request', () => {
+    const [asking, other] = [{ ...makeTarget(false), windowId: 1 }, { ...makeTarget(false), windowId: 2 }]
+    const emit = createPreviewEmitters({ resolveTargets: () => [asking, other] })
+
+    emit.reloadRequested('panel-1', true, 1)
+    emit.reloadRequested('', true, 1)
+
+    expect(asking.send.mock.calls).toEqual([[PreviewEvents.RELOAD_REQUESTED, { panelId: 'panel-1', ignoreCache: true }]])
+    expect(other.send).not.toHaveBeenCalled()
+  })
+
   it('sends a page change, not coalesced, from the gated entry (issue #124)', () => {
     const target = makeTarget(false)
     const emit = createPreviewEmitters({ resolveTargets: () => [target] })

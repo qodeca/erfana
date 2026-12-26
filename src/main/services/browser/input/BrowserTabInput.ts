@@ -214,6 +214,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       dispatch: (event) => this.dispatch(event),
       now: () => deps.clock.now(),
       doubleClickMs: deps.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS,
+      mac: deps.platform === 'darwin',
       focusPage: () => this.focusPageNow('mouse'),
       replayPress: (at) => {
         if (!deps.contents.isDestroyed()) deps.contents.sendInputEvent?.({ type: 'mouseDown', x: at.x, y: at.y, button: 'left', clickCount: 1 })
@@ -223,7 +224,6 @@ export class BrowserTabInput implements ToolbarKeyTarget {
       selected: () => this.pick?.selected ?? null,
       layerMenuPress: deps.layerMenuPress
     })
-    // Erfana's File, View and Window shortcuts must not fire from a page (025-FR-047).
     deps.contents.setIgnoreMenuShortcuts(true)
     this.listen('before-input-event', (event: PreventableEvent, input: BrowserKeyInput) => this.onKey(event, input))
     this.listen('before-mouse-event', (event: PreventableEvent, mouse: RoutedMouseInput) => this.mouse.handle(event, mouse))
@@ -337,6 +337,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
   private onKey(event: PreventableEvent, input: BrowserKeyInput): void {
     // A key reaching the page proves page focus, even if the focus event is still on its way.
     if (this.routing.focus !== 'page') this.enterPage()
+    this.mouse.key(input)
     this.keys.handle(event, input)
   }
 

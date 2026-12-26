@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { fromId, layers, openLabelWindow } = vi.hoisted(() => ({
   fromId: vi.fn(),
   layers: {
-    menu: null as null | { menuBounds: () => unknown; watchMenuBounds: (l: () => void) => () => void },
+    menu: null as null | { menuBounds: () => unknown; watchMenuBounds: (l: () => void) => () => void; status?: () => { menu: boolean } },
     find: null as null | { findBounds: () => unknown; watchFindBounds: (l: () => void) => () => void },
     asked: [] as unknown[]
   },
@@ -146,6 +146,19 @@ describe('pickAppSetup – layer covers over the window', () => {
     labels.set(tab, 'Select mode')
     expect(() => labels.forget(tab.id)).not.toThrow()
     expect(labels.has(tab.id)).toBe(false)
+  })
+
+  it('a menu opened now is drawn in the window\'s layer once that layer can draw, and never without one', () => {
+    const { menuInLayer } = (install().picks as unknown as { deps: { menuInLayer: (hostId: number) => boolean } }).deps
+    fromId.mockReturnValue({ isDestroyed: () => false })
+    expect(menuInLayer(5)).toBe(false)
+    let ready = false
+    liveLayers(null, null)
+    layers.menu = { ...layers.menu!, status: () => ({ menu: ready }) }
+    expect(menuInLayer(5)).toBe(false)
+    ready = true
+    expect(menuInLayer(5)).toBe(true)
+    expect(fromId).toHaveBeenLastCalledWith(5)
   })
 
   it('attaches no pick pipeline for a page with no recorded CDP session', () => {

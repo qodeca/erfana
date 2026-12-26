@@ -19,7 +19,8 @@
  * arrives meanwhile is about the page on screen and waits. When another
  * document commits, that work is dropped; when the page stays, it runs. A
  * navigation that commits with an error status gets no `ready` until the next
- * commit: the load state is `failed` then (part 3 §3.5).
+ * commit: the load state is `failed` then (part 3 §3.5). A reload of a page
+ * that hangs does not wait: a stuck page never lets the move commit.
  *
  * The rate limit paces the runs of ONE page – a save burst reloading it. A new
  * page's first run waits for no window: it is that page's only still capture,
@@ -43,6 +44,7 @@ import type { IPreviewStillFrameCache } from './PreviewStillFrameCache'
 import type { WatchSetResult } from './PreviewWatchCoordinator'
 import type { PreviewWatchStartOptions } from './PreviewWatchPool'
 import { classifyReload, type ReloadDecision } from './PreviewReloadPolicy'
+import { errorFieldsOf } from './previewErrorFields'
 import type { PreviewWebContentsHandle } from './PreviewSessionFactory'
 import { sharedPreviewLinkScanClient, type PreviewLinkScanner } from './PreviewLinkScanWorkerAdapter'
 import { collectPreviewFrameSources, watchedFrameAssets } from './previewFrameSources'
@@ -51,18 +53,6 @@ import { buildCacheBustHref, buildCssSwapScript } from './previewCssSwap'
 
 /** A non-main isolated world for the CSS-swap script (§1.4: page cannot shadow it). */
 const SWAP_WORLD_ID = 999
-
-/**
- * An error as a log line carries it: its name, plus `code` when it has one.
- * Never the message, which can quote a path or a preview URL (QG-7 S3).
- */
-function errorFieldsOf(error: unknown): { error: string; code?: string } {
-  if (!(error instanceof Error)) {
-    return { error: typeof error }
-  }
-  const { code } = error as NodeJS.ErrnoException
-  return typeof code === 'string' ? { error: error.name, code } : { error: error.name }
-}
 
 /** What the pipeline needs from the view that owns it. */
 export interface PreviewLivePipelineDeps {
@@ -98,6 +88,8 @@ export interface PreviewLivePipelineDeps {
   readonly recordChange: (path: string) => void
   /** Reload the page. The view decides how a load starts; this module decides when. */
   readonly reloadPage: (ignoreCache: boolean) => void
+  /** Whether the page hangs: its reload ends its process, which a pending move must not hold back. */
+  readonly isHung?: () => boolean
   /** Whether the view is meant to be drawn (the visibility module). */
   readonly isWanted: () => boolean
   /** Photograph the page now that it is ready (the visibility module). */
@@ -232,7 +224,10 @@ export function createPreviewLivePipeline(deps: PreviewLivePipelineDeps): Previe
     if (deps.isTornDown()) {
       return
     }
-    if (paused) {
+    if (deps.isHung?.() === true) {
+      // It covers what waited: the page loads again in a new process.
+      waiting = { ...NO_WORK }
+    } else if (paused) {
       waiting.reload = waiting.reload === true || ignoreCache
       return
     }

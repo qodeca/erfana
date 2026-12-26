@@ -79,7 +79,6 @@ function createMockPreviewElement(innerHTML = '<p>Test content</p>'): HTMLDivEle
 function createMockPreviewRef(element: HTMLDivElement | null): React.RefObject<MarkdownPreviewHandle | null> {
   return {
     current: element ? {
-      scrollToAnchor: vi.fn(),
       flush: vi.fn().mockResolvedValue(undefined),
       element
     } : null
@@ -107,7 +106,7 @@ describe('useExportHandlers', () => {
       const flush = vi.fn(async () => {
         element.querySelector('.markdown-preview-content')!.innerHTML = after
       })
-      return { current: { scrollToAnchor: vi.fn(), flush, element } }
+      return { current: { flush, element } }
     }
 
     it('PDF export reads the preview only after flush() resolved', async () => {

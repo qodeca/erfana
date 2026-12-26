@@ -117,7 +117,9 @@ describe('compatibility and channel names', () => {
         'terminal:list',
         'terminal:getActivity',
         'terminal:clearComplete',
-        'terminal:ackOutput'
+        'terminal:ackOutput',
+        'terminal:confirmHyperlink',
+        'terminal:resolveFileLink'
       ].sort()
     )
     expect(Object.values(TERMINAL_EVENTS).sort()).toEqual(

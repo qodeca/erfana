@@ -176,6 +176,27 @@ describe('buildCommentList', () => {
     expect(file.threads.every(thread => !thread.quote?.includes(rlo))).toBe(true)
   })
 
+  it('OD-05 OD-06 a comment keeps its thread key while it is damaged, and has it again once repaired', async () => {
+    const keys = new CommentKeyStore<unknown>()
+    const { text } = commentedPage()
+    const id = fixedId('c-', 1)
+    const path = await project.write('index.html', text)
+    const [healthy] = await list([{ path }], keys)
+    const at = text.indexOf(`id=${id}`)
+    const dataAt = text.indexOf('@data {', at)
+    await project.write('index.html', `${text.slice(0, dataAt)}@data {,${text.slice(dataAt + '@data {'.length)}`)
+    const [broken] = await list([{ path }], keys)
+    expect(broken.damaged).toHaveLength(1)
+    const { threadKey, blockKey } = broken.damaged[0]
+    expect(healthy.threads.map(thread => thread.threadKey)).toContain(threadKey)
+    expect(broken.threads.map(thread => thread.threadKey)).not.toContain(threadKey)
+    expect(blockKey).not.toBe(threadKey)
+    expect(broken.damaged[0]).not.toHaveProperty('threadId')
+    await project.write('index.html', text)
+    const [repaired] = await list([{ path }], keys)
+    expect(repaired.threads.map(thread => thread.threadKey)).toEqual(healthy.threads.map(thread => thread.threadKey))
+  })
+
   it('cuts a long damaged block\'s raw text and flags it', async () => {
     const huge = `<!-- erfana:comment v1 id=c-0000000000000009\n@data {"v":1, ${'x'.repeat(COMMENT_RAW_PREVIEW_MAX_CHARS)}\n-->`
     const path = await project.write('index.html', insertBefore(commentedPage().text, '<p id="para"', huge))

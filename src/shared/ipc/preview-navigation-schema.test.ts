@@ -26,6 +26,7 @@ import {
   PreviewNavigateResultSchema,
   PreviewPageChangedPayloadSchema,
   PreviewPageTargetSchema,
+  PreviewReloadRequestedPayloadSchema,
   PreviewResizeHoldPayloadSchema
 } from './preview-navigation-schema'
 import {
@@ -222,6 +223,17 @@ describe('preview:resizeHold payload', () => {
     expect(accepts(PreviewResizeHoldPayloadSchema, { panelId: PANEL_ID, held: true, windowId: 1 })).toBe(false)
     expect(accepts(PreviewResizeHoldPayloadSchema, { panelId: PANEL_ID, held: 'yes' })).toBe(false)
     expect(accepts(PreviewResizeHoldPayloadSchema, { panelId: PANEL_ID })).toBe(false)
+  })
+})
+
+describe('preview:reloadRequested payload', () => {
+  it.each([
+    [{ panelId: PANEL_ID, ignoreCache: false }, true],
+    [{ panelId: PANEL_ID }, false],
+    [{ panelId: '', ignoreCache: true }, false],
+    [{ panelId: PANEL_ID, ignoreCache: true, windowId: 1 }, false]
+  ])('%j: accepted %s', (payload, accepted) => {
+    expect(accepts(PreviewReloadRequestedPayloadSchema, payload)).toBe(accepted)
   })
 })
 

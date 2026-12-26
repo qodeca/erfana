@@ -229,6 +229,27 @@ export const ValidatePathRequestSchema = z.strictObject({
 })
 export type ValidatePathRequest = z.infer<typeof ValidatePathRequestSchema>
 
+/** `file:useFromTerminal`: a file named in the terminal, inside the project or not. */
+export const UseFromTerminalRequestSchema = z.strictObject({
+  filePath: z.string({ error: 'Invalid file path' }).min(1, 'Invalid file path'),
+  action: z.enum(['open', 'reveal'])
+})
+export type UseFromTerminalRequest = z.infer<typeof UseFromTerminalRequestSchema>
+
+/**
+ * `done`: for `open`, the file may now be read, saved and watched. `folder`: a
+ * folder can be revealed, not opened. `denied`: the operating system does not
+ * let Erfana reach it. `system`: it lies in a system folder. `no-project`: a
+ * file opens only in an open project. `network`: a Windows network path outside
+ * the project. `refused`: any other reason (an invalid path, a device, an
+ * untrusted sender).
+ */
+export interface UseFromTerminalResult {
+  status: 'done' | 'cancelled' | 'missing' | 'folder' | 'denied' | 'system' | 'no-project' | 'network' | 'refused'
+  /** The opened name is a link to this file outside the project; text to show, not a path to use. */
+  linkTo?: string
+}
+
 /**
  * `file:closeProject`. A renderer that closes because it saw the folder
  * disappear sends the generation it last saw; the whole payload may be left out.
@@ -249,7 +270,6 @@ export interface ValidatePathResult {
   exists: boolean
   absolutePath?: string
   isFile?: boolean
-  insideProject?: boolean
   error?: string
 }
 
@@ -290,6 +310,8 @@ export interface FileBridge {
   copyItem(request: CopyItemRequest): Promise<FileTransferResult>
   checkConflict(request: CheckConflictRequest): Promise<boolean>
   validatePath(request: ValidatePathRequest): Promise<ValidatePathResult>
+  /** Open or reveal a file named in the terminal; main warns before the first one outside the project. */
+  useFromTerminal(request: UseFromTerminalRequest): Promise<UseFromTerminalResult>
   /**
    * Read an image, or learn it has not changed since `knownVersion`
    * @see Issue #70 - preview tabs show stale content when the file changes

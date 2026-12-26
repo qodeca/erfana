@@ -3,7 +3,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import type { Terminal } from '@xterm/xterm'
 import { getClipboardAction, shouldPassThrough, type KeyEventInfo } from '../utils/terminalClipboard.logic'
+import { isMacOS } from '../utils/platform'
 import { textClipboard } from '../services/textClipboard'
+import { readAppSelection } from '../components/Panels/TerminalPanel/appSelection'
+import { copyAppSelection } from '../components/Panels/TerminalPanel/copyAppSelection'
 import { useTerminalPasteGuard } from './useTerminalPasteGuard'
 
 export interface UseTerminalClipboardOptions {
@@ -35,7 +38,8 @@ export interface UseTerminalClipboardReturn {
  *
  * Provides:
  * - Selection state tracking via xterm's onSelectionChange
- * - Copy: getSelection() -> textClipboard.writeText() (selection kept)
+ * - Copy: getSelection() -> textClipboard.writeText() (selection kept); the copy
+ *   shortcut also takes the selection a mouse-capturing program draws itself
  * - Paste: textClipboard.readText() -> the paste guard (S-17: text a web page
  *   wrote, with a line break or control character, is confirmed first) -> terminal.paste()
  * - Keyboard handler for Ctrl/Cmd+C/V shortcuts
@@ -125,8 +129,11 @@ export function useTerminalClipboard(
       altKey: event.altKey
     }
 
-    // Check selection state on-demand (more reliable than state)
-    const currentHasSelection = xterm.hasSelection()
+    // Check selection state on-demand (more reliable than state). A program that captures the
+    // mouse draws its own selection. Off macOS that one does not count for Ctrl+C, which must
+    // stay the interrupt; Ctrl+Shift+C copies it.
+    const appSelection = xterm.hasSelection() ? null : readAppSelection(xterm)
+    const currentHasSelection = xterm.hasSelection() || (appSelection !== null && isMacOS())
 
     // Pass through if no clipboard action (e.g., Ctrl+C for SIGINT)
     if (shouldPassThrough(eventInfo, currentHasSelection)) {
@@ -143,7 +150,7 @@ export function useTerminalClipboard(
     const action = getClipboardAction(eventInfo, currentHasSelection)
 
     if (action === 'copy') {
-      void copy()
+      void (appSelection === null ? copy() : copyAppSelection(appSelection))
       return false // Prevent default (don't send to terminal)
     }
 

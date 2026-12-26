@@ -9,6 +9,7 @@
  */
 import { reduceCommentMode, type CommentModeStep } from '../../shared/comments/overlayCore/modeState'
 import { AnchorReporter } from './anchors'
+import { isRightClick } from '../../shared/comments/overlayCore/rightClick'
 import { modeTabMovesAway } from '../../shared/comments/overlayCore/reveal'
 import { COMMENT_HELLO_CHANNEL, COMMENT_PICK_CHANNEL } from './constants'
 import { EMPTY_FRAME_MAP, iframeOfKey, mapChildFrames, shieldsOf, suffixFor, type FrameMap, type Shield } from './frames'
@@ -32,7 +33,7 @@ import { OutsideMode } from './outsideMode'
 import { SelectMenuFrame } from './selectMenuFrame'
 import { PageChoiceState } from './pageChoice'
 import { PageMenu } from './pageMenu'
-import { onSelection, SelectionHold, selectionEnd, selectionInView } from './selectionHold'
+import { onSelection, SelectionHold, selectionEnd, selectionInView, textSelected } from './selectionHold'
 import { readSelection, type PageWords } from './words'
 import { placePins, type PinInput, type PinPlacement } from './pins'
 import { CursorSheet, PageWatch, RenderScheduler, ScrollRestore } from './scheduling'
@@ -116,7 +117,7 @@ export class CommentController {
     this.hellos = new HelloRepeater(now, deps.send)
     this.selectMenuFrame = new SelectMenuFrame(deps.isTop)
     const open = (): boolean => !this.state.mode && this.state.commentable
-    this.menu = new PageMenu({ win: deps.win, tokens: this.tokens, now, open, words: () => this.selectionWords(), wordsAt: point => this.wordsAt(point), wordsPoint: () => selectionEnd(deps.win), keyTarget: () => this.menuKeyTarget(), send: payload => this.sendPick(payload) })
+    this.menu = new PageMenu({ win: deps.win, tokens: this.tokens, now, open, words: () => this.selectionWords(), wordsAt: point => this.wordsAt(point), selectedAt: point => textSelected(deps.win, point), wordsPoint: () => selectionEnd(deps.win), keyTarget: () => this.menuKeyTarget(), send: payload => this.sendPick(payload) })
     this.outside = new OutsideMode({ win: deps.win, doc, open, markAt: (point, path) => this.marks.find(mark => contains(mark.box, point) && path.includes(mark.element)) ?? null, pageVersion: () => this.watch.version, openMark: (mark, event) => this.pickIcon(mark.markKey, mark.element, event) })
   }
 
@@ -234,11 +235,12 @@ export class CommentController {
       icon: (key, element, click, members) => this.pickIcon(key, element, click, members),
       // Owner decisions 2026-12-16: a mark or shield click selects; the bubble opens the menu.
       element: (_kind, element, _click, _words, markKey) => this.choice.select(element, markKey),
-      bubble: click => this.choice.open(click)
+      bubble: click => this.choice.open(click),
+      menu: (element, click) => this.choice.rightClick(element, this.pressKeepsSelection({ x: click.clientX, y: click.clientY }), click)
     })
   }
 
-  /** A trusted press or click in Select mode (`selectionHold.ts`): it selects the element under the pointer, inside the selected one too; a right-click does nothing. */
+  /** A trusted press or click in Select mode (`selectionHold.ts`): it selects the element under the pointer, inside the selected one too; a right-click opens the menu of what is selected. */
   pageEvent(event: MouseEvent): void {
     const element = event.target instanceof Element ? event.target : null
     if (element === null) return
@@ -246,6 +248,7 @@ export class CommentController {
     if (event.type === 'mousedown' && event.button === 0) this.held.press(at)
     if (event.type === 'mouseup' && event.button === 0) this.choice.released(at, this.selectionWords())
     if (event.type === 'click' && event.button === 0 && event.detail > 0) this.choice.click(element, at, this.selectionWords())
+    if (isRightClick(event)) this.choice.rightClick(element, this.pressKeepsSelection(at), event)
   }
 
   /** The keyboard reached the top frame in comment mode (K-6): the picker starts, with no hold, so the pointer still leads. */

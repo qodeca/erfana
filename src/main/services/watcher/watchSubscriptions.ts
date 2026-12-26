@@ -12,7 +12,7 @@
  *   resume answers so the saver checks the file (G2).
  */
 import { TIMING_PROFILES, type TimingProfileName } from '../../../shared/freshness/timingProfiles'
-import { ownerKeyOf, type WatchOwner, type WatchSubscription } from './watchTypes'
+import { ownerKeyOf, type OutsideOptIn, type WatchOwner, type WatchSubscription } from './watchTypes'
 
 /** A pause with no `pauseMaxMs` in its profile still ends: the editor's 10 s. */
 const DEFAULT_PAUSE_MAX_MS = TIMING_PROFILES.editor.pauseMaxMs
@@ -24,6 +24,7 @@ export interface NewSubscription {
   readonly profile: TimingProfileName
   readonly requestedPath: string
   readonly realPath: string
+  readonly outside?: OutsideOptIn
   readonly generation: number
   readonly pageGeneration: number | null
 }
@@ -49,6 +50,7 @@ export class WatchSubscriptions {
       bucket: TIMING_PROFILES[input.profile].bucket,
       requestedPath: input.requestedPath,
       realPath: input.realPath,
+      outside: input.outside,
       generation: input.generation,
       pageGeneration: input.pageGeneration,
       entryKey: null,

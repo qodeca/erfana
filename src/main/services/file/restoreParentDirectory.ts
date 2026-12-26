@@ -12,10 +12,13 @@
  * never silently re-creates a folder somebody just renamed.
  *
  * The path comes from `resolveConfinedPath`, which has already shown that the
- * nearest folder that still exists is inside the project (by its canonical
- * path, never by string alone) and that the project folder itself is present.
- * Every folder created here sits below that ancestor, so `mkdir -p` can only
- * create folders inside the project.
+ * place is allowed by its canonical path, never by string alone:
+ *
+ * - in the project, the nearest folder that still exists lies inside it, and
+ *   the project folder itself is present, so every folder created here does too;
+ * - for a file outside the project that the user opened from the terminal
+ *   (`services/outsideFiles`), only the folders above exactly that file are
+ *   created again.
  */
 import { mkdir } from 'fs/promises'
 import { dirname } from 'path'

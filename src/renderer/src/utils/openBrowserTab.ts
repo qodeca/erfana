@@ -31,6 +31,8 @@ export interface BrowserPanelParams {
   tabId?: string
   /** Put keyboard focus in the address bar once the tab is shown (025-FR-001). */
   focusAddress?: boolean
+  /** Put keyboard focus in the page once the tab is shown: a page opened it, and focus was with the browser. */
+  focusPage?: boolean
 }
 
 /** Options for {@link openBrowserTab}. */
@@ -55,6 +57,15 @@ export function isBrowserPanelId(panelId: string): boolean {
   return panelId.startsWith(PANEL_ID_PREFIX)
 }
 
+/**
+ * Whether a tab a page opens may take keyboard focus: focus is nowhere, or in a browser tab (its page or controls).
+ * A page must not pull it from the terminal or an editor, where the user may be typing.
+ */
+function focusWithBrowser(): boolean {
+  const active = document.activeElement
+  return active === null || active === document.body || active.closest('.erf-brw, .erf-page-host__clip') !== null
+}
+
 function mintPanelId(api: DockviewApi): string {
   do {
     counter += 1
@@ -66,7 +77,8 @@ function mintPanelId(api: DockviewApi): string {
  * Open a browser tab in the editor area.
  *
  * A new empty tab (no `tabId`) is activated with its address bar focused; a
- * page-opened tab is activated unless the page asked for the background.
+ * page-opened tab is activated unless the page asked for the background, and
+ * its page takes focus unless focus is outside the browser.
  *
  * @param api - The editor area's dockview api, or `null` before it is ready
  * @param options - {@link OpenBrowserTabOptions}
@@ -86,7 +98,9 @@ export function openBrowserTab(
   const activate = options.background !== true
   const params: BrowserPanelParams = {
     panelId,
-    ...(options.tabId === undefined ? { focusAddress: options.focusAddress !== false } : { tabId: options.tabId })
+    ...(options.tabId === undefined
+      ? { focusAddress: options.focusAddress !== false }
+      : { tabId: options.tabId, focusPage: activate && focusWithBrowser() })
   }
   const panel = api.addPanel({
     id: panelId,

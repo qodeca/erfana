@@ -51,8 +51,22 @@ describe('PickEngineOutline (engine plan A6): Select mode outlines drawn by the 
       sessionKey: ''
     })
     expect(Object.keys((set!.params as { style: object }).style).sort()).toEqual(['color', 'width'])
-    expect(engine.state).toEqual({ support: 'present', hover: { node: node(7), line: OUTLINE_COLOURS.line }, selected: null, hidden: false })
+    expect(engine.state).toEqual({ support: 'present', hover: { node: node(7), line: OUTLINE_COLOURS.line, bubble: null }, selected: null, hidden: false })
     expect(engine.drawing).toBe(true)
+  })
+
+  it('G-24 paints the "…" badge with the outline when given one, through the allow-list; a changed or dropped badge is sent again', async () => {
+    const s = sender()
+    const engine = new PickEngineOutline(s)
+    const badge = { offsetX: 104, offsetY: -28.5, size: 24, body: '#7680ff', ink: '#101010' }
+    const sets = () => s.sent.filter((c) => c.method === 'Overlay.setPersistentOutline').map((c) => (c.params as { bubble?: object }).bubble)
+    expect(await engine.show('hover', node(7), '#7680ff', badge)).toBe(true)
+    await engine.show('hover', node(7), '#7680ff', { ...badge })
+    expect(sets()).toEqual([{ offsetX: 104, offsetY: -28.5, size: 24, color: { r: 0x76, g: 0x80, b: 0xff, a: 1 }, dotColor: { r: 16, g: 16, b: 16, a: 1 } }])
+    await engine.show('hover', node(7), '#7680ff', { ...badge, offsetY: 64 })
+    await engine.show('hover', node(7), '#7680ff')
+    expect(sets()).toHaveLength(3)
+    expect(sets().at(-1)).toBeUndefined()
   })
 
   it('asks the engine once per session, and draws the same outline only once', async () => {

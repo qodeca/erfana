@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask page</title>
+<style>body { font: 16px/1.6 sans-serif; margin: 16px; } button, input { font: inherit; margin: 4px; }</style>
+</head>
+<body>
+<h1>Ask page</h1>
+<p>Loaded <span id="loaded"></span></p>
+<p>
+  <button id="camera">Camera</button>
+  <button id="clipboard">Clipboard</button>
+  <button id="screen">Screen</button>
+  <button id="location">Location</button>
+  <button id="full">Full screen</button>
+  <button id="pointer">Hide pointer</button>
+</p>
+<p>Result: <span id="result">none</span></p>
+<video id="video" width="320" height="180" autoplay muted></video>
+<script>
+  const at = (id) => document.getElementById(id)
+  at('loaded').textContent = new Date().toLocaleTimeString('en-GB')
+  const ask = (id, run) => {
+    at(id).onclick = async () => {
+      at('result').textContent = 'waits'
+      try {
+        at('result').textContent = `${id}: ${await run()}`
+      } catch (e) {
+        at('result').textContent = `${id} refused (${e.name ?? 'error'}${e.code ? ` ${e.code}` : ''})`
+      }
+    }
+  }
+  const show = (stream) => {
+    at('video').srcObject = stream
+    return 'allowed'
+  }
+  ask('camera', async () => show(await navigator.mediaDevices.getUserMedia({ video: true })))
+  ask('screen', async () => show(await navigator.mediaDevices.getDisplayMedia()))
+  ask('clipboard', () => navigator.clipboard.readText())
+  ask('location', () => new Promise((yes, no) => navigator.geolocation.getCurrentPosition(() => yes('allowed'), no)))
+  ask('full', async () => { await document.documentElement.requestFullscreen(); return 'on' })
+  ask('pointer', async () => { await document.body.requestPointerLock(); return 'hidden' })
+</script>
+</body>
+</html>

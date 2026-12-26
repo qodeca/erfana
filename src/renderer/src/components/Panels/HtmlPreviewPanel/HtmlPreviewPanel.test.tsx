@@ -162,6 +162,18 @@ describe('HtmlPreviewPanel', () => {
     )
   })
 
+  it('View > Reload over a file previewed in another window opens it again here, and leaves that page alone', async () => {
+    preview.open.mockResolvedValue({ ok: false, errorCode: ErrorCode.PREVIEW_VIEW_LIMIT_REACHED })
+    render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
+    await screen.findByText('This file is already previewed in another window.')
+
+    act(() => listeners.reloadRequested?.({ panelId: 'preview-1', ignoreCache: false }))
+
+    await waitFor(() => expect(preview.open).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('This file is already previewed in another window.')).toBeInTheDocument()
+    expect(preview.reload).not.toHaveBeenCalled()
+  })
+
   it('retries a resume that was superseded, instead of stranding the panel', async () => {
     // THE DEFECT. `PREVIEW_OPEN_SUPERSEDED` is deliberately not a failure — the
     // handler logs and returns without touching state. On the RESUME path that
@@ -210,6 +222,15 @@ describe('HtmlPreviewPanel', () => {
     expect(preview.open.mock.calls.length).toBe(settled)
   })
 
+  it('View > Reload asks for this tab only, past the cache for Force Reload', async () => {
+    render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
+    await waitFor(() => expect(listeners.reloadRequested).not.toBeNull())
+    listeners.reloadRequested?.({ panelId: 'preview-2', ignoreCache: false })
+    expect(preview.reload).not.toHaveBeenCalled()
+    listeners.reloadRequested?.({ panelId: 'preview-1', ignoreCache: true })
+    expect(preview.reload).toHaveBeenCalledExactlyOnceWith('preview-1', { ignoreCache: true })
+  })
+
   it('shows the failed banner and reloads on demand', async () => {
     render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
 
@@ -217,8 +238,28 @@ describe('HtmlPreviewPanel', () => {
     listeners.loadState?.({ panelId: 'preview-1', state: 'failed', dropped: 0 })
 
     const reload = await screen.findByRole('button', { name: 'Reload' })
+    expect(screen.getByRole('alert')).toHaveTextContent('The preview stopped running.')
     fireEvent.click(reload)
     expect(preview.reload).toHaveBeenCalledWith('preview-1')
+  })
+
+  it.each([
+    ['Reload', () => void fireEvent.click(screen.getByRole('button', { name: 'Reload' }))],
+    ['the reload key', () => void fireEvent.keyDown(document.body, { key: 'r', ctrlKey: true })],
+    ['View > Reload', () => act(() => listeners.reloadRequested?.({ panelId: 'preview-1', ignoreCache: false }))]
+  ])('opens the page again on %s when the open failed: there is no page to reload', async (_name, press) => {
+    ;(window.api as unknown as { utils: unknown }).utils = { getPlatform: () => 'win32' }
+    preview.open.mockResolvedValueOnce({ ok: false, errorCode: ErrorCode.PREVIEW_OPEN_INVALID_REQUEST })
+    preview.reload.mockResolvedValue({ ok: false })
+    render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('The page could not be opened.')
+
+    press()
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(preview.open).toHaveBeenCalledTimes(2)
+    expect(preview.open.mock.calls[1]?.[0]).toMatchObject({ panelId: 'preview-1', filePath: '/proj/page.html' })
+    expect(preview.close).not.toHaveBeenCalled()
   })
 
   it('drops the published rect when the load fails', async () => {

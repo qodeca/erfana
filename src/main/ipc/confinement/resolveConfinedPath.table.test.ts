@@ -227,6 +227,29 @@ describe.skipIf(process.platform === 'win32')('resolveConfinedPath – POSIX tre
     )
   })
 
+  it('the external network rule refuses a Windows share outside the project, by form alone', async () => {
+    const noDisk = async (): Promise<never> => {
+      throw new Error('the file system was asked')
+    }
+    const deps: ConfinementDeps = { path: path.win32, platform: 'win32', fs: { lstat: noDisk, stat: noDisk, realpath: noDisk } }
+    const refuse: PathPolicy = { mode: 'external', check: 'none', network: 'refuse' }
+    const local = { session: sessionOf('C:\\p', 'C:\\p') }
+    const onShare = { session: sessionOf('\\\\srv\\share\\p', '\\\\srv\\share\\p') }
+
+    for (const share of ['\\\\srv\\share\\a.md', '//srv/share/a.md', '\\/srv\\share\\a.md']) {
+      expect(await outcome(share, local, refuse, deps), share).toBe('OUTSIDE_PROJECT')
+      expect(await outcome(share, { session: null }, refuse, deps), share).toBe('OUTSIDE_PROJECT')
+      expect(await outcome(share, local, { mode: 'external' }, deps), share).toBe('ACCEPTED')
+    }
+    for (const device of ['\\\\?\\UNC\\srv\\share\\a.md', '\\\\.\\pipe\\x', '\\\\?\\C:\\a.md']) {
+      expect(await outcome(device, local, refuse, deps), device).toBe('INVALID_PATH')
+    }
+    expect(await outcome('C:\\other\\a.md', local, refuse, deps)).toBe('ACCEPTED')
+    // A project that itself lies on a share keeps its links
+    expect(await outcome('\\\\SRV\\share\\p\\a.md', onShare, refuse, deps)).toBe('ACCEPTED')
+    expect(await outcome('\\\\srv\\share\\p\\..\\a.md', onShare, refuse, deps)).toBe('OUTSIDE_PROJECT')
+  })
+
   it('the external escape check refuses only a path that looks inside and resolves out', async () => {
     const escape: PathPolicy = { mode: 'external', check: 'escape' }
     expect(await outcome(path.join(root, 'link'), ctx, escape)).toBe('OUTSIDE_PROJECT')

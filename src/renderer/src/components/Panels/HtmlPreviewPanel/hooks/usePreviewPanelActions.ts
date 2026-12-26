@@ -44,6 +44,8 @@ import { previewGateway } from '../../../../services/previewGateway'
 const COPY = {
   /** Failed-state banner headline. */
   failed: 'The preview stopped running.',
+  /** The same banner when the page never ran: its open was refused. */
+  openFailed: 'The page could not be opened.',
   /** Failed-state primary action. */
   reload: 'Reload',
   /** Limit-reached banner headline (this file is previewed in another window). */
@@ -86,6 +88,15 @@ export interface UsePreviewPanelActionsOptions {
    * a save does not come through here, so it keeps the mode (QG-9 F7).
    */
   onReload?: () => void
+  /**
+   * Opens the page again. Called when main answers a reload with "this panel
+   * has no page": the open failed, or the page is gone.
+   */
+  reopen?: () => void
+  /** This file is previewed in another window; the id names that window's page. */
+  limitReached?: boolean
+  /** The last open failed, so there was no page to stop. */
+  openFailed?: boolean
 }
 
 /** Stands in for a missing `navigation`: no history to step, no banner changes. */
@@ -111,10 +122,15 @@ export interface PreviewPanelActions {
   openingInBrowser: boolean
   /** Open the page the tab shows now in a built-in browser tab (spec 025, 025-FR-010); the preview stays. */
   openInBrowserTab: () => void
+  /**
+   * Load the page again: the failed banner's Reload, Cmd/Ctrl+R and View >
+   * Reload. `ignoreCache` is the menu's Force Reload.
+   */
+  reload: (ignoreCache?: boolean) => void
   /** This file is previewed in another window: the text, and "Open as source". */
   limitReachedBanner: PreviewBannerProps
   /**
-   * The preview stopped running: the text, and Reload – which takes focus when
+   * The preview stopped running, or its page could not open: the text, and Reload – which takes focus when
    * the banner mounts, since a keyboard reader is mid-flow here (UX-008). After
    * a same-tab move onto a broken page, the move-caused text and a return
    * button that leads (issue #124, part 3 §3.8).
@@ -169,7 +185,10 @@ export function usePreviewPanelActions({
   navigation = NO_NAVIGATION,
   panelRootRef,
   bandCollapseRef,
-  onReload
+  onReload,
+  reopen,
+  limitReached = false,
+  openFailed = false
 }: UsePreviewPanelActionsOptions): PreviewPanelActions {
   /**
    * Approve one host, and RETURN the result.
@@ -276,10 +295,21 @@ export function usePreviewPanelActions({
     openFileInPanel(containerApi, filePath, { kind: 'editor' })
   }, [containerApi, filePath])
 
-  const reload = useCallback(() => {
-    onReload?.()
-    void previewGateway.reload(panelId)
-  }, [panelId, onReload])
+  const reload = useCallback(
+    (ignoreCache = false) => {
+      // Main would reload the page of the window that holds the file
+      if (limitReached) {
+        reopen?.()
+        return
+      }
+      onReload?.()
+      const answer = ignoreCache ? previewGateway.reload(panelId, { ignoreCache }) : previewGateway.reload(panelId)
+      void answer.then(({ ok }) => {
+        if (!ok) reopen?.()
+      })
+    },
+    [panelId, onReload, reopen, limitReached]
+  )
 
   return {
     approveHost,
@@ -289,15 +319,16 @@ export function usePreviewPanelActions({
     openInBrowser,
     openingInBrowser,
     openInBrowserTab,
+    reload,
     limitReachedBanner: {
       message: COPY.limitReached,
       actionLabel: COPY.openAsSource,
       onAction: openAsSource
     },
     failedBanner: {
-      message: navigation.failedBanner.message ?? COPY.failed,
+      message: navigation.failedBanner.message ?? (openFailed ? COPY.openFailed : COPY.failed),
       actionLabel: COPY.reload,
-      onAction: reload,
+      onAction: () => reload(),
       autoFocusAction: true,
       returnAction: navigation.failedBanner.returnAction
     },

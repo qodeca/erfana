@@ -59,7 +59,10 @@ import { createPreviewLiveVisibility, type PreviewLiveVisibility } from './previ
 import { createPreviewLivePipeline, type PreviewLivePipeline } from './previewLivePipeline'
 import { createPreviewLiveBackdrop } from './previewLiveBackdrop'
 import { forwardWithHostFocus } from './previewHostFocus'
-import { errorFieldsOf, unwindConstruction } from './previewLiveTeardown'
+import { errorFieldsOf } from './previewErrorFields'
+import { createPreviewHangRecovery, type PreviewHangRecovery } from './previewHangRecovery'
+import type { PreviewLoadState } from './previewLoadState'
+import { unwindConstruction } from './previewLiveTeardown'
 import {
   attachStillFrameFreshness,
   type PreviewStillFrameFreshness
@@ -80,8 +83,12 @@ export interface PreviewLiveWiringOwner {
   readonly isTornDown: () => boolean
   /** Latch the view destroyed: its construction failed. */
   readonly markDestroyed: () => void
-  /** `render-process-gone` / `unresponsive`, with Electron's reason. */
+  /** The view's load state; the pipeline reports `ready` into it. */
+  readonly loadState: PreviewLoadState
+  /** `render-process-gone`, with Electron's reason. */
   readonly onCrash: (reason: string) => void
+  /** The page stopped answering. */
+  readonly onHung: () => void
   /** A page `console-message` already classified into a failure input. */
   readonly onConsoleMessage: (input: PreviewFailureInput) => void
   /** The page on screen was unlinked (or renamed away). */
@@ -102,6 +109,8 @@ export interface PreviewLiveParts {
   /** The panel's history and the moves main starts (issue #124, WI-17b). */
   readonly navigator: PreviewPageNavigator
   readonly pipeline: PreviewLivePipeline
+  /** Reload for a page that hangs. */
+  readonly hang: PreviewHangRecovery
   readonly watchCoordinator: IPreviewWatchCoordinator
   readonly reloadPolicy: IPreviewReloadPolicy
   readonly findController: IPreviewFindController
@@ -185,8 +194,10 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     if (late.comments === undefined) reloadPolicy.record(path)
     else late.comments.filterChange(path, () => reloadPolicy.record(path))
   }
+  const hang = createPreviewHangRecovery(panelId, wc)
   const pipeline = createPreviewLivePipeline({
     ...core,
+    emit: { loadStateChanged: (_panelId, state, dropped) => owner.loadState.report(state, dropped) },
     now: () => deps.now(),
     readEntryHtml: deps.readEntryHtml,
     linkScanner: deps.linkScanner,
@@ -198,12 +209,14 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     recordChange,
     // How this view reloads; the pipeline decides when, and guards it. A reload
     // is a page load like any other, so it goes through `startPageLoad` (WI-29).
-    reloadPage: (ignoreCache) => {
-      late.comments?.reloadStarting()
-      void page.startPageLoad(page.currentPage(), 'reload', () =>
-        ignoreCache ? wc.reloadIgnoringCache() : wc.reload()
-      )
-    },
+    reloadPage: (ignoreCache) =>
+      hang.reload(() => {
+        late.comments?.reloadStarting()
+        void page.startPageLoad(page.currentPage(), 'reload', () =>
+          ignoreCache ? wc.reloadIgnoringCache() : wc.reload()
+        )
+      }),
+    isHung: () => hang.isHung(),
     isWanted: () => visibility.isWanted(),
     captureWhileVisible: () => visibility.captureWhileVisible(),
     // The latch AND the contents' own state (#120): a contents that died outside
@@ -343,9 +356,16 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
       {
         onRenderProcessGone: (reason) => {
           backdrop.move('crashed')
-          owner.onCrash(reason ?? 'crashed')
+          owner.loadState.processGone()
+          if (!hang.processGone()) owner.onCrash(reason ?? 'crashed')
         },
-        onUnresponsive: () => owner.onCrash('unresponsive'),
+        onUnresponsive: () => {
+          hang.unresponsive()
+          owner.onHung()
+        },
+        onResponsive: () => {
+          if (hang.responsive()) owner.loadState.hangEnded()
+        },
         onDidFinishLoad: () => {
           pipeline.schedule()
           late.comments?.didFinishLoad()
@@ -453,6 +473,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     page,
     navigator,
     pipeline,
+    hang,
     watchCoordinator,
     reloadPolicy,
     findController,

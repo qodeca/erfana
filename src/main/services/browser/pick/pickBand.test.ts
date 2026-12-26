@@ -346,6 +346,18 @@ describe('OutlineBand', () => {
     expect(surface.draws).toHaveLength(0)
     expect(band.state).toBeNull()
   })
+  it('a mark whose bubble the engine draws has no strips, and still says where the bubble is', () => {
+    const surface = new FakeSurface()
+    const view = { x: 0, y: 0, width: 400, height: 400 }
+    const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: view, view, zoom: 1 }) })
+    const box = { x: 100, y: 200, width: 80, height: 40 }
+    band.mark({ outline: box, anchor: box, after: false, line: '#112233', bubble: { body: '#445566', ink: '#ffffff' } })
+    const drawn = band.bubble
+    expect(drawn).not.toBeNull()
+    band.mark({ outline: box, anchor: box, after: false, line: '#112233', bubble: null })
+    expect(band.bubble).toEqual(drawn)
+  })
+
   it('draws a mark’s line but no bubble while the page view lies wholly outside the visible page area', () => {
     const surface = new FakeSurface()
     // The page view starts right of the clip (scrolled away sideways): nothing of the view is visible for a bubble.

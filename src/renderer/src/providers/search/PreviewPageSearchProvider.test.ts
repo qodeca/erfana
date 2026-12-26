@@ -54,8 +54,29 @@ describe('PreviewPageSearchProvider', () => {
     })
   })
 
-  it('subscribes to find results in the constructor', () => {
+  it('hears find results only while somebody listens, over one subscription', () => {
+    expect(bridge.onFindResult).not.toHaveBeenCalled()
+    const offFirst = provider.onCountChange(vi.fn())
+    const offSecond = provider.onCountChange(vi.fn())
     expect(bridge.onFindResult).toHaveBeenCalledTimes(1)
+
+    offFirst()
+    expect(unsubscribe).not.toHaveBeenCalled()
+    offSecond()
+    expect(unsubscribe).toHaveBeenCalledTimes(1)
+  })
+
+  // React StrictMode runs the panel's effect cleanup – dispose – once on the memoised provider that stays in use.
+  it('counts again after dispose, once a listener is added: "No results" over marked words', () => {
+    provider.onCountChange(vi.fn())
+    provider.dispose()
+
+    const counts: SearchCount[] = []
+    provider.onCountChange((c) => counts.push(c))
+    findResultCb?.({ panelId: PANEL_ID, requestId: 1, matches: 60, activeMatchOrdinal: 1 })
+
+    expect(bridge.onFindResult).toHaveBeenCalledTimes(2)
+    expect(counts).toEqual([{ total: 60, activeOrdinal: 1 }])
   })
 
   it('search() issues a fresh find (findNext:false) and returns []', async () => {

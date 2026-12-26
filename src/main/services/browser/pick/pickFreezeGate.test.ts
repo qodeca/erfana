@@ -59,6 +59,31 @@ describe('freezeAfterReads', () => {
     expect(cutReads).not.toHaveBeenCalled()
   })
 
+  it('freezes only once the line under the menu is drawn', async () => {
+    const clock = createManualClock(0)
+    const freeze = vi.fn(async () => undefined)
+    let paint = (): void => undefined
+    const drawn = (): Promise<void> => new Promise((resolve) => (paint = resolve))
+    const run = freezeAfterReads(fakeCapture(Promise.resolve()).capture, { clock, gate: new PageCallGate(), holds: () => true, readsDone: () => undefined, drawn, freeze })
+    await flush()
+    expect(freeze).not.toHaveBeenCalled()
+    paint()
+    await run
+    expect(freeze).toHaveBeenCalledTimes(1)
+  })
+
+  it('a line that is never drawn holds the freeze no longer than the reads may take, and cuts no read', async () => {
+    const clock = createManualClock(0)
+    const freeze = vi.fn(async () => undefined)
+    const { capture, cutReads } = fakeCapture(Promise.resolve())
+    const run = freezeAfterReads(capture, { clock, gate: new PageCallGate(), holds: () => true, readsDone: () => undefined, drawn: () => new Promise(() => undefined), freeze })
+    await flush()
+    clock.advance(CAPTURE_READS_DEADLINE_MS)
+    await run
+    expect(freeze).toHaveBeenCalledTimes(1)
+    expect(cutReads).not.toHaveBeenCalled()
+  })
+
   it('cuts the reads at the deadline and skips the freeze while a call is still in flight after the drain', async () => {
     const clock = createManualClock(0)
     const gate = new PageCallGate()

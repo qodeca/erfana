@@ -27,6 +27,8 @@
  *   all; `asking` / `opened` / `cancelled` / `refused` make the next report
  *   diagnosable from the log alone. The destination logged is the origin, never
  *   the full href.
+ *
+ * deviates: docs/design-system/system/foundations/interaction.html – a native dialog, so that neither the page nor the window can answer for the user
  */
 import { logger } from '../../services/LoggingService'
 

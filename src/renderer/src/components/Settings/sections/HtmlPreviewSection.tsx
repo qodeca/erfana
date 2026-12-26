@@ -3,6 +3,7 @@
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
 import { TEST_IDS } from '../../../constants/testids'
 import { CommentsSection } from './CommentsSection'
+import { useSectionFocus } from './useSectionFocus'
 
 /**
  * HtmlPreviewSection - global on/off switch for HTML execution (Issue #74, AC21).
@@ -25,6 +26,8 @@ import { CommentsSection } from './CommentsSection'
  */
 export function HtmlPreviewSection(): JSX.Element {
   const { settings, updateHtmlPreviewEnabled } = useGlobalSettingsStore()
+  // Opened from a preview tab that does not run
+  const headingRef = useSectionFocus('html-preview')
 
   // Optional chaining on `htmlPreview` as well as `settings`: the field defaults
   // to `true` in the schema, but a settings object that predates the field (or a
@@ -36,7 +39,9 @@ export function HtmlPreviewSection(): JSX.Element {
   return (
     <>
       <section className="settings-section" data-testid={TEST_IDS.SETTINGS_SECTION_HTML_PREVIEW}>
-        <h2 className="settings-section-title">HTML preview</h2>
+        <h2 ref={headingRef} tabIndex={-1} className="settings-section-title">
+          HTML preview
+        </h2>
         <div className="settings-row">
           <div className="settings-field">
             <label htmlFor="html-preview-enabled" className="settings-label">

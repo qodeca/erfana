@@ -78,6 +78,7 @@ const FILE_METHODS: Record<keyof FileBridge, true> = {
   copyItem: true,
   checkConflict: true,
   validatePath: true,
+  useFromTerminal: true,
   readImage: true,
   validateExternal: true,
   copyFromExternal: true,
@@ -103,7 +104,9 @@ const TERMINAL_METHODS: Record<keyof TerminalBridge, true> = {
   onError: true,
   onClear: true,
   markClearComplete: true,
-  ackOutput: true
+  ackOutput: true,
+  confirmHyperlink: true,
+  resolveFileLink: true
 }
 
 const FILE_WATCH_METHODS: Record<keyof FileWatchBridge, true> = {
@@ -285,6 +288,7 @@ const PREVIEW_METHODS: Record<keyof PreviewBridge, true> = {
   close: true,
   setBounds: true,
   setVisibility: true,
+  reportActiveTab: true,
   reload: true,
   approveHost: true,
   find: true,
@@ -293,6 +297,7 @@ const PREVIEW_METHODS: Record<keyof PreviewBridge, true> = {
   navigate: true,
   focusPage: true,
   copySelection: true,
+  selectAll: true,
   onFailuresChanged: true,
   onHostBlocked: true,
   onVisibilityApplied: true,
@@ -305,7 +310,8 @@ const PREVIEW_METHODS: Record<keyof PreviewBridge, true> = {
   onForwardedShortcut: true,
   onOpenFileRequested: true,
   onPageChanged: true,
-  onResizeHold: true
+  onResizeHold: true,
+  onReloadRequested: true
 }
 
 const CLAUDE_STATUS_METHODS: Record<keyof ClaudeStatusBridge, true> = {

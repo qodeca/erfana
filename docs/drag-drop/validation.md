@@ -29,17 +29,18 @@ if (projection.parentId && isDescendant(projection.parentId, activeId)) {
 **Case-insensitive** comparison for cross-platform compatibility:
 
 ```typescript
-// FileService.ts – checkNameConflict
-async checkNameConflict(targetParentPath: string, itemName: string): Promise<boolean> {
+// file/nameConflict.ts – the real names that conflict; FileService.checkNameConflict asks if there are any
+export async function listNameConflicts(folderPath: string, itemName: string): Promise<string[]> {
   try {
-    const entries = await readdir(targetParentPath)
-    const lowerName = itemName.toLowerCase()
-    return entries.some(entry => entry.toLowerCase() === lowerName)
+    const wanted = itemName.toLowerCase()
+    return (await readdir(folderPath)).filter((entry) => entry.toLowerCase() === wanted)
   } catch {
-    return false
+    return []
   }
 }
 ```
+
+**Replace** takes the item under the name it really has on the disk (`pickReplaced`), and the moved item keeps its own name. The old item first gets a hidden name in the same folder (`file/replaceEntry.ts`). It is deleted only after the move worked, and goes back when the move fails. The tree leaves out the hidden names of a running move or Replace; one that a crash left behind (`.erfana-check-old-…`, or `.erfana-check-copy-…` for a half-made copy) is shown from the next start on, so the user can find it (`file/hiddenName.ts`). When several items differ only in letter case, the move is refused.
 
 **Move conflicts**: a pasted cut shows the "Replace Item" confirm dialog; a drag-drop move does not ask and fails with an error toast
 **Copy conflicts**: Automatic numbering (file.md → file (1).md → file (2).md)
@@ -87,13 +88,15 @@ if (sourcePath === targetPath) {
 **Solution**: Direct copy operation (no rename needed)
 
 ```typescript
-// FileService.ts – copyItem (moveItem uses the same copy on an EXDEV fallback)
+// FileService.ts – copyItem
 if (sourceStats.isDirectory()) {
   await cp(sourcePath, targetPath, { recursive: true, preserveTimestamps: true })
 } else {
   await copyFile(sourcePath, targetPath)
 }
 ```
+
+A **move** across volumes is stricter (`src/main/services/file/moveEntry.ts`). It copies to a hidden name in the target folder, keeps symbolic links as they are, and gives the copy its real name only when the name is still free. An item that another program puts there meanwhile is not touched: the move is refused and the original stays. One small rest: an **empty** folder that appears in the moment between the check and the rename is replaced on macOS and Linux, and so is a file on a disk without hard links.
 
 ### Auto-Numbering Overflow
 
@@ -195,18 +198,21 @@ Common errors and their handling:
 ### Rollback Strategy
 
 ```typescript
-// src/main/utils/RollbackHandler.ts
-export class RollbackHandler {
-  // Cross-filesystem move (copy + delete): if deleting the source fails, remove the
-  // copy, log, and throw 'Move failed: Could not delete source file. Operation rolled back.'
-  async rollbackCopyOnDeleteFailure(_sourcePath: string, targetPath: string, deleteError: unknown): Promise<void>
-
-  // Generic clean-up of a failed operation's partial output; throws if the rollback itself fails
-  async rollbackDelete(path: string, operationDescription: string): Promise<void>
-}
+// src/main/services/file/moveEntry.ts – cross-filesystem move (copy + delete)
+// 1. Records the original, copies it under a hidden name, records both again. The original
+//    changed meanwhile, or the copy misses an entry (a disk that ignores letter case): the
+//    copy goes, and the error says why. Nothing is moved.
+// 2. Gives the copy its name, then deletes the recorded entries of the original one by one
+//    (file/entryRecord.ts). It never deletes a file that is new or changed, and it stops at
+//    the first entry that stays.
+// 3. An entry stayed: file/undoCopy.ts, which always throws:
+//    - the original is complete and unchanged: the copy is removed (only what the move made),
+//      'Move failed: Could not delete source item. Operation rolled back.'
+//    - part of the copy could not be removed: a copy may remain in the new folder
+//    - the original is not complete: the copy stays, and the error says where it is
 ```
 
-**Usage**: `FileService.moveItem` calls `rollbackCopyOnDeleteFailure` in its EXDEV copy+delete path. There is no generic operation stack – each rollback is an explicit call.
+`FileService.moveItem` runs `moveEntry`. There is no generic operation stack.
 
 ## Testing
 
@@ -223,5 +229,5 @@ See [testing.md](./testing.md) for test coverage details.
 - **Validation**: [src/renderer/src/hooks/useDragDropTree.ts](../../src/renderer/src/hooks/useDragDropTree.ts)
 - **File Operations**: [src/main/services/FileService.ts](../../src/main/services/FileService.ts)
 - **Symlink Detection**: [src/main/utils/SymlinkDetector.ts](../../src/main/utils/SymlinkDetector.ts)
-- **Rollback Handler**: [src/main/utils/RollbackHandler.ts](../../src/main/utils/RollbackHandler.ts)
+- **Undo of a move to another disk**: [src/main/services/file/undoCopy.ts](../../src/main/services/file/undoCopy.ts)
 - **Pause Controller**: [src/main/utils/PauseController.ts](../../src/main/utils/PauseController.ts)

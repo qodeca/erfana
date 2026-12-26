@@ -10,6 +10,8 @@
  * - a drag selects words: the bubble sits at their end;
  * - the bubble's click, Enter on the selected element, Shift+F10 or the Menu
  *   key opens the Select menu (main's, through a `menu` pick);
+ * - a right-click on what is selected opens the same menu at the pointer, as in
+ *   the browser tab; anywhere else it does nothing;
  * - an arrow (or Tab) moves the selection one element – outline and bubble
  *   go with it; with nothing selected the first one selects what is outlined
  *   (owner decision 2026-12-17, `controller.ts` `moveSelection`);
@@ -91,6 +93,11 @@ export class PageChoiceState {
     if (this.held.current !== null) this.chooseWords()
     this.deps.outline(this.held.current?.target ?? element)
     this.deps.redraw(false)
+  }
+
+  /** A right-click on `element` (`onWords`: on the selected words): the Select menu there when it is on what is selected. */
+  rightClick(element: Element, onWords: boolean, event: MouseEvent): void {
+    if (this.words ? onWords : this.element?.contains(element) === true) this.open(event)
   }
 
   /** Select `element` (a page, mark or shield click) – outline and bubble stay until another is selected or Esc. */

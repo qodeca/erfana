@@ -41,6 +41,8 @@ export interface EditorContentLayoutProps {
   activePaneId: 'editor' | 'preview'
   /** Whether dockview is drawing the panel; forwarded to the preview */
   isVisible?: boolean
+  /** Whether this tab is the one in front: only that one shows the find bar (the search is one for the window) */
+  isActive?: boolean
 
   // Refs
   /** Ref to Monaco editor handle for formatting and scroll operations */
@@ -146,8 +148,11 @@ export function EditorContentLayout({
   onPreviewRendered,
   onSelectionChange,
   isVisible = true,
+  isActive = true,
   previewOverlay = null
 }: EditorContentLayoutProps): JSX.Element {
+  const findBar = (provider: MonacoSearchProvider | PreviewSearchProvider): JSX.Element | null =>
+    isActive ? <SearchBar provider={provider} /> : null
   return (
     <div className={`editor-content view-mode-${viewMode}`} role="region" aria-label="Editor" data-testid={TEST_IDS.EDITOR_CONTENT}>
       {/* HORIZONTAL SPLIT: Preview on top, Editor on bottom */}
@@ -169,9 +174,7 @@ export function EditorContentLayout({
               onRendered={onPreviewRendered}
               isVisible={isVisible}
             />
-            {activePaneId === 'preview' && (
-              <SearchBar provider={previewProvider} />
-            )}
+            {activePaneId === 'preview' && findBar(previewProvider)}
           </div>
           <ResizableDivider
             orientation="horizontal"
@@ -195,9 +198,7 @@ export function EditorContentLayout({
               onEditorMount={onEditorMount}
               onContextMenu={onEditorContextMenu}
             />
-            {activePaneId === 'editor' && (
-              <SearchBar provider={monacoProvider} />
-            )}
+            {activePaneId === 'editor' && findBar(monacoProvider)}
           </div>
         </>
       )}
@@ -223,9 +224,7 @@ export function EditorContentLayout({
                 onEditorMount={onEditorMount}
                 onContextMenu={onEditorContextMenu}
               />
-              {(viewMode === 'editor' || activePaneId === 'editor') && (
-                <SearchBar provider={monacoProvider} />
-              )}
+              {(viewMode === 'editor' || activePaneId === 'editor') && findBar(monacoProvider)}
             </div>
           )}
           {viewMode === 'split' && (
@@ -252,9 +251,7 @@ export function EditorContentLayout({
                 onRendered={onPreviewRendered}
                 isVisible={isVisible}
               />
-              {(viewMode === 'preview' || activePaneId === 'preview') && (
-                <SearchBar provider={previewProvider} />
-              )}
+              {(viewMode === 'preview' || activePaneId === 'preview') && findBar(previewProvider)}
               {viewMode === 'preview' && previewOverlay}
             </div>
           )}

@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
  * The HTML preview's Select mode, select-then-act (owner decisions
- * 2026-12-16; `pageChoice.ts`): a click only selects, a right-click does
- * nothing, the "…" bubble asks main for the Select menu, Enter selects and
+ * 2026-12-16; `pageChoice.ts`): a click only selects, a right-click opens
+ * the Select menu only on what is selected, the "…" bubble asks main for the Select menu, Enter selects and
  * then opens, and Esc clears the selection before it leaves the mode.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -73,7 +73,21 @@ describe('select, then act (owner decisions 2026-12-16)', () => {
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', token: token(2), tag: 'button' })])
   })
 
-  it('a right-click does nothing in Select mode', () => {
+  it('a right-click on the selected element asks for its menu at the pointer, on a child of it too', () => {
+    clickPage('main', 400, 300)
+    userMouse(byId('cta'), 'contextmenu', { x: 120, y: 110, button: 2 })
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', token: token(1), tag: 'main', screen: expect.anything() })])
+  })
+
+  it('a right-click on another element does nothing and keeps the selection', () => {
+    clickPage('cta', 120, 110)
+    userMouse(byId('para'), 'contextmenu', { x: 20, y: 210, button: 2 })
+    expect(picks()).toEqual([])
+    h.controller.renderNow()
+    expect(shown(bubble())).toBe(true)
+  })
+
+  it('a right-click with nothing selected does nothing', () => {
     userMove(120, 110)
     userMouse(byId('cta'), 'contextmenu', { x: 120, y: 110, button: 2 })
     h.controller.renderNow()

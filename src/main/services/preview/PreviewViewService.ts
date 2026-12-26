@@ -43,7 +43,8 @@ import { createPreviewOpenDiscard, type PreviewOpenDiscard } from './previewOpen
 import { createPreviewPanelState } from './previewPanelState'
 import { createPreviewViewEviction } from './previewViewEviction'
 import { createPreviewViewFocus } from './previewViewFocus'
-import { createPreviewViewCopy } from './previewViewCopy'
+import { createPreviewViewCopy, createPreviewViewSelectAll } from './previewViewCopy'
+import { createPreviewViewReload } from './previewViewReload'
 import { createPreviewViewNavigation } from './previewViewNavigation'
 import { createResizeHoldRegistry, type PreviewResizeHoldRegistry } from './previewResizeHold'
 import type {
@@ -78,6 +79,13 @@ export class PreviewViewService implements IPreviewViewService, PreviewFindExpor
   readonly focusPage = createPreviewViewFocus({ registry: this.registry })
   /** `preview:copySelection` (#463): the HTML preview menu's Copy selection. */
   readonly copySelection = createPreviewViewCopy({ registry: this.registry })
+  /** `preview:selectAll`: the same menu's Select all. */
+  readonly selectAll = createPreviewViewSelectAll({ registry: this.registry })
+  /** View > Reload: the active preview tab's page, not Erfana's window. */
+  readonly reloadShown = createPreviewViewReload({
+    registry: this.registry,
+    askPanel: (...request) => this.deps.emit.reloadRequested?.(...request)
+  })
   /** Drop point M4: a push for a panel with no live view (issue #124, `previewBoundsDropLog.ts`). */
   private readonly noViewDrops = createNoViewDropLog(() => this.deps.now())
   /** Each window's resize hold (issue #124, `previewResizeHold.ts`), dropped with the window. */
@@ -346,8 +354,8 @@ export class PreviewViewService implements IPreviewViewService, PreviewFindExpor
     return true
   }
 
-  async reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<void> {
-    this.registry.get(panelId)?.reload(opts?.ignoreCache ?? false)
+  async reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<boolean> {
+    return this.registry.get(panelId)?.reload(opts?.ignoreCache ?? false) ?? false
   }
 
   async swapStylesheet(panelId: string, relPath: string): Promise<boolean> {
