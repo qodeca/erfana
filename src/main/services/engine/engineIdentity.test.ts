@@ -60,10 +60,24 @@ describe('engineIdentity', () => {
   it('reads the inlined build record (stock in unit tests) and announces it to the log and the About panel', () => {
     expect(engineIdentity().engine).toBe('stock')
     expect(engineIdentity()).toBe(engineIdentity())
-    const about = { setAboutPanelOptions: vi.fn() }
-    announceEngineIdentity(about)
+    const about = { setAboutPanelOptions: vi.fn(), getVersion: () => '1.2.3' }
+    announceEngineIdentity(about, 'darwin')
     expect(logger.info).toHaveBeenCalledWith(expect.stringMatching(/^ENGINE: stock \(Electron .*; unit tests\)$/))
     expect(about.setAboutPanelOptions).toHaveBeenCalledTimes(1)
     expect(about.setAboutPanelOptions).toHaveBeenCalledWith({ credits: expect.stringMatching(/^Engine: stock Electron \S+$/) })
+  })
+
+  // Regression: Linux has no Info.plist, so without these the About box says only "erfana".
+  it('gives the Linux About box the name, the version and the installed icon', () => {
+    const about = { setAboutPanelOptions: vi.fn(), getVersion: () => '1.2.3' }
+    announceEngineIdentity(about, 'linux', () => true)
+    expect(about.setAboutPanelOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ applicationName: 'Erfana', applicationVersion: '1.2.3', iconPath: '/usr/share/icons/hicolor/512x512/apps/erfana.png' })
+    )
+  })
+  it('names no icon when the app is not installed from a package', () => {
+    const about = { setAboutPanelOptions: vi.fn(), getVersion: () => '1.2.3' }
+    announceEngineIdentity(about, 'linux', () => false)
+    expect(about.setAboutPanelOptions.mock.calls[0][0]).not.toHaveProperty('iconPath')
   })
 })
