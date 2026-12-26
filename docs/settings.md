@@ -25,12 +25,14 @@ User controls, defaults and project options are in the [settings reference](./us
 
 Settings persist to `~/.erfana/settings.json` via GlobalSettingsService. The file is read once, in `initialize()` at app start, and cached; every `setSetting` validates the whole cached object and writes it back in full, so a hand edit made while Erfana runs is overwritten by the next save.
 
-**Parse strictness.** A global file that is not valid JSON, or that fails `GlobalSettingsSchema`, is treated as corrupt: it is copied to `settings.json.bak` and **every** setting is reset to its default. A project's `.erfana/settings.json` is read by `ProjectSettingsService` on every project open, and any failure there blocks the project from opening. Four blocks are therefore parsed leniently so that a mistake in them can do neither (a fifth, `terminal`, was removed with its setting in #440 – see [Removed settings](#removed-settings)):
+**Parse strictness.** A global file that is not valid JSON, or that fails `GlobalSettingsSchema`, is treated as corrupt: it is copied to `settings.json.bak` and **every** setting is reset to its default. A project's `.erfana/settings.json` is read by `ProjectSettingsService` on every project open, and any failure there blocks the project from opening. Six blocks are therefore parsed leniently so that a mistake in them can do neither (a seventh, `terminal`, was removed with its setting in #440 – see [Removed settings](#removed-settings)):
 
 - `htmlPreview` in the project file – `z.unknown()`, parsed separately by `PreviewAllowlistStore` (see [Remote-host approval storage](#remote-host-approval-storage)).
 - `projectTree` in the global file (#453) – `ProjectTreeSettingsSchema`: a non-boolean `followActiveTab` becomes `true`, and a malformed section becomes `{ followActiveTab: true }`.
 - `comments` in the global file (comments in HTML preview) – `CommentIdentitySettingsSchema`: the reviewer's `authorName` (at most 100 characters) and `authorEmail` (at most 254) and `identityNoticeSeen`; a value over its cap, of the wrong type or with a control or invisible character (the writer's own rule, `src/shared/htmlComments/identity.ts`) reads as unset, and a malformed section becomes `{ identityNoticeSeen: false }`. A **write** through `setSetting` is checked strictly instead (`CommentIdentityWriteSchema`): such a value is refused with `GLOBAL_SETTINGS_VALIDATION_FAILED` and a message naming the field, rather than silently saved as unset. App-level only, so a cloned project cannot preset who you are; main reads it at every Save.
 - `files` in **both** files (#211) – the shared `FilesSettingsSchema` (`src/shared/ipc/files-exclude-schema.ts`): a non-array list becomes `[]`, a non-string entry becomes `''` (kept, so a rejection index still points at the user's line), and a malformed section becomes `{ exclude: [] }`. Entry rules (normalisation, caps, rejected shapes) are applied afterwards by `validateExcludeEntries` in `src/main/utils/excludeMatcher.ts`, per source.
+- `markdownPreview` in the global file – `fullWidth` (default off) and `comments.enabled` (default on). Read them through `isMarkdownPreviewFullWidth` and `isMarkdownPreviewCommentsEnabled`, which supply the defaults.
+- `terminalPanel` in the global file – `fontSize`, one of 10, 11, 12, 13, 14, 16, 18, 20 or 24 (default 12), read through `terminalFontSize`. It is a new key, not the removed `terminal`.
 
 ## Exclude list (`files.exclude`)
 
@@ -45,6 +47,11 @@ A key that the schema no longer knows is **stripped**, never rejected: `GlobalSe
 ## Follow the active tab (`projectTree.followActiveTab`)
 
 Added in #453, default on, global only (not under `files`, so a cloned project cannot decide whether your tree moves). `sections/ProjectTreeSection.tsx` sits right after Editor; `sections/EditorSection.tsx` was moved out of `SettingsOverlay.tsx` with it, for the max-lines ratchet. The tree reads the value live through `useRevealActiveFile` (`components/ProjectTree/`), which follows `useActiveTabFilePath` and applies the folder rules in `revealActiveFile.ts`. The mark is decided by the [Active file in the tree](./design-system/system/components/tree-active-file/index.html) card; the design note is [453-follow-active-tab.md](./designs/project-tree/453-follow-active-tab.md).
+
+## Full width and terminal text size
+
+- **`markdownPreview.fullWidth`** – `usePreviewWidth` (`components/Editor/fileTab/hooks/`) follows the setting in every Markdown preview until the toolbar button sets one tab apart. That choice lives in the tab and is never saved.
+- **`terminalPanel.fontSize`** – `useTerminalFontSize` (`components/Panels/TerminalPanel/hooks/`) applies it to the running terminal at once, and `useTerminalResize` then fits the rows and columns again. The control is in `sections/TerminalSection.tsx`, between Project tree and Git status.
 
 ## Import tools section (#250)
 

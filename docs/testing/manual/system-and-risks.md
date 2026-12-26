@@ -149,7 +149,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## SYS-S9 – Two windows, one file
 
-**Start:** a packaged build with two windows (`APP-S5`): window 1 has `risk-test`, window 2 has `proj-b`; both projects are reset. **Open the shared file** means: Terminal: `echo "$(cd ../outside && pwd)/shared.md"`, click the path, click **Open**, then **Editor Only**. **Covers:** APP-08, APP-13, TERM-07, PV-07.
+**Start:** a packaged build with two windows (`APP-S5`): window 1 has `risk-test`, window 2 has `proj-b`; both projects are reset. **Open the shared file** means: Terminal: `echo "$(cd ../outside && pwd)/shared.md"`, click the path, click **Open**, then **Open as source** in the toolbar. **Covers:** APP-08, APP-13, TERM-07, PV-07.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|

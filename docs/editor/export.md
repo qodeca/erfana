@@ -1,6 +1,6 @@
 # Export (PDF & DOCX)
 
-Export markdown documents to PDF and DOCX formats with Mermaid diagram support.
+Export markdown documents to PDF and DOCX formats with Mermaid diagram support. Unsaved changes in the file's source code tab are saved first, and the export waits until the preview shows them; if that is not possible, it stops with an error message.
 
 ## PDF export
 
@@ -16,7 +16,7 @@ Converts markdown preview to print-optimized PDF using Electron's print-to-PDF.
 
 ### Workflow
 
-1. Click PDF export icon in editor toolbar
+1. Click **Export to PDF** in the Markdown preview toolbar (the source code tab has no export)
 2. Native save dialog opens
 3. Preview content rendered with print stylesheet
 4. PDF generated via `BrowserWindow.webContents.printToPDF()`
@@ -42,7 +42,7 @@ Converts markdown preview to Word document using `@turbodocx/html-to-docx`. The 
 
 ### Workflow
 
-1. Click DOCX export icon in editor toolbar
+1. Click **Export to Word** in the Markdown preview toolbar
 2. Mermaid diagrams pre-converted to PNG in renderer
 3. Native save dialog opens
 4. Remote `http(s)` images stripped from the HTML (parse5); content wrapped in a document shell
@@ -70,7 +70,7 @@ Converts markdown preview to Word document using `@turbodocx/html-to-docx`. The 
 | DOCX Service | `src/main/services/DocxService.ts` |
 | DOCX conversion (main-side prep) | `src/main/services/HtmlToDocxConverter.ts` (strips remote images, wraps, delegates) |
 | DOCX conversion (isolated) | `src/main/services/docx/` — `docxImageStrip.ts` (parse5 SSRF strip), `DocxConvertProcessAdapter.ts` (utilityProcess lifecycle), `docx-convert.process.ts` (child entry) |
-| Export handlers hook | `src/renderer/src/components/Editor/MarkdownEditorPanel/hooks/useExportHandlers.ts` |
+| Export handlers hook | `src/renderer/src/components/Editor/fileTab/hooks/useExportHandlers.ts` |
 | IPC handlers | `src/main/ipc/pdf-handlers.ts`, `src/main/ipc/docx-handlers.ts` |
 
 ---

@@ -1,6 +1,6 @@
 # E2E selector catalog
 
-All `data-testid` attributes available for E2E testing – **419 testids** across 38 sections (counted against `testids.ts` and `commentTestids.ts` on 2026-10-29).
+All `data-testid` attributes available for E2E testing – **399 testids** across 38 sections (counted against `testids.ts`, `toolbarTestids.ts` and `commentTestids.ts` on 2026-12-26).
 
 **Related documentation**:
 - [E2E Testing Guide](./e2e-testing.md) – Main E2E documentation
@@ -9,7 +9,7 @@ All `data-testid` attributes available for E2E testing – **419 testids** acros
 
 > **Scope of the automated check**: `testids.test.ts` asserts per-section counts against `testids.ts` – it validates the **source of truth, not this page**. Nothing fails when a table here drifts, so add the row by hand whenever you add a testid.
 >
-> **How the sections are grouped**: each heading's count is the number of constants in that group, matching the per-group `toHaveLength` assertions in `testids.test.ts`, which select constants by key prefix (`TERMINAL_`, `SCREEN_PERMISSION`, `TOAST` and so on). Two groups differ from the block layout of `testids.ts`: the screen permission dialog ids sit inside its `// Terminal Panel` block but are counted as their own group here, and the comment ids come from `commentTestids.ts`. The `// Name (N)` banner comments in `testids.ts` are not checked by any test, and six of them lag the real counts: Project Tree (16, really 17), Terminal Panel (14, really 18 with the screen permission ids), Dialogs - File Picker (5, really 6), Toast Notification (6, really 8), Settings Overlay (27, really 33) and HTML Preview Comments in `commentTestids.ts` (80, really 149).
+> **How the sections are grouped**: each heading's count is the number of constants in that group, matching the per-group `toHaveLength` assertions in `testids.test.ts`, which select constants by key prefix (`TERMINAL_`, `SCREEN_PERMISSION`, `TOAST` and so on). Two groups differ from the block layout of `testids.ts`: the screen permission dialog ids sit inside its `// Terminal Panel` block but are counted as their own group here, and the toolbar and comment ids come from `toolbarTestids.ts` and `commentTestids.ts`. The `// Name (N)` banner comments in these files are not checked by any test, and some of them lag the real counts, so do not count from them.
 
 ---
 
@@ -181,9 +181,9 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 | Testid | Element | Type |
 |--------|---------|------|
 | `editor-area` | Editor area wrapper – the center dockview region; collapses when the terminal is maximized | static |
-| `editor-content` | Content container | static |
-| `editor-pane` | Editor pane wrapper | static |
-| `preview-pane` | Preview pane wrapper | static |
+| `editor-content` | Content container of either file tab | static |
+| `editor-pane` | Text pane of the source code tab | static |
+| `preview-pane` | Page pane of the Markdown preview tab | static |
 | `editor-monaco` | Monaco editor wrapper | static |
 | `editor-preview` | Markdown preview container | static |
 
@@ -206,7 +206,7 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 
 ---
 
-## Markdown toolbar (21 testids)
+## Source code and Markdown preview toolbars (21 testids)
 
 | Testid | Element | Type |
 |--------|---------|------|
@@ -358,7 +358,7 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 
 ---
 
-## Image viewer panel (20 testids)
+## Image viewer panel (18 testids)
 
 | Testid | Element | Type |
 |--------|---------|------|
@@ -456,7 +456,7 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 
 ---
 
-## Toast notifications (8 testids)
+## Toast notifications (6 testids)
 
 | Testid | Element | Type |
 |--------|---------|------|
@@ -469,7 +469,7 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 
 ---
 
-## Settings overlay (33 testids)
+## Settings overlay (29 testids)
 
 | Testid | Element | Type |
 |--------|---------|------|
@@ -480,6 +480,8 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 | `settings-section-git` | Git settings section | static |
 | `settings-section-logging` | Logging section | static |
 | `settings-toggle-line-breaks` | Line breaks toggle | static |
+| `settings-toggle-full-width` | Full width Markdown preview toggle | static |
+| `settings-select-terminal-font-size` | Terminal font size select | static |
 | `settings-toggle-polling` | Git polling toggle | static |
 | `settings-select-polling-interval` | Polling interval select | static |
 | `settings-select-log-level` | Log level select | static |
@@ -497,8 +499,6 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 | `settings-toggle-html-preview` | HTML preview enabled toggle | static |
 | `settings-api-key-error` | API key error message | static |
 | `settings-btn-whisper-cancel` | Cancel button shown while the Whisper binary or model downloads | static |
-| `settings-whisper-download-live` | Always-mounted, visually hidden status region announcing download progress | static |
-| `settings-whisper-download-alert` | Always-mounted, visually hidden alert region announcing a failed download | static |
 | `settings-section-import-tools` | Import tools section (#250) | static |
 | `settings-import-tool-status` | One format row's status; the row carries `data-format` and `data-state` | static |
 | `settings-btn-import-tools-recheck` | "Check again" button (#250) | static |
@@ -567,7 +567,7 @@ Full-window crash recovery screen (issue #60). Action buttons are capability-gat
 
 ---
 
-## Comments, HTML and Markdown Preview (145 testids)
+## Comments, HTML and Markdown Preview (132 testids)
 
 The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts`. Constants: `TEST_IDS.COMMENT_*` (defined in `src/renderer/src/constants/commentTestids.ts`, spread into `TEST_IDS`). Rows, messages, threads and tags repeat – scope them with a parent locator (`drawer.getByTestId(…)`, `.nth(i)`).
 
@@ -695,7 +695,6 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `settings-comment-name` | Your name | static |
 | `settings-comment-email` | Your email | static |
 | `settings-comment-notice` | Visibility notice | static |
-| `settings-comment-alert` | Assertive region for blur-save errors | static |
 | `settings-toggle-md-comments` | Feature flag: Comments in Markdown preview | static |
 
 **Comment window, after comments-v2**
@@ -752,4 +751,4 @@ The count is the `COMMENT_` check in `src/renderer/src/constants/testids.test.ts
 | `comment-host-mode-tab` | The comment-mode tab | static |
 | `comment-host-paused` | The paused band over the Markdown Preview | static |
 | `comment-host-paused-save` | Paused band: Save {file} | static |
-| `comment-host-paused-go-to-editor` | Paused band, changed on disk: Go to editor | static |
+| `comment-host-paused-go-to-editor` | Paused band, changed on disk: Go to source code | static |

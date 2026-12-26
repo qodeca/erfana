@@ -177,7 +177,7 @@ For editor tabs that should appear in the center area:
 5. If your panel holds a **savable buffer**, register it with
    `useEditorSaveRegistration(panelId, save, hasConflict, holdAutosave)`
    (`src/renderer/src/hooks/useEditorSaveRegistration.ts`), as
-   `MarkdownEditorPanel` does. The preview move coordinator saves other tabs by
+   `useSourceDocument` does. The preview move coordinator saves other tabs by
    panel id through `editorSaveRegistry`
    (`src/renderer/src/services/editorSaveRegistry.ts`) when the user answers
    **Save** in the `UnsavedChangesDialog`. The registry is fail-safe: an

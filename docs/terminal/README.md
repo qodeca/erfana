@@ -69,7 +69,7 @@ See the full design in [`docs/designs/context-meter/216-claude-status-bar.md`](.
 Terminal panel automatically opens when a project loads, providing immediate shell access.
 
 **Behavior**:
-- Opens automatically when a project is opened – via the Project panel's open/change folder button or the Welcome tab's Recent Projects list. There is no File > Open menu item; the File menu contains only New Window (`src/main/menu.ts`)
+- Opens automatically when a project is opened – via the Project panel's open/change folder button or the Welcome tab's Recent Projects list. The File menu's **Open project** / **Change project** does the same (`src/main/menuProjectItems.ts`)
 - Tracks user intent: if user closes terminal, it stays closed until next project load
 - Ephemeral state (`terminalUserClosed`) resets on project change
 
@@ -118,9 +118,9 @@ Clickable file path links in terminal output with intelligent path resolution.
 **Base Features**:
 - Detects absolute, relative, and project-relative paths
 - Supports `@`-prefixed paths from CLI tools (e.g., `@src/main/index.ts`) – the `@` is stripped and the underlying path is opened; `@scope/package` references (e.g., `@types/node`) are preserved and not treated as file paths
-- Supports line:column notation (`:42:10`, `(15,3)`) and `:line-line` range notation (e.g., `:22-24`) – navigates to the first line of the range
+- Supports line:column notation (`:42:10`, `(15,3)`) and `:line-line` range notation (e.g., `:22-24`) – a source code tab opens at the first line of the range
 - Path validation with LRU cache (1000 entries, 30s TTL); one row asks at most 100 questions
-- Click to open the file – Markdown and text paths open in the Monaco editor at the given line/column, image paths open in the image viewer instead (`openFileInPanel`, #70)
+- Click to open the file in the tab its type needs (`openFileInPanel`, #70): a Markdown path opens the Markdown preview at its top, an HTML page that can run opens the HTML preview, and an image path opens the image viewer – the line and column have no effect there. Every other text path opens in a source code tab at the given line/column. A source code tab that is already open comes to the front and stays where it is, so the terminal keeps the focus
 - Multi-line link ranges – links span correctly across xterm-wrapped and CLI-wrapped lines
 
 **Smart Resolution**:

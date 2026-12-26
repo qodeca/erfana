@@ -11,6 +11,7 @@ Open **Settings** with the gear at the bottom of the left activity bar. <kbd>Esc
 
 - [Editor](#editor)
 - [Project tree](#project-tree)
+- [Terminal](#terminal)
 - [Git status](#git-status)
 - [Logging](#logging)
 - [Transcription](#transcription)
@@ -24,11 +25,12 @@ Open **Settings** with the gear at the bottom of the left activity bar. <kbd>Esc
 
 ## Editor
 
-**What it does:** **Preserve line breaks** renders a single Markdown line break as a visible line break in Preview. **How to reach it:** **Settings > Editor**.
+**What it does:** Sets how Markdown previews look. **How to reach it:** **Settings > Editor**.
 
 | Option | Default | Effect |
 | --- | --- | --- |
 | **Preserve line breaks** | Off | When on, single newlines render as line breaks. |
+| **Full width Markdown preview** | Off | When on, Markdown previews start at full width. The [**Full width** button](markdown-preview.md#full-width) above a preview changes only that tab. |
 
 ## Project tree
 
@@ -37,6 +39,14 @@ Open **Settings** with the gear at the bottom of the left activity bar. <kbd>Esc
 | Option | Default | Effect |
 | --- | --- | --- |
 | **Follow the active tab** | On | When you switch to a file or preview tab, the project tree opens its folders, scrolls to the file and underlines it. Folders it opened close again at the next switch, unless you opened or worked inside them. A file the tree's filter hides, or one outside the project, is left alone. Keyboard focus stays in the editor. |
+
+## Terminal
+
+**What it does:** **Font size** sets the size of the text in the terminal panel. **How to reach it:** **Settings > Terminal**.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| **Font size** | 12 px | Choose 10, 11, 12, 13, 14, 16, 18, 20 or 24 px. An open terminal changes at once. |
 
 ## Git status
 
@@ -102,7 +112,7 @@ Remote-host approvals belong to each project. An approved host is saved to `.erf
 | Option | Default | Effect |
 | --- | --- | --- |
 | **Comments in HTML preview** | On | Lets you comment on sections and selected text in previewed pages. When off, previews have no Select mode and no comment icons; comments already in your files are left alone. |
-| **Comments in Markdown preview** | On | Lets you comment on paragraphs, list items and selected text in the Markdown **Preview Only** view. When off, the Markdown preview has no Select mode, icons or comment count; comments already in your files are left alone. |
+| **Comments in Markdown preview** | On | Lets you comment on paragraphs, list items and selected text in the Markdown preview. When off, the Markdown preview has no Select mode, icons or comment count; comments already in your files are left alone. |
 | **Your name** | Empty | Saved into the file next to each comment you write, in either preview; changing it affects new comments only. Leave it empty and Erfana asks for a name the next time you comment. With both switches off, this field and the next keep their values but cannot be edited. |
 | **Your email (optional)** | Empty | Also saved into the file. Leave it empty to keep it out. |
 

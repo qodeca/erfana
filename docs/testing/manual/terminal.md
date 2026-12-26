@@ -109,7 +109,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| TERM-S5.1 | 1 | Agent | any | Click the path in the line `file` (`docs/guide.md:3`) | `guide.md` opens in a tab |
+| TERM-S5.1 | 1 | Agent | any | Click the path in the line `file` (`docs/guide.md:3`) | `guide.md` opens in a tab, as a preview from its top. The line number has no effect for a Markdown file |
 | TERM-S5.2 | 2 | Agent | any | Click the path in the line `at` (`@docs/guide.md`) | `guide.md` opens in a tab |
 | TERM-S5.3 | 2 | Agent | any | Click the path in the line `range` (`docs/guide.md:3-5`) | `guide.md` opens in a tab |
 | TERM-S5.4 | 2 | Agent | any | Click the path in the line `image` | `photo.png` opens in the image viewer |

@@ -28,7 +28,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 
 ### Feature Documentation
 - [Core features](./features/README.md) - Catalogue of the shipped features (editor, project tree, terminal, prompt templates, export, import, transcription, Claude Code status bar). Referenced from the root `CLAUDE.md` rather than inlined there
-- [Editor](./editor/README.md) - Monaco editor, markdown preview, scroll sync, Mermaid diagrams (full-screen viewer), PDF/DOCX export
+- [Editor](./editor/README.md) - Monaco editor, source code tabs, Markdown preview, Mermaid diagrams (full-screen viewer), PDF/DOCX export
   - [Export](./editor/export.md) - PDF and DOCX export pipeline
   - [Mermaid Viewer](./editor/mermaid-viewer.md) - Full-screen diagram viewer with zoom and pan
 - [HTML Preview](./html-preview/README.md) - Live `.html` preview running real CSS + JS in a sealed process, with a per-project host allowlist, auto-refresh, find-in-page and PDF export (issue #74), plus same-project frames, same-tab links with Back and Forward, Open in default browser, and keyboard entry into the page (issue #124), plus comments on page elements stored in the `.html` file (v0.23.0). Threat model in [Security § HTML preview](./security.md#html-preview)

@@ -327,10 +327,9 @@ A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub an
 | [#94](https://github.com/qodeca/erfana/issues/94) | Unnamed fields; no error linked to its field | [Form controls](system/components/form/index.html) |
 | [#95](https://github.com/qodeca/erfana/issues/95) | Folder git state is colour-alone | [Rows and lists](system/components/row/index.html) |
 | [#96](https://github.com/qodeca/erfana/issues/96) | Reduced motion and 24 × 24 targets – still open on GitHub | [Motion](system/foundations/motion.html), [Surfaces and elevation](system/foundations/surfaces.html) |
-| `ResizableDivider` | The editor/preview divider has no role, no keyboard operation and no value (`Editor/ResizableDivider.tsx`) | [Focus and keyboard](system/foundations/focus.html) |
 | `AppDockLayout.css` | `:is([textContent="Project"], …)` selectors never match – `textContent` is not an attribute (`AppDockLayout.css:164`) | – |
 | `--scrollbar-thumb-hover` | A raw hex instead of a step of the grey scale (`design-tokens.css:441`) | [Surfaces and elevation](system/foundations/surfaces.html) |
-| Dock sash | The dockview sash width is a pixel literal, not a token (`AppDockLayout.css:39`) | [Surfaces and elevation](system/foundations/surfaces.html) |
+| Dock sash | The dockview sash width is a pixel literal, not a token (`AppDockLayout.css:39`), under the 24 × 24 floor, with no keyboard operation and no value | [Surfaces and elevation](system/foundations/surfaces.html), [Splitter](system/components/splitter/index.html) |
 | `design-tokens.css` spacing header | Says "4px base grid"; the scale steps by 2px (`design-tokens.css:268`) | [Spacing](system/foundations/spacing.html) |
 | `--color-border-warning` | Duplicates `--color-warning-border` – same value, two names (`design-tokens.css:263`) | [Feedback](system/components/feedback/index.html) |
 | Retired tokens | `--color-warning-bright`, `--color-warning-icon`, `--color-error-bright` and `--color-error-text-light` are still read by app stylesheets, `Toast.css:91` among them. How many stylesheets still read one is baked on the [Colours card](system/foundations/colors.html#retired) | [Colours](system/foundations/colors.html), [Feedback](system/components/feedback/index.html) |

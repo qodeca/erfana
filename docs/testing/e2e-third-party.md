@@ -76,11 +76,12 @@ await page.keyboard.insertText('# Hello World\n\nContent here')
 import { monaco } from './utils/helpers'
 
 test('set editor content', async ({ window }) => {
-  // Wait for Monaco to be ready and set content
+  // A Markdown file is open in its source code tab
   await monaco.waitForReady(window)
   await monaco.setContent(window, '# New Document\n\nHello, world!')
 
-  // Verify via preview (if in split mode)
+  // The preview is a second tab; it shows the text once it is saved
+  await window.locator('[data-testid="toolbar-btn-open-preview"]').click()
   const preview = window.locator('[data-testid="editor-preview"]')
   await expect(preview).toContainText('New Document')
 })

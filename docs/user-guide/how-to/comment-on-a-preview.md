@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 Leave a comment on part of an HTML page or a Markdown document, then ask an agent in the terminal to act on it. Erfana saves each comment inside the file, right before the part it is about, so the comment travels with the file through git and an agent reading the file sees it.
 
-**Before you start:** comments are on by default. Check **Comments in HTML preview** or **Comments in Markdown preview** in [Settings > Comments](../reference/settings.md#comments). A Markdown file takes comments only in the **Preview Only** view, not in the editor or a split view.
+**Before you start:** comments are on by default. Check **Comments in HTML preview** or **Comments in Markdown preview** in [Settings > Comments](../reference/settings.md#comments). You comment in the preview, not in the source code tab.
 
 ## Comment on a part of the document
 
@@ -79,7 +79,7 @@ Nothing in the data changes, and Erfana never repairs a comment on its own.
 
 ## If something goes wrong
 
-- **Comments are paused and a band shows above the preview.** The file has unsaved changes in the editor. The band has one button: select **Save** with your file's name. If the file also changed on disk, the button is **Go to editor** in Markdown or **Go to tab** in HTML, so you can choose which version to keep.
+- **Comments are paused and a band shows above the preview.** The file has unsaved changes in its source code tab. The band has one button: select **Save** with your file's name. If the file also changed on disk, the button is **Go to source code** in Markdown or **Go to tab** in HTML, so you can choose which version to keep.
 - **Erfana says the file has unsaved changes in another window.** Save it in that window, then try again. In Markdown, your comment waits in the window, and **Save** stays so you can try again.
 - **Erfana did not save the comment and says it would change how the file looks.** A comment in that place would change how the Markdown file renders. Comment on the whole parent part, or on a nearby paragraph – your text is kept.
 - **Add comment is greyed out.** The part can't take a comment: a Markdown file's frontmatter (the settings at the top of the file), or an element a script added to an HTML page, which is not in the file as written. The item stays in its place in the menu.

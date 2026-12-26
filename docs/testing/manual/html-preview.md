@@ -32,8 +32,9 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | HP-S1.2 | 2 | Agent | any | Right-click `index.html` in the tree. Click **Open as source** | A source code tab (icon `<>`) shows the HTML text, with the line `<p id="js">JavaScript does not run</p>` |
 | HP-S1.20 | 1 | Agent | any | Click `index.html` in the tree. Click **Open as source** in the toolbar of the page | A second tab `index.html` with the icon `<>` shows the HTML text. The page stays in its own tab |
 | HP-S1.23 | 2 | Agent | any | Click `dist/built.html` in the tree and look at the toolbar | There is no **Open preview**: this page may not run |
+| HP-S1.24 | 2 | Agent | any | Right-click `index.html` in the tree and click **Open as source**. Turn **Run HTML files** off in Settings and close Settings. Look at the toolbar. **Undo:** turn it on | **Open preview** is gone at once, and it is back after the undo, with no change of the tab |
 | HP-S1.21 | 1 | Agent | any | Open `index.html`, `notes.md` and `pages/green.svg` in three tabs. Click each tab and look at the right end of the toolbar | **Open as source** is the last button at the same place in all three, after a thin line |
-| HP-S1.22 | 2 | Agent | any | Open `index.html`. Drag the left edge of the terminal to the left until the page is as narrow as it gets | **Find** and **Open as source** are still in the toolbar and are not cut. **Export to PDF** and **Open in default browser** are gone. **Undo:** drag the edge back |
+| HP-S1.22 | 2 | Agent | any | Open `index.html`. Drag the left edge of the terminal to the left until the page is as narrow as it gets | **Find** and **Open as source** are still in the toolbar and are not cut. **Export to PDF**, **Open in a browser tab** and **Open in default browser** are gone. **Undo:** drag the edge back |
 | HP-S1.3 | 2 | Agent | any | Click `dist/built.html` in the tree | An editor tab shows the HTML text. No page runs |
 | HP-S1.4 | 2 | Agent | any | Click `ignored/secret.html` in the tree. Git ignores this folder | An editor tab shows the HTML text. No page runs |
 | HP-S1.5 | 2 | Agent | any | Click `.hidden/page.html` in the tree. Click **Preview issues** | The text "In a dot folder." does not show. The list has **Excluded path** |
@@ -56,7 +57,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | HP-S2.2 | 2 | Agent | any | Click the chip **0 blocked · 0 allowed**. Look, then press <kbd>Esc</kbd> | The list says **No remote hosts requested**. After <kbd>Esc</kbd> it is closed |
 | HP-S2.3 | 2 | Agent | any | Click **Open index.html in a browser tab** | A browser tab shows **Home page**, and its address box has the badge **File**. The tab of the preview is still there |
 | HP-S2.4 | 2 | Agent | any | Click **Open in default browser** | The web browser of the system shows **Home page**. Erfana shows no message |
-| HP-S2.5 | 2 | Agent | any | Make the terminal panel wider until the preview does not get narrower. Click the page and press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>. Cancel the dialog | Below about 446 px **Export to PDF** leaves the toolbar. No other button is cut. The key still opens the save dialog. **Undo:** make the terminal panel narrow again |
+| HP-S2.5 | 2 | Agent | any | Make the terminal panel wider until the preview does not get narrower. Click the page and press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>. Cancel the dialog | Below about 504 px **Export to PDF** and the two buttons that open the page in a browser leave the toolbar. No other button is cut. The key still opens the save dialog. **Undo:** make the terminal panel narrow again |
 
 ## HP-S3 – Follow links in the project
 

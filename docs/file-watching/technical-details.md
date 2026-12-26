@@ -179,18 +179,18 @@ registerConfinedHandle(
 
 ## Integration Points
 
-### MarkdownEditorPanel (File Watching)
+### SourceCodePanel and MarkdownPreviewPanel (File Watching)
 
-> Dockview keeps **every** opened editor panel mounted, so a background tab is a
+> Dockview keeps **every** opened panel mounted, so a background tab is a
 > live React tree with a live watcher and live `window` listeners. "Unmounted"
 > below means the tab was closed, not that the user switched away from it.
-> Anything window-scoped added to this panel needs an active-panel gate - see
+> Anything window-scoped added to these panels needs an active-panel gate - see
 > [keyboard shortcuts](../keyboard-shortcuts.md).
 
 - Starts a tracker (`useFileWatcher` on `useFreshness`) once the file's first read is in; the subscription starts from that read's stamp
 - Disposes the tracker, and so unsubscribes, when the panel is unmounted
 - Shows the panel's one notice (conflict bar, deleted, content unavailable, stopped, queued, limited)
-- Saves through the save add-on, which pauses only this tab's subscription
+- Saves (source code tab only, in `useSourceDocument`) through the save add-on, which pauses only this tab's subscription
 
 ### ProjectTree (Directory Watching)
 

@@ -7,7 +7,6 @@ Markdown to HTML conversion architecture for the preview pane.
 Erfana renders markdown to HTML with:
 - GitHub-Flavored Markdown support
 - Security sanitization
-- Line tracking for scroll sync
 - Mermaid diagram rendering
 - Safe HTML embedding
 
@@ -39,4 +38,3 @@ All rendered elements include line attributes:
 ## Related Documentation
 - [Editor Documentation](../editor/README.md)
 - [Markdown Preview](../editor/markdown-preview.md)
-- [Scroll synchronization](../editor/README.md#scroll-synchronization)

@@ -67,7 +67,7 @@ Where each control is, for an agent that tests on a real screen. It was read fro
 |---|---|---|---|---|
 | Select mode | 1st | Pointer in a square | **Select mode (⌘E or ⌥⌘M)** / **Select mode (Ctrl+E or Ctrl+Alt+M)** | <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> |
 | Comment count, "the comment list button" | 3rd, after **Find** | Two speech bubbles, a number when more than 0, ▲ and a number for damaged ones | **Comments** with none, else such as **3 comments** | – |
-| Unsaved band | Strip under the toolbar | Text and one button | **Save {file}** or **Go to editor** | – |
+| Unsaved band | Strip under the toolbar | Text and one button | **Save {file}** or **Go to source code** | – |
 
 ## HTML preview toolbar
 

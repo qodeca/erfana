@@ -83,7 +83,7 @@ For the version-by-version test-addition history, see [`docs/CHANGELOG.md`](../C
 
 - Playwright setup and configuration for Electron (the projects in `playwright.config.ts` are listed in its [§ Playwright configuration](./e2e-testing.md#playwright-configuration))
 - Testing patterns for third-party components (Monaco, xterm.js, Mermaid)
-- Complete selector catalog (419 testids) – see [e2e-selectors.md](./e2e-selectors.md)
+- Complete selector catalog (399 testids) – see [e2e-selectors.md](./e2e-selectors.md)
 - Test helper utilities documentation
 - [Troubleshooting guide](./e2e-troubleshooting.md)
 
@@ -96,7 +96,7 @@ npm run test:e2e:visual            # Visual regression tests (visual project) �
 npm run test:e2e:update-screenshots  # Update visual baselines (on a Mac: e2e-testing.md § Replacing macOS baselines from the VM)
 ```
 
-**E2E test files** (a selection of the 84 specs in `e2e/`, counted 2026-11-05 – the full list is in [e2e-testing.md § Test files](./e2e-testing.md#test-files)):
+**E2E test files** (a selection of the 176 specs in `e2e/`, counted 2026-12-26 – a longer list is in [e2e-testing.md § Test files](./e2e-testing.md#test-files)):
 - `html-preview-corpus.e2e.ts` - HTML-preview corpus acceptance (#74): the fixture corpus renders, the native view is sized on open, and the process-isolation floor holds
 - `html-preview-links.e2e.ts` - in-page links and independent previews (sd-074b): a new tab per target and reuse on a second click, a `javascript:` link opens no tab, a link out of the project refused, `#anchor` scrolls; plus the external-link case, where an `https:` link asks first and the cancelled outcome is read back from the main log
 - `html-preview-perf.e2e.ts` - the save-to-visible-change gate (sd-074b AC24), asserting the P95 against its budget
@@ -113,7 +113,10 @@ npm run test:e2e:update-screenshots  # Update visual baselines (on a Mac: e2e-te
 - `file-operations.e2e.ts` – Project tree file management (New File / New Folder / Rename / Delete / Copy + Paste), asserted against both the tree and the filesystem
 - `tab-lifecycle.e2e.ts` – Editor tabs: open, switch, dirty state, and the unsaved-changes gate on every close path (button, Cmd/Ctrl+W, Close Others, Close All)
 - `editor-save.e2e.ts` – Autosave and manual save reaching real disk, and the file-changed-on-disk conflict (Reload from Disk / Keep My Version)
-- `markdown-toolbar.e2e.ts` – The four view modes, the formatting commands against the real editor, and the document statistics footer
+- `markdown-toolbar.e2e.ts` – A Markdown file's preview tab and source code tab, the formatting commands against the real editor, and the document statistics footer
+- `source-code-tab.e2e.ts` – The source code tab: which files open in it, saving, Wrap lines, the way to a preview and back, and previews that follow a saved change
+- `reading-width-font-and-recents.e2e.ts` – Full width of the Markdown preview, terminal font size, and how many recent projects the Home tab shows
+- `file-menu-project.e2e.ts` – **File > Open project** / **Change project** in the application menu
 - `search-bar.e2e.ts` – Find in document: opening, match counting, next/prev with wrap, case sensitivity, closing, and reset on file change
 - `settings-persistence.e2e.ts` – Settings overlay controls plus four settings asserted across a real restart (isolated `HOME`, because `~/.erfana/settings.json` is not covered by `--user-data-dir`)
 - `workspace-layout.e2e.ts` – Activity-bar toggles, the Cmd/Ctrl+B and Cmd/Ctrl+J shortcuts, the markdown-only filter, recent projects, and the empty states
@@ -170,7 +173,7 @@ See Spec #011 (archived) for the specification.
 
 No CI workflow runs this project, so run it yourself after a change to a screen below or to the built-in browser. Screenshot-based comparison for 6 core UI states:
 - **(a)** Welcome panel – empty project
-- **(b)** Editor loaded – tree + editor + preview
+- **(b)** Editor loaded – tree + a Markdown preview tab + terminal
 - **(c)** Terminal open – split view with terminal
 - **(d)** Settings overlay – full-screen settings
 - **(e)** Confirm dialog – quit confirmation overlay
@@ -203,7 +206,7 @@ See `specs/archived/spec-t2-019-visual-regression-ci/` for the full specificatio
 - Application launch & UI verification
 - File tree navigation
 - Markdown formatting toolbar
-- View mode switching
+- Source code tab and Markdown preview
 - Auto-save functionality
 
 **Interaction Tests** (6-10):

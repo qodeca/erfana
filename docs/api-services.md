@@ -458,14 +458,14 @@ Persist the directory watch depth. Values are floored and clamped to `>= 0`; pas
 ---
 
 #### `getRecentProjects(): Promise<RecentProject[]>`
-Get the recent-projects list (max 5), newest first.
+Get the recent-projects list (max `MAX_RECENT_PROJECTS`, 50), newest first.
 
 **Returns:** `Array<{ path: string; name: string; lastOpened: number }>`.
 
 ---
 
 #### `addRecentProject(path: string, name: string): Promise<void>`
-Add or promote a project in the recent list. Mutex-guarded against parallel project opens; duplicates are collapsed by canonical path via `RecentProjectsDeduplicator`.
+Add or promote a project in the recent list. Duplicates are collapsed by canonical path via `RecentProjectsDeduplicator`. File checks go through `ProjectPathChecker` (two at a time) and wait at most 250 ms, so an offline drive does not hold up the open; an entry that does not answer in time is compared by its stored path only. The checks run before the mutex is taken; the list is read again under it.
 
 **Parameters:**
 - `path` - Absolute project path
@@ -474,7 +474,7 @@ Add or promote a project in the recent list. Mutex-guarded against parallel proj
 ---
 
 #### `removeRecentProject(path: string): Promise<void>`
-Remove a project from the recent list (canonical-path match). Mutex-guarded.
+Remove a project from the recent list (canonical-path match, with the same limits as `addRecentProject`). Mutex-guarded.
 
 **Parameters:**
 - `path` - Absolute project path
@@ -482,7 +482,7 @@ Remove a project from the recent list (canonical-path match). Mutex-guarded.
 ---
 
 #### `cleanupStaleProjects(): Promise<void>`
-Drop recent projects that are no longer accessible (`access(R_OK | X_OK)` checked in parallel), freeing slots for valid projects. Only writes when something changed. Mutex-guarded; intended for app startup.
+Drop recent projects that are gone, freeing slots for valid projects. Gone means `ENOENT` or `ENOTDIR` while the root of the path's volume (`src/main/utils/volumeRoot.ts`: for example `/Volumes/<name>`, `/mnt/<name>`, `Z:\`) is there. An entry that is out of reach (offline or unmounted drive, no permission) or gives no answer within 5 s stays, and so does one opened again during the check. The checks run through `ProjectPathChecker`, two at a time, before the mutex is taken. Only writes when something changed; intended for app startup.
 
 ---
 

@@ -117,7 +117,7 @@ npm run manual -- backup
 
 It copies the settings and the saved key files to `~/.erfana.before-test` and does not read or print them. A second run changes nothing, so it can never save the changes of a test.
 
-It does not keep the list of recent projects. The list has five places, so the test projects push the tester's own projects out. No project is changed: open it again with **Change project**. Tell the person this before the first case.
+It does not keep the list of recent projects. The list keeps the 50 newest projects, and the Home tab shows only as many as fit in the window. So the test projects take the first places, and the tester's own projects can move out of view. No project is changed: open it again with **Change project**. Tell the person this before the first case.
 
 ### B2 Test data
 

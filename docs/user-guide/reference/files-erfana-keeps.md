@@ -18,7 +18,7 @@ Project documents stay in the folder you open. Erfana also keeps app settings an
 
 ## Autosave
 
-**What it does:** Markdown edits are saved two seconds after typing stops and at least every 30 seconds during continued editing. Each save normally writes a temporary file first and swaps it in only when it is complete, so a crash or power cut during a save does not leave a half-written file. Symlinked files and some network drives are written in place instead. Autosave waits while a tab shows the file-changed-on-disk notice, and a save that failed is tried again on your next edit. **How to reach it:** Edit a Markdown file; autosave runs automatically. There is no autosave setting. Closing a tab with unsaved changes asks before it closes. The disk-change notice offers **Reload from Disk** or **Keep My Version**. See [editing](../how-to/edit-and-preview-markdown.md).
+**What it does:** Edits in the [source code tab](editor.md#source-code-tab) are saved two seconds after typing stops and at least every 30 seconds during continued editing. Each save normally writes a temporary file first and swaps it in only when it is complete, so a crash or power cut during a save does not leave a half-written file. Symlinked files and some network drives are written in place instead. Autosave waits while a tab shows the file-changed-on-disk notice, and a save that failed is tried again on your next edit. **How to reach it:** Edit a file; autosave runs automatically. There is no autosave setting. Closing a tab with unsaved changes asks before it closes. The disk-change notice offers **Reload from Disk** or **Keep My Version**. See [editing](../how-to/edit-and-preview-markdown.md).
 
 ## Global settings
 

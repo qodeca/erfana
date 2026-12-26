@@ -3,18 +3,32 @@ SPDX-License-Identifier: GPL-3.0-only
 SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 -->
 
-# Edit Markdown
+# Edit text files
 
-Erfana uses a Monaco text editor with Markdown formatting, a separate Find bar, live preview and document statistics. New Markdown tabs open in Preview mode; select a toolbar mode to edit.
+You edit files in the source code tab: a Monaco text editor with a Find bar, document statistics and, for Markdown files, formatting buttons. Previews show a file and never edit its text.
 
 **On this page**
 
+- [Source code tab](#source-code-tab)
 - [Editor commands](#editor-commands)
-- [View modes and scroll sync](#view-modes-and-scroll-sync)
 - [Formatting toolbar](#formatting-toolbar)
 - [Find bar](#find-bar)
 - [Statistics bar](#statistics-bar)
 - [Save and close](#save-and-close)
+
+## Source code tab
+
+**What it does:** Shows the text of a file, lets you change it, and [saves by itself](#save-and-close). **How to reach it:** depends on the file:
+
+| File | How its source opens |
+| --- | --- |
+| A text file without a preview, such as `.json` or `.ts` | Select it in the project tree. |
+| Markdown, HTML and SVG | Select **Open as source**, the last button of the preview toolbar. |
+| Any text file | Right-click it in the project tree and choose **Open as source**. |
+
+The source opens in a tab of its own, and the preview stays open. **Open preview**, the last button of the source toolbar, goes back; it shows only for a file that has a preview. The preview shows your changes once they are saved.
+
+**Wrap lines** breaks long lines at the edge of the tab. It is off at first, so long lines scroll sideways, and it changes only the tab you are in. When the toolbar is too narrow, the buttons that do not fit are in its **More actions** (…) menu.
 
 ## Editor commands
 
@@ -22,13 +36,9 @@ Erfana uses a Monaco text editor with Markdown formatting, a separate Find bar, 
 
 **Context menu items:** **Explain**, **Ask**, **Change**, **Prompt** and **Visualize** send the selected text to the CLI agent in the terminal. **Cut**, **Copy**, **Paste** and **Delete** stand above them, each with its shortcut. Every item except **Paste** needs a text selection; **Delete** removes the selected text without copying it. For the steps, see [Turn a selection into a prompt](../how-to/turn-a-selection-into-a-prompt.md).
 
-## View modes and scroll sync
-
-**What they do:** **Editor Only**, **Split Horizontal**, **Split Vertical** and **Preview Only** change the panes. Both split views keep editor and preview scrolling together. **How to reach them:** the Markdown toolbar. When it is too narrow, the buttons that do not fit are in its **More actions** (…) menu.
-
 ## Formatting toolbar
 
-**What it does:** Apply **Bold**, **Italic**, **Strikethrough**, **Inline Code**, **Insert Link**, **Insert Image**, **Heading 1**, **Bullet List**, or **Numbered List** to the selection. **How to reach it:** Switch to **Editor Only** or **Split Vertical**, then select the toolbar control. The formatting controls are hidden in the other modes. With the editor focused, <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd>, <kbd>⌘I</kbd> / <kbd>Ctrl+I</kbd> and <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> apply bold, italic and link.
+**What it does:** Apply **Bold**, **Italic**, **Strikethrough**, **Inline Code**, **Insert Link**, **Insert Image**, **Heading 1**, **Bullet List**, or **Numbered List** to the selection. **How to reach it:** Open a Markdown file in its [source code tab](#source-code-tab), then select the toolbar control. Other file types have no formatting buttons or formatting shortcuts. With the editor focused, <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd>, <kbd>⌘I</kbd> / <kbd>Ctrl+I</kbd> and <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> apply bold, italic and link.
 
 ![Screenshot of the Markdown formatting toolbar.](../images/edit-and-preview/formatting-toolbar.png)
 
@@ -38,7 +48,7 @@ Erfana uses a Monaco text editor with Markdown formatting, a separate Find bar, 
 
 ## Statistics bar
 
-**What it does:** Shows word, character and line counts, and estimated reading time. When text is selected, it also shows the selection length. **How to reach it:** Open a Markdown file; select text in the editor for selection statistics.
+**What it does:** Shows word, character and line counts, and estimated reading time. When text is selected in the editor, it also shows the selection length. **How to reach it:** Look at the bottom of any source code tab or Markdown preview. Only the source code tab shows the selection length.
 
 ![Screenshot of the document statistics bar showing word, character, line and selection counts.](../images/edit-and-preview/stats-bar.png)
 

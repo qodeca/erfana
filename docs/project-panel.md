@@ -111,7 +111,7 @@ Opening another project (from the picker or the recent list) or closing the proj
 - never read, `ignored` (build and cache output) – hidden;
 - never read, `linked` (its files show under the folder the link leads to) – hidden.
 
-**Helper**: `isMarkdownFileName()` checks `.md` and `.markdown` only, any case. There are two more copies with the same rule – `isMarkdownFile()` in `src/renderer/src/utils/fileUtils.ts` and in `components/Panels/markdownEditorPanel.logic.ts` – so `.mdx`, `.mdown` and `.mkd` files are hidden in Markdown mode.
+**Helper**: `isMarkdownFileName()` checks `.md` and `.markdown` only, any case. `isMarkdownFile()` in `src/renderer/src/utils/fileUtils.ts` is a second copy of the rule, so `.mdx`, `.mdown` and `.mkd` files are hidden in Markdown mode.
 
 ### Behavior
 
@@ -193,14 +193,15 @@ Files/folders starting with `.`
 
 **Patterns**:
 - **Strategy**: Node type-specific menus (`FileContextMenuStrategy`, `DirectoryContextMenuStrategy`)
-- **Command**: Testable command objects (13 classes)
+- **Command**: Testable command objects (14 classes)
 - **Factory**: Automatic strategy selection
 
 **Structure**:
 ```
 context-menu/
 ├── types.ts        # Interfaces
-├── commands.tsx    # 13 command classes
+├── commands.tsx    # 11 command classes
+├── deleteCommands.ts # DeleteFileCommand, DeleteDirectoryCommand
 ├── strategies.tsx  # FileContextMenuStrategy, DirectoryContextMenuStrategy
 ├── fileRowCommands.ts # PasteIntoParentFolderCommand, deleteCommandFor (the Delete key)
 └── factory.ts      # ContextMenuFactory.build(node, ctx)
@@ -210,7 +211,7 @@ context-menu/
 
 Built by `strategies.tsx` from the command classes in `commands.tsx`, in this order:
 
-**Files**: Open as source, Open in default browser (HTML files only, each under its own gate), ---, Cut, Copy, Paste (into the file's folder), ---, Rename, ---, Delete, ---, Reveal in Finder / Show in Explorer
+**Files**: Open as source (text files), Open in default browser (HTML files only), ---, Cut, Copy, Paste (into the file's folder), ---, Rename, ---, Delete, ---, Reveal in Finder / Show in Explorer
 **Folders**: Cut, Copy, Paste, ---, New File, New Folder, Rename, ---, Import..., ---, Delete,
 ---, Reveal in Finder / Show in Explorer
 **Project root**: the root row is also a valid target; it cannot be moved
@@ -222,7 +223,7 @@ file it pastes into the file's folder (`PasteIntoParentFolderCommand` in
 from `clipboardShortcut`), except on the project root row, whose keys do not act on it. Import... appears only on directories and only when an import
 handler is supplied; it gets its own separator. The Reveal label switches on `isMacOS()`.
 
-**Gates for the HTML open group**: Open as source appears only when `ctx.openAsSource` is wired (the tree can reach the editor), and Open in default browser only when `ctx.openInBrowser` is wired (`MenuContext` in `context-menu/types.ts`). The separator follows the group only when it holds at least one item. `openInBrowser` raises its own toasts and never rejects.
+**Gates for the open group**: Open as source is for every file `isTextFile()` accepts (`utils/fileKinds.ts`: any name whose extension is not on the binary list); it opens the source code tab. It appears only when `ctx.openAsSource` is wired (the tree can reach the editor), and Open in default browser only when `ctx.openInBrowser` is wired (`MenuContext` in `context-menu/types.ts`). The separator follows the group only when it holds at least one item. `openInBrowser` raises its own toasts and never rejects.
 
 **Separator**: Visual separator before destructive actions
 
@@ -245,7 +246,7 @@ interface IContextMenuStrategy {
 }
 ```
 
-**Available** (`commands.tsx`): CutCommand, CopyCommand, PasteIntoDirectoryCommand, OpenAsSourceCommand, OpenInBrowserCommand, RenameFileCommand, RenameDirectoryCommand, DeleteFileCommand, DeleteDirectoryCommand, NewFileInDirectoryCommand, NewFolderInDirectoryCommand, ImportCommand, RevealInFileManagerCommand
+**Available** (`commands.tsx`): CutCommand, CopyCommand, PasteIntoDirectoryCommand, OpenAsSourceCommand, OpenInBrowserCommand, RenameFileCommand, RenameDirectoryCommand, NewFileInDirectoryCommand, NewFolderInDirectoryCommand, ImportCommand, RevealInFileManagerCommand; (`deleteCommands.ts`): DeleteFileCommand, DeleteDirectoryCommand; (`fileRowCommands.ts`): PasteIntoParentFolderCommand
 
 ### Extensibility
 
@@ -340,14 +341,14 @@ Measurement: [lazy tree walk](./performance/2026-10-22-lazy-tree-walk.md).
 
 **Flow**:
 1. User clicks file → `openFileInPanel()` with the editor-area `dockviewApi`
-2. Decide the panel kind: images open in the image viewer; an eligible `.html` / `.htm` file opens as a running preview (the caller awaits `resolvePanelKind()` and passes `kind: 'preview'`); everything else opens in the Markdown editor
-3. Check if already open: editor and image tabs by panel id; a preview tab by the page it shows now, via `findPreviewTabShowing()` (reads `params.filePath`), because a preview tab that moved to another page keeps its original id
+2. Decide the panel kind: images open in the image viewer; a `.md` / `.markdown` file opens in the Markdown preview; an eligible `.html` / `.htm` file opens as a running preview (the caller awaits `resolvePanelKind()` and passes `kind: 'preview'`); everything else opens in the source code tab. **Open as source** (`openAsSource()`) opens the source code tab whatever the type
+3. Check if already open: source code, Markdown and image tabs by panel id; a preview tab by the page it shows now, via `findPreviewTabShowing()` (reads `params.filePath`), because a preview tab that moved to another page keeps its original id
 4. If open: activate panel
 5. If closed: add panel with `dockviewApi.addPanel()`
 
-**Panel ID**: From `getFilePanelId()` / `openFileInPanel()` in `utils/openFileInPanel.ts` – never hand-built (an id past the length budget is a shortened head plus a digest, so a path cannot be read back out of it)
+**Panel ID**: From `getFilePanelId()` (the tab a click opens), `getSourcePanelId()` (the source code tab) or `openFileInPanel()` in `utils/openFileInPanel.ts` – never hand-built (an id past the length budget is a shortened head plus a digest, so a path cannot be read back out of it)
 **Tab Title**: Basename (e.g., `README.md`)
-**Component** (registry keys in `DockLayout/components/EditorAreaSplitPanel.tsx`): `editor` – `MarkdownEditorPanel` (Monaco + preview), id prefix `editor-`; `imageViewer`, id prefix `image-`; `htmlPreview`, id prefix `preview-`
+**Component** (registry keys in `DockLayout/components/EditorAreaSplitPanel.tsx`): `editor` – `SourceCodePanel` (Monaco), id prefix `editor-`; `markdownPreview` – `MarkdownPreviewPanel`, id prefix `markdown-`; `imageViewer`, id prefix `image-`; `htmlPreview`, id prefix `preview-`
 
 See: [UI Components](./ui-components.md#panel-communication)
 

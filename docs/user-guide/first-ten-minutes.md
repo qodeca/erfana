@@ -10,8 +10,8 @@ In ten minutes you can open a folder, preview a Markdown file and use the termin
 ## Open a project
 
 1. On Home, select **Open project** and choose a folder containing Markdown files.
-2. Select a file in the project tree. New Markdown tabs open in Preview mode.
-3. Select **Split Vertical** in the toolbar to see source and preview together.
+2. Select a Markdown file in the project tree. It opens as a preview.
+3. Select **Open as source**, the last button of the preview toolbar, to edit the text in a second tab. **Open preview** takes you back.
 
 ![Screenshot of a project just opened with its tree and terminal.](images/open-a-project/project-open.png)
 

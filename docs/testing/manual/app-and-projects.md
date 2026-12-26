@@ -214,6 +214,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | MENU-S1.18 | 1 | Agent | any | Click **Close project**. Open **File**, look, and click **Open project**. Choose `.local/erfana-manual/proj-a` | **File** has **Open project** and no **Change project**. Then `proj-a` opens |
 | MENU-S1.19 | 2 | Agent | any | Make a **Conflict** in `one.md`. Click **File > Change project** and choose `.local/erfana-manual/proj-b` if the folder window shows. In the question click **Cancel** | Erfana asks about the tab that could not be saved. After **Cancel**, `proj-a` is still open |
 | MENU-S1.20 | 2 | Agent | mac | Minimize the window with the yellow button. Click **File > Change project**. In the folder window click **Cancel** | The window comes back from the Dock, and the folder window shows on it |
+| MENU-S1.21 | 2 | Agent | any | Open **Settings**. Click **File > Change project** | Nothing opens: a dialog covers the window. Close Settings and click it again: the folder window opens. Click **Cancel** |
+| MENU-S1.22 | 2 | Agent | any | Do BRW-S12.4 up to the window that opens. Keep that window in front and click **File > Change project**. In the folder window click **Cancel** | The folder window opens for the main window, not for the small one. After **Cancel**, both windows are still open |
 
 ## MENU-S2 – Right-click menus of text fields
 
