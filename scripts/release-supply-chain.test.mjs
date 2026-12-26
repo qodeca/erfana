@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { Buffer } from 'node:buffer'
-import { checkElectronPin, readFuseWire, checkOwnPlatform, planChecks, FUSE_SENTINEL, PINNED_FUSE_WIRE, RELEASE_PLATFORMS } from './lib/release-supply-chain.mjs'
+import { checkElectronPin, readFuseWire, checkOwnPlatform, planChecks, FUSE_SENTINEL, PINNED_FUSE_WIRE, FUSE_BINARY, SHIPPED_PLATFORMS } from './lib/release-supply-chain.mjs'
 import { main, checkPlatform } from './release-supply-chain.mjs'
 
 const SHA = (c) => c.repeat(64)
@@ -110,10 +110,16 @@ describe('checkOwnPlatform', () => {
 
 describe('planChecks', () => {
   const lock = { schema: 1, repo: 'qodeca/erfana-engine', platforms: { 'darwin-arm64': good().entry, 'darwin-x64': { engine: 'stock' }, 'linux-x64': good().entry, 'win32-x64': { engine: 'stock' } } }
-  it('checks own platforms only when the release packages the own engine, and only release platforms', () => {
+  it('checks every platform on the own engine, Linux included, and only when the release packages the own engine', () => {
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: lock, engine: 'stock' }).ownPlatforms).toEqual([])
-    expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: lock, engine: 'own' }).ownPlatforms).toEqual(['darwin-arm64'])
-    expect(RELEASE_PLATFORMS).not.toContain('linux-x64')
+    expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: lock, engine: 'own' }).ownPlatforms).toEqual(['darwin-arm64', 'linux-x64'])
+  })
+  it('does not ship for Linux: a stock Linux entry is no error and is not checked', () => {
+    const stockLinux = { ...lock, platforms: { ...lock.platforms, 'linux-x64': { engine: 'stock' }, 'win32-x64': { ...good().entry, asset: ASSET.replace('darwin-arm64', 'win32-x64') } } }
+    const plan = planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: stockLinux, engine: 'own' })
+    expect(plan.ownPlatforms).toEqual(['darwin-arm64', 'win32-x64'])
+    expect(plan.errors).toEqual([])
+    expect(SHIPPED_PLATFORMS).toEqual(['darwin-arm64', 'win32-x64'])
   })
   it('refuses a release whose shipped platform is not on the own engine', () => {
     const shipped = { ...lock, platforms: { ...lock.platforms, 'linux-x64': { engine: 'stock' } } }
@@ -185,6 +191,73 @@ describe('the prepare step (dry runs against a temporary checkout)', () => {
     const root = join(import.meta.dirname, '..')
     expect(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies.electron).toMatch(/^\d+\.\d+\.\d+/)
     expect(await main(['--engine', 'stock'], { root, out })).toBe(0)
+  })
+})
+
+describe('the Linux engine files (qodeca/erfana#688)', () => {
+  const PLATS = ['darwin-arm64', 'linux-x64', 'win32-x64']
+  const asset = (p) => ASSET.replace('darwin-arm64', p)
+  const SUMS = 'SHASUMS256-linux-x64.txt'
+  const INFO = 'BUILD-INFO-linux-x64.json'
+  let dir
+  const logs = { out: [], err: [] }
+  const out = { log: (m) => logs.out.push(m), error: (m) => logs.err.push(m) }
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'supply-linux-'))
+    logs.out.length = 0; logs.err.length = 0
+    const own = (p) => ({ ...good().entry, asset: asset(p) })
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg('46.0.1')))
+    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(pkgLock('46.0.1')))
+    writeFileSync(join(dir, 'electron-engine.lock.json'), JSON.stringify({
+      schema: 1, repo: 'qodeca/erfana-engine',
+      platforms: { 'darwin-arm64': own('darwin-arm64'), 'darwin-x64': { engine: 'stock' }, 'linux-x64': own('linux-x64'), 'win32-x64': own('win32-x64') }
+    }))
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  /** Good files for all three platforms; `fault` breaks only the Linux ones. */
+  const run = (fault = {}) => main(['--engine', 'own', '--dry-run'], {
+    root: dir, out,
+    io: {
+      release: () => ({ prerelease: true }),
+      download: (_tag, name) => (name === fault.missing ? null : name),
+      compare: () => 'behind',
+      readFromZip: (zip, inner) => {
+        const platform = PLATS.find((p) => zip === asset(p))
+        if (inner !== FUSE_BINARY[platform]) return null
+        return platform === 'linux-x64' && fault.fuse ? wire(1, fault.fuse) : wire()
+      },
+      sha256File: async (name) => (name === asset('linux-x64') && fault.sha) || SHA('a'),
+      size: (name) => (name === asset('linux-x64') && fault.size) || 100,
+      readText: (name) => {
+        if (name === SUMS && fault.sums) return fault.sums
+        if (name.startsWith('SHASUMS')) return PLATS.map((p) => `${SHA('a')} *${asset(p)}\n`).join('')
+        const platform = PLATS.find((p) => name === `BUILD-INFO-${p}.json`)
+        return JSON.stringify({ ...good().buildInfo, platform, ...(platform === 'linux-x64' ? fault.info : {}) })
+      }
+    }
+  })
+
+  it('reads the fuses from the program at the root of the Linux zip', () => {
+    expect(FUSE_BINARY['linux-x64']).toBe('electron')
+  })
+  it('passes good files and names Linux in the output', async () => {
+    expect(await run()).toBe(0)
+    expect(logs.out).toEqual(['supply-chain: PASS (Electron 46.0.1 pinned; own engine on darwin-arm64, linux-x64, win32-x64, dry run)'])
+  })
+  it.each([
+    ['a wrong hash', { sha: SHA('f') }, `linux-x64: ${asset('linux-x64')} has SHA-256 ${SHA('f')}, the lock pins ${SHA('a')}`],
+    ['a wrong size', { size: 101 }, `linux-x64: ${asset('linux-x64')} is 101 bytes, the lock pins 100`],
+    ['a wrong checksum list', { sums: `${SHA('e')} *${asset('linux-x64')}\n` }, `linux-x64: ${SUMS} lists ${SHA('e')} for ${asset('linux-x64')}, the lock pins ${SHA('a')}`],
+    ['a build record of another platform', { info: { platform: 'win32-x64' } }, 'linux-x64: BUILD-INFO names platform win32-x64'],
+    ['a wrong fuse', { fuse: '111100011' }, 'linux-x64: fuse wire is v1 "111100011", pinned v1 "101100011"'],
+    ['a missing zip', { missing: asset('linux-x64') }, `linux-x64: ${asset('linux-x64')} could not be downloaded`],
+    ['a missing checksum list', { missing: SUMS }, `linux-x64: ${SUMS} lists no hash for ${asset('linux-x64')}, the lock pins ${SHA('a')}`],
+    ['a missing build record', { missing: INFO }, 'linux-x64: BUILD-INFO is missing']
+  ])('fails on %s', async (_name, fault, message) => {
+    expect(await run(fault)).toBe(1)
+    expect(logs.err).toContain(`supply-chain: ${message}`)
+    expect(logs.err.filter((e) => /darwin-arm64:|win32-x64:/.test(e))).toEqual([])
   })
 })
 

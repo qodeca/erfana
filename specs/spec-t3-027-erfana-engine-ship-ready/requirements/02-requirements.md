@@ -1,6 +1,6 @@
 # Requirements
 
-All requirements are **Must**. `<TAG>` is the tag of the final build, `v46.0.0-beta.7-erfana.<n>`.
+All requirements are **Must**, except FR-010, which is dropped. `<TAG>` is the tag of the final build, `v46.0.0-beta.8-erfana.<n>` (owner decision, 2026-12-25).
 
 ## Functional requirements
 
@@ -15,7 +15,7 @@ All requirements are **Must**. `<TAG>` is the tag of the final build, `v46.0.0-b
 | 027-FR-007 | The cause of the race20 failure shall be written down, with the code line and a run that proves it. The text shall also say if the older timing problem still exists. | Must | AC-008 |
 | 027-FR-008 | The race20 scenario shall finish 20 runs in a row with no failed CHECK or DCHECK in any log, except one named fault that the owner accepted in writing after its cause was proven. | Must | AC-009 |
 | 027-FR-009 | Every engine test and test repair that exists only on the Linux machine shall be on the main branch, or have a written reason why it is not needed. | Must | AC-010 |
-| 027-FR-010 | The engine tests shall build from a fresh copy of the repo with documented commands and no change by hand. | Must | AC-011 |
+| 027-FR-010 | **Dropped (owner decision, 2026-12-25).** It was: the engine tests shall build from a fresh copy of the repo with documented commands and no change by hand. | – | AC-011 (dropped) |
 | 027-FR-011 | Each of our own fixes shall have a passing test on Linux on the final code, or a written reason for having none. | Must | AC-012 |
 | 027-FR-012 | Each build script shall pack the crash files and copy them to a folder for that version, outside the build folder. | Must | AC-013 |
 | 027-FR-013 | The build script shall stop with an error when the crash files are missing or empty. | Must | AC-014 |
@@ -33,9 +33,9 @@ All requirements are **Must**. `<TAG>` is the tag of the final build, `v46.0.0-b
 
 | ID | Category | Requirement | Metric | Measured by |
 |---|---|---|---|---|
-| 027-NFR-001 | Maintainability | The full screen patch shall stay small enough to move to new Electron versions. | At most 30 changed lines without tests and comments, in 1 component. A component is 1 top folder of Chromium or Electron, for example `content/` or `electron/shell/`. A larger patch needs the owner's yes. | AC-023 |
-| 027-NFR-002 | Compatibility | The whole patch series shall apply to beta.7, and the build scripts shall pass their own tests. | Exit code 0 for both commands, on the commit of `<TAG>` | AC-024 |
-| 027-NFR-003 | Verifiability | Every check in this spec shall have proof that another agent can repeat. One-time checks (AC-017, AC-020, AC-021, AC-022) shall have their full output saved instead. | 27 of 27 checks have all their rows, with no empty cell | AC-025 |
+| 027-NFR-001 | Maintainability | The full screen patch shall stay small enough to move to new Electron versions. | At most 30 changed lines without tests and comments, in 1 component. A component is 1 top folder of Chromium or Electron, for example `content/` or `electron/shell/`. A larger patch needs the owner's yes. The owner accepted 64 changed lines for fixes 11, 13 and 14 together (2026-12-25). | AC-023 |
+| 027-NFR-002 | Compatibility | The whole patch series shall apply to beta.8, and the build scripts shall pass their own tests. | Exit code 0 for both commands, on the commit of `<TAG>` | AC-024 |
+| 027-NFR-003 | Verifiability | Every check in this spec shall have proof that another agent can repeat. One-time checks (AC-017, AC-020, AC-021, AC-022) shall have their full output saved instead. | 26 of 26 checks have all their rows, with no empty cell | AC-025 |
 
 ---
 
@@ -77,7 +77,7 @@ All requirements are **Must**. `<TAG>` is the tag of the final build, `v46.0.0-b
 
 **Stop and ask** when the fault is in stock Electron or Chromium code. The owner then decides: we fix it, or we accept this one named fault. Do not switch the check off to get 20 clean runs.
 
-## Engine tests (FR-009 to FR-011)
+## Engine tests (FR-009 and FR-011)
 
 **Start here**
 
@@ -91,10 +91,15 @@ All requirements are **Must**. `<TAG>` is the tag of the final build, `v46.0.0-b
 | Keyboard focus goes back to Erfana | `spec/erfana-surface-embed-fixes.spec.ts` (from Linux) |
 | Select outline | `InspectorPersistentOutlineTest.*` (13), the new scroll test, `overlay-persistent-outline.js`, and the spec file from Linux |
 | Touch stays inside the phone-mode page | `SurfaceEmbedConnectorImplBrowserTest.TouchEmulation*`, `TouchEmulatorTest.*`, and the spec file from Linux |
-| Size of embedded frames in phone mode | `emulation-oopifs.js` (Chromium web test). It does not cover the pixel ratio that the frame reports; that is engine issue #2 |
-| Page closes when Erfana reloads | "guest lifetime" in `spec/webview.spec.ts` |
-| Full screen, 2 older fixes | No own engine test, by decision. Name the existing test that covers each one |
-| Full screen only after a click or key press | The new test of FR-006 |
+| Size of embedded frames in phone mode | `emulation-oopifs.js` (Chromium web test). It does not cover the pixel ratio that the frame reports; that is engine issue #2, which the owner accepted and closed on 2026-12-25 |
+| Page closes when Erfana reloads (fix 3) | "guest lifetime" in `spec/webview.spec.ts` |
+| Full screen, 2 older fixes (fixes 6 and 7) | No own engine test, by decision. Name the existing test that covers each one |
+| Tests for a call that Electron removed (fix 9) | The fix is only tests: "ignores native updates after an externally owned webContents is destroyed" in `spec/api-web-contents-view.spec.ts`, and "releases an attached guest and its embedder after their window is destroyed" and "disposes frame wrappers when an attached guest wrapper is destroyed" in `spec/cpp-heap.spec.ts` |
+| No pointer to a deleted browser context when the app ends (fix 10, the cause of race20) | `surface-embed-pr54314/fixes/5-touch-emulation-scope/probe/race20.sh` on a Testing build: the 20 runs of AC-009. It is a script, not an engine test |
+| Full screen only after a click or key press (fixes 11 and 14) | The new test of FR-006: `spec/erfana-fullscreen-activation.spec.ts` |
+| No wrong stop in a debug check when a page in a `<webview>` goes full screen (fix 12) | "requestFullscreen from webview" in `spec/webview.spec.ts`, on a Testing build. A release build does not have this check |
+| A late full screen request after `Esc` is refused (fix 13) | "when the mirror request is late" in `spec/webview.spec.ts` |
+| An open `alert()` or `confirm()` closes when its page is removed (fix 15) | "with an open JavaScript dialog" in `spec/webview.spec.ts` |
 
 **Stop and ask** when a test can pass only if its check becomes weaker.
 
@@ -118,10 +123,11 @@ A crash report holds numbers. The crash files (Chromium calls them "symbols") tu
 - How to build, check and publish: `build/BUILD.md` and `build/RELEASE.md`.
 - **Linux folder:** the last build folder on Linux has test-only edits in `content/`, `third_party/blink/` and `src/electron`. `BUILD-INFO` records a hash of the Electron source only. It does **not** show edits in the Chromium source, so check that part by itself.
 - **Source code:** the build script publishes the source tag only when `ERFANA_SOURCE_GIT` is set. When it is empty, the script makes the tag on that machine and goes on. On 2026-12-22, `qodeca/electron` had no tag with "erfana" in its name.
-- **Erfana's checks** for FR-022 are these three, on an Erfana commit that pins `<TAG>` for all 3 systems:
+- **Erfana's checks** for FR-022 are these four, on an Erfana commit that pins `<TAG>` for all 3 systems:
   1. The workflow `E2E (Linux, xvfb)`. It runs on our engine since 2026-12-24; `E2E (Linux, Own Engine)` was removed.
   2. `node scripts/release-supply-chain.mjs --engine own --dry-run`.
   3. A dry run of Erfana's `release.yml` with our engine (`docs/build/release.md` in qodeca/erfana, § 1).
-- **This needs Erfana:** check 2 also compares the version in Erfana's `package.json` with the tag. Erfana's `develop` is on 46.0.0-beta.7 since qodeca/erfana#675 (commit `7ff9aac1`), so FR-022 and AC-002 no longer wait for a merge. `<TAG>` stays a test build until Erfana's checks pass and the owner says yes. The end state "engine part done" does not need FR-022, AC-002, AC-020 or AC-021.
+  4. A full run of `npm run test:e2e` on macOS and one on Windows, each started by hand (owner decision, 2026-12-25), because check 1 runs only on Linux. Both run in a virtual machine. The touch test in `e2e/browser-webview-defects.e2e.ts` must be among the tests that ran on Windows. **Windows rule of the owner (2026-12-25, qodeca/erfana-engine#68):** when a test from `docs/testing/flake-ledger.md` fails, run it again alone. It counts when it then passes 3 times in a row, and the results file names it. **On both systems,** only the owner accepts any other failure, by name and for this build. A failure that counts under one of these two rules does not make check 4 `failed`. Tests that the suite skips do not make it `not run`, but the results file names each one.
+- **This needs Erfana:** check 2 also compares the version in Erfana's `package.json` with the tag. Erfana's `develop` is on 46.0.0-beta.7 since qodeca/erfana#675 (commit `7ff9aac1`), so FR-022 and AC-002 wait until qodeca/erfana-engine#67 moves it to 46.0.0-beta.8. `<TAG>` stays a test build until Erfana's checks pass and the owner says yes. The end state "engine part done" does not need FR-022, AC-002, AC-020 or AC-021.
 
 **Stop and ask** before you promote the release. Only the owner decides this. Never replace or delete a file of a published release. A bad build gets a new number.
