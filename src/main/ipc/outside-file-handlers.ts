@@ -20,11 +20,11 @@ import { logger } from '../services/LoggingService'
 import { outsideFiles } from '../services/outsideFiles'
 import type { ProjectSession } from '../services/session/ProjectSession'
 import { hostPathFlavour, isInsideRoot, isSamePath, normaliseResolved, type PathFlavour } from '../utils/pathCompare'
-import { isSystemPath } from '../utils/systemPathBlock'
 import { registerConfinedHandle } from './confinement/registerConfinedHandle'
 import { defaultConfinementDeps, type ConfinementDeps } from './confinement/resolveConfinedPath'
 import { askOncePerSession, nativeOpenQuestion, shownPath, type OpenQuestion, type OpenQuestionText } from './openQuestion'
 import { isTrustedSender } from './senderValidation'
+import { isAppSystemPath, isSystemPathForTerminal } from './terminalSystemPath'
 
 /** The file a question is about: the name the user clicked, and the file it leads to. */
 export interface NamedFile {
@@ -75,7 +75,7 @@ export interface OutsideFileDeps {
 
 const APP_DEPS: OutsideFileDeps = {
   ask: nativeOpenQuestion((file: NamedFile) => describeOutsideFile(file)),
-  isBlocked: (spellings) => isSystemPath(spellings, process.platform, process.env)
+  isBlocked: isAppSystemPath
 }
 
 export function registerOutsideFileHandlers(
@@ -95,22 +95,17 @@ export function registerOutsideFileHandlers(
       onRefusal: ({ code }): UseFromTerminalResult => ({ status: code === 'OUTSIDE_PROJECT' ? 'network' : 'refused' }),
       handler: async ({ session: snapshot, sender }, [{ action }], { filePath }): Promise<UseFromTerminalResult> => {
         const { requested } = filePath
-        const isInProject = (target: string): boolean =>
-          snapshot !== null &&
-          [snapshot.root, snapshot.realRoot].some((root) => isInsideRoot(target, root, snapshot.caseSensitive))
-        const isSystemName = !isInProject(requested) && isBlocked([requested])
         let real: string
         let target: Stats
         try {
           real = normaliseResolved(await realpath(requested), defaultConfinementDeps)
           target = await stat(real)
         } catch (error) {
-          // The answer never says whether a system path exists
-          return { status: isSystemName ? 'system' : statusOf(error) }
+          // A system path is refused by its name, so the answer does not say whether it exists. Any other
+          // name, a project link into an unreadable system folder too, answers missing or denied
+          return { status: isSystemPathForTerminal({ requested, real: null }, snapshot, isBlocked) ? 'system' : statusOf(error) }
         }
-        // A project may lie in a folder of the system (`/run/build/app`); its files are the user's
-        const isProjectFile = snapshot !== null && isInsideRoot(real, snapshot.realRoot, snapshot.caseSensitive)
-        if (!isProjectFile && (isSystemName || isBlocked([real]))) return { status: 'system' }
+        if (isSystemPathForTerminal({ requested, real }, snapshot, isBlocked)) return { status: 'system' }
         if (!target.isFile() && !target.isDirectory()) return { status: 'refused' }
 
         if (action === 'reveal') {
@@ -120,7 +115,7 @@ export function registerOutsideFileHandlers(
         if (target.isDirectory()) return { status: 'folder' }
         // A grant belongs to an open project (`services/outsideFiles`)
         if (!snapshot) return { status: 'no-project' }
-        if (isProjectFile) return { status: 'done' }
+        if (isInsideRoot(real, snapshot.realRoot, snapshot.caseSensitive)) return { status: 'done' }
         const file: NamedFile = { requested, real }
         if (!(await confirm(sender, file))) return { status: 'cancelled' }
         // The question can outlive its project; then it opens nothing in the next one

@@ -20,8 +20,8 @@ export interface OpenQuestionText {
   readonly detail: string
 }
 
-/** Text as a message may show it: no control or direction-changing characters. */
-export const printable = (text: string): string => text.replace(/\p{C}/gu, '\uFFFD')
+/** Text as a message may show it: no control or direction-changing characters, and no line breaks of its own. */
+export const printable = (text: string): string => text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '\uFFFD')
 
 /** Longest address or path a box shows. */
 const SHOWN_CHARS = 300

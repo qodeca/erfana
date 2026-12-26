@@ -161,8 +161,8 @@ async moveItem(
   const targetPath = childPath(targetParentPath, finalName)
 
   // `moveEntry` (src/main/services/file/moveEntry.ts) renames, and on EXDEV copies
-  // and then deletes the original. A copy that fails is removed; a delete that fails
-  // is rolled back. With `replaceExisting`, `replaceEntry` (file/replaceEntry.ts) keeps
+  // under a hidden name, gives the copy its name if that is still free, and deletes the
+  // original. A copy that fails is removed; a delete that fails is rolled back. With `replaceExisting`, `replaceEntry` (file/replaceEntry.ts) keeps
   // the old item under a hidden name until the move worked.
   const move = () => moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)
   // …

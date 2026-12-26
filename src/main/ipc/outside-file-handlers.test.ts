@@ -245,6 +245,14 @@ describe('file:useFromTerminal', () => {
     await expect(use(link)).resolves.toEqual({ status: 'system' })
   })
 
+  it.skipIf(process.platform === 'win32')('opens a link to an ordinary place from a project in a system folder', async () => {
+    root = path.join(system, 'build')
+    mkdirSync(root)
+    const link = path.join(root, 'notes.md')
+    symlinkSync(secret, link)
+    await expect(use(link)).resolves.toEqual({ status: 'done', linkTo: secret })
+  })
+
   it('with no project open: says that opening needs one, and reveals', async () => {
     isProjectOpen = false
     await expect(use(secret)).resolves.toEqual({ status: 'no-project' })

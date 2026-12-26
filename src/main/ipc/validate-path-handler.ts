@@ -5,9 +5,9 @@
  *
  * The path may lie outside the project. Nothing is read or changed. The
  * terminal asks this while it looks for links, before any click, so the text of
- * any program reaches it: system folders are refused, unless the open project
- * lies in one, and a Windows network path outside the project is refused before
- * the file system is asked.
+ * any program reaches it: system folders are refused (`terminalSystemPath.ts`),
+ * and a Windows network path outside the project is refused before the file
+ * system is asked.
  */
 import { realpath, stat } from 'fs/promises'
 import path from 'path'
@@ -15,17 +15,16 @@ import { FILE_CHANNELS } from '../../shared/ipc/file-channels'
 import { payloadArgs, ValidatePathRequestSchema, type ValidatePathResult } from '../../shared/ipc/file-schema'
 import type { ProjectSession } from '../services/session/ProjectSession'
 import { expandHome } from '../utils/expandHome'
-import { isInsideRoot } from '../utils/pathCompare'
-import { isSystemPath } from '../utils/systemPathBlock'
 import { registerConfinedHandle } from './confinement/registerConfinedHandle'
 import type { ConfinementDeps } from './confinement/resolveConfinedPath'
+import { isAppSystemPath, isSystemPathForTerminal } from './terminalSystemPath'
 
 /**
  * The canonical form of `target` for a comparison: the real path of the nearest
- * folder that exists, plus the missing tail. Falls back to `target` itself when
- * nothing can be resolved. `/etc` and `/private/etc` therefore agree.
+ * folder that exists, plus the missing tail; `null` when it cannot be resolved.
+ * `/etc` and `/private/etc` therefore agree.
  */
-async function canonicalForCheck(target: string): Promise<string> {
+async function canonicalForCheck(target: string): Promise<string | null> {
   const tail: string[] = []
   let probe = target
   for (;;) {
@@ -34,7 +33,7 @@ async function canonicalForCheck(target: string): Promise<string> {
       return tail.length > 0 ? path.join(real, ...tail) : real
     } catch (error) {
       const up = path.dirname(probe)
-      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT' || up === probe) return target
+      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT' || up === probe) return null
       tail.unshift(path.basename(probe))
       probe = up
     }
@@ -57,14 +56,13 @@ export function registerValidatePathHandler(session: ProjectSession, confinement
       handler: async ({ session: snapshot }, [{ filePath: trimmedPath }], { filePath }): Promise<ValidatePathResult> => {
         try {
           // One string for the system-folder check and the stat: the canonical path
-          const resolvedPath = filePath.requested
-          const canonicalPath = await canonicalForCheck(resolvedPath)
-          const inProject = snapshot !== null && isInsideRoot(canonicalPath, snapshot.realRoot, snapshot.caseSensitive)
-          if (!inProject && isSystemPath([resolvedPath, canonicalPath], process.platform, process.env)) {
+          const { requested } = filePath
+          const real = await canonicalForCheck(requested)
+          if (isSystemPathForTerminal({ requested, real }, snapshot, isAppSystemPath)) {
             return { exists: false, error: 'Access to system paths not allowed' }
           }
 
-          const stats = await stat(canonicalPath)
+          const stats = await stat(real ?? requested)
           if (!stats.isFile()) {
             return { exists: false, error: 'Path is not a file' }
           }

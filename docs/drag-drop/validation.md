@@ -40,7 +40,7 @@ export async function listNameConflicts(folderPath: string, itemName: string): P
 }
 ```
 
-**Replace** takes the item under the name it really has on the disk (`pickReplaced`), and the moved item keeps its own name. The old item first gets a hidden name in the same folder (`file/replaceEntry.ts`). It is deleted only after the move worked, and goes back when the move fails. When several items differ only in letter case, the move is refused.
+**Replace** takes the item under the name it really has on the disk (`pickReplaced`), and the moved item keeps its own name. The old item first gets a hidden name in the same folder (`file/replaceEntry.ts`). It is deleted only after the move worked, and goes back when the move fails. The tree leaves out the hidden names of a running move or Replace; one that a crash left behind (`.erfana-check-old-…`, or `.erfana-check-copy-…` for a half-made copy) is shown from the next start on, so the user can find it (`file/hiddenName.ts`). When several items differ only in letter case, the move is refused.
 
 **Move conflicts**: a pasted cut shows the "Replace Item" confirm dialog; a drag-drop move does not ask and fails with an error toast
 **Copy conflicts**: Automatic numbering (file.md → file (1).md → file (2).md)
@@ -88,13 +88,15 @@ if (sourcePath === targetPath) {
 **Solution**: Direct copy operation (no rename needed)
 
 ```typescript
-// FileService.ts – copyItem (moveItem uses the same copy on an EXDEV fallback)
+// FileService.ts – copyItem
 if (sourceStats.isDirectory()) {
   await cp(sourcePath, targetPath, { recursive: true, preserveTimestamps: true })
 } else {
   await copyFile(sourcePath, targetPath)
 }
 ```
+
+A **move** across volumes is stricter (`src/main/services/file/moveEntry.ts`). It copies to a hidden name in the target folder, keeps symbolic links as they are, and gives the copy its real name only when the name is still free. An item that another program puts there meanwhile is not touched: the move is refused and the original stays. One small rest: an **empty** folder that appears in the moment between the check and the rename is replaced on macOS and Linux, and so is a file on a disk without hard links.
 
 ### Auto-Numbering Overflow
 
@@ -199,13 +201,12 @@ Common errors and their handling:
 // src/main/utils/RollbackHandler.ts
 export class RollbackHandler {
   // Cross-filesystem move (copy + delete): if deleting the source fails, give the source
-  // back what it lost, remove the copy, log, and throw
-  // 'Move failed: Could not delete source file. Operation rolled back.'
+  // back what it lost, remove the copy, log codes only, and throw
+  // 'Move failed: Could not delete source item. Operation rolled back.'
   // If the source cannot get its files back, the complete copy stays and the error says so.
-  async rollbackCopyOnDeleteFailure(sourcePath: string, targetPath: string, deleteError: unknown): Promise<void>
-
-  // Generic clean-up of a failed operation's partial output; throws if the rollback itself fails
-  async rollbackDelete(path: string, operationDescription: string): Promise<void>
+  // Only what the move copied is removed (`file/copyRecord.ts`); when something of the copy
+  // stays, the error says that a copy may remain.
+  async rollbackCopyOnDeleteFailure(sourcePath: string, targetPath: string, copied: CopyRecord, deleteError: unknown): Promise<void>
 }
 ```
 

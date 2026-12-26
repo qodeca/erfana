@@ -23,13 +23,14 @@ import { stablePathDigest } from '../../shared/stablePathDigest'
 import { redactQuotedPaths } from '../../shared/redactQuotedPaths'
 import { redactPath } from '../utils/redactUserInput'
 import { logger } from './LoggingService'
-import { atomicWriteText, isAtomicTempName } from '../utils/atomicWrite'
+import { atomicWriteText } from '../utils/atomicWrite'
 import { IMAGE_EXTENSIONS, readImage } from './file/imageRead'
 import { removeFilePermanently, removeTreePermanently, type EntryRemover } from './file/entryRemoval'
 import { assertNotIntoItself, assertReplaceKeepsSource } from './file/moveGuards'
+import { isTemporaryName } from './file/hiddenName'
 import { moveEntry } from './file/moveEntry'
 import { listNameConflicts, pickReplaced } from './file/nameConflict'
-import { isReplacedName, replaceEntry } from './file/replaceEntry'
+import { replaceEntry } from './file/replaceEntry'
 import { childPath } from '../utils/childPath'
 import { createConcurrencyLimit, type ConcurrencyLimit } from '../utils/concurrencyLimit'
 import { createFindByNameGate, startFindByName, type FindByNameResult } from './file/findByName'
@@ -206,9 +207,6 @@ interface WalkPlan {
 const joinRelative = (parentRel: string, name: string): string =>
   parentRel === '' ? name : `${parentRel}/${name}`
 
-/** A name Erfana gives an entry for the moment of a save or a Replace. */
-const isTemporaryName = (name: string): boolean => isAtomicTempName(name) || isReplacedName(name)
-
 /**
  * Hidden by name (the walk's snapshot), a temporary name of Erfana's, or excluded by the project filter.
  * Tested before a node is built, so an excluded folder is never read. Only the
@@ -217,7 +215,7 @@ const isTemporaryName = (name: string): boolean => isAtomicTempName(name) || isR
  */
 function isSkippedEntry(name: string, rel: string | null, scope: WalkScope): boolean {
   if (scope.hiddenPatterns.includes(name)) return true
-  // A save or a Replace in flight (or left by a crash): never part of the tree
+  // A save, a move or a Replace in flight is not part of the tree; an item that a crash hid is (`file/hiddenName`)
   if (isTemporaryName(name)) return true
   if (rel === null || scope.filter === null || !scope.filter.isEntryExcluded(rel)) return false
   scope.excludedEntryCount++

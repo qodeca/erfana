@@ -5,7 +5,7 @@
     "src/main/ipc/file-handlers.ts": 639,
     "src/main/ipc/transcription-handlers.ts": 788,
     "src/main/services/ExternalFileService.ts": 909,
-    "src/main/services/FileService.ts": 1094,
+    "src/main/services/FileService.ts": 1092,
     "src/main/services/GitWatcherService.ts": 794,
     "src/main/services/LocalWhisperService.ts": 947,
     "src/main/services/LoggingService.ts": 623,

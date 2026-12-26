@@ -22,8 +22,10 @@ const abs = (value: string): string => path.resolve(value)
 const handlers: Record<string, (...args: unknown[]) => unknown> = {}
 
 // Use vi.hoisted for mocks
-const { mockStat, sessionState } = vi.hoisted(() => ({
+const { mockStat, mockRealpath, sessionState } = vi.hoisted(() => ({
   mockStat: vi.fn(),
+  /** Resolves nothing unless a test says where a name leads. */
+  mockRealpath: vi.fn(async (_path: string): Promise<string> => { throw new Error('not resolved') }),
   sessionState: { snapshot: null as null | Record<string, unknown> }
 }))
 
@@ -82,7 +84,8 @@ vi.mock('../services/SettingsService', () => ({
 }))
 
 vi.mock('fs/promises', () => ({
-  stat: mockStat
+  stat: mockStat,
+  realpath: mockRealpath
 }))
 
 // Mock ProjectLockService to avoid app.getPath dependency
@@ -270,6 +273,16 @@ describe('file:validatePath', () => {
           error: 'Access to system paths not allowed'
         })
       }
+    })
+
+    it.each([
+      ['an ordinary place, wherever the project lies', abs('/other/a.md'), true],
+      ['a system folder', process.platform === 'win32' ? 'C:\\Windows\\a.md' : '/etc/a.md', false]
+    ])('follows a project link to %s', async (_where, real, exists) => {
+      const root = path.join(process.platform === 'win32' ? 'C:\\Boot' : '/usr', 'app')
+      sessionState.snapshot = { ...sessionState.snapshot, root, realRoot: root }
+      mockRealpath.mockResolvedValueOnce(real)
+      await expect(validatePath({}, { filePath: path.join(root, 'link.md') })).resolves.toMatchObject({ exists })
     })
 
     it('refuses a request that names a project root, so the renderer cannot say where the project is', async () => {
