@@ -22,6 +22,8 @@ export interface PreviewLoadState {
   hung(): void
   /** The page answers again: it is shown as it would be had it never hung. */
   hangEnded(): void
+  /** The process of the page ended, hung or not: what is reported next is about a new one. */
+  processGone(): void
 }
 
 export function createPreviewLoadState(
@@ -30,14 +32,24 @@ export function createPreviewLoadState(
 ): PreviewLoadState {
   let state: LoadState = 'loading'
   let dropped = 0
+  let isHung = false
   return {
     report: (next, droppedCount) => {
       state = next
       dropped = droppedCount
+      // Its files can be ready while the page still hangs: Reload must stay on the screen
+      if (isHung && next !== 'failed') return
       emit.loadStateChanged(panelId, state, dropped)
     },
-    hung: () => emit.loadStateChanged(panelId, 'failed', 0),
+    hung: () => {
+      isHung = true
+      emit.loadStateChanged(panelId, 'failed', 0)
+    },
+    processGone: () => {
+      isHung = false
+    },
     hangEnded: () => {
+      isHung = false
       // A failed page is shown as failed already.
       if (state !== 'failed') emit.loadStateChanged(panelId, state, dropped)
     }

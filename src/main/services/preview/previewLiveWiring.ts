@@ -356,6 +356,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
       {
         onRenderProcessGone: (reason) => {
           backdrop.move('crashed')
+          owner.loadState.processGone()
           if (!hang.processGone()) owner.onCrash(reason ?? 'crashed')
         },
         onUnresponsive: () => {

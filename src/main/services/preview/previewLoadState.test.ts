@@ -30,6 +30,26 @@ describe('createPreviewLoadState', () => {
     expect(told()).toEqual([['ready', 3], ['failed', 0], ['ready', 3]])
   })
 
+  it('a load that ends during the hang does not hide it; the page is ready when it answers', () => {
+    const { loadState, told } = setup()
+    loadState.report('loading', 0)
+    loadState.hung()
+    loadState.report('ready', 2)
+    expect(told()).toEqual([['loading', 0], ['failed', 0]])
+    loadState.hangEnded()
+    expect(told().at(-1)).toEqual(['ready', 2])
+  })
+
+  it('the end of the process ends the hang in silence: the page that is loaded next is told as ready', () => {
+    const { loadState, told } = setup()
+    loadState.report('ready', 0)
+    loadState.hung()
+    loadState.processGone()
+    expect(told()).toEqual([['ready', 0], ['failed', 0]])
+    loadState.report('ready', 1)
+    expect(told().at(-1)).toEqual(['ready', 1])
+  })
+
   it.each([
     ['before', (state: ReturnType<typeof setup>['loadState']) => { state.report('failed', 0); state.hung() }],
     ['during', (state: ReturnType<typeof setup>['loadState']) => { state.hung(); state.report('failed', 0) }]
