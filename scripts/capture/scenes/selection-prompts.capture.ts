@@ -11,7 +11,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { TEST_IDS } from '../../../src/renderer/src/constants/testids'
 import { blurAll, launch, openFile, openProject, selectInEditor, showTab, visible } from '../lib/app'
-import { anySelected, shot } from '../lib/shots'
+import { anySelected, clearToasts, shot } from '../lib/shots'
 import { startClaude, stopHookCount, waitForPty, ptyLength } from '../lib/terminal'
 
 const ROWS = [
@@ -36,6 +36,8 @@ test('selection-prompts', async () => {
     const dialog = page.getByTestId(TEST_IDS.DIALOG_CONTAINER)
 
     // The editor: the water-butts paragraph selected, right-click.
+    // First, as the click that dismisses a toast would close the open menu.
+    await clearToasts(page)
     const first = await selectInEditor(page, /The\stwo\swater/, /meeting\./)
     await first.click({ button: 'right', position: { x: 40, y: 4 } })
     const editorMenu = page.getByTestId(TEST_IDS.CONTEXT_MENU_EDITOR)

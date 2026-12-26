@@ -17,6 +17,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { buildVisualLaunchOptions, forceCloseApp, resizeBrowserWindow } from '../../../e2e/fixtures/launch-helpers'
+import { appWindow } from '../../../e2e/fixtures/appWindow'
 import { TEST_IDS } from '../../../src/renderer/src/constants/testids'
 import { ProjectTreePage } from '../../../e2e/pages/project-tree.page'
 import { installPtyRecorder, ensureTerminalOpen, waitForShellPrompt } from './terminal'
@@ -147,7 +148,7 @@ export async function launch(opts: LaunchOptions = {}): Promise<Capture> {
     await forceCloseApp(app)
   }
   try {
-    const page = await app.firstWindow()
+    const page = await appWindow(app) // not firstWindow(): the menu layer's pages can come first
     await page.waitForLoadState('domcontentloaded')
     await expect(page.getByTestId(opts.readyTestId ?? TEST_IDS.ACTIVITY_BAR).first()).toBeVisible({ timeout: 20_000 })
     let placement: Placement | undefined

@@ -8248,7 +8248,7 @@
       "quote": "`setContentSize(1280, 800)` (the `visualTest` helpers `buildVisualLaunchOptions`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/capture/lib/app.ts:25",
+      "source": "scripts/capture/lib/app.ts:26",
       "match": "export const HEIGHT = 800"
     },
     {
@@ -8268,7 +8268,7 @@
       "quote": "Chromium switches `--force-device-scale-factor=2`, `--force-color-profile=srgb`",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/capture/lib/app.ts:129",
+      "source": "scripts/capture/lib/app.ts:130",
       "match": "args.push('--force-color-profile=srgb', '--force-prefers-reduced-motion'"
     },
     {
@@ -34160,7 +34160,7 @@
       "quote": "Native tooltips and select lists may not be visible in automated captures",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/capture/scenes/selection-prompts.capture.ts:61",
+      "source": "scripts/capture/scenes/selection-prompts.capture.ts:63",
       "match": "The diagram-type list is a native <select>; macOS draws its open list"
     },
     {
@@ -34315,9 +34315,9 @@
       "quote": "Native tooltips and select lists may not be visible",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/capture/lib/shots.ts:298",
-      "match": "Every tooltip in the app is a native",
-      "note": "Tooltips are native title attributes drawn by macOS outside the page, so captures cannot see them (shots.ts:298-299); select lists are covered by entry 02."
+      "source": "scripts/capture/lib/shots.ts:301",
+      "match": "Any other control has a native `title`, which macOS",
+      "note": "Native title tooltips are drawn by macOS outside the page, so captures cannot see them; toolbar buttons have the app's own tooltip, which they can see; select lists are covered by entry 02."
     },
     {
       "id": "user-guide-maintaining-this-guide/18",

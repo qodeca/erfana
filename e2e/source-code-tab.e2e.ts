@@ -15,7 +15,9 @@
  */
 import * as fsp from 'fs/promises'
 import * as path from 'path'
-import { inflateRawSync } from 'zlib'
+import { text } from 'stream/consumers'
+import { promisify } from 'util'
+import { fromBuffer, type Entry, type Options, type ZipFile } from 'yauzl'
 import type { Page } from '@playwright/test'
 import { stubDialog } from 'electron-playwright-helpers'
 import { test, expect } from './fixtures/index'
@@ -42,16 +44,21 @@ test.use({
   }
 })
 
-/** The text of a Word file: its `word/document.xml`, read from the ZIP entry; empty until the whole file is there. */
+/** The text of a Word file: its `word/document.xml`; empty until the whole file is there. */
 async function wordText(file: string): Promise<string> {
-  const zip = await fsp.readFile(file).catch(() => Buffer.alloc(0))
-  const isComplete = zip.includes('PK\x05\x06') // the end record, the last thing the export writes
-  const name = zip.indexOf('word/document.xml')
-  if (!isComplete || name < 0) return ''
-  const header = name - 30 // a ZIP entry: 30 bytes, the name, the extra field, the data
-  const data = zip.subarray(name + zip.readUInt16LE(header + 26) + zip.readUInt16LE(header + 28))
-  const xml = zip.readUInt16LE(header + 8) === 0 ? data : inflateRawSync(data)
-  return xml.toString('utf-8')
+  const data = await fsp.readFile(file).catch(() => Buffer.alloc(0))
+  // A ZIP file is complete once its end record is there, the last thing the export writes
+  if (!data.includes('PK\x05\x06')) return ''
+  const zip = await promisify<Buffer, Options, ZipFile>(fromBuffer)(data, { lazyEntries: true })
+  return new Promise((resolve, reject) => {
+    zip.on('error', reject)
+    zip.on('end', () => reject(new Error('the Word file has no word/document.xml')))
+    zip.on('entry', (entry: Entry) => {
+      if (entry.fileName !== 'word/document.xml') return zip.readEntry()
+      zip.openReadStream(entry, (error, stream) => (error ? reject(error) : text(stream).then(resolve, reject)))
+    })
+    zip.readEntry()
+  })
 }
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })

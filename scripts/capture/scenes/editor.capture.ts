@@ -25,8 +25,9 @@ const ROWS = [
 
 /** Type at the end of the visible editor's first line, as a user would. */
 async function typeInEditor(cap: Capture, text: string): Promise<void> {
-  const line = visible(cap.page, TEST_IDS.EDITOR_MONACO).locator('.view-line').first()
-  await line.click({ position: { x: 1, y: 4 } })
+  // A click anywhere in the text, then the key: a search can have scrolled the first line out of view.
+  await visible(cap.page, TEST_IDS.EDITOR_MONACO).click()
+  await cap.page.keyboard.press('Meta+ArrowUp')
   await cap.page.keyboard.press('End')
   await cap.page.keyboard.type(text)
 }
