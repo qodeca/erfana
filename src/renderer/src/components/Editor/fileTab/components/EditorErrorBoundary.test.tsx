@@ -126,6 +126,14 @@ describe('EditorErrorBoundary', () => {
     })
   })
 
+  it('shows the fallback when a part that worked breaks on a later render', () => {
+    const { rerender } = render(<EditorErrorBoundary><NormalComponent /></EditorErrorBoundary>)
+    rerender(<EditorErrorBoundary><ThrowingComponent /></EditorErrorBoundary>)
+
+    expect(screen.queryByTestId('normal-content')).toBeNull()
+    expect(screen.getByRole('alert')).toHaveTextContent('Component failed to render')
+  })
+
   describe('Error isolation', () => {
     it('does not affect sibling components', () => {
       render(

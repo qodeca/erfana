@@ -78,4 +78,14 @@ describe('useExportHandlers – comment attributes', () => {
     })
     expect(exportToPdf).toHaveBeenCalledWith({ html: plain, fileName: 'notes' })
   })
+
+  it('024-AC-032 a PDF export of a page without its content box carries no comment attribute either', async () => {
+    const previewHandleRef = previewRef(COMMENTED)
+    previewHandleRef.current!.element!.querySelector('.markdown-preview-content')!.className = ''
+    const { result } = renderHook(() => useExportHandlers({ currentFile: file, previewHandleRef, showToast: vi.fn() }))
+    await act(async () => {
+      await result.current.handleExportPdf()
+    })
+    expect(exportToPdf).toHaveBeenCalledWith({ html: `<div class="">${STRIPPED}</div>`, fileName: 'notes' })
+  })
 })

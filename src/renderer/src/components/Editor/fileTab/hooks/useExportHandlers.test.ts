@@ -146,6 +146,59 @@ describe('useExportHandlers', () => {
     })
   })
 
+  describe('what the user is told', () => {
+    /** One export of `path` with `previewHandleRef`; the toasts it showed. */
+    async function toastsOf(kind: 'Pdf' | 'Docx', previewHandleRef = createMockPreviewRef(createMockPreviewElement()), path = '/path/to/document.md') {
+      const showToast = vi.fn()
+      const { result } = renderHook(() => useExportHandlers({ currentFile: createMockEditorFile({ path }), previewHandleRef, showToast }))
+      await act(async () => {
+        await result.current[`handleExport${kind}`]()
+      })
+      return showToast.mock.calls.map(([toast]) => toast)
+    }
+    const converted = { html: '<p>x</p>', totalDiagrams: 0, convertedDiagrams: 0, failedDiagrams: 0 }
+
+    it('a DOCX without its remote pictures says how many were left out', async () => {
+      mockConvertMermaidDiagramsToImages.mockResolvedValue(converted)
+      mockExportToDocx.mockResolvedValue({ success: true, filePath: '/out/document.docx', removedRemoteImages: 2 })
+      expect(await toastsOf('Docx')).toEqual([
+        expect.objectContaining({ title: 'DOCX exported', type: 'success' }),
+        expect.objectContaining({ title: 'Remote images skipped', message: '2 remote image(s) were not embedded (blocked for security)', type: 'warning' })
+      ])
+    })
+
+    it('a DOCX with all its pictures shows no warning', async () => {
+      mockConvertMermaidDiagramsToImages.mockResolvedValue(converted)
+      mockExportToDocx.mockResolvedValue({ success: true, filePath: '/out/document.docx', removedRemoteImages: 0 })
+      expect((await toastsOf('Docx')).map(toast => toast.title)).toEqual(['DOCX exported'])
+    })
+
+    it('a preview that closes while a PDF export gets it ready is an error, not an empty PDF', async () => {
+      const previewHandleRef = createMockPreviewRef(createMockPreviewElement())
+      previewHandleRef.current!.flush = vi.fn(async () => {
+        ;(previewHandleRef as { current: MarkdownPreviewHandle | null }).current = null
+      })
+      expect(await toastsOf('Pdf', previewHandleRef)).toEqual([expect.objectContaining({ title: 'Export failed', message: 'The preview closed before export' })])
+      expect(mockExportToPdf).not.toHaveBeenCalled()
+    })
+
+    it('a PDF export that fails with no message still says that it failed', async () => {
+      mockExportToPdf.mockRejectedValue('no reason')
+      expect(await toastsOf('Pdf')).toEqual([expect.objectContaining({ title: 'Export failed', message: 'Unknown error', type: 'error' })])
+    })
+
+    it('a DOCX export that fails with no message still says that it failed', async () => {
+      mockConvertMermaidDiagramsToImages.mockRejectedValue('no reason')
+      expect(await toastsOf('Docx')).toEqual([expect.objectContaining({ title: 'Export failed', message: 'Unknown error', type: 'error' })])
+    })
+
+    it('a file whose name starts with a dot keeps its name in the PDF', async () => {
+      mockExportToPdf.mockResolvedValue({ success: true, filePath: '/out/.notes.pdf' })
+      await toastsOf('Pdf', undefined, '/path/to/.notes')
+      expect(mockExportToPdf).toHaveBeenCalledWith(expect.objectContaining({ fileName: '.notes' }))
+    })
+  })
+
   describe('initial state', () => {
     it('should initialize with isExportingPdf as false', () => {
       const showToast = vi.fn()
