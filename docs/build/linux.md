@@ -45,6 +45,19 @@ The packages get the same checks as the macOS and Windows builds (`scripts/fuses
 
 ## Test the packages
 
-`scripts/linux-package/smoke.mjs` drives a packaged app as a user does: it opens a project, runs a terminal command, imports a PDF and exports a PDF, and checks that the sandbox is on. With `--desktop` it also checks window focus, drag and drop, the keyring and the three screenshot buttons. `scripts/linux-package/gnome-session.sh` runs it in a private GNOME Wayland session that does not touch your own desktop.
+`scripts/linux-package/smoke.mjs` drives a packaged app as a user does: it opens a project, runs a terminal command, imports a PDF and exports a PDF, and checks that the sandbox is on. With `--desktop` it also checks window focus, drag and drop, the keyring and the three screenshot buttons. `scripts/linux-package/gnome-session.sh` runs it in a private GNOME Wayland session that does not touch your own desktop (what your computer needs for that is at the top of the script):
 
-`bash scripts/linux-package/verify-packages.sh` installs both packages in clean Ubuntu 24.04 and Fedora 45 containers and runs the same script there. It needs Podman without root. On a computer with SELinux (Fedora has it on), the Fedora container needs `ERFANA_VERIFY_SELINUX_OFF=1`: without it the save dialog's icon loader cannot start, and the dialog closes the app. The setting changes the test container only.
+```bash
+scripts/linux-package/gnome-session.sh node scripts/linux-package/smoke.mjs \
+  --app "$PWD/release/<version>/linux-unpacked/erfana" --input mutter --desktop
+```
+
+`bash scripts/linux-package/verify-packages.sh` installs both packages in clean Ubuntu 24.04 and Fedora 45 containers and runs the same script there. It needs Podman without root: Docker does not let a program make the user namespaces that the Chromium sandbox needs. On a computer with SELinux (Fedora has it on), the Fedora container needs `ERFANA_VERIFY_SELINUX_OFF=1`: without it the save dialog's icon loader cannot start, and the dialog closes the app. The setting changes the test container only.
+
+## Traps
+
+- **No monitor, no start.** In a Wayland session with no monitor connected, the app waits before it opens a window. It looks like a broken package and is not one. Look at `/sys/class/drm/*/status`, start the app with `--ozone-platform=x11`, or use `gnome-session.sh`, which has a screen of its own. Is a monitor connected? Then start the app from a terminal and read its output, or run `smoke.mjs`, which saves that output as `app.log`.
+- **Never start a second keyring in your own session.** A keyring daemon opens its login socket at a fixed path in `/run/user/<uid>/` and takes over the one your desktop uses. `gnome-session.sh` hides that folder for this reason; keep it so.
+- **Do not trust the name of the keyring.** `safeStorage.getSelectedStorageBackend()` names the keyring the desktop should have, also when none runs. `src/main/utils/linuxKeyring.ts` looks at the encrypted data. Use `isPubliclyReadable()` on data you just encrypted, or wait for `detectPublicPassword()` and then call `linuxStorageBackend()`.
+- **Library lists.** The `depends` lists in `electron-builder.yml` replace electron-builder's own, which lack `libgbm` and `libasound`. When the engine needs a new library, add it to `deb.depends` and to `rpm.depends` (Fedora's name first, openSUSE's second). `verify-packages.sh` names only libraries that the main program links to. For one that loads later, or that only a native module needs, use the feature in the installed app.
+- **The unpacked folder is not installed.** `linux-unpacked/` never ran the install script, so on Ubuntu 24.04 the system can refuse the sandbox. Install the `.deb` there.

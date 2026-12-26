@@ -1665,11 +1665,11 @@
       "id": "docs-api-services-features/29",
       "audience": "developer",
       "doc": "docs/api-services-features.md",
-      "quote": "Window picker dialog (`WindowPickerDialog`) on Windows; native picker on macOS",
+      "quote": "Window picker dialog (`WindowPickerDialog`) on Windows and Linux X11; native picker on macOS and Linux Wayland",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:127",
-      "match": "return { availability: 'native-picker', sources: [], truncated: false }"
+      "source": "src/main/services/ScreenshotService.ts:166",
+      "match": "isWaylandSession(env) ? new PortalScreenshotCapturer() : new DesktopCapturerScreenshotCapturer()"
     },
     {
       "id": "docs-api-services-features/30",
@@ -2600,11 +2600,12 @@
       "id": "docs-error-codes/10",
       "audience": "developer",
       "doc": "docs/error-codes.md",
-      "quote": "| `SCREENSHOT_TIMEOUT` | \"Screenshot capture timed out\" | 30s for macOS screencapture; 60s for the cross-platform overlay |",
+      "quote": "| `SCREENSHOT_TIMEOUT` | \"Screenshot capture timed out\" | 30s for macOS screencapture; 60s for the cross-platform overlay and the Linux screenshot portal |",
       "status": "verified",
       "evidence": "source",
       "source": "src/shared/constants.ts:276",
-      "match": "TIMEOUT_MS: 30_000,"
+      "match": "TIMEOUT_MS: 30_000,",
+      "note": "60 s: SCREENSHOT.OVERLAY_TIMEOUT_MS in the same file, used by the overlay and by PortalScreenshotCapturer.ts."
     },
     {
       "id": "docs-error-codes/11",
@@ -11986,11 +11987,11 @@
       "id": "docs-build-readme/12",
       "audience": "developer",
       "doc": "docs/build/README.md",
-      "quote": "Only `darwin-x64` and `darwin-arm64` are pinned today",
+      "quote": "`darwin-x64`, `darwin-arm64` and `linux-x64` are pinned today",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/ensure-media-binaries.js:34",
-      "match": "'darwin-arm64': 'a90e3db6"
+      "source": "scripts/ensure-media-binaries.js:35",
+      "match": "'linux-x64': 'e7e7fb30"
     },
     {
       "id": "docs-build-readme/13",
@@ -15295,11 +15296,11 @@
       "id": "docs-terminal-README/12",
       "audience": "developer",
       "doc": "docs/terminal/README.md",
-      "quote": "on Linux the process detector is a no-op so the bar never appears there",
+      "quote": "macOS, Windows and Linux are supported",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:42",
-      "match": "return new NoopClaudeProcessDetector()"
+      "source": "src/main/services/claudeStatus/process/createProcessDetector.ts:41",
+      "match": "if (platform === 'linux') return new LinuxClaudeProcessDetector()"
     },
     {
       "id": "docs-terminal-README/13",
@@ -15376,7 +15377,7 @@
       "id": "docs-terminal-README/20",
       "audience": "developer",
       "doc": "docs/terminal/README.md",
-      "quote": "- 30 s timeout for the macOS native selection, 60 s for the cross-platform overlay (`SCREENSHOT.OVERLAY_TIMEOUT_MS`)",
+      "quote": "- 30 s timeout for the macOS native selection, 60 s for the cross-platform overlay and the Linux screenshot portal (`SCREENSHOT.OVERLAY_TIMEOUT_MS`)",
       "status": "verified",
       "evidence": "source",
       "source": "src/shared/constants.ts:286",
@@ -21090,11 +21091,12 @@
       "id": "docs-known-issues/26",
       "audience": "developer",
       "doc": "docs/known-issues.md",
-      "quote": "`DesktopCapturerScreenshotCapturer` on `win32`; every other platform gets `UnsupportedCapturer`",
+      "quote": "`DesktopCapturerScreenshotCapturer` on `win32`; Linux has its own route",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ScreenshotService.ts:168",
-      "match": "return new UnsupportedCapturer()"
+      "source": "src/main/services/ScreenshotService.ts:166",
+      "match": "isWaylandSession(env) ? new PortalScreenshotCapturer() : new DesktopCapturerScreenshotCapturer()",
+      "note": "The win32 route is two lines above."
     },
     {
       "id": "docs-known-issues/27",
@@ -28217,7 +28219,7 @@
       "id": "user-guide-feature-inventory/11",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "| APP-10 | Jump-list New Window | W | M/index.ts",
+      "quote": "| APP-10 | New Window on the app icon: jump list (Windows), icon menu (Linux) | W, L | M/index.ts",
       "status": "verified",
       "evidence": "source",
       "source": "src/main/index.ts:621",
@@ -29125,7 +29127,7 @@
       "id": "user-guide-feature-inventory/99",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "Windows window picker, display picker, area overlay",
+      "quote": "Erfana's own window picker and area overlay (Windows, Linux X11); display picker (all)",
       "status": "verified",
       "evidence": "source",
       "source": "src/main/services/screenshot/ScreenshotOverlayWindow.ts:6",
@@ -30116,11 +30118,12 @@
       "id": "user-guide-feature-inventory/196",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "Window: Minimize, Zoom, Bring All to Front (macOS) / Close (Windows)",
+      "quote": "Window: Minimize, Zoom (Linux: Maximize), Bring All to Front (macOS) / Close (Windows, Linux)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:284",
-      "match": "? [{ type: 'separator' as const }, { role: 'front' as const }]"
+      "source": "src/main/menu.ts:282",
+      "match": "isLinux ? maximizeItem() : { role: 'zoom' }",
+      "note": "Front and Close are the next lines of menu.ts."
     },
     {
       "id": "user-guide-feature-inventory/197",
@@ -30168,12 +30171,12 @@
       "id": "user-guide-feature-inventory/201",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "Erfana ships for macOS and Windows only",
+      "quote": "Erfana has downloads for macOS and",
       "status": "verified",
       "evidence": "source",
       "source": "electron-builder.yml:126",
       "match": "- target: nsis",
-      "note": "Builder config has win and mac sections and no linux section."
+      "note": "release.yml packages macOS and Windows; the linux section of the builder config is for local builds (docs/build/linux.md)."
     },
     {
       "id": "user-guide-feature-inventory/202",
@@ -30409,7 +30412,7 @@
       "id": "user-guide-feature-inventory/224",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "or (macOS) a program runs",
+      "quote": "or (macOS, Linux) a program runs",
       "status": "verified",
       "evidence": "source",
       "source": "src/main/services/terminalForegroundRead.ts:124",
@@ -37939,11 +37942,12 @@
       "id": "user-guide-reference-menus/06",
       "audience": "user",
       "doc": "docs/user-guide/reference/menus.md",
-      "quote": "**Limits:** macOS only; Windows puts **Exit** in **File**.",
+      "quote": "**Limits:** macOS only; Windows puts **Exit** in **File**, and Linux puts **About** and **Quit** there.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:243",
-      "match": "{ role: 'quit' as const }"
+      "source": "src/main/menu.ts:242",
+      "match": "...(isLinux ? [{ role: 'about' as const }] : [])",
+      "note": "Quit is the next line of menu.ts."
     },
     {
       "id": "user-guide-reference-menus/07",
@@ -38049,11 +38053,12 @@
       "id": "user-guide-reference-menus/17",
       "audience": "user",
       "doc": "docs/user-guide/reference/menus.md",
-      "quote": "macOS also has **Bring All to Front**, while Windows has **Close**",
+      "quote": "macOS also has **Bring All to Front**, while Windows and Linux have **Close**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/menu.ts:284",
-      "match": "[{ type: 'separator' as const }, { role: 'front' as const }]"
+      "source": "src/main/menu.ts:285",
+      "match": ": [{ role: 'close' as const }])",
+      "note": "Bring All to Front is the line above (role 'front')."
     },
     {
       "id": "user-guide-reference-menus/18",

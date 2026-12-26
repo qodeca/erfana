@@ -9,6 +9,10 @@ For app recovery, terminal availability, preview and Mermaid errors, use the [us
 
 ## Installation and setup
 
+### A packaged Linux app opens no window
+
+The usual cause is a Wayland session with no monitor connected. See [Linux packages – traps](./build/linux.md#traps).
+
 ### node-pty build failure
 
 **Symptom:** Terminal panel unavailable, build fails during `npm install`

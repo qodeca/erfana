@@ -228,7 +228,7 @@ Those budgets are `timeout-minutes` on the build jobs, and the clock starts only
 
 No self-hosted runners for release. Self-hosted Windows with a `.pfx` on disk is explicitly out of scope — side-doors outlive the rationale for creating them.
 
-Linux x64 has a `.deb` and an `.rpm`, built with `npm run build:linux` ([linux.md](linux.md)). No release workflow builds, signs or publishes them yet.
+Linux x64 has a `.deb` and an `.rpm`, built with `npm run build:linux` ([linux.md](linux.md)). No release workflow builds, signs or publishes them yet. One that does must also add `linux-x64` to `SHIPPED_PLATFORMS` in `scripts/lib/release-supply-chain.mjs`, so that the release checks demand Erfana's own engine there too.
 
 ## Artifact set coupling (change all four together)
 

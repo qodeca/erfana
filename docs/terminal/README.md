@@ -44,14 +44,14 @@ A toggle maximizes the terminal to cover the editor/tabs area, leaving only the 
 - `src/renderer/src/components/DockLayout/terminalExpand.ts`
 - `src/renderer/src/stores/useActivityBarStore.ts`
 
-### Claude Code context status bar (macOS + Windows)
+### Claude Code context status bar
 
 A thin status bar pinned to the bottom of a terminal panel — its height matches the Project sidebar footer (`var(--header-height)`) — visible **only** while Claude Code (`claude` CLI) is actively running in that panel; hidden otherwise. It shows the friendly model name (e.g. "Opus 5"), a 200k-vs-1M context-window badge, the context-used percentage (pinned to the right edge), and a green/orange/red `role="meter"` progress bar that fills the available width between the badge and the percentage; a native-title hover tooltip reveals exact token counts (e.g. "84k / 200k", with a trailing `(inferred)` when the 1M badge rests on the capability registry alone). Display-only, always on.
 
 **Behavior**:
 - Data is read **non-invasively** (read-only) from Claude Code's own transcript JSONL under `~/.claude/projects/<encoded-cwd>/*.jsonl` — Erfana never writes the user's Claude Code config
 - The transcript folder is watched with **one non-recursive `fs.watch` per folder**, shared by every panel that needs it (`claudeStatus/ClaudeTranscriptWatcher.ts`, v0.22.0). Before, chokidar watched each transcript on its own, so on macOS a long-lived project with hundreds of sessions held hundreds of file handles. A folder that does not exist yet (Claude creates it after the terminal opened), or whose watch died, is tried again on the next refresh and after a back-off of 5 s doubling to 60 s; a watch that comes back reports one change. Events under `subagents/` and non-`.jsonl` names are ignored
-- Per-panel detection inspects the panel's own PTY child-process tree for a `claude` process (macOS `ps`/`lsof`; Windows a single static `powershell.exe` `Get-CimInstance Win32_Process` snapshot, BFS over the tree) and uses that process's cwd to locate the transcript (Windows v1 falls back to the panel's spawn cwd rather than Claude's live cwd)
+- Per-panel detection inspects the panel's own PTY child-process tree for a `claude` process (macOS `ps`/`lsof`; Windows a single static `powershell.exe` `Get-CimInstance Win32_Process` snapshot, BFS over the tree; Linux `/proc`, with no program started) and uses that process's cwd to locate the transcript (Windows v1 falls back to the panel's spawn cwd rather than Claude's live cwd)
 - Window size resolves through one shared model-id parser + exact-id capability registry (`claudeStatus/modelId.ts`, [#41](https://github.com/qodeca/erfana/issues/41); table verified 2026-11-03 against platform.claude.com + code.claude.com, [#383](https://github.com/qodeca/erfana/issues/383)): **1M** for `claude-opus-5-5` / `5` / `4-8` / `4-7`, `claude-sonnet-5-5` / `5`, `claude-haiku-5-5`, `claude-fable-5-1` / `5` and Mythos; **200k** for `claude-opus-4-6` and older Opus, `claude-sonnet-4-6` and older Sonnet, and Haiku 4.5. The two 4.6 rows are **plan-conditional defaults, not ceilings** — Opus 4.6 runs at 1M where the plan includes extended context (auto-granted on Max/Team/Enterprise) and Sonnet 4.6 runs at 1M with usage credits, which no plan includes by default, Max included. 200k is the metered default in both cases, and an entitled session self-corrects via R2 once observed usage crosses 200k
 - Extrapolation for an unrecognised id is **per major generation, not family-wide** (design §7.2.1). `newestByMajor` is consulted first and, when the id's major is known, it *decides*: the id inherits **that major's** newest known window within `MAX_MINOR_LOOKAHEAD` (4) minor releases, and the family-wide value is never reached. So `claude-sonnet-4-7` reports **200k**, inheriting Sonnet 4.6, even though the family's newest known entry `claude-sonnet-5` is 1M. An id **newer than the family's newest listed model** (a higher major, or a higher minor in the newest major) inherits that model's window however far ahead it is, with no lookahead bound ([#383](https://github.com/qodeca/erfana/issues/383), `claudeStatus/familyHeuristic.ts`); the `MAX_MINOR_LOOKAHEAD` bound applies only to older majors, and every guessed window is marked `(inferred)`, 200k included. Unknown families and bare aliases (`opus`) get no opinion and default to 200k
 - The window is **not** purely a property of the model id — plan and provider decide it too (Bedrock / Google Cloud / Foundry cap Opus at 200k). Sizing is therefore a **strict first-match chain, not a set of independent overrides** (`detectWindowDetail`, design §8): **R2** observed usage > 200k → **R0** explicit `/model …[1m]` → **R0'** explicit `/model <id>` with no marker (forces 200k, but only for a model the registry does not size at 1M – a 1M-only model such as Opus 5 has no 200k window to pick, so it falls to R1, #383) → **R1m** a `[1m]` marker on the id itself → **R1** the capability registry → **R3** a `settings.json` `[1m]` model → **R4** default 200k. R2 leads because a 200k window physically cannot hold 250k tokens. R1 precedes R3 deliberately: only a registry **1M** short-circuits, so a registry 200k falls through and a settings marker can still upgrade it
@@ -60,7 +60,7 @@ A thin status bar pinned to the bottom of a terminal panel — its height matche
 - Only the R1 answer and the default for an id the parser cannot read are **provisional**. An unrecognised id – including plain names outside the grammar such as `claude-3-7-sonnet-20250219`, or a bare alias such as `opus` – gets 200k marked `(inferred)` (v0.22.0, #49), and is logged once per id. The R1 answer: the tooltip marks it `(inferred)`, the meter's `aria-valuetext` appends the same marker after the token counts, it is recomputed on every refresh, and the sticky-window bit never latches it — only a corroborated 1M (R2 observed usage, R0 `/model …[1m]`, R1m a `[1m]` on the id, R3 `settings.json` `[1m]`) latches
 - Colour bands track usage against the active window: a true green safe band (`--color-context-safe` #3fb950, distinct from the Qodeca-lime brand colour) below 30%, orange at 30–60%, red at ≥60% (on a 1M window that's 300k / 600k tokens; on 200k it's 60k / 120k)
 - On any detection/parse failure the bar hides gracefully — no error, no stale data
-- macOS and Windows are both supported (Windows support was cut for 0.16.0, which was never tagged; it first reached users in v0.16.3 — pre-migration issue #217); on Linux the process detector is a no-op so the bar never appears there
+- macOS, Windows and Linux are supported (Windows support was cut for 0.16.0, which was never tagged; it first reached users in v0.16.3 — pre-migration issue #217); on any other platform the process detector is a no-op and the bar never appears
 
 See the full design in [`docs/designs/context-meter/216-claude-status-bar.md`](../designs/context-meter/216-claude-status-bar.md); model-id parsing and window sizing are superseded by [`docs/designs/context-meter/41-model-capability-registry.md`](../designs/context-meter/41-model-capability-registry.md). IPC: `claude-status:register` / `:unregister` / `:nudge` (invoke) and `claude-status:changed` (main → renderer push).
 
@@ -209,18 +209,18 @@ Drag files or folders from project tree or Finder to insert shell-escaped paths 
 
 ### Screenshot Capture (v0.6.5 macOS, cross-platform via #164)
 
-Capture screenshots directly from the terminal toolbar with file paths automatically pasted into the terminal. macOS uses the native `/usr/sbin/screencapture` binary; Windows uses Electron's `desktopCapturer` API + an in-app area-select overlay window. Every other platform gets `UnsupportedCapturer`, which fails each call with `SCREENSHOT_NOT_SUPPORTED`.
+Capture screenshots directly from the terminal toolbar with file paths automatically pasted into the terminal. macOS uses the native `/usr/sbin/screencapture` binary; Windows uses Electron's `desktopCapturer` API + an in-app area-select overlay window. Linux uses the desktop's own screenshot portal under Wayland, and the Windows path under X11.
 
-**Toolbar Buttons** (visible on macOS + Windows; hidden on Linux):
+**Toolbar Buttons** (macOS, Windows and Linux; Linux X11 behaves as Windows does):
 - **Capture Screen** (Camera icon): captures the chosen display immediately (or shows a picker when there is more than one display)
-- **Capture Window** (AppWindow icon): macOS opens the native OS picker; Windows opens an in-app thumbnail-grid `WindowPickerDialog`
-- **Capture Area** (BoxSelect icon): macOS opens the OS crosshair; Windows opens a transparent always-on-top `ScreenshotOverlayWindow` for drag-to-select
+- **Capture Window** (AppWindow icon): macOS and Linux Wayland open the system's own picker; Windows opens an in-app thumbnail-grid `WindowPickerDialog`
+- **Capture Area** (BoxSelect icon): macOS opens the OS crosshair, Linux Wayland the desktop's screenshot screen; Windows opens a transparent always-on-top `ScreenshotOverlayWindow` for drag-to-select
 
 **Behavior**:
 - Screenshots saved to OS temp directory as PNG (`erfana-screenshot-{timestamp}.png`)
 - File path automatically pasted to the active terminal with shell-safe escaping
 - Success/error toasts provide user feedback
-- 30 s timeout for the macOS native selection, 60 s for the cross-platform overlay (`SCREENSHOT.OVERLAY_TIMEOUT_MS`)
+- 30 s timeout for the macOS native selection, 60 s for the cross-platform overlay and the Linux screenshot portal (`SCREENSHOT.OVERLAY_TIMEOUT_MS`)
 - Loading spinner during capture; window picker shows a "Looking for capturable windows…" state while sources resolve
 
 **macOS Screen Recording permission (grant-and-relaunch flow)**:
@@ -237,6 +237,7 @@ When a macOS capture returns `SCREENSHOT_PERMISSION_DENIED`, the renderer shows 
 **Architecture (strategy pattern, #164)**:
 - `IScreenshotCapturer` interface in `src/main/services/screenshot/types.ts`
 - `MacScreenshotCapturer` wraps the existing `screencapture` flow
+- `PortalScreenshotCapturer` asks `xdg-desktop-portal` over D-Bus (`screenshot/portal/`), because Wayland lets no program read the screen by itself. The desktop saves the picture in the user's Pictures folder; Erfana copies it to its temp file and removes that one
 - `DesktopCapturerScreenshotCapturer` uses `desktopCapturer.getSources()` + `nativeImage.toPNG()` for full-resolution captures, and `nativeImage.crop()` for area mode
 - `AreaSelectOverlay.selectArea()` (in `ScreenshotOverlayWindow.ts`) spawns **one frameless transparent always-on-top `BrowserWindow` per attached display** (`screen.getAllDisplays()` → `createOverlayForDisplay`), each with its own 5 s `did-finish-load` watchdog so a slow first load on one display cannot block the round. Whichever overlay the user drags on first resolves the selection; the rest are destroyed synchronously. It then awaits the renderer's `screenshot:areaSelected` / `screenshot:areaCancelled` IPC and tears the round down. A per-instance `isActive` guard rejects overlapping calls, and a per-round 60 s timeout (`SCREENSHOT.OVERLAY_TIMEOUT_MS`) covers every overlay at once. Listeners are attached to each overlay's own `webContents.mainFrame.ipc` (not global `ipcMain`) and every payload must carry the round's per-capture UUID token, so cross-window messages are rejected.
 - `ScreenshotService` is a thin dispatcher that takes its `IScreenshotCapturer` **by constructor injection**. Platform routing lives in the `pickCapturer(platform)` / `createScreenshotService(capturer?, platform?)` factory pair – that factory is the DI seam tests use to inject a stub instead of mocking `process.platform`
@@ -248,6 +249,7 @@ When a macOS capture returns `SCREENSHOT_PERMISSION_DENIED`, the renderer shows 
 - `src/main/services/ScreenshotService.ts` (dispatcher)
 - `src/main/services/screenshot/MacScreenshotCapturer.ts`
 - `src/main/services/screenshot/DesktopCapturerScreenshotCapturer.ts`
+- `src/main/services/screenshot/PortalScreenshotCapturer.ts` + `portal/` (Linux Wayland)
 - `src/main/services/screenshot/ScreenshotOverlayWindow.ts`
 - `src/main/services/screenshot/sharedHelpers.ts`
 - `src/main/services/screenshot/types.ts`

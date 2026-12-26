@@ -29,8 +29,9 @@ A virtual machine often has no camera, one display and no real sleep. Run those 
 
 | Item | Needed by |
 |---|---|
-| macOS on Apple Silicon, or Windows 11 x64. A release needs both | All; the cases with `mac` or `win` |
+| macOS on Apple Silicon, or Windows 11 x64. A release needs both. Linux x64 with GNOME or KDE for the Linux packages | All; the cases with `mac`, `win` or `linux` |
 | One display of 1920 × 1080 at 100%, or a scaled size near it. Larger pictures make small text and icons hard to hit | All |
+| Linux: a Wayland session and an X11 session. Shell: `echo $XDG_SESSION_TYPE` says which one runs. One is missing: write its case as **NOT RUN** (no such machine) | `TERM-S8.16` (Wayland), `TERM-S8.17` (X11) |
 | A mouse with a wheel and a middle button | Tabs, zoom, links; only for a person |
 | A second display with another scale | `TERM-S8.3`, `SYS-S5` |
 | A camera, and a second USB camera | `TERM-S9`, `BRW-S11.9` |
@@ -62,6 +63,17 @@ winget install -e --id Microsoft.VisualStudio.2022.BuildTools
 ```
 
 `node --version` must print 24 or higher. Add the C++ workload to the Build Tools as [Windows build](../../build/windows.md) says. Turn on **Developer Mode** (**Settings > System > For developers**), or the test links cannot be made.
+
+**Linux**, as an administrator. Nobody has tried these lines for this page yet. Install Node.js 24 with your version manager:
+
+```bash
+# Ubuntu
+apt install git build-essential python3 ffmpeg libreoffice openssl vim perl wl-clipboard xclip
+# Fedora
+dnf install git gcc-c++ make python3 ffmpeg-free libreoffice openssl vim-enhanced perl wl-clipboard xclip
+```
+
+To build the packages you also need Docker or Podman ([Linux packages](../../build/linux.md)).
 
 | Program | Needed by |
 |---|---|
@@ -158,7 +170,7 @@ What is in each file: `scripts/manual-test/projects/`.
 | What you test | What to do |
 |---|---|
 | A change, before the release | `npm run doctor`: no row says `fail`. Then `npm ci` and `npm run dev` in the background. If `npm ci` fails on Windows in `node-pty`, stop and tell a person: without it there is no terminal ([Windows build](../../build/windows.md)) |
-| A packaged build of a change (`APP-S5`) | macOS: `npm run build:mac:test`; the app has the name **Erfana (TEST BUILD)**. Windows: write **NOT RUN** until there is an installer |
+| A packaged build of a change (`APP-S5`) | macOS: `npm run build:mac:test`; the app has the name **Erfana (TEST BUILD)**. Windows: write **NOT RUN** until there is an installer. Linux: `npm run build:linux`, then start `release/<version>/linux-unpacked/erfana` |
 | A release | The file from [GitHub Releases](https://github.com/qodeca/erfana/releases): `.dmg` for macOS, `-setup.exe` for Windows. A person installs it. `SYS-S1.5` also needs the release before it |
 
 Write the process number of your Erfana in `state.md`.

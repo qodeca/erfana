@@ -161,7 +161,7 @@ Cleanup stale locks from dead processes or timed-out network locks.
 
 **File:** `src/main/services/ScreenshotService.ts`
 
-Thin dispatcher over an `IScreenshotCapturer` strategy: `MacScreenshotCapturer` on `darwin` (native `/usr/sbin/screencapture`), `DesktopCapturerScreenshotCapturer` on `win32` (Electron's `desktopCapturer.getSources()` + `nativeImage` + an in-app `ScreenshotOverlayWindow` for area mode), and `UnsupportedCapturer` on every other platform — the sentinel fails every capture with `SCREENSHOT_NOT_SUPPORTED` and reports `supported: false`.
+Thin dispatcher over an `IScreenshotCapturer` strategy: `MacScreenshotCapturer` on `darwin` (native `/usr/sbin/screencapture`), `DesktopCapturerScreenshotCapturer` on `win32` (Electron's `desktopCapturer.getSources()` + `nativeImage` + an in-app `ScreenshotOverlayWindow` for area mode), `PortalScreenshotCapturer` on `linux` under Wayland (the desktop's own screenshot portal) and `DesktopCapturerScreenshotCapturer` on `linux` under X11, and `UnsupportedCapturer` on every other platform — the sentinel fails every capture with `SCREENSHOT_NOT_SUPPORTED` and reports `supported: false`.
 
 The capturer is **injected** into the constructor; platform routing lives in the exported factory pair, which is also the DI seam the tests use:
 
@@ -179,8 +179,8 @@ Production calls `createScreenshotService()` and lets it pick; tests pass a stub
 - Three capture modes — screen, window, area — on macOS, Windows (#164) and Linux
 - Multi-monitor support via `screen.getAllDisplays()` and `display_id` matching
 - Captures saved to OS temp directory as PNG (`erfana-screenshot-{timestamp}.png`)
-- Native screencapture: 30 s timeout; cross-platform overlay: 60 s timeout
-- Window picker dialog (`WindowPickerDialog`) on Windows; native picker on macOS
+- Native screencapture: 30 s timeout; cross-platform overlay: 60 s timeout, the Linux screenshot portal too
+- Window picker dialog (`WindowPickerDialog`) on Windows and Linux X11; native picker on macOS and Linux Wayland
 
 ### Public methods
 
@@ -195,8 +195,8 @@ Advisory macOS Screen Recording (TCC) status, mirrored from Electron `systemPref
 
 #### `enumerateWindows(options?: EnumerateWindowsRequest): Promise<EnumerateWindowsResponse>`
 List capturable windows for the in-app picker. The response is a discriminated union on `availability`:
-- `{ availability: 'enumerable', sources: WindowSource[], truncated: boolean }` — Windows; the service applies the `maxSources` cap (default `WINDOW_PICKER.MAX_SOURCES`) and the `includeThumbnails` opt-out on top of the capturer's raw list
-- `{ availability: 'native-picker', sources: [], truncated: false }` — macOS; `screencapture -iw` runs its own OS-level picker, so the in-app dialog stays hidden
+- `{ availability: 'enumerable', sources: WindowSource[], truncated: boolean }` — Windows and Linux X11; the service applies the `maxSources` cap (default `WINDOW_PICKER.MAX_SOURCES`) and the `includeThumbnails` opt-out on top of the capturer's raw list
+- `{ availability: 'native-picker', sources: [], truncated: false }` — macOS (`screencapture -iw`) and Linux Wayland (the portal); the system runs its own picker, so the in-app dialog stays hidden
 - `{ availability: 'unsupported', sources: [], truncated: false }` — capturer reports `supported: false`
 
 Pagination, the thumbnail opt-out, and the availability discriminator are service-layer policy; capturers only implement `enumerateWindowsRaw()` (#164 round-2 F#8).
@@ -383,7 +383,7 @@ Manages API key encryption/decryption using Electron's safeStorage API. Service-
 
 ### Key Features
 - Platform-native encryption via `safeStorage.encryptStringAsync()`
-- **Never writes plaintext** (v0.22.0): when the system cannot encrypt (for example Linux without a keyring), `storeKey` throws `ApiKeyEncryptionUnavailableError` and the Settings screen says the key was not saved. A plaintext key file left by an older version is still read
+- **Never writes plaintext** (v0.22.0): when the system cannot encrypt, or on Linux when no keyring runs (seen from the encrypted data, not from the backend's name: `src/main/utils/linuxKeyring.ts`), `storeKey` throws `ApiKeyEncryptionUnavailableError` and the Settings screen says the key was not saved. A plaintext key file left by an older version is still read
 - Keys stored as binary files in `~/.erfana/{serviceName}-api-key.enc`
 - Path traversal protection (validates service name format: `[a-z0-9-]+`)
 - In-memory cache for `hasKey()` checks
@@ -638,7 +638,7 @@ The HTML-only parts stay where they were: `services/preview/comments/` (per-view
 
 ## BrowserLaunchService
 
-**Location:** `src/main/services/browserLaunch/` – `BrowserLaunchService.ts` (the checks) and `browserLauncher.ts` (the per-platform launch). Singleton export: `browserLaunchService`.
+**Location:** `src/main/services/browserLaunch/` – `BrowserLaunchService.ts` (the checks), `browserLauncher.ts` (the per-platform launch) and `linuxDefaultBrowser.ts` (the Linux lookup). Singleton export: `browserLaunchService`.
 
 "Open in default browser" for one `.html` / `.htm` file in the open project (#124). Callers: the project tree context menu and the HTML preview toolbar, both through `browser:openFile` (`src/main/ipc/browser-handlers.ts`, which checks the sender and the Zod payload before calling the service).
 
@@ -660,8 +660,8 @@ The sixth code, `OPEN_IN_BROWSER_INVALID_REQUEST`, comes from the IPC handler (u
 ### Launch
 
 - The launcher gets the checked real path, never a `file://` URL, and passes it as one argument with no shell.
-- The default browser comes from `app.getApplicationInfoForProtocol('https://example.com')` (3 s bound). macOS runs `/usr/bin/open -a <app> <file>`; Windows runs the browser's `.exe` with the file. Each launch is bounded at 10 s.
-- **Fallback:** only when the lookup fails, times out or gives no usable path – or the platform has no lookup (Linux) – the file goes to `shell.openPath` and the answer carries `usedFallback: true`. A browser launch that fails does not fall back.
+- The default browser comes from `app.getApplicationInfoForProtocol('https://example.com')` (3 s bound). macOS runs `/usr/bin/open -a <app> <file>`; Windows runs the browser's `.exe` with the file. Electron has no such lookup on Linux: there `/usr/bin/xdg-settings get default-web-browser` names the browser's `.desktop` id, and `/usr/bin/gtk-launch <id> <file>` starts it. Each launch is bounded at 10 s.
+- **Fallback:** only when the lookup fails, times out or gives no usable answer (on Linux also when `xdg-settings` or `gtk-launch` is missing) – the file goes to `shell.openPath` and the answer carries `usedFallback: true`. A browser launch that fails does not fall back.
 - Logs name files through `redactPath`.
 
 ### Testing seams

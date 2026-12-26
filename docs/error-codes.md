@@ -109,12 +109,12 @@ Unlike most domains, these never travel as a thrown `AppError`. `ImageExportServ
 
 | Code | User copy | Notes |
 |------|-----------|-------|
-| `SCREENSHOT_PERMISSION_DENIED` | "Screen recording permission required..." | macOS only (Windows desktopCapturer needs no extra grant). **Surfaced as a dialog, not a toast**: on macOS the renderer shows `ScreenPermissionDialog` (Open Screen Recording settings / Relaunch Erfana / Close) for this code; every other platform falls back to the usual error toast |
-| `SCREENSHOT_TIMEOUT` | "Screenshot capture timed out" | 30s for macOS screencapture; 60s for the cross-platform overlay |
+| `SCREENSHOT_PERMISSION_DENIED` | "Screen recording permission required..." | macOS, and Linux under Wayland when the user refuses the desktop's permission question (Windows desktopCapturer needs no extra grant). **Surfaced as a dialog, not a toast**: on macOS the renderer shows `ScreenPermissionDialog` (Open Screen Recording settings / Relaunch Erfana / Close) for this code; every other platform falls back to the usual error toast |
+| `SCREENSHOT_TIMEOUT` | "Screenshot capture timed out" | 30s for macOS screencapture; 60s for the cross-platform overlay and the Linux screenshot portal |
 | `SCREENSHOT_CANCELLED` | "Screenshot capture was cancelled" | User ESC during selection. On macOS this code is **reclassified** to `SCREENSHOT_PERMISSION_DENIED` when the capture produced no file *and* `systemPreferences.getMediaAccessStatus('screen') === 'denied'` – a denied `screencapture` exits 0 with no file, so cancel and denial are otherwise indistinguishable |
 | `SCREENSHOT_FAILED` | "Failed to capture screenshot" | Generic fallback |
-| `SCREENSHOT_NOT_SUPPORTED` | "Screenshot capture is not supported on this platform" | Any platform that is neither `darwin` nor `win32` – `pickCapturer()` returns `UnsupportedCapturer`, whose every method short-circuits with this code |
-| `SCREENSHOT_OVERLAY_FAILED` | "Could not open the screenshot selection overlay" | Windows-only; overlay BrowserWindow load failed (#164) |
+| `SCREENSHOT_NOT_SUPPORTED` | "Screenshot capture is not supported on this platform" | Any platform that is not `darwin`, `win32` or `linux` – `pickCapturer()` returns `UnsupportedCapturer`, whose every method short-circuits with this code. A supported capturer returns it too, for a mode it does not serve (such as `window` under Wayland) |
+| `SCREENSHOT_OVERLAY_FAILED` | "Could not open the screenshot selection overlay" | Windows and Linux X11; overlay BrowserWindow load failed (#164) |
 | `SCREENSHOT_WINDOW_NOT_FOUND` | "The selected window is no longer available" | desktopCapturer source vanished between picker and capture (#164) |
 | `SCREENSHOT_DISPLAY_NOT_FOUND` | "The selected display is no longer available" | display unplugged mid-capture (#164) |
 | `CAMERA_PERMISSION_DENIED` | "Camera permission required..." | Enum-only – never emitted by the main process (see note below) |
@@ -246,7 +246,7 @@ The renderer (`previewOpenInBrowser.ts`) does not show the `error` text. Every r
 
 The launch-failure text is also what the renderer shows when the `invoke` rejects or the reply does not match `BrowserOpenFileResponseSchema`; its log then carries `INVOKE_REJECTED` or `INVALID_RESPONSE` instead of a code.
 
-Not an error: when the default-browser lookup fails, times out or returns an unusable path – and on Linux, always – the file opens in the system's `.html` app and the reply is `{ success: true, usedFallback: true }`, shown as an info toast "Opened in the app for .html files".
+Not an error: when the default-browser lookup fails, times out or returns an unusable answer (on Linux also when `xdg-settings` or `gtk-launch` is missing), the file opens in the system's `.html` app and the reply is `{ success: true, usedFallback: true }`, shown as an info toast "Opened in the app for .html files".
 
 ---
 
