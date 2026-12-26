@@ -290,6 +290,25 @@ describe('the test projects', () => {
     expect(fs.readlinkSync(path.join(base, 'q/l.md'))).toBe('t.md')
   })
 
+  it.each([
+    ['far into it', 2_000_000],
+    ['in its last byte', 2_500_000]
+  ])('sees a change %s that keeps the size of a large file (catches: a look at the first line only)', (_where, at) => {
+    const p = plan([{ project: 'q', neededBy: 'X', files: { 'big.md': fill(2_500_001, 'a line of text\n') } }])
+    claimBase(base)
+    expect(resetProject(base, p.get('q'))).toEqual([])
+    expect(checkProject(base, p.get('q'))).toEqual([])
+    const file = path.join(base, 'q/big.md')
+    const first = fs.readFileSync(file)
+    const fd = fs.openSync(file, 'r+')
+    fs.writeSync(fd, '#', at)
+    fs.closeSync(fd)
+
+    expect(checkProject(base, p.get('q')).map((x) => `${x.item} ${x.why}`)).toEqual(['q/big.md is changed'])
+    expect(resetProject(base, p.get('q'))).toEqual([])
+    expect(fs.readFileSync(file).equals(first)).toBe(true)
+  })
+
   it('all project modules load and fit together', async () => {
     const all = await loadProjects()
     expect([...all.keys()]).toEqual(expect.arrayContaining(['smoke', 'proj-a', 'outside', 'exports']))
@@ -543,6 +562,13 @@ describe('the command line', () => {
 
   it.each(['2026-12-26-abc1234-darwin', 'v1.2', '.x'])('takes the round name %j', (name) => {
     expect(() => assertRoundName(name)).not.toThrow()
+  })
+
+  it('round refuses a name that leads out of its folder, and starts nothing (catches: a check that is not called)', () => {
+    const r = run(['round', '..'])
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('STOP     use letters, digits, points and dashes in the name, and not points only')
+    expect(r.stdout).toBe('')
   })
 
   it('round without git says so (catches: a TypeError)', () => {

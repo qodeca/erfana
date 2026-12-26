@@ -9,7 +9,7 @@ import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
-  chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync,
+  chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, readlinkSync,
   renameSync, rmSync, statSync, symlinkSync, writeFileSync
 } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -18,6 +18,8 @@ import { assertBase, claimBase, inside } from './paths.mjs'
 const WIN = process.platform === 'win32'
 const BASE_TAG = 'test-data'
 const BRANCH = 'main'
+/** How much of a large file is compared at a time. */
+const COMPARE_BYTES = 1024 * 1024
 /** Never compared and never removed by a reset: git's own data, and what Erfana keeps in the project. */
 const KEEP = new Set(['.git', '.erfana/browser'])
 
@@ -144,12 +146,31 @@ function buildMade(base, project, path, value) {
   return cached
 }
 
+/** Whether the file is `line` again and again to its end. Read in parts: such a file can have 251 MB. */
+function isFilledWith(file, line) {
+  const unit = Buffer.from(line)
+  // Whole lines, so that each part starts where a line does
+  const want = Buffer.alloc(unit.length * Math.ceil(COMPARE_BYTES / unit.length), unit)
+  const got = Buffer.alloc(want.length)
+  const fd = openSync(file, 'r')
+  try {
+    for (let at = 0; ; ) {
+      const read = readSync(fd, got, at, got.length - at, null)
+      if (read === 0) return true
+      if (got.compare(want, at, at + read, at, at + read) !== 0) return false
+      at = (at + read) % got.length
+    }
+  } finally {
+    closeSync(fd)
+  }
+}
+
 function sameContent(file, value, dir, base, project, path) {
   const st = present(file)
   if (!st) return false
   if (is(value, 'link')) return st.isSymbolicLink() && readlinkSync(file) === value.link
   if (!st.isFile()) return false
-  if (is(value, 'bytes')) return st.size === value.bytes && readFileSync(file).subarray(0, 64).toString().startsWith(value.line.slice(0, 32))
+  if (is(value, 'bytes')) return st.size === value.bytes && isFilledWith(file, value.line)
   if (is(value, 'copyOf')) return existsSync(join(dir, value.copyOf)) && readFileSync(file).equals(readFileSync(join(dir, value.copyOf)))
   if (is(value, 'run')) {
     const cached = cachePath(base, project, path, value)
