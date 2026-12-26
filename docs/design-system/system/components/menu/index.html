@@ -551,8 +551,9 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
       <td>Neither. In Select mode the opener is the selected element of the browsed page, inside a native view Erfana does
         not own, and the menu opens from main-process key and pointer routing: a click on the element's “…” bubble, or
         <kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>F10</kbd>, the <kbd>Menu</kbd> key or a second <kbd>⌘E</kbd> /
-        <kbd>Ctrl+E</kbd> with an element selected. A click on the element only selects it; a right-click does nothing
-        (#530 D4, 2026-12-17; <a href="../select-bubble/index.html">Select bubble</a>). The menu itself is the shared <code>ContextMenu</code> and keeps this card's whole
+        <kbd>Ctrl+E</kbd> with an element selected, or a right-click on what is selected, which opens it at the pointer
+        (2026-12-25). A click on the element only selects it (#530 D4, 2026-12-17); a right-click anywhere else does
+        nothing (<a href="../select-bubble/index.html">Select bubble</a>). The menu itself is the shared <code>ContextMenu</code> and keeps this card's whole
         contract; it has no header (#530) – its accessible name gives the element's label; on close focus goes back to the page
         with the same element outlined. Proposed with #509; see the
         <a href="../../../../designs/2026-12-13-select-mode-uat/2026-12-13-select-mode-uat.html#menu">Select mode screen</a>.</td>
@@ -602,6 +603,12 @@ on an active one – the same pair as the shortcut hint, so a disabled item's re
   the active item is shown by its fill only, with no ring, and a focused disabled item gets no extra edge; a menu is
   static while its action runs (<a href="#static">A menu is static</a>). The Select menu now opens from the selected
   element's “…” bubble or a key, not a click on the element (D4, Exceptions). <code>reviewed</code> is left as it was.
+</p>
+<p class="ds-muted">
+  2026-12-25 and 2026-12-26 – the owner decided, and allowed the change of this card: in Select mode, in all three tabs,
+  a right-click on what is selected (the element or the words) opens the Select menu at the pointer; a right-click
+  anywhere else still does nothing. This replaces the right-click part of D4 (Exceptions). <code>reviewed</code> is left
+  as it was.
 </p>
 </section>
 </body>

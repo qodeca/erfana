@@ -241,13 +241,14 @@ describe('keyboard picker (J-010)', () => {
       expect.objectContaining({ kind: 'menu', via: 'keyboard', token: token(4), point })
     ])
     expect(picks().every(p => p.screen === undefined)).toBe(true)
-    // The contextmenu event the Menu key also fires does not pick a second time – nor does a right-click later (#530).
+    // The contextmenu event the Menu key also fires does not pick a second time; a right-click on the selected element does.
     h.clock.now += 100
     userMouse(byId('one'), 'contextmenu', { button: 0 })
     expect(picks()).toHaveLength(3)
     h.clock.now += 2_000
     userMouse(byId('one'), 'contextmenu', { button: 2 })
-    expect(picks()).toHaveLength(3)
+    expect(picks()).toHaveLength(4)
+    expect(picks()[3]).toMatchObject({ kind: 'menu', via: 'pointer', token: token(4) })
   })
 
   it('#530 Shift+F10 on an element not yet selected selects it, draws its bubble and opens the menu at once', () => {

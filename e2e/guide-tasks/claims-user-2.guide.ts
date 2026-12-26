@@ -73,15 +73,9 @@ test.describe('Guide claims: import and transcription – Organize Import', () =
       await expect(window.getByTestId('terminal-instance')).toBeVisible({ timeout: 15_000 })
     })
 
-    await test.step('"With only a shell running, the shell receives and runs the prompt text as a command."', async () => {
-      // The prompt is Markdown and XML-like tags, not shell syntax: the shell
-      // tries to run it and reports its own error (zsh: "parse error near ...").
-      await expect
-        .poll(async () => (await terminal.readScreen()).lines.join(''), { timeout: 20_000 })
-        .toContain('Where should this file be placed?')
-      await expect
-        .poll(async () => (await terminal.readScreen()).lines.join('\n'), { timeout: 20_000 })
-        .toMatch(/\b(zsh|bash|sh): /)
+    await test.step('"With only a shell running, Erfana sends nothing and says **Prompt not sent**."', async () => {
+      await expect(window.getByText('Prompt not sent', { exact: true })).toBeVisible({ timeout: 20_000 })
+      expect((await terminal.readScreen()).lines.join('')).not.toContain('Where should this file be placed?')
     })
   })
 })

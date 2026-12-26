@@ -38,14 +38,18 @@ export const FREEZE_DRAIN_MS = 250
  * here (the gate stops what it may still send).
  */
 export function readsBeforeFreeze(capture: BrowserCapture, clock: Pick<Clock, 'setTimeout' | 'clearTimeout'>): Promise<boolean> {
-  const reads = Promise.all([capture.facts().catch(() => undefined), capture.hints(), capture.renderMoment(), capture.prefetchAll()])
+  return inDeadline(Promise.all([capture.facts().catch(() => undefined), capture.hints(), capture.renderMoment(), capture.prefetchAll()]), clock)
+}
+
+/** Whether `work` settled by {@link CAPTURE_READS_DEADLINE_MS}: a page that hangs never holds the freeze. Never rejects. */
+function inDeadline(work: Promise<unknown>, clock: Pick<Clock, 'setTimeout' | 'clearTimeout'>): Promise<boolean> {
   return new Promise((resolve) => {
     const deadline = clock.setTimeout(() => resolve(false), CAPTURE_READS_DEADLINE_MS)
     const done = (): void => {
       clock.clearTimeout(deadline)
       resolve(true)
     }
-    reads.then(done, done)
+    work.then(done, done)
   })
 }
 
@@ -56,13 +60,15 @@ export interface FreezeAfterReadsDeps {
   readonly holds: () => boolean
   /** The reads finished or were cut off: the menu gets the summary again. */
   readonly readsDone: () => void
+  /** Resolves once the line under the menu is on screen: a paused page paints nothing new. Never rejects. */
+  readonly drawn?: () => Promise<unknown>
   /** Pause the page now. */
   readonly freeze: () => Promise<void>
 }
 
 /** Steps 2 to 4 above for `capture`. Never rejects. */
 export async function freezeAfterReads(capture: BrowserCapture, deps: FreezeAfterReadsDeps): Promise<void> {
-  const inTime = await readsBeforeFreeze(capture, deps.clock)
+  const [inTime] = await Promise.all([readsBeforeFreeze(capture, deps.clock), inDeadline(deps.drawn?.() ?? Promise.resolve(), deps.clock)])
   const holds = deps.holds()
   // Gate and cut first, so the summary the menu gets is the one the send reads (QG-8 F9).
   if (holds) {

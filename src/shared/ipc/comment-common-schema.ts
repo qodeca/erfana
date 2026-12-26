@@ -435,6 +435,12 @@ export const CommentFileViewSchema = z
         z
           .object({
             blockKey: KeySchema,
+            /**
+             * The key this comment has as a thread, when its id can be read: the
+             * one it had before it was damaged and has again once repaired, so
+             * "damaged" and "repaired" are never taken for "removed" (OD-05, OD-06).
+             */
+            threadKey: KeySchema.optional(),
             rawHash: CommentRawHashSchema,
             reason: DamageReasonSchema,
             line: z.number().int().min(1),

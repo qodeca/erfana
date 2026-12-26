@@ -95,7 +95,9 @@ vi.mock('../Editor/markdownComments/useMarkdownComments', () => ({
 
 const mockShowToast = vi.fn()
 vi.mock('../Toast/ToastContext', () => ({ useToast: () => ({ showToast: mockShowToast }) }))
-vi.mock('../Dialog', () => ({ useDialog: () => ({ showConfirm: vi.fn() }) }))
+const mockShowConfirm = vi.fn<(options: { message: string }) => Promise<boolean>>()
+vi.mock('../Dialog', () => ({ useDialog: () => ({ showConfirm: mockShowConfirm }) }))
+const mockClose = vi.fn()
 
 const PATH = '/project/docs/notes.md'
 const ORIGINAL = '# Notes\n\nOriginal body.\n'
@@ -116,7 +118,7 @@ function panelProps(): IDockviewPanelProps<{ filePath?: string; panelId?: string
     isActive: true,
     isVisible: true,
     setTitle: vi.fn(),
-    close: vi.fn(),
+    close: mockClose,
     onDidActiveChange: () => ({ dispose: () => {} }),
     onDidVisibilityChange: () => ({ dispose: () => {} })
   }
@@ -178,6 +180,8 @@ describe('MarkdownEditorPanel – typing in a deleted tab, then the file comes b
       restorePausable()
     }
     mockShowToast.mockReset()
+    mockShowConfirm.mockReset()
+    mockClose.mockReset()
     ;(window as unknown as { api: unknown }).api = { file: {} }
   })
 
@@ -260,6 +264,36 @@ describe('MarkdownEditorPanel – typing in a deleted tab, then the file comes b
     expect(writes()).toEqual([expect.objectContaining({ filePath: PATH, content: TYPED })])
     expect(disk.content(PATH)).toBe(TYPED)
     expect(editor.value).toBe(TYPED)
+  })
+
+  describe('"Close tab" in the notice', () => {
+    const pressCloseTab = async (): Promise<void> => {
+      fireEvent.click(screen.getByRole('button', { name: /close tab/i }))
+      await advance(0)
+    }
+
+    it.each([
+      ['no', false, 0],
+      ['yes', true, 1]
+    ])('asks before it drops the words typed since; the answer is %s', async (_name, answer, closes) => {
+      mockShowConfirm.mockResolvedValue(answer)
+      const editor = await renderPanel()
+      await deleteOnDisk()
+      fireEvent.change(editor, { target: { value: TYPED } })
+      await pressCloseTab()
+      expect(mockShowConfirm).toHaveBeenCalledOnce()
+      expect(mockShowConfirm.mock.calls[0][0].message).toContain('"notes.md" has unsaved changes')
+      expect(mockClose).toHaveBeenCalledTimes(closes)
+      expect(editor.value).toBe(TYPED)
+    })
+
+    it('closes at once when nothing was typed', async () => {
+      await renderPanel()
+      await deleteOnDisk()
+      await pressCloseTab()
+      expect(mockShowConfirm).not.toHaveBeenCalled()
+      expect(mockClose).toHaveBeenCalledOnce()
+    })
   })
 
   it('an unedited tab takes the returned file and leaves the deleted state on its own', async () => {

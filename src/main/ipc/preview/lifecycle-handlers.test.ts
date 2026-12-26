@@ -67,7 +67,7 @@ function makeService(): PreviewLifecycleService & {
     close: vi.fn(async () => undefined),
     setBounds: vi.fn(),
     setVisibility: vi.fn(async () => undefined),
-    reload: vi.fn(async () => undefined)
+    reload: vi.fn(async () => true)
   }
 }
 
@@ -194,6 +194,25 @@ describe('registerPreviewLifecycleHandlers', () => {
     const { service } = setup()
     await handlers[PreviewChannels.CLOSE](event, { panelId: 'p1' })
     expect(service.close).toHaveBeenCalledWith('p1')
+  })
+
+  it.each([true, false])('reload answers whether the panel had a page to reload (%s)', async (ok) => {
+    const { service } = setup()
+    service.reload.mockResolvedValue(ok)
+    expect(await handlers[PreviewChannels.RELOAD](event, { panelId: 'p', ignoreCache: true })).toEqual({ ok })
+    expect(service.reload).toHaveBeenCalledWith('p', { ignoreCache: true })
+  })
+
+  it('reload answers that nothing was reloaded for an untrusted sender, a bad payload and a service that fails', async () => {
+    const { service, trusted } = setup()
+    const reload = (arg: unknown): unknown => handlers[PreviewChannels.RELOAD](event, arg)
+    expect(await reload({ panelId: 'p', extra: 1 })).toEqual({ ok: false })
+    trusted.value = false
+    expect(await reload({ panelId: 'p' })).toEqual({ ok: false })
+    expect(service.reload).not.toHaveBeenCalled()
+    trusted.value = true
+    service.reload.mockRejectedValue(new Error('gone'))
+    expect(await reload({ panelId: 'p' })).toEqual({ ok: false })
   })
 
   it('setBounds delegates panelId, bounds and seq to the service', () => {

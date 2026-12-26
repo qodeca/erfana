@@ -155,6 +155,14 @@ describe('EditorContentLayout', () => {
     })
   })
 
+  it.each(['editor', 'preview', 'split', 'split-horizontal'] as const)('view %s: only the tab in front shows a find bar', (viewMode) => {
+    const props = { ...createDefaultProps(), viewMode }
+    const { rerender } = render(<EditorContentLayout {...props} isActive={false} />)
+    expect(screen.queryByTestId('search-bar')).not.toBeInTheDocument()
+    rerender(<EditorContentLayout {...props} isActive />)
+    expect(screen.getAllByTestId('search-bar')).toHaveLength(1)
+  })
+
   describe('View mode: editor only', () => {
     it('renders only editor pane', () => {
       const props = createDefaultProps()

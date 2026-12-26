@@ -37,13 +37,13 @@ import type { IDockviewPanelProps } from 'dockview'
 
 import { getBasename } from '../../../utils/fileUtils'
 import { usePreviewDragFreezeTarget } from '../../../hooks/useSplitterDragFreeze'
-import { useSearchKeyboard } from '../../../hooks/useSearchKeyboard'
+import { useActivePanelSearch } from '../../../hooks/useActivePanelSearch'
 import { PreviewPageSearchProvider } from '../../../providers/search'
 import { usePreviewStore } from '../../../stores/usePreviewStore'
 import { usePreviewTabStore, type PreviewLinkMode } from '../../../stores/usePreviewTabStore'
 import { useSearchStore } from '../../../stores/useSearchStore'
 import { usePreviewCoveredStore } from '../../../stores/usePreviewCoveredStore'
-import { DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
+import { DOCKVIEW_PANEL_ACTIVE, DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
 import { SearchBar } from '../../Search/SearchBar'
 import { usePreviewFindPlace } from './hooks/usePreviewFindPlace'
 import { PreviewChromeBand } from './components/PreviewChromeBand'
@@ -54,6 +54,8 @@ import {
   usePreviewBounds,
   usePreviewEvents,
   usePreviewGroupKeys,
+  usePreviewReloadKey,
+  usePreviewReloadRequest,
   usePreviewLifecycle,
   usePreviewNavigation,
   usePreviewOccluded,
@@ -144,6 +146,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   // dockview visibility tracks the active tab (the panel uses renderer:'always',
   // so its DOM stays mounted even when inactive — §5(a) X12).
   const isVisible = useDockviewValue(api, DOCKVIEW_PANEL_VISIBLE)
+  const isActive = useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)
 
   // This panel's own occlusion, by the guard's per-panel rule (QG-6 M2): a menu
   // elsewhere in the window neither hides its page nor shows its still.
@@ -160,7 +163,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   // Lifecycle, events, bounds, shortcuts
   // ========================================
 
-  const { limitReached, openFailed } = usePreviewLifecycle({
+  const { limitReached, openFailed, reopen } = usePreviewLifecycle({
     panelId,
     filePath,
     placeholderRef,
@@ -173,10 +176,6 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   useEffect(() => {
     usePreviewTabStore.getState().seed(panelId, seedLinkMode)
   }, [panelId, seedLinkMode])
-
-  // Renderer-focus Cmd/Ctrl+F (view hidden). The sealed-page case is forwarded
-  // by usePreviewFindShortcuts; both converge on the search store.
-  useSearchKeyboard()
 
   // The find bar floats over the live page (the find layer); only its `band`
   // fallback insets the native view (UX-002). Only meaningful while visible.
@@ -279,6 +278,53 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     // The window belongs to this tab: it is not drawn while another tab is shown.
     visible: isVisible
   })
+
+  // ========================================
+  // Find provider (X15b: memoised on panelId)
+  // ========================================
+
+  const searchProvider = useMemo(
+    () => new PreviewPageSearchProvider(panelId, previewGateway),
+    [panelId]
+  )
+  // Renderer-focus Cmd/Ctrl+F (view hidden). The sealed-page case is forwarded
+  // by usePreviewFindShortcuts; both converge on the search store.
+  useActivePanelSearch({ active: isActive, clearHighlights: () => searchProvider.clearHighlights() })
+  useEffect(() => () => searchProvider.dispose(), [searchProvider])
+
+  // ========================================
+  // Actions: toolbar, banners and forwarded accelerators (the view on top
+  // swallows renderer keys, so main forwards them)
+  // ========================================
+
+  const {
+    approveHost,
+    openSearch,
+    exportPdf,
+    exportingPdf,
+    openInBrowser,
+    openingInBrowser,
+    openInBrowserTab,
+    reload,
+    limitReachedBanner,
+    failedBanner,
+    leavePage
+  } = usePreviewPanelActions({
+    panelId,
+    filePath,
+    api,
+    containerApi,
+    searchProvider,
+    chipRef: bandChipRef,
+    navigation,
+    panelRootRef,
+    bandCollapseRef,
+    onReload: comments.endSelectMode,
+    limitReached,
+    openFailed,
+    reopen
+  })
+
   // The panel's key chain, comments first: the mode toggle claims its chord
   // before navigation reads the same event. Shared by both key routes below.
   const onPanelKey = (event: PreviewKeyEventLike): void => {
@@ -295,45 +341,8 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
   // (the panel renders in the overlay layer), so neither the root nor main's
   // page forwarder hears a key there. The active panel takes it from the group.
   usePreviewGroupKeys({ api, rootRef: panelRootRef, onKey: onPanelKey })
-
-  // ========================================
-  // Find provider (X15b: memoised on panelId)
-  // ========================================
-
-  const searchProvider = useMemo(
-    () => new PreviewPageSearchProvider(panelId, previewGateway),
-    [panelId]
-  )
-  useEffect(() => () => searchProvider.dispose(), [searchProvider])
-
-  // ========================================
-  // Actions: toolbar, banners and forwarded accelerators (the view on top
-  // swallows renderer keys, so main forwards them)
-  // ========================================
-
-  const {
-    approveHost,
-    openSearch,
-    exportPdf,
-    exportingPdf,
-    openInBrowser,
-    openingInBrowser,
-    openInBrowserTab,
-    limitReachedBanner,
-    failedBanner,
-    leavePage
-  } = usePreviewPanelActions({
-    panelId,
-    filePath,
-    api,
-    containerApi,
-    searchProvider,
-    chipRef: bandChipRef,
-    navigation,
-    panelRootRef,
-    bandCollapseRef,
-    onReload: comments.endSelectMode
-  })
+  usePreviewReloadKey(api, reload)
+  usePreviewReloadRequest(panelId, reload)
 
   usePreviewEvents(panelId, {
     api,
@@ -432,7 +441,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
                 the normal view: in the failed and limit-reached views it was
                 talking to a WebContentsView that does not exist. */}
             {/* A drawn page covers the DOM bar (the find layer draws it); a still frame or no view leaves it showing. */}
-            {isVisible && (
+            {isVisible && isActive && (
               <SearchBar provider={searchProvider} nativePage={{ pageLive: !isViewHidden && loadState !== 'idle' && loadState !== 'suspended', onPlaceChange: findPlace.onPlaceChange }} />
             )}
             {/* `role="img"` is correct ONLY while the native view is hidden and

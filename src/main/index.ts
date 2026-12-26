@@ -26,7 +26,7 @@ import { registerGlobalSettingsHandlers } from './ipc/global-settings-handlers'
 import { registerLoggingHandlers } from './ipc/logging-handlers'
 import { registerQuitHandlers } from './ipc/quit-handlers'
 import { registerProjectLockHandlers } from './ipc/project-lock-handlers'
-import { registerExternalFileHandlers } from './ipc/external-file-handlers'
+import { registerBeyondProjectHandlers } from './ipc/beyond-project-handlers'
 import { registerTranscriptionHandlers } from './ipc/transcription-handlers'
 import { whisperModelManager } from './services/WhisperModelManager'
 import { registerClipboardHandlers } from './ipc/clipboard-handlers'
@@ -37,7 +37,7 @@ import { registerClaudeStatusHandlers } from './ipc/claude-status-handlers'
 import { registerPreviewHandlers, type PreviewHandlerBundle } from './ipc/preview-handlers'
 import { closeBrowserWindow, disposeBrowserForQuit, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
 import { importToolStatusService, killActiveLibreOfficeProbes } from './services/import'
-import { createApplicationMenu, setPreviewZoomHandler } from './menu'
+import { createApplicationMenu, setPreviewReloadHandler, setPreviewZoomHandler, watchPackagedShortcuts } from './menu'
 import { fileService } from './services/FileService'
 import { redactedLogError } from './utils/redactUserInput'
 import { fileWatcherService } from './services/FileWatcherService'
@@ -431,10 +431,10 @@ app.whenReady().then(async () => {
   // groups with its pinned shortcut (and any future toast notifications resolve the app name/icon).
   electronApp.setAppUserModelId(APP_ID)
 
-  // F12 toggles DevTools in development; ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
+  // Development: F12 toggles DevTools (@electron-toolkit/utils). Packaged: Cmd/Ctrl+R never reloads the window
   app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
+    if (is.dev) optimizer.watchWindowShortcuts(window)
+    else watchPackagedShortcuts(window.webContents)
   })
 
   // A failure here must not leave a windowless process: each step falls back
@@ -516,7 +516,7 @@ app.whenReady().then(async () => {
   registerGlobalSettingsHandlers()
   registerLoggingHandlers()
   registerProjectLockHandlers()
-  registerExternalFileHandlers(projectService.session)
+  registerBeyondProjectHandlers(projectService.session)
   registerTranscriptionHandlers()
   registerClipboardHandlers()
   registerImageExportHandlers()
@@ -539,12 +539,12 @@ app.whenReady().then(async () => {
     globalSettings: globalSettingsService
   })
 
-  // Route View-menu zoom to a focused previewed page. A menu accelerator is
-  // global to the app, so with a preview focused Cmd/Ctrl-+ would otherwise fire
-  // the menu AND be forwarded to the page — zooming the window and the page at
-  // once. The menu holds a late-bound handler because it is installed before this
-  // graph exists.
+  // Route View-menu zoom to a focused previewed page: with one focused, Cmd/Ctrl-+
+  // would otherwise zoom the window and the page at once. Late-bound, because the
+  // menu is installed before this graph exists.
   setPreviewZoomHandler((step) => previewHandlers?.zoomFocused(step) ?? Promise.resolve(false))
+  // Reload, likewise: the active preview tab, not Erfana with its project and tabs.
+  setPreviewReloadHandler((windowId, ignoreCache) => previewHandlers?.reloadShown(windowId, ignoreCache) ?? false)
   // Built-in browser (spec 025): profiles, project-switch teardown, erfana-local refused here
   installBrowserAfterReady({ defaultSession: session.defaultSession, projectSession: projectService.session, lockService: projectLockService, terminalOutput: terminalService, commentAccess: previewHandlers.commentAccess })
 

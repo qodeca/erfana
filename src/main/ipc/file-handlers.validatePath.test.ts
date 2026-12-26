@@ -7,8 +7,8 @@
  *
  * Test groups:
  * - Input validation
- * - Security: system path blocking
- * - Project containment (`insideProject`, the renderer's projectRoot ignored)
+ * - Security: system path blocking, Windows network paths
+ * - Files inside and outside the open project (the renderer cannot name one)
  * - File existence checks
  */
 
@@ -22,8 +22,10 @@ const abs = (value: string): string => path.resolve(value)
 const handlers: Record<string, (...args: unknown[]) => unknown> = {}
 
 // Use vi.hoisted for mocks
-const { mockStat, sessionState } = vi.hoisted(() => ({
+const { mockStat, mockRealpath, sessionState } = vi.hoisted(() => ({
   mockStat: vi.fn(),
+  /** Resolves nothing unless a test says where a name leads. */
+  mockRealpath: vi.fn(async (_path: string): Promise<string> => { throw new Error('not resolved') }),
   sessionState: { snapshot: null as null | Record<string, unknown> }
 }))
 
@@ -82,7 +84,8 @@ vi.mock('../services/SettingsService', () => ({
 }))
 
 vi.mock('fs/promises', () => ({
-  stat: mockStat
+  stat: mockStat,
+  realpath: mockRealpath
 }))
 
 // Mock ProjectLockService to avoid app.getPath dependency
@@ -99,6 +102,8 @@ vi.mock('../services/ProjectLockService', () => ({
 
 // Import after mocks
 import { registerFileHandlers } from './file-handlers'
+import { registerValidatePathHandler } from './validate-path-handler'
+import { defaultConfinementDeps } from './confinement/resolveConfinedPath'
 
 describe('file:validatePath', () => {
   let validatePath: (event: unknown, request: unknown) => Promise<unknown>
@@ -207,7 +212,23 @@ describe('file:validatePath', () => {
     }
   })
 
-  describe('project containment', () => {
+  describe('security: Windows network paths', () => {
+    it.each([
+      '\\\\server\\share\\a.md',
+      '//server/share/a.md',
+      '\\\\?\\UNC\\server\\share\\a.md',
+      '\\\\.\\pipe\\x'
+    ])('refuses %s before any file system call', async (filePath) => {
+      const session = { current: () => null, require: () => { throw new Error('no project') }, onChange: () => () => {} }
+      registerValidatePathHandler(session, { ...defaultConfinementDeps, path: path.win32, platform: 'win32' })
+      mockStat.mockResolvedValue({ isFile: () => true })
+      const result = await handlers['file:validatePath']({}, { filePath })
+      expect(result).toMatchObject({ exists: false })
+      expect(mockStat).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('and the open project', () => {
     const projectRoot = abs('/project')
 
     beforeEach(() => {
@@ -225,30 +246,44 @@ describe('file:validatePath', () => {
       sessionState.snapshot = null
     })
 
-    it('reports a file inside the open project', async () => {
-      const result = await validatePath({}, { filePath: abs('/project/src/file.ts') })
-      expect(result).toEqual({
-        exists: true,
-        absolutePath: abs('/project/src/file.ts'),
-        isFile: true,
-        insideProject: true
-      })
-    })
-
-    it('reports a file outside the open project, and still validates it', async () => {
-      const result = await validatePath({}, { filePath: abs('/other/file.ts') })
-      expect(result).toHaveProperty('exists', true)
-      expect(result).toHaveProperty('insideProject', false)
-    })
-
-    it('does not take a sibling folder with the same name prefix for the project', async () => {
-      const result = await validatePath({}, { filePath: abs('/project-evil/file.ts') })
-      expect(result).toHaveProperty('insideProject', false)
+    it.each(['/project/src/file.ts', '/other/file.ts'])('finds %s, inside the project or not', async (file) => {
+      const result = await validatePath({}, { filePath: abs(file) })
+      expect(result).toEqual({ exists: true, absolutePath: abs(file), isFile: true })
     })
 
     it('resolves .. before it decides', async () => {
-      const result = await validatePath({}, { filePath: abs('/project/../other/file.ts') })
-      expect(result).toHaveProperty('insideProject', false)
+      const up = `${projectRoot}${path.sep}..${path.sep}`
+      await expect(validatePath({}, { filePath: `${up}other` })).resolves.toHaveProperty('exists', true)
+      expect(mockStat).toHaveBeenCalledWith(abs('/other'))
+      // The tests may run from another drive than C:, and only C: holds the Windows folder
+      const system = process.platform === 'win32' ? 'C:\\project\\..\\Windows\\x' : `${up}etc/passwd`
+      await expect(validatePath({}, { filePath: system })).resolves.toEqual({
+        exists: false,
+        error: 'Access to system paths not allowed'
+      })
+    })
+
+    it('never calls a file of the open project a system file, wherever the project lies', async () => {
+      const systemFolder = process.platform === 'win32' ? 'C:\\Boot' : '/usr'
+      const root = path.join(systemFolder, 'app')
+      sessionState.snapshot = { ...sessionState.snapshot, root, realRoot: root }
+      await expect(validatePath({}, { filePath: path.join(root, 'a.md') })).resolves.toHaveProperty('exists', true)
+      for (const outside of ['app-evil', 'other']) {
+        await expect(validatePath({}, { filePath: path.join(systemFolder, outside, 'a.md') })).resolves.toEqual({
+          exists: false,
+          error: 'Access to system paths not allowed'
+        })
+      }
+    })
+
+    it.each([
+      ['an ordinary place, wherever the project lies', abs('/other/a.md'), true],
+      ['a system folder', process.platform === 'win32' ? 'C:\\Windows\\a.md' : '/etc/a.md', false]
+    ])('follows a project link to %s', async (_where, real, exists) => {
+      const root = path.join(process.platform === 'win32' ? 'C:\\Boot' : '/usr', 'app')
+      sessionState.snapshot = { ...sessionState.snapshot, root, realRoot: root }
+      mockRealpath.mockResolvedValueOnce(real)
+      await expect(validatePath({}, { filePath: path.join(root, 'link.md') })).resolves.toMatchObject({ exists })
     })
 
     it('refuses a request that names a project root, so the renderer cannot say where the project is', async () => {
@@ -262,14 +297,12 @@ describe('file:validatePath', () => {
     it('refuses a bare string in place of the request object', async () => {
       const result = await validatePath({}, abs('/project/src/file.ts'))
       expect(result).toMatchObject({ exists: false })
-      expect(result).not.toHaveProperty('insideProject')
     })
 
-    it('reports false when no project is open', async () => {
+    it('finds a file when no project is open', async () => {
       sessionState.snapshot = null
       const result = await validatePath({}, { filePath: abs('/project/src/file.ts') })
       expect(result).toHaveProperty('exists', true)
-      expect(result).toHaveProperty('insideProject', false)
     })
 
     it('still blocks system paths whatever the project', async () => {
@@ -286,8 +319,7 @@ describe('file:validatePath', () => {
       expect(result).toEqual({
         exists: true,
         absolutePath: abs('/home/user/file.ts'),
-        isFile: true,
-        insideProject: false
+        isFile: true
       })
     })
 

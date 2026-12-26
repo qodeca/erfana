@@ -184,14 +184,14 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'keyboard', token: token(2), sel: WORDS })
   })
 
-  it('#530 (HTML) a right-click on fresh words does nothing; their bubble opens the menu about them', () => {
+  it('#530 (HTML) a right-click on fresh words opens the menu about them, and so does their bubble', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
     userMouse(byId('ship'), 'mouseup', { x: 264, y: 110 })
     userMouse(byId('ship'), 'click', { x: 264, y: 110 })
     userMouse(byId('ship'), 'contextmenu', { x: 200, y: 110, button: 2 })
-    expect(picks()).toEqual([])
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', token: token(2), sel: WORDS })])
     expect(window.getSelection()?.toString()).toBe(WORDS.exact)
     clickBubble()
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'pointer', token: token(2), sel: WORDS })
@@ -244,7 +244,7 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks().at(-1)).not.toHaveProperty('sel')
   })
 
-  it('024-AC-004 (a) #530 a right-click on selected words in comment mode does nothing and keeps them; the drag’s bubble is the selection menu', () => {
+  it('024-AC-004 (a) #530 a right-click on words that were selected before the mode came on does nothing and keeps them; the drag’s bubble is the selection menu', () => {
     h.state({ mode: true })
     selectWords()
     const right = userMouse(byId('ship'), 'contextmenu', { x: 170, y: 105, button: 2 })
@@ -321,6 +321,13 @@ describe('C-12, C-17 and C-11 (HTML) marks and pins', () => {
     // The left click and the bubble open the same Select menu naming the mark.
     userMouse(h.host()!, 'click', { x: LINE.left + 10, y: LINE.top + 10 })
     clickBubble()
+    expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', key: 'p1-w0', token: token(2) })])
+  })
+
+  it('#530 (HTML) a right-click on a mark in the selected element opens that element’s menu', () => {
+    h.state({ mode: true, showIcons: true, icons: [withWords] })
+    userMouse(h.host()!, 'click', { x: LINE.left + 10, y: LINE.top + 10 })
+    userMouse(h.host()!, 'contextmenu', { x: LINE.left + 10, y: LINE.top + 10, button: 2 })
     expect(picks()).toEqual([expect.objectContaining({ kind: 'menu', via: 'pointer', key: 'p1-w0', token: token(2) })])
   })
 

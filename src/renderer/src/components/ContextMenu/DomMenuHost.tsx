@@ -13,7 +13,7 @@
  * - An item's action runs after focus went back to the opener, so a dialog
  *   it opens records the real opener; with `onChosen` the caller owns focus.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLatestRef } from '../../hooks/useLatestRef'
 import { useOverlayStackEntry } from '../../hooks/useOverlayStackEntry'
@@ -68,7 +68,7 @@ export function DomMenuHost({
   initialFocus = 'first',
   className
 }: ContextMenuProps): JSX.Element | null {
-  const menuRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
   // Stamped on mount by the click-outside effect below, on the events' own clock; 0 until then.
   const openTimeRef = useRef<number>(0)
   // What had focus when the menu opened (the right-clicked tree row, say). Focus goes back there on every close,
@@ -158,16 +158,20 @@ export function DomMenuHost({
     }
   }, [onCloseRef, dismissibleRef, opener, anchorElement])
 
-  // Whatever closes the menu, focus must not be left on a node that is about to disappear. A layout-effect cleanup
-  // runs while the menu is still in the DOM, so it can still see that focus is inside it.
-  useLayoutEffect(() => {
-    const menu = menuRef.current
-    return () => {
+  // Whatever closes the menu, focus must not be left on a node that is about to disappear. The element's own ref is
+  // cleared while the menu is still in the DOM, so focus inside it can still be seen – and only when the menu really
+  // goes. An effect's cleanup also runs on a menu that stays open (StrictMode): a `<webview>` page handed focus there
+  // took it for good a moment later, which closed the menu at once in development.
+  const attachMenu = useCallback(
+    (element: HTMLDivElement | null) => {
+      const menu = menuRef.current
+      menuRef.current = element
+      if (element !== null || chosenRef.current || pressedAwayRef.current) return
       const active = document.activeElement
-      if (chosenRef.current || pressedAwayRef.current) return
       if (menu && active instanceof Node && menu.contains(active) && opener?.isConnected) focusOpener()
-    }
-  }, [opener, focusOpener])
+    },
+    [opener, focusOpener]
+  )
 
   const activate = (item: ContextMenuItem): void => {
     if (onChosen) {
@@ -193,7 +197,7 @@ export function DomMenuHost({
         onClose()
       }}
       dismissible={dismissible}
-      menuRef={menuRef}
+      menuRef={attachMenu}
       containerTestId={containerTestId}
       className={className}
       // Under an anchor the menu is measured at the window's corner first, so a label is never wrapped by a narrow

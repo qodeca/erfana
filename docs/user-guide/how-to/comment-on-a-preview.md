@@ -19,7 +19,7 @@ Leave a comment on part of an HTML page or a Markdown document, then ask an agen
 
 The same menu holds the prompt actions **Explain**, **Ask**, **Change** and **Prompt**, which send the part to the agent in the terminal you used last. In Select mode, words that already have a comment can be selected too: their **…** button opens the menu with **Open thread** first. The part stays selected after you send, so the next action takes a single press on **…**. <kbd>Esc</kbd> closes the menu, then clears the selection, then leaves Select mode. **Add comment** is greyed out on a part that can't take a comment, such as the Markdown frontmatter or an element a script added to an HTML page.
 
-In Select mode a right-click does nothing. Outside it, a right-click in a preview offers only **Copy** and **Select all**: comments start from Select mode.
+In Select mode a right-click on what is selected opens the same menu; anywhere else it does nothing. Outside it, a right-click in a preview offers only **Copy** and **Select all**: comments start from Select mode.
 
 ## Comment on selected words
 

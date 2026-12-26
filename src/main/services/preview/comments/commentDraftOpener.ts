@@ -214,6 +214,7 @@ export function createCommentDraftOpener(deps: DraftOpenerDeps): CommentDraftOpe
       // C-19: a menu with no draft names why, so its items stay, disabled, with their reason line.
       ...(built.ok ? {} : { reason: built.reason }),
       ...wordsOf(built, pick),
+      ...(pick.selected === undefined ? {} : { copyable: true as const }),
       ...promptFactsOf(pick),
       ...labelOf(pick),
       ...openThreadsOf(record, file, pick),

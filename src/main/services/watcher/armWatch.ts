@@ -11,7 +11,9 @@
  *
  * 1. `realpath` and `isInsideRoot(real, session.realRoot, caseSensitive)` – an
  *    in-project name that is now a link out of the project is refused
- *    (`outside-project`); a link to another in-project file passes (N2);
+ *    (`outside-project`); a link to another in-project file passes (N2). A file
+ *    outside the project passes only for an entry that opted in, and only by
+ *    the rule in `services/outsideFiles`;
  * 2. `stat` of that resolved file must say `isFile()` (else `unsupported`).
  *
  * One arm runs per entry at a time: a second request while one is in flight
@@ -21,8 +23,9 @@
 import type { FSWatcher } from 'chokidar'
 import { realpath as fsRealpath, stat as fsStat } from 'fs/promises'
 import { isInsideRoot } from '../../utils/pathCompare'
+import { outsideFiles } from '../outsideFiles'
 import type { ProjectSessionSnapshot } from '../session/ProjectSession'
-import type { ArmOutcome, WatchEntry, WatchIdentity } from './watchTypes'
+import type { ArmOutcome, OutsideOptIn, WatchEntry, WatchIdentity } from './watchTypes'
 
 /** The file facts `armWatch` reads; `fs/promises` by default. */
 export interface ArmFs {
@@ -63,7 +66,7 @@ export function armWatch(entry: WatchEntry, deps: ArmWatchDeps): Promise<ArmOutc
 }
 
 async function armOnce(entry: WatchEntry, deps: ArmWatchDeps): Promise<ArmOutcome> {
-  const checked = await checkTarget(entry.filePath, deps.session(), deps.fs)
+  const checked = await checkTarget(entry.filePath, deps.session(), deps.fs, entry.outside)
   if (typeof checked === 'string') return checked
   if (!deps.isCurrent(entry)) return 'stale'
 
@@ -107,7 +110,8 @@ export type RecheckAnswer = CheckedTarget | TargetRefusal | 'unresolved'
 
 /**
  * May `filePath` be watched? Its real path must be inside the session's real
- * root, by the session's case rule, and name a regular file.
+ * root, by the session's case rule, and name a regular file. With `outside`, a
+ * file the user opened from the terminal passes too.
  *
  * - `realpath` failing with ENOENT is `missing`; any other failure (EACCES,
  *   ELOOP, a Windows EPERM while the file is deleted) cannot be shown to be
@@ -120,9 +124,10 @@ export type RecheckAnswer = CheckedTarget | TargetRefusal | 'unresolved'
 export async function checkTarget(
   filePath: string,
   session: ProjectSessionSnapshot | null,
-  fs: ArmFs = defaultFs
+  fs: ArmFs = defaultFs,
+  outside?: OutsideOptIn
 ): Promise<CheckedTarget | TargetRefusal> {
-  const answer = await inspectTarget(filePath, session, fs)
+  const answer = await inspectTarget(filePath, session, fs, outside)
   return answer === 'unresolved' ? 'outside-project' : answer
 }
 
@@ -135,7 +140,8 @@ export async function checkTarget(
 export async function inspectTarget(
   filePath: string,
   session: ProjectSessionSnapshot | null,
-  fs: ArmFs = defaultFs
+  fs: ArmFs = defaultFs,
+  outside?: OutsideOptIn
 ): Promise<RecheckAnswer> {
   let real: string
   try {
@@ -143,7 +149,10 @@ export async function inspectTarget(
   } catch (error) {
     return errnoOf(error) === 'ENOENT' ? 'missing' : 'unresolved'
   }
-  if (session && !isInsideRoot(real, session.realRoot, session.caseSensitive)) return 'outside-project'
+  if (session && !isInsideRoot(real, session.realRoot, session.caseSensitive)) {
+    const opened = outside === 'opened' && outsideFiles.allowsWatch(session.generation, filePath, real)
+    if (!opened) return 'outside-project'
+  }
   try {
     const stats = await fs.stat(real)
     if (!stats.isFile()) return 'unsupported'

@@ -10,7 +10,7 @@
  * Escape and Tab report a dismissal; an item reports its index. The actions
  * run in the main window, never here.
  */
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MenuModel } from '../../../shared/ipc/menu-layer-schema'
 import { MenuList } from '../components/ContextMenu/MenuList'
 import { modelEntries } from './modelEntries'
@@ -24,7 +24,8 @@ interface Shown {
 
 /** Draw `model` and report its size; exported for the parity test. */
 export function MenuSurfaceView({ model, report }: { model: MenuModel; report: typeof reportToMain }): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLDivElement | null>(null)
+  const attach = useCallback((element: HTMLDivElement | null) => void (ref.current = element), [])
   const entries = useMemo(() => modelEntries(model), [model])
   useLayoutEffect(() => {
     const menu = ref.current
@@ -41,7 +42,7 @@ export function MenuSurfaceView({ model, report }: { model: MenuModel; report: t
       onTab={() => report({ kind: 'dismissed', revision: model.revision, reason: 'tab' })}
       onEscape={() => report({ kind: 'dismissed', revision: model.revision, reason: 'escape' })}
       dismissible={model.dismissible.esc}
-      menuRef={ref}
+      menuRef={attach}
       containerTestId={model.containerTestId}
       className="erf-menu-layer__menu"
     />

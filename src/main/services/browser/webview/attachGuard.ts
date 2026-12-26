@@ -11,8 +11,9 @@
  *    `webpreferences`, `allowpopups`, `partition`, `useragent`, `blinkfeatures` and any later one);
  *  - its `src` is a ticket issued for that window, not used, not expired (`attachTickets`);
  *  - then nothing the element asked for survives: every preference key is deleted and the frozen
- *    browser literal is written by name, with the tab's session, `plugins: false`, `disablePopups: false`
- *    and no preload. Pop-ups are not disabled in Chromium: a page's open reaches the tab's window-open
+ *    browser literal is written by name, with the tab's session, `plugins: false`, `disablePopups: false`,
+ *    `transparent: false` and no preload. A guest is see-through by default: a page that sets no background would
+ *    show its black text on Erfana's dark panel, not on white as in every browser. Pop-ups are not disabled in Chromium: a page's open reaches the tab's window-open
  *    handler (`popups/TabWindowOpen.ts`), which allows it into a tab that adopts Chromium's
  *    `webContents` or blocks it with "Pop-up blocked", as on the native view (owner decision A8-Q2);
  *    the `allowpopups` attribute stays refused, so the window cannot choose this;
@@ -66,7 +67,7 @@ export interface AttachGuardDeps<P> {
 /** Replace `prefs` with the frozen browser literal for `session`, key by key (the element's keys are deleted, never merged). */
 export function writeGuestPreferences(prefs: Record<string, unknown>, session: object, platform: NodeJS.Platform): void {
   for (const key of Object.keys(prefs)) delete prefs[key]
-  Object.assign(prefs, buildBrowserWebPreferences(session as Session, platform), { plugins: false, disablePopups: false })
+  Object.assign(prefs, buildBrowserWebPreferences(session as Session, platform), { plugins: false, disablePopups: false, transparent: false })
 }
 
 /** The element attributes Electron always sends: the instance id and `src` (checked as a ticket). */

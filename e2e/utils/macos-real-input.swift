@@ -32,7 +32,7 @@ let plain: [Character: CGKeyCode] = [
 let shifted: [Character: CGKeyCode] = [
   ":": 41, "?": 44, "_": 27, "&": 26, "%": 23, "#": 20, "+": 24, "~": 50, "!": 18, "@": 19,
 ]
-let named: [String: CGKeyCode] = ["return": 36, "enter": 36, "tab": 48, "escape": 53, "space": 49, "backspace": 51]
+let named: [String: CGKeyCode] = ["return": 36, "enter": 36, "tab": 48, "escape": 53, "space": 49, "backspace": 51, "f12": 111]
 let modifiers: [String: CGEventFlags] = [
   "cmd": .maskCommand, "ctrl": .maskControl, "shift": .maskShift, "alt": .maskAlternate,
 ]
@@ -69,7 +69,7 @@ func keyFor(_ ch: Character) -> (CGKeyCode, CGEventFlags) {
 }
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { fail("usage: type <text> <delayMs> | key <combo> | click|rightclick|move|down|dragto|up <x> <y> | windows <pid>") }
+guard args.count >= 3 else { fail("usage: type <text> <delayMs> | key <combo> | click|rightclick|move|down|dragto|up <x> <y> | scroll <x> <y> <px> | windows <pid>") }
 if args[1] == "windows" {
   // Read only: needs no PostEvent permission. Owner pid, layer and bounds need no Screen Recording grant either.
   guard let pid = Int(args[2]) else { fail("usage: windows <pid>") }
@@ -129,6 +129,13 @@ case "click", "rightclick":
     event.post(tap: .cghidEventTap)
     usleep(30_000)
   }
+case "scroll":
+  guard args.count >= 5, let x = Double(args[2]), let y = Double(args[3]), let px = Int32(args[4]) else { fail("usage: scroll <x> <y> <px>") }
+  CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)?.post(tap: .cghidEventTap)
+  usleep(30_000)
+  guard let wheel = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -px, wheel2: 0, wheel3: 0) else { fail("no scroll event") }
+  wheel.location = CGPoint(x: x, y: y)
+  wheel.post(tap: .cghidEventTap)
 case "move":
   guard args.count >= 4, let x = Double(args[2]), let y = Double(args[3]) else { fail("usage: move <x> <y>") }
   guard let event = CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left) else {

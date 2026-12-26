@@ -121,6 +121,7 @@ export function fileView(input: ListKeys, listed: ListedFile, summary: ListSumma
   const { realPath } = listed.file
   const blockKey = (rawHash: string, start: number): string =>
     input.keys.keyFor(input.binding, { kind: 'block', realPath, rawHash, start })
+  const threadKey = (threadId: string): string => input.keys.keyFor(input.binding, { kind: 'thread', realPath, threadId })
   return {
     ...baseOf(input, listed),
     writable: summary.writable,
@@ -128,10 +129,14 @@ export function fileView(input: ListKeys, listed: ListedFile, summary: ListSumma
     ...(summary.addRefusal === undefined ? {} : { addRefusal: summary.addRefusal }),
     threads: summary.threads.map(({ threadId, ...thread }) => ({
       ...thread,
-      threadKey: input.keys.keyFor(input.binding, { kind: 'thread', realPath, threadId }),
+      threadKey: threadKey(threadId),
       notVisible: false
     })),
-    damaged: summary.damaged.map(({ start, ...block }) => ({ ...block, blockKey: blockKey(block.rawHash, start) })),
+    damaged: summary.damaged.map(({ start, threadId, ...block }) => ({
+      ...block,
+      blockKey: blockKey(block.rawHash, start),
+      ...(threadId === undefined ? {} : { threadKey: threadKey(threadId) })
+    })),
     newer: summary.newer.map(({ start, rawHash, ...block }) => ({ ...block, blockKey: blockKey(rawHash, start) }))
   }
 }

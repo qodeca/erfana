@@ -60,8 +60,16 @@ export class PreviewPageSearchProvider implements SearchProvider {
   /** Listeners registered via {@link onCountChange}. */
   private readonly countListeners = new Set<(count: SearchCount) => void>()
 
-  /** Unsubscribe from the bridge's find-result stream, set in the constructor. */
-  private readonly unsubscribeFindResult: () => void
+  /**
+   * Unsubscribe from the bridge's find-result stream; `null` while nobody listens.
+   *
+   * Held only while there are listeners, not from the constructor: the panel
+   * memoises the provider and disposes it in an effect cleanup, and React's
+   * StrictMode runs that cleanup once on a provider that stays in use. A
+   * subscription made only at construction was then gone for good, and the bar
+   * said "No results" over a page full of marked words.
+   */
+  private unsubscribeFindResult: (() => void) | null = null
 
   /** The current query; empty means "not searching". */
   private currentQuery = ''
@@ -76,15 +84,23 @@ export class PreviewPageSearchProvider implements SearchProvider {
   constructor(panelId: string, bridge: PreviewFindBridge) {
     this.panelId = panelId
     this.bridge = bridge
+  }
 
-    // Chromium reports each found-in-page result asynchronously. Forward the
-    // counts for OUR panel to subscribers; ignore results for other panels
-    // (a single renderer can host at most one live preview, but the stream is
-    // shared, so the panelId guard is load-bearing).
-    this.unsubscribeFindResult = bridge.onFindResult((result: PreviewFindResult) => {
+  /**
+   * Hear Chromium's asynchronous find results, once. Forwards the counts of
+   * OUR panel only: the stream carries every live preview's results.
+   */
+  private connect(): void {
+    this.unsubscribeFindResult ??= this.bridge.onFindResult((result: PreviewFindResult) => {
       if (result.panelId !== this.panelId) return
       this.pushCount({ total: result.matches, activeOrdinal: result.activeMatchOrdinal })
     })
+  }
+
+  /** Leave the find-result stream. Safe to call twice. */
+  private disconnect(): void {
+    this.unsubscribeFindResult?.()
+    this.unsubscribeFindResult = null
   }
 
   /**
@@ -176,8 +192,10 @@ export class PreviewPageSearchProvider implements SearchProvider {
    */
   onCountChange(listener: (count: SearchCount) => void): () => void {
     this.countListeners.add(listener)
+    this.connect()
     return () => {
       this.countListeners.delete(listener)
+      if (this.countListeners.size === 0) this.disconnect()
     }
   }
 
@@ -202,10 +220,11 @@ export class PreviewPageSearchProvider implements SearchProvider {
   }
 
   /**
-   * Cleanup: unsubscribe from the find-result stream and drop listeners.
+   * Cleanup: unsubscribe from the find-result stream and drop listeners. A
+   * later {@link onCountChange} connects again.
    */
   dispose(): void {
-    this.unsubscribeFindResult()
+    this.disconnect()
     this.countListeners.clear()
     logger.debug('PreviewPageSearchProvider disposed', { panelId: this.panelId })
   }

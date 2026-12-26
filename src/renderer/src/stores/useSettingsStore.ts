@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 
 /** A Settings section that can be opened directly (#250). */
-export type SettingsSection = 'import-tools'
+export type SettingsSection = 'import-tools' | 'html-preview'
 
 export interface OpenSettingsOptions {
   /** Scroll to this section and move focus to its heading. */

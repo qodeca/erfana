@@ -192,6 +192,10 @@ export const PreviewBoundsAppliedPayloadSchema = z
   .strict()
 export type PreviewBoundsAppliedPayload = z.infer<typeof PreviewBoundsAppliedPayloadSchema>
 
+/** `preview:activeTab`: this preview tab is now the window's active tab, or no longer is. */
+export const PreviewActiveTabSchema = z.object({ panelId: PanelIdSchema, active: z.boolean() }).strict()
+export type PreviewActiveTab = z.infer<typeof PreviewActiveTabSchema>
+
 export const PreviewSetVisibilitySchema = z
   .object({
     panelId: PanelIdSchema,

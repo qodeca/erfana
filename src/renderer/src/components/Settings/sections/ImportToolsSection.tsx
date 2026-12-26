@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { useEffect, useCallback, useRef } from 'react'
+import { useEffect, useCallback } from 'react'
 import { useDocumentImportStore, type ToolCheckOutcome } from '../../../stores/useDocumentImportStore'
-import { useSettingsStore } from '../../../stores/useSettingsStore'
 import { textClipboard } from '../../../services/textClipboard'
 import { DOCUMENT_IMPORT } from '../../../../../shared/constants'
 import type { ToolState, UnsafeTool } from '../../../../../shared/ipc/import-schema'
@@ -12,6 +11,7 @@ import { logger } from '../../../utils/logger'
 import { renderIcon } from '../../../utils/iconRegistry'
 import { TEST_IDS } from '../../../constants/testids'
 import { showGlobalToast, type GlobalToastPayload } from '../../Toast/toastService'
+import { useSectionFocus } from './useSectionFocus'
 import './ImportToolsSection.css'
 
 type Platform = 'mac' | 'windows' | 'other'
@@ -217,21 +217,14 @@ export function ImportToolsSection(): JSX.Element {
   const isChecking = useDocumentImportStore((s) => s.isCheckingTools)
   const outcome = useDocumentImportStore((s) => s.toolCheckOutcome)
   const loadToolStatus = useDocumentImportStore((s) => s.loadToolStatus)
-  const focusSection = useSettingsStore((s) => s.focusSection)
-  const headingRef = useRef<HTMLHeadingElement>(null)
+  // Opened from the import refusal: jump here
+  const headingRef = useSectionFocus('import-tools')
 
   // Read the cached result when the section mounts (Settings opens). This
   // never re-probes: it returns what startup detection already found.
   useEffect(() => {
     void loadToolStatus(false)
   }, [loadToolStatus])
-
-  // Opened from the import refusal: jump here (no smooth scroll) and focus the heading.
-  useEffect(() => {
-    if (focusSection !== 'import-tools') return
-    headingRef.current?.scrollIntoView({ block: 'start' })
-    headingRef.current?.focus({ preventScroll: true })
-  }, [focusSection])
 
   const handleRecheck = useCallback(async () => {
     // aria-disabled keeps the button focusable while checking; the store
@@ -255,7 +248,7 @@ export function ImportToolsSection(): JSX.Element {
 
   return (
     <section className="settings-section" data-testid={TEST_IDS.SETTINGS_SECTION_IMPORT_TOOLS}>
-      <h2 ref={headingRef} tabIndex={-1} className="settings-section-title import-tools-title">
+      <h2 ref={headingRef} tabIndex={-1} className="settings-section-title">
         Import tools
       </h2>
       <p className="import-tools-intro">

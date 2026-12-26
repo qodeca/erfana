@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi, type Mock } from 'vitest'
 
-import { createPreviewViewCopy, type PreviewCopyableEntry } from './previewViewCopy'
+import { createPreviewViewCopy, createPreviewViewSelectAll, type PreviewCopyableEntry } from './previewViewCopy'
 
 const PANEL = 'preview-1'
 const WINDOW_ID = 7
@@ -22,9 +22,9 @@ function harness(entry: PreviewCopyableEntry | null): {
 
 /** An entry whose view answers `answer` when asked to copy. */
 function entryOf(windowId: number, answer: boolean): PreviewCopyableEntry & {
-  view: { copySelection: Mock }
+  view: { copySelection: Mock; selectAll: Mock }
 } {
-  return { view: { copySelection: vi.fn(() => answer) }, windowId }
+  return { view: { copySelection: vi.fn(() => answer), selectAll: vi.fn(() => answer) }, windowId }
 }
 
 describe('createPreviewViewCopy', () => {
@@ -57,5 +57,23 @@ describe('createPreviewViewCopy', () => {
 
     expect(copySelection(PANEL, WINDOW_ID)).toBe(false)
     expect(entry.view.copySelection).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('createPreviewViewSelectAll', () => {
+  it('selects in the page of the asking window, and copies nothing', () => {
+    const entry = entryOf(WINDOW_ID, true)
+    const selectAll = createPreviewViewSelectAll({ registry: { entry: () => entry } })
+
+    expect(selectAll(PANEL, WINDOW_ID)).toBe(true)
+    expect(entry.view.selectAll).toHaveBeenCalledTimes(1)
+    expect(entry.view.copySelection).not.toHaveBeenCalled()
+  })
+
+  it('refuses a closed panel and a view of another window', () => {
+    const entry = entryOf(WINDOW_ID, true)
+    expect(createPreviewViewSelectAll({ registry: { entry: () => null } })(PANEL, WINDOW_ID)).toBe(false)
+    expect(createPreviewViewSelectAll({ registry: { entry: () => entry } })(PANEL, WINDOW_ID + 1)).toBe(false)
+    expect(entry.view.selectAll).not.toHaveBeenCalled()
   })
 })

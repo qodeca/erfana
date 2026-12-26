@@ -112,6 +112,12 @@
   border-bottom: var(--border-width) solid var(--color-border-default);
 }
 
+/* A heading takes focus when Settings opens at its section */
+.settings-section-title:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-border-focus);
+  outline-offset: var(--space-1);
+}
+
 /* Settings Row - Flexbox row for label + control */
 .settings-row {
   display: flex;

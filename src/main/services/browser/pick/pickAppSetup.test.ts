@@ -28,6 +28,7 @@ vi.mock('../../menuLayer/menuLayerWindows', () => ({ labelOverPageSupported: () 
 vi.mock('./pickLabelWindow', () => ({ openLabelWindow }))
 vi.mock('../../preview/comments/htmlCommentParseClient', () => ({ sharedHtmlCommentParseClient: () => ({ runJob: vi.fn() }) }))
 
+import { TabZoomSignal } from '../page/TabZoomSignal'
 import { createManualClock } from '../../../../shared/clock'
 import { BROWSER_TAB_EVENTS } from '../../../../shared/ipc/browser-tab-channels'
 import type { BrowserTab } from '../BrowserTab'
@@ -121,7 +122,7 @@ describe('pickAppSetup', () => {
     })
     const features = { attachTab: vi.fn(() => 'page'), detachTab: vi.fn() }
     const wrapped = setup.withPicks(features)
-    const tab = { id: 'browser-tab-1', windowId: 3, contents, projectRoot: '/p', surface: { placement: () => null, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface> } as unknown as BrowserTab
+    const tab = { id: 'browser-tab-1', windowId: 3, contents, projectRoot: '/p', zoomSignal: new TabZoomSignal(), surface: { placement: () => null, watchPlacement: () => () => undefined } satisfies Partial<BrowserSurface> } as unknown as BrowserTab
     expect(wrapped.attachTab(tab, 'events', 'hang')).toBe('page')
     expect(features.attachTab).toHaveBeenCalledWith(tab, 'events', 'hang')
     expect(input.attachPick).toHaveBeenCalledTimes(1)

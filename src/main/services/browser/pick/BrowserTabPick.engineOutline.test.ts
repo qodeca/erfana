@@ -12,6 +12,7 @@ vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn()
 
 import { settle } from './__test-helpers__/pickHarness'
 import { BUTTON_BUBBLE as BUBBLE, click, ON_BUTTON, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
+import { TRACK_MS } from './pickSelected'
 import { PAGE_MARK_GLOBAL } from './pickPageMarkScript'
 
 const ON_BUBBLE = { x: 130, y: 60 }
@@ -113,6 +114,95 @@ describe('BrowserTabPick on an engine with the outline patch (engine plan A6)', 
     expect(cdp.disabled).toBeGreaterThan(0)
     expect(r.h.pick.highlight.engine?.state).toMatchObject({ hover: null, selected: null, hidden: false })
     expect(r.band.bubble).toBeNull()
+  })
+})
+
+describe('the page scrolls under a selected element', () => {
+  it('the engine paints the bubble with the page until it rests, and a press on it still opens the menu', async () => {
+    const r = rig()
+    patchEngine(r)
+    await selectModeOn(r.h)
+    // Room above it, so the bubble keeps its corner.
+    r.h.page.add({ id: 41, tag: 'div', parent: 2, attrs: { id: 'low' }, box: [400, 400, 100, 40] })
+    await click(r.h, { x: 420, y: 410 })
+    const rested = r.band.bubble!
+    const selected = () => r.h.pick.highlight.engine?.state.selected
+    expect(selected()?.bubble).toBeNull()
+
+    vi.spyOn(r.h.contents, 'executeJavaScriptInIsolatedWorld').mockResolvedValue(true) // the page draws its frames
+    r.h.contents.scroll('gestureScrollUpdate')
+    await settle() // the page held for the selection runs again
+    r.h.page.add({ id: 41, tag: 'div', parent: 2, attrs: { id: 'low' }, box: [400, 340, 100, 40] })
+    r.h.clock.advance(TRACK_MS)
+    await settle()
+    expect(selected()?.bubble).toMatchObject({ offsetX: rested.x - 400, offsetY: rested.y - 400 })
+    expect(r.draws.at(-1)).toEqual([])
+    expect(r.band.bubble).toEqual({ ...rested, y: rested.y - 60 })
+
+    await click(r.h, { x: rested.x + 6, y: rested.y - 60 + 6 })
+    expect(r.h.events.find((e) => e.kind === 'captured')).toMatchObject({ summary: { name: expect.stringMatching(/^div#low/) } })
+  })
+})
+
+describe('the menu is open over a live page (the <webview> engine)', () => {
+  let r: Rig
+  const engine = () => r.h.pick.highlight.engine?.state
+  const openMenu = async (): Promise<string> => {
+    await click(r.h, ON_BUTTON)
+    await click(r.h, ON_BUBBLE)
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    if (captured?.kind !== 'captured') throw new Error('no capture')
+    return captured.captureId
+  }
+  beforeEach(async () => {
+    r = rig({ heldInPage: true })
+    patchEngine(r)
+    await selectModeOn(r.h)
+  })
+
+  it('the engine paints the element’s line again after the picture; the band, a window above the menu, draws no line', async () => {
+    let hiddenAtPicture: boolean | undefined
+    const take = r.h.contents.capturePage.bind(r.h.contents)
+    vi.spyOn(r.h.contents, 'capturePage').mockImplementation(() => {
+      hiddenAtPicture ??= engine()?.hidden
+      return take()
+    })
+    await openMenu()
+    expect(hiddenAtPicture).toBe(true)
+    expect(engine()).toMatchObject({ hidden: false, hover: { node: { backendNodeId: 4 } } })
+    expect(r.band.state).toBeNull()
+  })
+
+  it('the bubble stays while the menu is open: the page draws it where the band had it, and the closed menu gives it back', async () => {
+    const id = await openMenu()
+    // From the button's corner (20, 20) to where the band drew it.
+    expect(engine()?.hover?.bubble).toMatchObject({ offsetX: BUBBLE.x - 20, offsetY: BUBBLE.y - 20, size: BUBBLE.width })
+    expect(r.band.bubble).toBeNull()
+    // The menu still opened just below it: its place was read first.
+    const captured = r.h.events.find((e) => e.kind === 'captured')
+    expect(captured).toMatchObject({ pickPoint: { x: BUBBLE.x } })
+
+    r.h.pick.close(id, 'esc')
+    await settle()
+    expect(r.band.bubble).toEqual(BUBBLE)
+    expect(engine()?.selected?.node.backendNodeId).toBe(4)
+    expect(engine()?.hover?.bubble ?? null).toBeNull()
+  })
+
+  it('an engine that cannot draw it leaves the bubble on the band', async () => {
+    r.h.page.cdp.handle('Overlay.setPersistentOutline', () => {
+      throw new Error('refused')
+    })
+    await openMenu()
+    expect(r.band.bubble).toEqual(BUBBLE)
+  })
+
+  it('a scroll under the open menu asks the page nothing: a paused page would never answer', async () => {
+    await openMenu()
+    vi.spyOn(r.h.pick.selection, 'text', 'get').mockReturnValue('selected words')
+    const read = vi.spyOn(r.h.pick.selection, 'read')
+    r.h.contents.scroll('gestureScrollUpdate')
+    expect(read).not.toHaveBeenCalled()
   })
 })
 

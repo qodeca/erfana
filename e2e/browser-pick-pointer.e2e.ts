@@ -176,7 +176,32 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await trap.expectNoKeys()
   })
 
-  test('in Select mode a right press does nothing: no Select menu, no selection, and the page receives no press or context menu (owner decisions 2026-12-16)', async ({
+  test('Select this element keeps the element selected after its menu closes (owner decision 2026-12-25)', async ({
+    appWithTestProject,
+    windowWithTestProject,
+    browserServers
+  }) => {
+    const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
+    await flow.load(browserServers.sites.react18.url('/'))
+    const item = await flow.rect(REACT_ITEM)
+    const at = await flow.aim(item)
+    const pageMenu = flow.panel.menu('Page actions')
+    await expect(async () => {
+      // The first click into a page that does not hold focus may only focus it: right-click until the menu opens.
+      if ((await pageMenu.count()) === 0) await flow.click(at.x, at.y, 'right')
+      await expect(pageMenu).toBeVisible({ timeout: 2000 })
+    }).toPass({ timeout: WAIT_MS })
+    const pickThis = pageMenu.getByRole('menuitem', { name: 'Select this element' })
+    await flow.panel.waitOutMenuGuard(pickThis)
+    await flow.panel.chooseMenuItem(pickThis)
+    await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
+    await flow.pressInMenu('Escape')
+    await expect(flow.actions).toHaveCount(0)
+    await flow.ui.waitForBubble(item)
+    expect((await flow.state()).active).toBe(true)
+  })
+
+  test('in Select mode a right press on an element that is not selected does nothing: no Select menu, no selection, and the page receives no press or context menu (owner decisions 2026-12-16)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers

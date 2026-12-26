@@ -12,6 +12,7 @@ import type { TabHost } from '../BrowserTab'
 
 export interface FakeHistoryEntry {
   url: string
+  title?: string
 }
 
 export class FakeContents extends EventEmitter {

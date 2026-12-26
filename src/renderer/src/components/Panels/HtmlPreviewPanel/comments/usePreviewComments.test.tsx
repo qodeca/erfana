@@ -217,6 +217,17 @@ describe('usePreviewComments', () => {
     expect(latest.layer.request).toBeNull()
   })
 
+  it("the menu's Select all asks main to select in this tab's page, and copies nothing", async () => {
+    const copySelection = vi.fn(async () => ({ ok: true }))
+    const selectAll = vi.fn(async () => ({ ok: true }))
+    Object.assign((window as unknown as { api: { preview: Record<string, unknown> } }).api.preview, { copySelection, selectAll })
+    render(<Harness onValue={onValue} />)
+    act(() => fake.emitDraft(menuDraft()))
+    act(() => latest.layer.onSelectAll?.())
+    await waitFor(() => expect(selectAll).toHaveBeenCalledExactlyOnceWith(PANEL))
+    expect(copySelection).not.toHaveBeenCalled()
+  })
+
   describe('S-03 a window opened from the page: which route it came by', () => {
     const iconDraft = { panelId: PANEL, kind: 'icon', point: { x: 1, y: 2 }, displayPath: 'index.html', filePath: 'index.html', frame: false, fileKey: 'f1', threadKeys: ['t1'], blockKeys: [] }
 
@@ -730,6 +741,25 @@ describe('usePreviewComments', () => {
       act(() => latest.drawer?.onCopyText?.('text'))
       expect(mocks.writeText).toHaveBeenCalledWith('text')
       act(() => latest.drawer?.onDismissRemoved?.())
+      expect(latest.drawer?.removed).toEqual([])
+    })
+
+    it('OD-06 (HTML) a comment that is only damaged is not noted as removed, nor when Erfana then deletes the damaged block', async () => {
+      const show = async (patch: Parameters<typeof fileView>[0], damagedCount: number): Promise<void> => {
+        fake.bridge.list.mockResolvedValue({ ok: true, files: [fileView(patch)] })
+        act(() => latest.drawer?.onRetry())
+        await waitFor(() => expect(latest.drawer?.list.files[0]?.damaged).toHaveLength(damagedCount))
+      }
+      fake.bridge.list.mockResolvedValue({ ok: true, files: [fileView({ threads: [thread(1)] })] })
+      render(<Harness onValue={onValue} />)
+      act(() => latest.toolbar.onToggleDrawer())
+      await waitFor(() => expect(latest.drawer?.list.status).toBe('ready'))
+      await show({ damaged: [damaged(1, { threadKey: 't1' })] }, 1)
+      expect(latest.drawer?.removed).toEqual([])
+      await act(async () => {
+        await latest.layer.onSave({ panelId: PANEL, op: 'deleteBlock', fileKey: 'f1', blockKey: 'b1', rawHash: 'h' })
+      })
+      await show({}, 0)
       expect(latest.drawer?.removed).toEqual([])
     })
 

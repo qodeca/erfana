@@ -68,7 +68,13 @@ export interface IPreviewViewService {
    * each sits at its settled layout (issue #124, part 1 §1.5).
    */
   setResizeHold(windowId: number, held: boolean): void
-  reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<void>
+  /**
+   * `preview:reload`: reload the panel's page.
+   *
+   * @returns `false` when the panel has no page to reload – its open failed,
+   * or its view was suspended – so only a new open can show one.
+   */
+  reload(panelId: string, opts?: { ignoreCache?: boolean }): Promise<boolean>
   /**
    * `preview:navigate` (issue #124, part 3 §3.1): check, or perform, a
    * same-tab move or a history step for a panel of `windowId`. A refusal is an
@@ -88,6 +94,16 @@ export interface IPreviewViewService {
    * rejection. The copied text never leaves main.
    */
   copySelection(panelId: string, windowId: number): boolean
+  /** `preview:selectAll`: select all of the page a panel of `windowId` shows; refuses as {@link copySelection} does. */
+  selectAll(panelId: string, windowId: number): boolean
+  /**
+   * Reload the preview the reader looks at in a window (View > Reload).
+   *
+   * @param activePanelId - The window's active tab when it is a preview: its panel is asked to reload, page or not
+   * @returns `false` when the window shows no preview, so the menu reloads the window. Always `true` with an
+   * `activePanelId`, also when that tab has no page: the window must not reload over it.
+   */
+  reloadShown(windowId: number, ignoreCache: boolean, activePanelId?: string | null): boolean
   /** Zoom the previewed page by `step` levels, or back to 100% with `0`. */
   setZoom(panelId: string, step: number): Promise<void>
   /** Tear down every preview hosted by a window that is closing. */

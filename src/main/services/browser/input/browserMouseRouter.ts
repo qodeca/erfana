@@ -16,9 +16,13 @@
  *   reaches the page (pick blocking). The reducer turns the press into a
  *   confirm, a dropped click with its note, or the first-click rule: when
  *   keyboard focus came from outside the tab, the first click only gives the
- *   page focus. In Select mode a right press (a two-finger tap, a macOS
- *   Ctrl+click) and a middle press do nothing at all: they are only dropped,
- *   with the page's context menu (owner decisions 2026-12-16).
+ *   page focus. In Select mode a right press on what is selected – the
+ *   element, the words or the "…" bubble – opens the Select menu for it (owner
+ *   decision 2026-12-26). On macOS a Ctrl+click there is that right press: the
+ *   engine reports a left press, and `macCtrlPress.ts` says whether Ctrl is
+ *   held; it stays a left click anywhere else. A right press off what is
+ *   selected and every middle press are only dropped, with the page's context
+ *   menu.
  * - A dropped press gives the page focus itself (the press that would have
  *   done it never arrives), and the release of a dropped press is dropped.
  * - **Click or drag in Select mode** (#530 "Click and selection", plan T23):
@@ -48,10 +52,12 @@
  * `mouseLeave`) feeds the click guard. Hit testing in pick mode joins in
  * commit 14.
  */
+import type { BrowserKeyInput } from '../../../../shared/browser/browserKeys'
 import { pressConfirms, type RoutingEffect, type RoutingEvent, type RoutingState } from '../../../../shared/browser/routingState'
 import { SELECT_DRAG_MIN_PX } from '../../../../shared/comments/overlayCore/gesture'
 import { logger } from '../../LoggingService'
 import type { PreventableEvent } from './browserKeyRouter'
+import { MacCtrlPress } from './macCtrlPress'
 
 /** The fields of Electron's `MouseInputEvent` the router reads. */
 export interface RoutedMouseInput {
@@ -63,6 +69,8 @@ export interface RoutedMouseInput {
   /** The pointer on screen, as Electron reports it with the event. */
   readonly globalX?: number
   readonly globalY?: number
+  /** The keys and buttons held, as Electron names them; Erfana's own engine leaves them out (`macCtrlPress.ts`). */
+  readonly modifiers?: readonly string[]
 }
 
 /** A point in the page view (DIP). */
@@ -86,6 +94,8 @@ export interface RouterClickPoint {
   arm(at: RoutedClickPoint): void
   /** Drop an armed click point whose confirm did not start. */
   takeClick(): unknown
+  /** The left press being handled is the platform's right click (Ctrl+click on macOS): the pick takes it, and its release, as one. */
+  pressIsRight(): void
 }
 
 /** The page's text selection, as the router asks it where a click lands (`pick/pickSelection.ts`). */
@@ -112,6 +122,8 @@ export interface RouterSelected {
   readonly enabled: boolean
   /** What a press at `point` lands on: the bubble of the selected element, of the selected words, or nothing. */
   bubbleAt(point: RoutedClickPoint): 'none' | 'element' | 'words'
+  /** Whether `point` is on the selected element. */
+  onElement(point: RoutedClickPoint): boolean
 }
 
 export interface BrowserMouseRouterDeps {
@@ -120,6 +132,8 @@ export interface BrowserMouseRouterDeps {
   readonly dispatch: (event: RoutingEvent) => readonly RoutingEffect[]
   readonly now: () => number
   readonly doubleClickMs: number
+  /** macOS: a Ctrl+click on what is selected is a right-click. */
+  readonly mac?: boolean
   /** Give the page keyboard focus. */
   readonly focusPage: () => void
   /** Send the held press to the page, as a real press at `at` with the left button (a drag began). */
@@ -177,8 +191,11 @@ export class BrowserMouseRouter {
   private replaying = false
   /** Bumped by {@link reset}: a click waiting on a selection read from before it is dropped. */
   private generation = 0
+  private readonly ctrl: MacCtrlPress
 
-  constructor(private readonly deps: BrowserMouseRouterDeps) {}
+  constructor(private readonly deps: BrowserMouseRouterDeps) {
+    this.ctrl = new MacCtrlPress(deps.now)
+  }
 
   /** Whether the pointer is over the page area now (for the click guard). */
   isPointerOverPage(): boolean {
@@ -209,8 +226,14 @@ export class BrowserMouseRouter {
     }
   }
 
+  /** A key event of the page (`before-input-event`): Ctrl held for the next press. */
+  key(input: BrowserKeyInput): void {
+    this.ctrl.key(input)
+  }
+
   /** Focus left the page: a release that comes later belongs to no press here. */
   reset(): void {
+    this.ctrl.forget()
     this.generation++
     this.droppedPresses.clear()
     this.held = null
@@ -229,6 +252,7 @@ export class BrowserMouseRouter {
       this.replaying = false
       return
     }
+    const withCtrl = this.ctrl.take(mouse.modifiers)
     const before = this.deps.state()
     // The second press of the double-click that confirmed the pick (025-FR-049) is ignored, as the reducer ignores
     // it: it must not reach the menu layer below and close the menu that click opened (#530 D14).
@@ -236,14 +260,20 @@ export class BrowserMouseRouter {
     // A menu drawn over the page in the menu layer closes, and the press that closed it reaches nothing.
     if (this.deps.layerMenuPress?.() === true) return this.drop(event, button)
     this.pointerOver = true
+    if (button === 'left' && this.deps.mac === true && withCtrl && this.openSelectedMenu(mouse, before)) {
+      this.deps.clickPoint?.()?.pressIsRight()
+      return this.drop(event, button)
+    }
     if (button === 'left' && pressConfirms(before, this.deps.now())) {
       event.preventDefault()
       this.held = { at: pointOf(mouse), click: clickPointOf(mouse), dragging: false }
       this.deps.focusPage()
       return
     }
-    // Only a left press is a page click for the reducer; a right or middle press does nothing in Select mode.
+    // Only a left press is a page click for the reducer. In Select mode a right press on what is selected opens its
+    // menu; any other, and a middle one, does nothing.
     if (button !== 'left') {
+      if (button === 'right') this.openSelectedMenu(mouse, before)
       if (this.blocksPage(before)) this.drop(event, button)
       return
     }
@@ -252,6 +282,29 @@ export class BrowserMouseRouter {
     if (!guarded && !this.blocksPage(before)) return
     this.drop(event, button)
     this.deps.focusPage()
+  }
+
+  /**
+   * A right press in Select mode on what is selected – the element, the words or the "…" bubble – opens the Select
+   * menu for it. False: the press is on none of them, and nothing was done.
+   */
+  private openSelectedMenu(mouse: RoutedMouseInput, state: RoutingState): boolean {
+    if (!state.pick || state.surface !== 'none') return false
+    const selected = this.deps.selected?.() ?? null
+    if (selected?.enabled !== true) return false
+    const at = clickPointOf(mouse)
+    const selection = this.deps.selection?.() ?? null
+    const bubble = selected.bubbleAt(at)
+    const onWords = bubble === 'words' || (bubble === 'none' && selection?.at(at) === 'on')
+    if (bubble === 'none' && !onWords && !selected.onElement(at)) return false
+    const click = { now: this.deps.now(), doubleClickMs: this.deps.doubleClickMs }
+    // From outside the tab, the press gives the page focus first, as a left press does, and the menu still opens.
+    if (state.focus === 'out') this.deps.dispatch({ type: 'pageClick', ...click })
+    this.deps.focusPage()
+    if (onWords) selection?.arm()
+    const started = this.deps.dispatch({ type: 'openMenu', ...click }).some((effect) => effect.type === 'startCapture')
+    if (onWords && !started) selection?.takeArmed()
+    return true
   }
 
   private release(event: PreventableEvent, mouse: RoutedMouseInput): void {

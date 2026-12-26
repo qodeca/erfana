@@ -33,6 +33,9 @@ const reaperMock = (): Record<string, unknown> => ({
 })
 vi.mock('./services/conptyHostReaper', () => reaperMock())
 
+/** The View menu's Reload, as the entry point wires it. */
+const mockSetPreviewReloadHandler = vi.fn()
+
 /** The built-in browser wiring (spec 025); its own suite is browserAppSetup.test.ts. */
 const mockBrowserAppSetup = {
   installBrowserBeforeReady: vi.fn(),
@@ -70,6 +73,8 @@ describe('Main Process - Window Creation', () => {
   let mockBrowserWindow: any
   let mockApp: any
   let mockIs: any
+  const mockWatchWindowShortcuts = vi.fn()
+  const mockWatchPackagedShortcuts = vi.fn()
   let createdWindow: any
   let mockRegisterAppCrashLogging: any
   let mockRegisterWindowResponsiveness: any
@@ -204,7 +209,9 @@ describe('Main Process - Window Creation', () => {
     // Mock menu module
     vi.doMock('./menu', () => ({
       createApplicationMenu: vi.fn(() => ({})),
-      setPreviewZoomHandler: vi.fn()
+      setPreviewZoomHandler: vi.fn(),
+      setPreviewReloadHandler: mockSetPreviewReloadHandler,
+      watchPackagedShortcuts: mockWatchPackagedShortcuts
     }))
 
     // Mock @electron-toolkit/utils
@@ -213,7 +220,7 @@ describe('Main Process - Window Creation', () => {
         setAppUserModelId: vi.fn()
       },
       optimizer: {
-        watchWindowShortcuts: vi.fn()
+        watchWindowShortcuts: mockWatchWindowShortcuts
       },
       is: mockIs
     }))
@@ -624,6 +631,24 @@ describe('Main Process - Window Creation', () => {
     })
   })
 
+  describe('Window shortcuts', () => {
+    // The toolkit helper blocks Cmd/Ctrl+R in a packaged build, so an HTML preview never heard it there.
+    it.each([
+      ['a packaged build uses its own keys, not the helper', false, 0, 1],
+      ['a development build keeps the helper', true, 1, 0]
+    ])('%s', async (_name, dev, helper, own) => {
+      mockIs.dev = dev
+      mockWatchWindowShortcuts.mockClear()
+      mockWatchPackagedShortcuts.mockClear()
+      await import('./index')
+      await flushStartup()
+      const created = mockApp.on.mock.calls.filter(([event]: [string]) => event === 'browser-window-created')
+      for (const [, listener] of created) listener({}, createdWindow)
+      expect(mockWatchWindowShortcuts).toHaveBeenCalledTimes(helper)
+      expect(mockWatchPackagedShortcuts).toHaveBeenCalledTimes(own)
+    })
+  })
+
   describe('Window Title Configuration', () => {
     it('should set title to "ERFANA v{version}" in production mode', async () => {
       // Set production mode
@@ -723,7 +748,9 @@ describe('Main Process - Window Creation', () => {
 
         vi.doMock('./menu', () => ({
           createApplicationMenu: vi.fn(() => ({})),
-          setPreviewZoomHandler: vi.fn()
+          setPreviewZoomHandler: vi.fn(),
+          setPreviewReloadHandler: vi.fn(),
+          watchPackagedShortcuts: vi.fn()
         }))
 
         vi.doMock('@electron-toolkit/utils', () => ({
@@ -1371,6 +1398,55 @@ describe('Main Process - Window Creation', () => {
       expect(deps).toHaveProperty('defaultSession')
       expect(deps).toHaveProperty('projectSession')
       expect(deps).toHaveProperty('lockService')
+    })
+  })
+
+  describe('View menu Reload', () => {
+    type Reload = (windowId: number, ignoreCache: boolean) => boolean
+    async function wiredReload(): Promise<Reload> {
+      mockSetPreviewReloadHandler.mockClear()
+      mockIs.dev = false
+      await import('./index')
+      await vi.waitFor(() => expect(mockSetPreviewReloadHandler).toHaveBeenCalledTimes(1))
+      return mockSetPreviewReloadHandler.mock.calls[0][0] as Reload
+    }
+
+    it('answers false with no preview on screen, so the window reloads', async () => {
+      const reload = await wiredReload()
+      expect(reload(1, false)).toBe(false)
+    })
+
+    it('hands the window and the cache choice to the previews, and their answer back', async () => {
+      const reloadShown = vi.fn<Reload>(() => true)
+      const done = (): Promise<void> => Promise.resolve()
+      vi.doMock('./ipc/preview-handlers', () => ({
+        registerPreviewHandlers: () => ({ reloadShown, closeWindow: done, dispose: done })
+      }))
+      try {
+        const reload = await wiredReload()
+        expect(reload(7, true)).toBe(true)
+        expect(reloadShown).toHaveBeenLastCalledWith(7, true)
+        reloadShown.mockReturnValue(false)
+        expect(reload(8, false)).toBe(false)
+        expect(reloadShown).toHaveBeenLastCalledWith(8, false)
+      } finally {
+        vi.doUnmock('./ipc/preview-handlers')
+      }
+    })
+  })
+
+  describe('Files outside the project', () => {
+    it('registers their channels once, with the session of the open project', async () => {
+      const registerBeyondProjectHandlers = vi.fn()
+      vi.doMock('./ipc/beyond-project-handlers', () => ({ registerBeyondProjectHandlers }))
+      try {
+        await import('./index')
+        await vi.waitFor(() => expect(registerBeyondProjectHandlers).toHaveBeenCalledTimes(1))
+        const { projectService } = await import('./ipc/file-handlers')
+        expect(registerBeyondProjectHandlers.mock.calls[0][0]).toBe(projectService.session)
+      } finally {
+        vi.doUnmock('./ipc/beyond-project-handlers')
+      }
     })
   })
 

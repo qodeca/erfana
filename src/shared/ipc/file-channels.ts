@@ -32,6 +32,7 @@ export const FILE_CHANNELS = {
   readImage: 'file:readImage',
   revealInFileManager: 'file:revealInFileManager',
   validatePath: 'file:validatePath',
+  useFromTerminal: 'file:useFromTerminal',
   validateExternal: 'file:validateExternal',
   copyFromExternal: 'file:copyFromExternal',
   moveFromExternal: 'file:moveFromExternal',

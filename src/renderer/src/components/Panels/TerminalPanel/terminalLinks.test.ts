@@ -3,7 +3,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { openTerminalLink, wantsSystemBrowser, warnTerminalLinkNotOpened, type TerminalLinkDeps } from './terminalLinks'
 
-vi.mock('../../../utils/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
+const { errorToast } = vi.hoisted(() => ({ errorToast: vi.fn() }))
+vi.mock('../../../utils/toastHelpers', () => ({ showErrorToast: errorToast, showWarningToast: vi.fn() }))
+vi.mock('../../../utils/logger',() => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
 
 function deps(mac: boolean, tabOpens = true): TerminalLinkDeps & {
   openExternal: ReturnType<typeof vi.fn>
@@ -68,10 +70,14 @@ describe('openTerminalLink (025-AC-009)', () => {
     await expect(openTerminalLink('https://x.test/', click({ ctrlKey: true }), d)).rejects.toThrow('refused')
   })
 
-  it('logs a failure without the URL', async () => {
+  it('logs a failure without the URL, and tells the user each time', async () => {
     const { logger } = await import('../../../utils/logger')
     warnTerminalLinkNotOpened(new Error('refused'))
     warnTerminalLinkNotOpened('odd')
+    expect(errorToast.mock.calls).toEqual([
+      ['Link not opened', expect.any(String)],
+      ['Link not opened', expect.any(String)]
+    ])
     expect(logger.warn).toHaveBeenCalledWith('Terminal link not opened', { error: 'refused' })
     expect(logger.warn).toHaveBeenCalledWith('Terminal link not opened', { error: 'odd' })
   })

@@ -65,6 +65,8 @@ export interface PreviewCommentsLayerProps {
   readonly onMenuClose: (chosen: boolean) => void
   /** The basic menu's Copy ran: copy the page's selected text (#463). Absent: the item is disabled. */
   readonly onCopySelection?: () => void
+  /** Select all of the page. Absent: the menu has no Select all. */
+  readonly onSelectAll?: () => void
   /** An item ran: open the window on the selected words, or on the whole element (the default). */
   readonly onAddComment: (draft: ElementDraft, scope?: DraftScope) => void
   /** `returnFocus: false` when the caller moves focus itself ("Go to tab"). */
@@ -158,7 +160,7 @@ export function PreviewCommentsLayer(props: PreviewCommentsLayerProps): React.JS
       ? []
       : mode
         ? selectItems(menu)
-        : basicPreviewMenuItems({ copy: () => props.onCopySelection?.(), canCopy: selection && props.onCopySelection !== undefined })
+        : basicPreviewMenuItems({ copy: () => props.onCopySelection?.(), canCopy: menu.copyable === true && props.onCopySelection !== undefined, selectAll: props.onSelectAll })
   return (
     <>
       {menu !== null && (

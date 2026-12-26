@@ -76,11 +76,19 @@ export class FakePickContents extends EventEmitter implements PickContents {
   async removeInsertedCSS(key: string): Promise<void> {
     this.removedCss.push(key)
   }
-  /** A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0); true when the pick kept it from the page. */
-  mouse(type: string, x: number, y: number, button = 'left'): boolean {
+  /**
+   * A mouse report as `before-mouse-event` gives it (main-side input: globals 0, 0); true when the pick kept it from
+   * the page. Erfana's own engine sends no `modifiers`; give them for an engine that does.
+   */
+  mouse(type: string, x: number, y: number, button = 'left', modifiers?: readonly string[]): boolean {
     let kept = false
-    this.emit('before-mouse-event', { preventDefault: () => void (kept = true) }, { type, x, y, globalX: 0, globalY: 0, button })
+    this.emit('before-mouse-event', { preventDefault: () => void (kept = true) }, { type, x, y, globalX: 0, globalY: 0, button, ...(modifiers === undefined ? {} : { modifiers }) })
     return kept
+  }
+
+  /** The page scrolls as Erfana's own engine reports it: on `input-event` only. */
+  scroll(type: string): void {
+    this.emit('input-event', {}, { type })
   }
 }
 
@@ -102,6 +110,7 @@ export function pickHarness(
     crossSite?: boolean
     viewSize?: { width: number; height: number } | null
     band?: OutlineBand
+    heldInPage?: boolean
     /** The shrink-to-fit scale (#497); absent leaves the dep out. */
     fitScale?: number
     /** Device mode's touch suspension (#499); absent leaves the dep out. */
@@ -114,6 +123,8 @@ export function pickHarness(
     pickEnded?: () => void
     /** Told when the page froze or ran again (#499); absent leaves the dep out. */
     deviceFrozen?: (frozen: boolean) => void
+    /** Told of each zoom of the page; absent leaves the dep out. */
+    watchZoom?: BrowserTabPickDeps['watchZoom']
     /** Add comment's target (#530 slice 13); absent leaves the dep out. */
     commentTarget?: BrowserTabPickDeps['commentTarget']
     /** The main frame's document address (#530 QG-7 S4); absent reads the fake page's address. */
@@ -160,12 +171,14 @@ export function pickHarness(
         deviceImage: options.deviceImage,
         pickEnded: options.pickEnded,
         deviceFrozen: options.deviceFrozen,
+        watchZoom: options.watchZoom,
         commentTarget: options.commentTarget,
         documentAddress: { current: options.documentUrl ?? (() => contents.getURL()) },
         events: { pick: (e) => events.push(e) },
         faults,
         bench,
-        band: options.band
+        band: options.band,
+        heldInPage: () => options.heldInPage === true
       })
     }
   })

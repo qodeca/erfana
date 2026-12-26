@@ -43,20 +43,30 @@
 <h1>Host-drawn bubble</h1>
 <p class="ds-meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</p>
 <p class="ds-lede" id="decision">
-  On the new engine (<code>&lt;webview&gt;</code> through Surface Embed) <strong>Erfana's own window draws the Select
-  “…” bubble</strong> as its own DOM over the page region, at the place the
-  <a href="../select-bubble/index.html">Select bubble</a> card decides. It is the same bubble – same
-  <code data-token="--btn-height-sm">24px</code> square, colours, icon, corner rule and menu – only the painter
-  changes. The browsed page never draws or sees it. A bubble drawn inside Chromium by our engine patch (fix 4) replaces
-  it only after that bubble is measured; until then the host draws it (engine plan § 3.7, open item O-12).
+  On the new engine (<code>&lt;webview&gt;</code> through Surface Embed) <strong>Erfana draws the Select “…” bubble
+  over the page while nothing is open, and the engine paints it with the page while the Select menu is open</strong>
+  (engine plan § 3.7, open item O-12). It sits where the <a href="../select-bubble/index.html">Select bubble</a> card
+  decides and is the same bubble – same <code data-token="--btn-height-sm">24px</code> square, colours, icon, corner
+  rule and menu – only the painter changes. The browsed page's own code never draws or sees it.
 </p>
 
 <div class="ds-note">
-  <strong>Why the host draws it.</strong> Today main paints the bubble on a mouse-transparent helper surface, because
-  the native page view covers anything Erfana's DOM draws. Surface Embed puts the page inside Erfana's window, so the
-  window's DOM can sit on top – the bubble becomes an ordinary element of the app again, with no helper window. Fix 4 is
-  droppable by design, so the bubble must work without it.
+  <strong>Why the host draws it.</strong> The engine patch that can paint it (fix 4) is droppable by design, so the
+  bubble must work without it. <strong>Why not under an open menu.</strong> Erfana draws it on a click-through helper
+  window that lies above everything, so there it would cross the menu and stay behind when the user scrolls the page. The
+  engine's bubble scrolls with the element and lies under the menu (owner decision, 2026-12-25).
 </div>
+
+<h2 id="painters">Who draws it</h2>
+<table>
+  <thead><tr><th>State</th><th>Painter</th><th>Code</th></tr></thead>
+  <tbody>
+    <tr><td>Something selected, no menu open</td><td>Erfana's helper window over the page. For an element, the engine draws the outline beside it</td><td><code>pickBand.ts</code>, <code>pickSelectedMarks.ts</code></td></tr>
+    <tr><td>The Select menu or its dialog open</td><td>The engine, together with the element's outline, at the place the bubble had. Paint only: it takes no press and is not in the page's document. Erfana's own bubble goes once the page has painted this one, and comes back when the menu closes</td><td><code>pickHeldBubble.ts</code>, <code>pickEngineOutline.ts</code></td></tr>
+    <tr><td>An element selected, and the page moves</td><td>The engine, from the first move: it paints the bubble in the page's own frame, so the bubble does not trail. Erfana's window takes it back 200 ms after the last move. Selected words have no element, so their bubble stays on Erfana's window</td><td><code>pickMovingBubble.ts</code></td></tr>
+    <tr><td>The menu open or the page moving, on an engine without fix 4, or in a native view whose window has no menu layer</td><td>Erfana's helper window, with the open menu cut out of it</td><td><code>pickHighlight.ts</code>, <code>pickBand.ts</code></td></tr>
+  </tbody>
+</table>
 
 <h2 id="states">Every state</h2>
 <p class="ds-muted">Static pictures of a browser tab's page region at app scale, one state each. The white paper is the
@@ -74,12 +84,13 @@ browsed page; the violet line is the Select outline.</p>
       <span data-contrast="--color-brand-black on --color-brand-violet" data-min="3" data-result="pass">8.39:1 · pass</span>.</figcaption></figure>
   <figure class="ds-frame"><div class="hb-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
     <div class="hb-target"></div><span class="hb-bubble"><svg data-icon="ellipsis" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span><div class="hb-menu"></div></div>
-    <figcaption><strong>Pressed</strong> – the Select menu opens just below the bubble. It is the app's DOM menu, the
+    <figcaption><strong>Pressed</strong> – the Select menu opens just below the bubble, which stays visible; the page may
+      be scrolled under the menu, and the bubble goes with it. It is the app's DOM menu, the
       same <code>MenuList</code> the menu layer draws elsewhere (<a href="../menu/index.html">Menu</a> card).</figcaption></figure>
   <figure class="ds-frame"><div class="hb-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
     <div class="hb-target hb-target--scrolled"></div><span class="hb-bubble hb-bubble--scrolled"><svg data-icon="ellipsis" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
-    <figcaption><strong>The page scrolls</strong> – the bubble follows the outline's reported box and is placed again on
-      each move, so it never sits on the element or off the page.</figcaption></figure>
+    <figcaption><strong>The page scrolls</strong> – the engine paints the bubble with the element, so both move together; 200 ms after
+      the last move Erfana's window draws it again, never on the element or off the page.</figcaption></figure>
   <figure class="ds-frame"><div class="hb-stage" aria-hidden="true"><div class="ds-foreign-page"><p class="ds-foreign-page__heading">Pricing</p></div>
     <div class="hb-target hb-target--framed"></div><span class="hb-bubble"><svg data-icon="ellipsis" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span></div>
     <figcaption><strong>An element in a frame or a closed shadow root</strong> – the same bubble: the host draws it from
@@ -94,11 +105,11 @@ browsed page; the violet line is the Select outline.</p>
   <thead><tr><th>Rule</th><th>Why</th></tr></thead>
   <tbody>
     <tr><td>Look, size, placement and the menu it opens are the <a href="../select-bubble/index.html">Select bubble</a> card's, unchanged</td><td>One bubble in the browser, the Markdown preview and the HTML preview (owner's one UI convention).</td></tr>
-    <tr><td>Drawn by Erfana's window over the page region, never injected into the page</td><td>The browsed page must not be able to see, move or fake it.</td></tr>
+    <tr><td>Drawn over the page region or by the engine, never added to the page's document</td><td>The browsed page must not be able to see, move or fake it.</td></tr>
     <tr><td>A real <code>&lt;button type="button"&gt;</code> out of the Tab order, with the app tooltip “Actions”; a press does not move keyboard focus out of the page</td><td>The selection – and selected words – must survive the press, as on the Select bubble card.</td></tr>
     <tr><td>Only its own square takes the mouse; the rest of the page region stays the page's</td><td>Nothing new may sit in the way of the page.</td></tr>
     <tr><td>Hidden around captures together with the outline</td><td>A screenshot sent to an agent shows the page, not Erfana's marks.</td></tr>
-    <tr><td>A Chromium-drawn bubble (fix 4) replaces it only once measured</td><td>Fix 4 may be dropped from the patch series; the host-drawn bubble is the floor.</td></tr>
+    <tr><td>With no menu open, a Chromium-drawn bubble (fix 4) stands in only while the page moves; at rest the bubble is Erfana's</td><td>Only Erfana's own bubble takes the mouse, and fix 4 may be dropped from the patch series: the host-drawn bubble is the floor.</td></tr>
     <tr><td>In forced colours it takes <code>Highlight</code> and <code>HighlightText</code></td><td>The violet fill is removed in a contrast theme.</td></tr>
   </tbody>
 </table>
@@ -110,16 +121,18 @@ browsed page; the violet line is the Select outline.</p>
   <tr><td><kbd>Esc</kbd></td><td>Closes the menu; then takes the selection and its bubble away; then leaves Select mode</td><td>The page</td></tr>
   <tr><td><kbd>Tab</kbd></td><td>Never lands on the bubble</td><td>Wherever Tab would go without it</td></tr>
 </tbody></table>
-<p class="ds-muted">Held today, on the native view, by <code>BrowserTabPick.select.test.ts</code> and
-<code>actionBubble.test.ts</code> (placement, shared by all three tabs). The new engine's tests land with the Select
-outline work (engine plan A6, § 3.7). Shipping code today: <code>pickBubble.ts</code> and <code>pickSelected.ts</code>
-(browser), <code>src/shared/comments/overlayCore/actionBubble.ts</code> (placement).</p>
+<p class="ds-muted">Held by <code>BrowserTabPick.select.test.ts</code> (selecting and opening),
+<code>pickSelectedMarks.test.ts</code> (Erfana's bubble goes under an open menu and comes back),
+<code>pickHeldBubble.test.ts</code> (where the engine paints its bubble) and
+<code>actionBubble.test.ts</code> (placement, shared by all three tabs). Shipping code: the files in
+<a href="#painters">Who draws it</a>, <code>pickSelected.ts</code>, <code>pickBubble.ts</code> and
+<code>src/shared/comments/overlayCore/actionBubble.ts</code> (placement).</p>
 
 <section id="exceptions">
 <h2>Exceptions</h2>
-<p class="ds-muted">Not yet built: it lands with the page host (engine plan A3) and the Select outline work (A6). Until
-then, and on any OS whose default stays on the native view, the bubble is the one the
-<a href="../select-bubble/index.html">Select bubble</a> card describes, with that card's exceptions.</p>
+<p class="ds-muted">Erfana's bubble is still painted by main on the helper window, not a
+<code>&lt;button&gt;</code> in the window's DOM, so it has no accessible name and no tooltip yet; the
+<a href="../select-bubble/index.html#exceptions">Select bubble</a> card's exceptions apply.</p>
 </section>
 </main>
 </body>

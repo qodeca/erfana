@@ -127,7 +127,8 @@ export async function probeEntryAccess(
   const moved = await accessOf(() => fs.rename(entryPath, probePath))
   if (moved !== 'free') return moved
 
-  await renameBack(fs, probePath, entryPath, probeName, retryDelaysMs)
+  const failure = await renameBack(probePath, entryPath, fs, retryDelaysMs)
+  if (failure) throw stranded(entryPath, probeName, failure)
   return 'free'
 }
 
@@ -144,8 +145,16 @@ async function accessOf(call: () => Promise<unknown>): Promise<EntryAccess> {
   }
 }
 
+/** Why an entry still has its temporary name. */
+export interface RenameBackFailure {
+  /** The file system's code, `name-taken`, or `none` */
+  readonly code: string
+  readonly cause?: unknown
+}
+
 /**
- * Renames the probed entry back, retrying while the failure says "in use".
+ * Gives an entry that Erfana renamed for a moment its own name back, retrying
+ * while the failure says "in use".
  *
  * Node has no rename that refuses to replace, and `rename` replaces a file
  * already at the target: an agent's atomic save landing on the original name
@@ -154,31 +163,29 @@ async function accessOf(call: () => Promise<unknown>): Promise<EntryAccess> {
  * narrows the race to the gap between the check and the rename; it does not
  * close it.
  *
- * @throws ProbeRestoreError when the name was taken, the failure was not an
- *   in-use one, or the retries ran out
+ * @returns `null` when it is back; else why not: the name was taken, the
+ *   failure was not an in-use one, or the retries ran out
  */
-async function renameBack(
-  fs: ProbeFs,
-  probePath: string,
+export async function renameBack(
+  temporaryPath: string,
   entryPath: string,
-  probeName: string,
-  retryDelaysMs: readonly number[]
-): Promise<void> {
+  fs: ProbeFs = realFs,
+  retryDelaysMs: readonly number[] = RESTORE_RETRY_DELAYS_MS
+): Promise<RenameBackFailure | null> {
   let lastError: unknown
   for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
     if (attempt > 0) await sleep(retryDelaysMs[attempt - 1]!)
     try {
-      if (await isNameTaken(fs, entryPath)) throw stranded(entryPath, probeName, 'name-taken')
-      await fs.rename(probePath, entryPath)
-      return
+      if (await isNameTaken(fs, entryPath)) return { code: 'name-taken' }
+      await fs.rename(temporaryPath, entryPath)
+      return null
     } catch (error) {
-      if (error instanceof ProbeRestoreError) throw error
       lastError = error
       const code = errorCode(error)
       if (!code || !IN_USE_CODES.has(code)) break
     }
   }
-  throw stranded(entryPath, probeName, errorCode(lastError) ?? 'none', lastError)
+  return { code: errorCode(lastError) ?? 'none', cause: lastError }
 }
 
 /** Whether something now has the entry's name; a lookup that fails other than "gone" is thrown. */
@@ -194,7 +201,7 @@ async function isNameTaken(fs: ProbeFs, entryPath: string): Promise<boolean> {
 }
 
 /** Logs the item left under its temporary name and returns the error that says where it is. */
-function stranded(entryPath: string, probeName: string, code: string, cause?: unknown): ProbeRestoreError {
+function stranded(entryPath: string, probeName: string, { code, cause }: RenameBackFailure): ProbeRestoreError {
   // The temporary name is Erfana's own; the entry's path goes through redactPath
   logger.error('In-use check left an item renamed', undefined, {
     entry: redactPath(entryPath),

@@ -12,7 +12,9 @@ moved on.
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `src/main/services/FileService.moveItem.test.ts` | 18 | Basic move operations, validation constraints, rename during move, name-conflict handling, error handling, cross-filesystem (EXDEV) fallback, `replaceExisting` |
+| `src/main/services/FileService.moveItem.test.ts` | 21 | Basic move operations, validation constraints, rename during move, name-conflict handling, error handling, `replaceExisting` |
+| `src/main/services/FileService.moveItem.failures.test.ts` | 39 | A Replace that fails keeps the old item; cross-filesystem (EXDEV) copy and delete, and their undo |
+| `src/main/services/FileService.moveItem.letterCase.test.ts` | 6 | Names that differ only in letter case |
 | `src/main/services/FileService.copyItem.test.ts` | 11 | Basic copy operations, auto-numbering for name conflicts, validation constraints, error handling, copy to the same location |
 | `src/main/services/FileService.copyItem.limit.test.ts` | 2 | `MAX_COPY_ATTEMPTS` overflow guard |
 | `src/renderer/src/hooks/useDragDropTree.test.ts` | 46 | `flattenTree` (incl. invariant guard and at-scale behaviour, #60), `buildTree`, `isDescendant`, `getProjection` (with and without the optional node index), the node index itself, flatten timing instrumentation, `canMoveItem` |

@@ -35,6 +35,7 @@ import { webFrameMain } from 'electron'
 import { SRCDOC_TOO_DEEP_ENTRY } from '../../../shared/previewFrameBadgeText'
 import { stablePathDigest } from '../../../shared/stablePathDigest'
 import { logger } from '../LoggingService'
+import { errorFieldsOf } from './previewErrorFields'
 import type { PreviewWebContentsHandle } from './PreviewSessionFactory'
 import type { PreviewPageScope, PreviewPageScopeHolder } from './previewPageScope'
 import {
@@ -106,15 +107,6 @@ function electronFrameFromIds(processId: number, routingId: number): PreviewFram
 /** Only the error's name: a message can quote a path or a preview URL (QG-7 S3). */
 function nameOf(error: unknown): string {
   return error instanceof Error ? error.name : typeof error
-}
-
-/** An error as a log line carries it: {@link nameOf}, plus `code` when it has one. */
-function errorFieldsOf(error: unknown): { error: string; code?: string } {
-  if (!(error instanceof Error)) {
-    return { error: nameOf(error) }
-  }
-  const { code } = error as NodeJS.ErrnoException
-  return typeof code === 'string' ? { error: error.name, code } : { error: error.name }
 }
 
 /** Attach the frame guard, the `srcdoc` check, the failed-load writer and the frame console bridge. */

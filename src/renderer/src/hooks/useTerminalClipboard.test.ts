@@ -29,6 +29,10 @@ vi.mock('../services/textClipboard', () => ({
   }
 }))
 
+// The selection a program draws itself while it captures the mouse; xterm has none then.
+const { mockReadAppSelection } = vi.hoisted(() => ({ mockReadAppSelection: vi.fn() }))
+vi.mock('../components/Panels/TerminalPanel/appSelection', () => ({ readAppSelection: mockReadAppSelection }))
+
 // Platform detection is resolved via the preload bridge (utils/platform);
 // getClipboardAction reads it internally. Mock it so tests drive the
 // macOS-vs-Windows clipboard behavior directly.
@@ -58,6 +62,7 @@ describe('useTerminalClipboard', () => {
 
     // Default to macOS
     mockIsMacOS.mockReset().mockReturnValue(true)
+    mockReadAppSelection.mockReset().mockReturnValue(null)
   })
 
   describe('Initial state', () => {
@@ -571,6 +576,40 @@ describe('useTerminalClipboard', () => {
         })
         // Single paste only — the explicit shortcut must not double-fire.
         expect(mockXterm.paste).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    describe('A selection the program draws itself', () => {
+      const press = (init: KeyboardEventInit, xterm: Terminal): boolean => {
+        const { result } = renderHook(() => useTerminalClipboard({ current: xterm }))
+        return result.current.handleKeyEvent(new KeyboardEvent('keydown', init))
+      }
+
+      beforeEach(() => {
+        mockReadAppSelection.mockReturnValue({ text: 'drawn by the program', visibleOnly: false })
+      })
+
+      it('Cmd+C copies it on macOS', async () => {
+        expect(press({ key: 'c', metaKey: true }, createMockXterm())).toBe(false)
+        await waitFor(() => expect(mockWriteText).toHaveBeenCalledWith('drawn by the program'))
+      })
+
+      it('Ctrl+Shift+C copies it on Windows and Linux', async () => {
+        mockIsMacOS.mockReturnValue(false)
+        expect(press({ key: 'C', ctrlKey: true, shiftKey: true }, createMockXterm())).toBe(false)
+        await waitFor(() => expect(mockWriteText).toHaveBeenCalledWith('drawn by the program'))
+      })
+
+      it('Ctrl+C stays the interrupt on Windows and Linux', () => {
+        mockIsMacOS.mockReturnValue(false)
+        expect(press({ key: 'c', ctrlKey: true }, createMockXterm())).toBe(true)
+        expect(mockWriteText).not.toHaveBeenCalled()
+      })
+
+      it("xterm's own selection wins", async () => {
+        press({ key: 'c', metaKey: true }, createMockXterm(true, 'from xterm'))
+        await waitFor(() => expect(mockWriteText).toHaveBeenCalledWith('from xterm'))
+        expect(mockWriteText).toHaveBeenCalledTimes(1)
       })
     })
 

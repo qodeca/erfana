@@ -135,6 +135,9 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 const KEYS: Record<string, { vk: number; mods: number }> = {
   'ctrl+a': { vk: 0x41, mods: 2 },
   'ctrl+f': { vk: 0x46, mods: 2 },
+  'ctrl+r': { vk: 0x52, mods: 2 },
+  'ctrl+shift+r': { vk: 0x52, mods: 3 },
+  F12: { vk: 0x7b, mods: 0 },
   Return: { vk: 0x0d, mods: 0 },
   Escape: { vk: 0x1b, mods: 0 }
 }

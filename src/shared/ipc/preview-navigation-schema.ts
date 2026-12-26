@@ -134,3 +134,12 @@ export const PreviewResizeHoldPayloadSchema = z
   })
   .strict()
 export type PreviewResizeHoldPayload = z.infer<typeof PreviewResizeHoldPayloadSchema>
+
+/** `preview:reloadRequested` event payload; `ignoreCache` is View > Force Reload. */
+export const PreviewReloadRequestedPayloadSchema = z
+  .object({
+    panelId: PanelIdSchema,
+    ignoreCache: z.boolean()
+  })
+  .strict()
+export type PreviewReloadRequestedPayload = z.infer<typeof PreviewReloadRequestedPayloadSchema>

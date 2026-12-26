@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { readdir, readFile, writeFile, stat, realpath, rm, mkdir, rename as fsRename, cp, copyFile } from 'fs/promises'
+import { readdir, readFile, writeFile, stat, realpath, mkdir, cp, copyFile } from 'fs/promises'
 import type { Dirent } from 'fs'
 import { join, extname, basename, relative, sep, resolve as resolvePath } from 'path'
 import type { IFileService } from '../interfaces/IFileService'
 import { SymlinkDetector } from '../utils/SymlinkDetector'
-import { RollbackHandler } from '../utils/RollbackHandler'
 import { assertValidUserFilename } from '../utils/validateFilename'
 import {
   MAX_SPLIT_DEPTH,
@@ -23,9 +22,14 @@ import { stablePathDigest } from '../../shared/stablePathDigest'
 import { redactQuotedPaths } from '../../shared/redactQuotedPaths'
 import { redactPath } from '../utils/redactUserInput'
 import { logger } from './LoggingService'
-import { atomicWriteText, isAtomicTempName } from '../utils/atomicWrite'
+import { atomicWriteText } from '../utils/atomicWrite'
 import { IMAGE_EXTENSIONS, readImage } from './file/imageRead'
 import { removeFilePermanently, removeTreePermanently, type EntryRemover } from './file/entryRemoval'
+import { assertNotIntoItself, assertReplaceKeepsSource } from './file/moveGuards'
+import { isTemporaryName } from './file/hiddenName'
+import { moveEntry } from './file/moveEntry'
+import { listNameConflicts, pickReplaced } from './file/nameConflict'
+import { replaceEntry } from './file/replaceEntry'
 import { childPath } from '../utils/childPath'
 import { createConcurrencyLimit, type ConcurrencyLimit } from '../utils/concurrencyLimit'
 import { createFindByNameGate, startFindByName, type FindByNameResult } from './file/findByName'
@@ -203,15 +207,15 @@ const joinRelative = (parentRel: string, name: string): string =>
   parentRel === '' ? name : `${parentRel}/${name}`
 
 /**
- * Hidden by name (the walk's snapshot), an atomic-save temp file, or excluded by the project filter.
+ * Hidden by name (the walk's snapshot), a temporary name of Erfana's, or excluded by the project filter.
  * Tested before a node is built, so an excluded folder is never read. Only the
  * entry itself is tested against the exclude list: the walk never enters an
  * excluded folder, so no ancestor can be one.
  */
 function isSkippedEntry(name: string, rel: string | null, scope: WalkScope): boolean {
   if (scope.hiddenPatterns.includes(name)) return true
-  // A save in flight (or left by a crash): never part of the tree
-  if (isAtomicTempName(name)) return true
+  // A save, a move or a Replace in flight is not part of the tree; an item that a crash hid is (`file/hiddenName`)
+  if (isTemporaryName(name)) return true
   if (rel === null || scope.filter === null || !scope.filter.isEntryExcluded(rel)) return false
   scope.excludedEntryCount++
   return true
@@ -274,7 +278,6 @@ export class FileService implements IFileService {
   private projectPath: string | null = null
   private session: Pick<ProjectSession, 'current'> | null = null
   private symlinkDetector = new SymlinkDetector()
-  private rollbackHandler = new RollbackHandler()
 
   // Dynamic hidden patterns (configurable per-project via .erfana/settings.json)
   private hiddenPatterns: string[] = [...DEFAULT_TREE_HIDDEN_PATTERNS]
@@ -620,7 +623,7 @@ export class FileService implements IFileService {
     let rel = ''
     for (const segment of targetSegments(target, realRoot)) {
       rel = joinRelative(rel, segment)
-      if (scope.hiddenPatterns.includes(segment) || isAtomicTempName(segment)) return true
+      if (scope.hiddenPatterns.includes(segment) || isTemporaryName(segment)) return true
       if (scope.filter?.isEntryExcluded(rel)) return true
     }
     return false
@@ -753,7 +756,7 @@ export class FileService implements IFileService {
         isCurrent,
         skip: (entryName, rel, isDirectory) =>
           hiddenPatterns.includes(entryName) ||
-          isAtomicTempName(entryName) ||
+          isTemporaryName(entryName) ||
           (rel !== null && filter !== null && (filter.isEntryExcluded(rel) || (isDirectory && filter.isIgnoredFolder(rel))))
       })
     )
@@ -971,28 +974,13 @@ export class FileService implements IFileService {
    * Check if a name conflicts with existing items in target directory (case-insensitive)
    */
   async checkNameConflict(targetParentPath: string, itemName: string): Promise<boolean> {
-    try {
-      const entries = await readdir(targetParentPath)
-      const lowerName = itemName.toLowerCase()
-      return entries.some(entry => entry.toLowerCase() === lowerName)
-    } catch {
-      // If directory doesn't exist or can't be read, no conflict
-      return false
-    }
+    return (await listNameConflicts(targetParentPath, itemName)).length > 0
   }
 
   /**
-   * Check if a path is a descendant of another path
-   */
-  private isDescendant(possibleDescendant: string, possibleAncestor: string): boolean {
-    const rel = relative(possibleAncestor, possibleDescendant)
-    return !rel.startsWith('..') && !join(possibleAncestor, rel).startsWith(possibleDescendant)
-  }
-
-  /**
-   * Move a file or folder to a new parent directory
-   * Uses fs.rename() for same-filesystem moves, falls back to copy+delete for cross-filesystem
-   * @param replaceExisting - If true, delete existing item at target before moving
+   * Move a file or folder to a new parent directory (`file/moveEntry`)
+   * @param replaceExisting - If true, replace the item at the target; it is deleted only
+   *   after the move worked, and a failed move leaves it there (`file/replaceEntry`)
    */
   async moveItem(sourcePath: string, targetParentPath: string, newName?: string, replaceExisting?: boolean): Promise<{ path: string; isSymlink?: boolean }> {
     // Validate source exists and check if it's a symlink
@@ -1022,69 +1010,24 @@ export class FileService implements IFileService {
     }
 
     // Prevent circular move (folder into its own descendant)
-    if (sourceStats.isDirectory() && this.isDescendant(targetParentPath, sourcePath)) {
-      throw new Error('Cannot move a folder into its own subfolder')
-    }
+    if (sourceStats.isDirectory()) await assertNotIntoItself(sourcePath, targetParentPath)
 
     // Check if target already exists (case-insensitive for cross-platform compatibility)
-    const conflictExists = await this.checkNameConflict(targetParentPath, finalName)
-    if (conflictExists) {
-      if (replaceExisting) {
-        // Delete existing item before move
-        const existingItemPath = childPath(targetParentPath, finalName)
-        try {
-          const existingStats = await stat(existingItemPath)
-
-          if (existingStats.isDirectory()) {
-            await rm(existingItemPath, { recursive: true, force: true })
-          } else {
-            await rm(existingItemPath)
-          }
-
-          logger.info('Replaced existing item', { path: existingItemPath })
-        } catch (deleteError) {
-          const message = deleteError instanceof Error ? deleteError.message : String(deleteError)
-          throw new Error(`Failed to replace existing item: ${message}`)
-        }
-      } else {
-        throw new Error(`An item named "${finalName}" already exists in the target location`)
-      }
+    const conflicts = await listNameConflicts(targetParentPath, finalName)
+    if (conflicts.length > 0 && !replaceExisting) {
+      throw new Error(`An item named "${finalName}" already exists in the target location`)
     }
 
-    // Try fs.rename first (fast, atomic for same filesystem)
-    try {
-      await fsRename(sourcePath, targetPath)
-      return { path: targetPath, isSymlink: this.symlinkDetector.toOptionalFlag(isSymlink) }
-    } catch (error) {
-      const code = (error as { code?: string }).code
-
-      // EXDEV error means cross-filesystem move, fallback to copy+delete with rollback
-      if (code === 'EXDEV') {
-        // Copy to target
-        if (sourceStats.isDirectory()) {
-          await cp(sourcePath, targetPath, { recursive: true, preserveTimestamps: true })
-        } else {
-          await copyFile(sourcePath, targetPath)
-        }
-
-        // Delete original after successful copy
-        try {
-          await rm(sourcePath, { recursive: true, force: true })
-        } catch (deleteError) {
-          // Rollback: Delete the copied item if original deletion fails
-          await this.rollbackHandler.rollbackCopyOnDeleteFailure(
-            sourcePath,
-            targetPath,
-            deleteError
-          )
-        }
-
-        return { path: targetPath, isSymlink: this.symlinkDetector.toOptionalFlag(isSymlink) }
-      }
-
-      // Other errors, rethrow
-      throw error
+    const move = (): Promise<void> => moveEntry(sourcePath, targetPath, sourceStats.isDirectory())
+    if (conflicts.length > 0) {
+      // Under the name it has on the disk
+      const existingItemPath = childPath(targetParentPath, pickReplaced(conflicts, finalName))
+      await assertReplaceKeepsSource(sourcePath, existingItemPath)
+      await replaceEntry(existingItemPath, move)
+    } else {
+      await move()
     }
+    return { path: targetPath, isSymlink: this.symlinkDetector.toOptionalFlag(isSymlink) }
   }
 
   /**

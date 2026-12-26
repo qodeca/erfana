@@ -6,6 +6,8 @@ Complete guide for testing Erfana. This covers both automated tests (Vitest/Play
 
 ## 📚 Documentation Index
 
+**Manual tests of the whole app:** [manual/README.md](./manual/README.md) – every case, written for a computer-use agent, with test data and servers from `npm run manual`. Start with its [smoke set](./manual/smoke.md).
+
 ### Automated Tests (Unit/Integration)
 - Runner: Vitest projects (`main`, `main-perf`, `preload`, `renderer`). `main-perf` holds the main process's timing-budget suites (`*.perf.test.*`), which run last and one at a time – see [ci.md § Quality checks](../ci.md#quality-checks-checksyml), "Timing-budget suites run alone"
 - Commands:
@@ -96,7 +98,7 @@ npm run test:e2e:update-screenshots  # Update visual baselines (on a Mac: e2e-te
 
 **E2E test files** (a selection of the 84 specs in `e2e/`, counted 2026-11-05 – the full list is in [e2e-testing.md § Test files](./e2e-testing.md#test-files)):
 - `html-preview-corpus.e2e.ts` - HTML-preview corpus acceptance (#74): the fixture corpus renders, the native view is sized on open, and the process-isolation floor holds
-- `html-preview-links.e2e.ts` - in-page links and independent previews (sd-074b): a new tab per target and reuse on a second click, `javascript:` refused, a link out of the project refused, `#anchor` scrolls; plus the external-link case, where an `https:` link asks first and the cancelled outcome is read back from the main log
+- `html-preview-links.e2e.ts` - in-page links and independent previews (sd-074b): a new tab per target and reuse on a second click, a `javascript:` link opens no tab, a link out of the project refused, `#anchor` scrolls; plus the external-link case, where an `https:` link asks first and the cancelled outcome is read back from the main log
 - `html-preview-perf.e2e.ts` - the save-to-visible-change gate (sd-074b AC24), asserting the P95 against its budget
 - `html-preview-approval.e2e.ts` - #111: nothing is fetched before approval, Allow then Confirm reaches a terminal state, the script loads inside the page, and the origin is written under `htmlPreview.allowlist.origins`. Uses the `localServer` fixture
 - `html-preview-eviction.e2e.ts` - the fourth preview evicts the first to a still frame, and clicking its tab wakes it live again
@@ -219,14 +221,14 @@ See `specs/archived/spec-t2-019-visual-regression-ci/` for the full specificatio
 
 ### After Making Code Changes
 1. Unit tests: `npm run test`
-2. Run relevant scenarios from [test-scenarios.md](./test-scenarios.md)
+2. Run the [manual smoke set](./manual/smoke.md) and the cases of the part that you changed: `npm run manual -- cases --feature <ID>`
 3. Optionally: build `npm run build` for full-package checks
 
 ### Comprehensive Testing
 1. Run unit/integration tests (Vitest)
 2. Run functional E2E tests: `npm run test:e2e`
 3. Run visual regression tests: `npm run test:e2e:visual`
-4. Run visual scenarios in [test-scenarios.md](./test-scenarios.md)
+4. Run the [manual cases](./manual/README.md#which-cases-to-run) of priority 1 and 2
 
 ### Learning Circuit Electron MCP
 1. Start with simple flows from [test-scenarios.md](./test-scenarios.md)

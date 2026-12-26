@@ -97,6 +97,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [E2E Testing](./testing/e2e-testing.md) - Playwright/Electron E2E guide
   - [E2E Selectors](./testing/e2e-selectors.md) - `data-testid` catalog (`testids.ts` is the source of truth)
   - [Test Scenarios](./testing/test-scenarios.md) - Manual/MCP visual test scenarios
+  - [Manual test scenarios](./testing/manual/README.md) - All test cases for the whole app, for a computer-use agent, with the setup of the machine and the test data
   - [E2E Helpers](./testing/e2e-helpers.md) - Test utility functions
   - [E2E Third-Party](./testing/e2e-third-party.md) - Monaco, xterm.js, Mermaid patterns
   - [E2E Debugging](./testing/e2e-debugging.md) - Debugging and CI/CD

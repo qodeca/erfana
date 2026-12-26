@@ -385,6 +385,10 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-001 the page sch
           ],
           "type": "object",
         },
+        "selected": {
+          "const": true,
+          "type": "boolean",
+        },
         "stack": {
           "items": {
             "maxLength": 40,
@@ -476,6 +480,7 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-001 the page sch
     "refinements": [
       "only a menu, open or context pick on a tokened element carries words",
       "only words are long or crossed",
+      "only a context pick says that text is selected",
       "a pin pick names its key",
       "only a pin pick names a stack",
       "a runtime element is described below a tokened ancestor",
@@ -1106,6 +1111,10 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
         {
           "additionalProperties": false,
           "properties": {
+            "copyable": {
+              "const": true,
+              "type": "boolean",
+            },
             "displayPath": {
               "maxLength": 4096,
               "type": "string",
@@ -1718,6 +1727,12 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
                 ],
                 "type": "object",
               },
+              "threadKey": {
+                "maxLength": 40,
+                "minLength": 1,
+                "pattern": "^[\\w-]+$",
+                "type": "string",
+              },
             },
             "required": [
               "blockKey",
@@ -2240,6 +2255,12 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
                             "lines",
                           ],
                           "type": "object",
+                        },
+                        "threadKey": {
+                          "maxLength": 40,
+                          "minLength": 1,
+                          "pattern": "^[\\w-]+$",
+                          "type": "string",
                         },
                       },
                       "required": [
@@ -3210,6 +3231,10 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
           ],
           "type": "object",
         },
+        "selected": {
+          "const": true,
+          "type": "boolean",
+        },
         "stack": {
           "items": {
             "maxLength": 40,
@@ -3301,6 +3326,7 @@ exports[`preview comment IPC schemas (characterisation) > PIN-C-002 the comment 
     "refinements": [
       "only a menu, open or context pick on a tokened element carries words",
       "only words are long or crossed",
+      "only a context pick says that text is selected",
       "a pin pick names its key",
       "only a pin pick names a stack",
       "a runtime element is described below a tokened ancestor",

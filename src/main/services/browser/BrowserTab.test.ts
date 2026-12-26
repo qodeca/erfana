@@ -190,6 +190,78 @@ describe('navigate (user sources)', () => {
   })
 })
 
+describe('the page name after a load that tells none', () => {
+  /** The engine keeps one history entry for a reload: its name stays, and no title event comes. */
+  const reloadSamePage = (): void => {
+    tab.history('reload')
+    contents.emit('did-navigate', {}, contents.url)
+  }
+
+  it('keeps the name of a page that is reloaded', () => {
+    contents.commit('https://a.test/')
+    contents.entries[0].title = 'Page A'
+    contents.emit('page-title-updated', {}, 'Page A', true)
+    reloadSamePage()
+    expect(tab.state().title).toBe('Page A')
+  })
+
+  it('takes the name back when the history has it only at the end of the load', () => {
+    contents.commit('https://a.test/')
+    contents.emit('page-title-updated', {}, 'Page A', true)
+    contents.entries[0].title = ''
+    reloadSamePage()
+    expect(tab.state().title).toBe('')
+    contents.entries[0].title = 'Page A'
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('Page A')
+  })
+
+  it('cleans that name as any other one', () => {
+    contents.commit('https://a.test/')
+    contents.entries[0].title = 'Bad\u202etxt.exe'
+    contents.emit('page-title-updated', {}, 'Bad\u202etxt.exe', true)
+    reloadSamePage()
+    expect(tab.state().title).toBe('Badtxt.exe')
+  })
+
+  it('never takes the address that the engine puts in the place of a missing name (#448)', () => {
+    contents.commit('http://accounts.google.com.evil.test/')
+    contents.entries[0].title = 'accounts.google.com.evil.test'
+    contents.emit('did-stop-loading')
+    reloadSamePage()
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('')
+  })
+
+  it('remembers the newest names only, so a page that renames itself all the time costs no memory', () => {
+    contents.commit('https://a.test/')
+    for (let n = 0; n <= 100; n++) contents.emit('page-title-updated', {}, `Name ${n}`, true)
+    contents.entries[0].title = 'Name 0'
+    reloadSamePage()
+    expect(tab.state().title).toBe('')
+    contents.entries[0].title = 'Name 1'
+    reloadSamePage()
+    expect(tab.state().title).toBe('Name 1')
+  })
+
+  it('a new name told by the page wins', () => {
+    contents.commit('https://a.test/')
+    contents.entries[0].title = 'Old'
+    contents.emit('page-title-updated', {}, 'New', true)
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('New')
+  })
+
+  it('does not carry the name to another page', () => {
+    contents.commit('https://a.test/')
+    contents.entries[0].title = 'Page A'
+    contents.emit('page-title-updated', {}, 'Page A', true)
+    contents.commit('https://b.test/')
+    contents.emit('did-stop-loading')
+    expect(tab.state().title).toBe('')
+  })
+})
+
 describe('page-started navigations (the page source, S2)', () => {
   it('cancels a main-frame navigation to a refused scheme or an app address, lets http(s) through', () => {
     for (const url of ['vscode://file/x', 'file:///etc/passwd', 'http://localhost:5173/', 'chrome://gpu']) {

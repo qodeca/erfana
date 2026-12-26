@@ -18,7 +18,7 @@ Select text in the editor, or an element in a preview's Select mode, then use it
 
 **Explain** sends its prompt straight away. The other four open a dialog in the middle of the window first. The dialog shows the selected words, the file and lines, and the terminal the prompt goes to. What you typed is kept for that action until you send it.
 
-In the Markdown preview, the prompt actions are in Select mode: turn on **Select mode** (<kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>), then select a block or drag across some words, and select the small **…** button that appears. Its **Select menu** holds **Add comment**, then the same five actions. In Select mode a right-click does nothing; outside it, a right-click in the preview offers only **Copy** and **Select all**. The [built-in browser](../reference/built-in-browser.md#select-mode-and-send) and the [HTML preview](../reference/html-preview.md#comments) use the same Select mode.
+In the Markdown preview, the prompt actions are in Select mode: turn on **Select mode** (<kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>), then select a block or drag across some words, and select the small **…** button that appears. Its **Select menu** holds **Add comment**, then the same five actions. In Select mode a right-click on what is selected opens the same menu; anywhere else it does nothing; outside it, a right-click in the preview offers only **Copy** and **Select all**. The [built-in browser](../reference/built-in-browser.md#select-mode-and-send) and the [HTML preview](../reference/html-preview.md#comments) use the same Select mode.
 
 ![Screenshot of the editor selection context menu.](../images/turn-a-selection/editor-menu.png)
 ![Screenshot of the preview selection context menu.](../images/turn-a-selection/preview-menu.png)

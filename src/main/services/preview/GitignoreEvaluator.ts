@@ -175,14 +175,16 @@ export class GitignoreEvaluator implements IGitignoreEvaluator {
       return false
     }
 
-    // `--literal-pathspecs`: the candidate is a file name, never a pathspec magic.
+    // The candidate is a file name, never pathspec magic: a leading `./` keeps a
+    // name such as `:(top)a.html` literal. `--literal-pathspecs` must not be used
+    // here: `check-ignore` refuses it with exit 128, which reads as "not ignored".
+    const candidate = relPath === '.' ? relPath : `./${relPath}`
     const args = [
-      '--literal-pathspecs',
       ...buildHardeningArgs(projectRoot),
       'check-ignore',
       '--quiet',
       '--',
-      relPath
+      candidate
     ] as const
 
     try {

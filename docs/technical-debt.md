@@ -130,7 +130,7 @@ Moving the block would require synchronized edits to checks.yml + skill + README
 
 ### 8. Renderer components exceed the 500-line guideline
 
-**Severity**: Low — `MarkdownPreview.tsx` (1,335 lines) and `ChatBubble.tsx` (672 lines), measured 2026-10-25 (1,032 and 641 when filed), exceed the 500-line-per-file guideline (pre-existing; out of scope for the issue #203 clipboard change). Both are frozen in `scripts/max-lines-baseline.json` (entry #26), so they can shrink but not grow; `MarkdownPreview.tsx` has since shrunk to 1,184. Candidates for a future decomposition pass.
+**Severity**: Low — `MarkdownPreview.tsx` (1,335 lines) and `ChatBubble.tsx` (672 lines), measured 2026-10-25 (1,032 and 641 when filed), exceed the 500-line-per-file guideline (pre-existing; out of scope for the issue #203 clipboard change). Both are frozen in `scripts/max-lines-baseline.json` (entry #26), so they can shrink but not grow; `MarkdownPreview.tsx` has since shrunk to 1,095. Candidates for a future decomposition pass.
 
 ---
 
@@ -771,7 +771,7 @@ One extra obstacle found since: `PreviewViewService.applyApprovedHosts` returns 
 
 (all under `src/renderer/src/components/Panels/HtmlPreviewPanel/`)
 
-**Re-measured 2026-10-29**: five files have grown since the tables above – `PreviewViewService.pageScope.test.ts` is 504 lines, `PreviewSessionFactory.ts` 500, `PreviewViewService.ts` 472 (475 after #463), `PreviewChromeBand.css` 509 and `HtmlPreviewPanel.tsx` 477 (491 after #507). `usePreviewStillStore.ts` has not been split out.
+**Re-measured 2026-10-29**: five files have grown since the tables above – `PreviewViewService.pageScope.test.ts` is 504 lines, `PreviewSessionFactory.ts` 492, `PreviewViewService.ts` 472 (475 after #463), `PreviewChromeBand.css` 509 and `HtmlPreviewPanel.tsx` 477 (491 after #507). `usePreviewStillStore.ts` has not been split out.
 
 **Recommended Solution**: split on the next behaviour change, as planned above; do not grow the band stylesheet further without moving a block (the nav controls already live in `PreviewNavControls.css`).
 
@@ -797,7 +797,7 @@ One extra obstacle found since: `PreviewViewService.applyApprovedHosts` returns 
 
 **Severity**: Low
 
-**Impact**: The rule "log an error's name and code, never its message" (a Node error quotes the path or URL it failed on) is correct at every site #124 touched, but each module writes its own helper: local `nameOf` / `codeOf` / `messageOf` / `errorFieldsOf`-style functions in `externalLinkConsent.ts`, `previewLivePipeline.ts`, `previewFrameEvents.ts`, `previewLiveTeardown.ts`, `PreviewLiveView.ts`, `previewLivePage.ts`, `previewViewEviction.ts`, `PreviewStillFrameCache.ts`, `PreviewSessionFactory.ts` and `previewEntryWatch.ts` (main), plus inline `error.name` reads in `previewTabMove.ts` (renderer). A new site copies whichever neighbour it lands next to.
+**Impact**: The rule "log an error's name and code, never its message" (a Node error quotes the path or URL it failed on) is correct at every site #124 touched, but each module writes its own helper: local `nameOf` / `codeOf` / `messageOf` / `errorFieldsOf`-style functions in `externalLinkConsent.ts`, `previewFrameEvents.ts` (`nameOf`), `previewLivePage.ts` and `previewEntryWatch.ts` (main), plus inline `error.name` reads in `previewTabMove.ts` (renderer). A new site copies whichever neighbour it lands next to. The shared one is `previewErrorFields.ts`, used by nine preview modules, `previewLivePipeline.ts` and `previewViewEviction.ts` among them; move the others to it.
 
 **Problem**: `redactedLogError` (`src/main/utils/redactUserInput.ts`) is not the shared answer as it stands: it rewrites only `INVALID_FILENAME` app errors and syscall-shaped errors with a quoted absolute path, and leaves a plain `Error` message untouched.
 
@@ -1221,7 +1221,7 @@ The QG-8 review of the #485 / #486 / #487 follow-ups (rounds 1 and 2) accepted t
 |---|---|---|---|
 | F6 | The real `shell.trashItem` is never run by an automated test: unit tests mock it, and e2e swaps it for a stub (`src/main/testHooks/trashHook.ts`) | No CI runner can use a real Recycle Bin / Trash. **The Windows manual check is a merge gate**: delete a file, a folder with a watched subfolder, a folder with a `.git` or `node_modules` subfolder (alone, and with a file below it open in a tab), a file open in a tab, a folder that is a terminal's working folder (expect the in-use error) and a link; each lands in the Recycle Bin and restores. macOS through the erfana-macos session; Linux unverified | Electron or CI offers a scriptable trash |
 | F8 | The delete questions' titles "Delete File" / "Delete Folder" are title case and not questions, unlike "Delete permanently?" and the Dialog and Writing cards | Older than #486; both cards are `proposed`, and renaming touches about ten sites (e2e waits, the capture script, `claims.json`, unit tests) | One sweep of every dialog title |
-| F19 | A parent folder swapped for a link between the confinement check and the removal can redirect the delete (a time-of-check to time-of-use gap) | Older than #486, and present for every confined write; closing it is a confinement redesign | The confinement layer is reworked |
+| F19 | A parent folder swapped for a link between the confinement check and the removal can redirect the delete (a time-of-check to time-of-use gap) | Older than #486, and present for every confined write. Since ADR 0015 it also covers a file outside the project that the user opened from the terminal, for example in `/private/tmp`, where other programs can write; closing it is a confinement redesign | The confinement layer is reworked |
 | F28 | `.dialog-message` has no `overflow-wrap: anywhere`, so a very long name without spaces overflows the delete questions | Older than #486 (the old messages embedded the name too); `Dialog.css` is shared | A small Dialog fix: one line |
 | #485 rest | A page reload closes the window's project (`page-reloaded`), but its terminals (PTYs) and its git watcher are cleaned up only when the window is destroyed, not on a reload | Out of #485's scope (the reopen); found while fixing it | Reload cleanup is next touched |
 | R5 | The rule for when a released file watch may arm again (held, no project switch suspending it, no delete holding it) is spelled out separately in `attach`, `resumeEntry`, `rearmReleased` and `rearmAll` (`FileWatchCore.ts`, `FileWatcherService.ts`); one `mayArm(entry)` predicate would state it once | The release × project switch × wake tests in `FileWatcherService.release.test.ts` pin the behaviour; refactoring arming in a review round puts the core #478 path at risk for readability only | Arming is next changed |

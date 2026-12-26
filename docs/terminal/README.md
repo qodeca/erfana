@@ -95,7 +95,7 @@ Full copy/paste operations with keyboard shortcuts and context menu.
 
 **Context Menu**:
 - Right-click (or Shift+F10 / the Menu key, #90) opens context menu with Copy and Paste options
-- Copy is disabled when no text is selected
+- Copy is disabled when no text is selected and the menu is not on a link
 - Platform-specific shortcut display: the paste key that really works there – ⌘V on macOS, Ctrl+V on Windows, Ctrl+Shift+V on Linux (`terminalPasteShortcut`)
 
 **Behavior**:
@@ -119,7 +119,7 @@ Clickable file path links in terminal output with intelligent path resolution.
 - Detects absolute, relative, and project-relative paths
 - Supports `@`-prefixed paths from CLI tools (e.g., `@src/main/index.ts`) – the `@` is stripped and the underlying path is opened; `@scope/package` references (e.g., `@types/node`) are preserved and not treated as file paths
 - Supports line:column notation (`:42:10`, `(15,3)`) and `:line-line` range notation (e.g., `:22-24`) – navigates to the first line of the range
-- Path validation with LRU cache (100 entries, 30s TTL)
+- Path validation with LRU cache (1000 entries, 30s TTL); one row asks at most 100 questions
 - Click to open the file – Markdown and text paths open in the Monaco editor at the given line/column, image paths open in the image viewer instead (`openFileInPanel`, #70)
 - Multi-line link ranges – links span correctly across xterm-wrapped and CLI-wrapped lines
 
@@ -141,6 +141,7 @@ Clickable file path links in terminal output with intelligent path resolution.
 - Three CLI patterns: tool output (`Write(`, `Read(`, etc.), `Saved to`/`Wrote to`, `@`-prefixed paths
 - Phase 2 replaces Phase 1 data when a CLI group is found (mutually exclusive – CLI-formatted lines are short)
 - Position mapping via `joinedPosToBuffer()` converts joined text positions back to buffer coordinates
+- **Table cells**: a path broken inside a cell is joined with the same cell of the next rows, when both rows have the same borders in the same columns and the file exists; the part in each row is a link to the whole path
 
 **Architecture** (Pure Logic Extraction):
 - `filePathLinks.logic.ts`: Path detection, fallback matchers for paths with spaces
@@ -150,7 +151,12 @@ Clickable file path links in terminal output with intelligent path resolution.
 - `smartPathResolver.logic.ts`: Resolution orchestration
 - `useFilenameIndex.ts`: Lazy index management hook
 - `FilePickerDialog.tsx`: Disambiguation UI component
-- `useTerminalFileLinks.ts`: Hook integrating all detection phases
+- `tableCellJoin.logic.ts`: Paths broken inside a table cell
+- `useTerminalFileLinks.ts`: Hook that registers the links with xterm
+- `terminalRowLinks.ts`: Builds the links of one row from all detection phases
+- `terminalRowText.ts`: Reads the text of a row
+- `terminalPathDisk.ts`: Checks on the disk, with a cache
+- `terminalLinkTarget.ts`: What a path leads to, and what a click does
 
 **Files**:
 - `src/renderer/src/utils/cliWrapJoin.logic.ts` – Pure logic (no React/xterm deps)

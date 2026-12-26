@@ -49,7 +49,7 @@ function register(options: {
 }): { copySelection: Mock } {
   const copySelection = vi.fn(options.copySelection ?? (() => true))
   dispose = registerPreviewCopyHandlers({
-    service: { copySelection },
+    service: { copySelection, selectAll: vi.fn(() => false) },
     isTrustedSender: () => options.trusted !== false,
     resolveWindow: () => (options.window === undefined ? { id: WINDOW_ID } : options.window)
   })
@@ -131,7 +131,7 @@ describe('preview:copySelection', () => {
     function registerDefault(): { copySelection: Mock } {
       const copySelection = vi.fn(() => true)
       dispose = registerPreviewCopyHandlers({
-        service: { copySelection },
+        service: { copySelection, selectAll: vi.fn(() => false) },
         isTrustedSender: () => true
       })
       return { copySelection }
@@ -165,6 +165,7 @@ describe('preview:copySelection', () => {
     const home = '/Users/alice'
     dispose = registerPreviewCopyHandlers({
       service: {
+        selectAll: () => false,
         copySelection: () => {
           throw Object.assign(new Error(`EACCES: permission denied, open '${home}/site/a.html'`), {
             code: 'EACCES'
@@ -191,6 +192,37 @@ describe('preview:copySelection', () => {
     dispose?.()
     dispose = null
 
+    expect(handlers[PreviewChannels.COPY_SELECTION]).toBeUndefined()
+  })
+})
+
+describe('preview:selectAll', () => {
+  const selectAllOf = (service: { selectAll: Mock }, trusted = true): ((arg: unknown) => Promise<unknown>) => {
+    dispose = registerPreviewCopyHandlers({
+      service: { copySelection: vi.fn(() => true), ...service },
+      isTrustedSender: () => trusted,
+      resolveWindow: () => ({ id: WINDOW_ID })
+    })
+    return arg => handlers[PreviewChannels.SELECT_ALL]({ sender: {} }, arg)
+  }
+
+  it("selects in the panel's page, in the sender's own window", async () => {
+    const selectAll = vi.fn(() => true)
+    await expect(selectAllOf({ selectAll })({ panelId: PANEL_ID })).resolves.toEqual({ ok: true })
+    expect(selectAll).toHaveBeenCalledWith(PANEL_ID, WINDOW_ID)
+  })
+
+  it('refuses an untrusted sender, and a payload with an extra key, without asking the service', async () => {
+    const selectAll = vi.fn(() => true)
+    await expect(selectAllOf({ selectAll }, false)({ panelId: PANEL_ID })).resolves.toEqual(REFUSED)
+    await expect(selectAllOf({ selectAll })({ panelId: PANEL_ID, windowId: 2 })).resolves.toEqual(REFUSED)
+    expect(selectAll).not.toHaveBeenCalled()
+  })
+
+  it('goes with the copy channel when the registration is removed', () => {
+    selectAllOf({ selectAll: vi.fn(() => true) })
+    dispose?.()
+    expect(handlers[PreviewChannels.SELECT_ALL]).toBeUndefined()
     expect(handlers[PreviewChannels.COPY_SELECTION]).toBeUndefined()
   })
 })

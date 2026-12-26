@@ -9,7 +9,7 @@
  * the sender check are faked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import path, { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
@@ -266,6 +266,57 @@ describe('file-watch:* handlers', () => {
       await expect(call('writeText', { filePath: file, content: 'x' })).rejects.toThrow('Untrusted sender')
       await expect(call('unsubscribe', { watchId: randomUUID() })).resolves.toMatchObject({ success: false })
       expect(readFileSync(file, 'utf8')).toBe('# A\r\n\r\nstart\r\n')
+    })
+
+    it('a file outside the project works on every channel once the user opened it, and only that file', async () => {
+      const opened = join(outside, 'secret.md')
+      const neighbour = join(outside, 'other.md')
+      writeFileSync(neighbour, 'other')
+      await register()
+      const subscribe = (filePath: string) => call('subscribe', { watchId: randomUUID(), filePath, profile: 'editor' })
+      await expect(subscribe(opened)).resolves.toEqual({ status: 'refused', code: 'OUTSIDE_PROJECT' })
+
+      const { outsideFiles } = await import('../services/outsideFiles')
+      outsideFiles.allow(1, opened, realpathSync.native(opened))
+
+      await expect(subscribe(opened)).resolves.toMatchObject({ status: 'started' })
+      const read = await call('readText', { filePath: opened })
+      expect(read).toMatchObject({ status: 'ok', text: 'secret' })
+      await expect(call('probe', { filePath: opened, knownHash: read.stamp.hash })).resolves.toMatchObject({ status: 'same' })
+      // A save that does not say for which project it is could come from one that is closed
+      await expect(call('writeText', { filePath: opened, content: 'late', expectedStamp: read.stamp })).rejects.toThrow('project generation')
+      expect(readFileSync(opened, 'utf8')).toBe('secret')
+      const written = await call('writeText', { filePath: opened, content: 'mine', expectedStamp: read.stamp, generation: 1 })
+      expect(written.status).toBe('written')
+      expect(readFileSync(opened, 'utf8')).toBe('mine')
+
+      await expect(subscribe(neighbour)).resolves.toEqual({ status: 'refused', code: 'OUTSIDE_PROJECT' })
+      await expect(call('readText', { filePath: neighbour })).resolves.toEqual({ status: 'outside-project' })
+      await expect(call('writeText', { filePath: neighbour, content: 'x' })).rejects.toThrow()
+      expect(readFileSync(neighbour, 'utf8')).toBe('other')
+    })
+
+    it.skipIf(process.platform === 'win32')('a project link to a file the user opened is refused on every channel, until the user opens that link', async () => {
+      const opened = join(outside, 'secret.md')
+      const link = join(tmp, 'notes.md')
+      symlinkSync(opened, link)
+      await register()
+      const { outsideFiles } = await import('../services/outsideFiles')
+      const real = realpathSync.native(opened)
+      outsideFiles.allow(1, opened, real)
+
+      const subscribe = () => call('subscribe', { watchId: randomUUID(), filePath: link, profile: 'editor' })
+      await expect(subscribe()).resolves.toEqual({ status: 'refused', code: 'OUTSIDE_PROJECT' })
+      await expect(call('probe', { filePath: link })).resolves.toEqual({ status: 'unreadable', code: 'OUTSIDE_PROJECT' })
+      await expect(call('readText', { filePath: link })).resolves.toEqual({ status: 'outside-project' })
+      await expect(call('writeText', { filePath: link, content: 'stolen' })).rejects.toThrow('outside the project')
+      expect(readFileSync(opened, 'utf8')).toBe('secret')
+
+      outsideFiles.allow(1, link, real)
+      await expect(subscribe()).resolves.toMatchObject({ status: 'started' })
+      await expect(call('readText', { filePath: link })).resolves.toMatchObject({ status: 'ok', text: 'secret' })
+      await expect(call('writeText', { filePath: link, content: 'mine', generation: 1 })).resolves.toMatchObject({ status: 'written' })
+      expect(readFileSync(opened, 'utf8')).toBe('mine')
     })
 
     it('F5: outside and UNC paths are refused with zero file-system calls', async () => {

@@ -38,7 +38,7 @@
  * )}
  * ```
  */
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useLatestRef } from '../../hooks/useLatestRef'
 import { createPortal } from 'react-dom'
 import { placeMenu } from '../../../../shared/menuLayer/menuPlacement'
@@ -62,7 +62,8 @@ const NO_ACTION = (): void => undefined
  * of the accessibility tree, taking no focus and registering no occluder.
  */
 function MenuMeasure({ props, onMeasured }: { props: ContextMenuProps; onMeasured: (width: number, height: number) => void }): JSX.Element | null {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLDivElement | null>(null)
+  const attach = useCallback((element: HTMLDivElement | null) => void (ref.current = element), [])
   const portalRoot = document.getElementById('portal-root')
   const report = useLatestRef(onMeasured)
   // Once, after the first layout: the answer routes the menu and this pass unmounts.
@@ -82,7 +83,7 @@ function MenuMeasure({ props, onMeasured }: { props: ContextMenuProps; onMeasure
       onTab={NO_ACTION}
       takeFocus={false}
       ariaHidden
-      menuRef={ref}
+      menuRef={attach}
       containerTestId={`${props.containerTestId ?? 'context-menu'}-measure`}
       className={props.className}
       style={{ position: 'fixed', left: 0, top: 0, visibility: 'hidden', pointerEvents: 'none' }}

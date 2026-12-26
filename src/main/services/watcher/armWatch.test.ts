@@ -7,10 +7,11 @@
  * A fake disk and fake watchers; no module mocks.
  */
 import path from 'path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { FSWatcher } from 'chokidar'
 import { armWatch, checkTarget, inspectTarget, type ArmFs, type ArmWatchDeps } from './armWatch'
 import type { WatchEntry } from './watchTypes'
+import { outsideFiles } from '../outsideFiles'
 import type { ProjectSessionSnapshot } from '../session/ProjectSession'
 
 const ROOT = path.resolve(path.sep, 'proj')
@@ -105,6 +106,22 @@ describe('armWatch', () => {
 
     expect(created).toHaveLength(1)
     expect(created[0].close).not.toHaveBeenCalled()
+  })
+
+  it('never binds a project file that is now a link to a file the user opened outside', async () => {
+    const { entry, deps, disk, created } = setup()
+    await armWatch(entry, deps)
+    const opened = path.resolve(path.sep, 'elsewhere', 'opened.md')
+    outsideFiles.allow(SESSION.generation, opened, opened)
+    onTestFinished(() => outsideFiles.clear())
+    disk.links.set(FILE, opened)
+    disk.files.set(opened, { ino: 9 })
+
+    await expect(armWatch({ ...entry, outside: 'opened' }, { ...deps, isCurrent: () => true })).resolves.toBe('outside-project')
+    expect(created).toHaveLength(1)
+    // The opened file itself, for an entry that opted in and for one that did not
+    await expect(checkTarget(opened, SESSION, deps.fs, 'opened')).resolves.toMatchObject({ real: opened })
+    await expect(checkTarget(opened, SESSION, deps.fs)).resolves.toBe('outside-project')
   })
 
   it('keeps following an in-project link to an in-project file (N2)', async () => {

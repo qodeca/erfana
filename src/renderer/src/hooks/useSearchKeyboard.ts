@@ -13,6 +13,8 @@ import { useLatestRef } from './useLatestRef'
 interface UseSearchKeyboardOptions {
   /** Optional ref to Monaco editor for getting selected text */
   editorRef?: React.RefObject<MonacoEditorHandle | null>
+  /** False while another tab is in front: every open tab stays mounted, and only one may answer. Default true. */
+  enabled?: boolean
 }
 
 /**
@@ -52,6 +54,8 @@ export function useSearchKeyboard(options?: UseSearchKeyboardOptions): void {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
+      if (optionsRef.current?.enabled === false) return
+
       // Detect platform
       const isMac = isMacOS()
       const modifierKey = isMac ? e.metaKey : e.ctrlKey

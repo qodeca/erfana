@@ -240,6 +240,14 @@ describe('HtmlPreviewPanel – a move closes a find bar the reader was in', () =
     expect(toggle).toHaveFocus()
   })
 
+  it('closes with the tab: the next one starts without its words', async () => {
+    const { element, unmount } = renderPanel(OVERVIEW.filePath)
+    act(() => useSearchStore.getState().openSearch('one'))
+    await waitFor(() => expect(element.querySelector('.search-input')).not.toBeNull())
+    unmount()
+    expect(useSearchStore.getState()).toMatchObject({ isOpen: false, query: '' })
+  })
+
   it('keeps the find bar open for a #section step on the same page', async () => {
     const { element } = renderPanel(OVERVIEW.filePath)
     act(() => useSearchStore.getState().openSearch())

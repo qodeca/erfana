@@ -99,6 +99,27 @@ export function shouldPassThrough(
   return getClipboardAction(event, hasSelection, platform) === 'none'
 }
 
+/** What the terminal menu's Copy takes: xterm's selection, one a program drew itself, a link, or nothing. */
+export type TerminalCopySource = 'terminal' | 'program' | 'link' | 'none'
+
+/**
+ * The copy shortcut the terminal menu shows: the one that copies the same thing.
+ * Off macOS Ctrl+C is the interrupt while only a program's own selection is
+ * there, so that one needs Ctrl+Shift+C. No key copies a link.
+ *
+ * @param source What Copy takes now
+ * @param platform Optional platform override, for tests
+ * @returns The key and modifiers for `formatShortcut`, or null for no hint
+ */
+export function terminalCopyShortcut(
+  source: TerminalCopySource,
+  platform?: NodeJS.Platform
+): { key: string; modifiers: ShortcutModifiers } | null {
+  if (source === 'link') return null
+  const shift = source === 'program' && !isMacOS(platform)
+  return { key: 'C', modifiers: shift ? { mod: true, shift } : { mod: true } }
+}
+
 /**
  * The paste shortcut the terminal menu shows: the one that really pastes on
  * this platform (#463). Ctrl+V on Windows, Ctrl+Shift+V on Linux (Ctrl+V sends

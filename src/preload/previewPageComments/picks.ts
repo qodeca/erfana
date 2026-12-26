@@ -99,6 +99,13 @@ export interface PickPayload extends PickTarget {
   readonly point?: Point
   /** The selected words a menu, open or context pick is about (024-FR-004); main checks them against the file. */
   readonly sel?: PageSel
+  /**
+   * A `context` pick made while text is selected in the frame, whatever it is
+   * and wherever the pointer is: also a whole element's text, or text that no
+   * comment can go on – cases {@link sel} says nothing about. It only turns the
+   * menu's Copy on.
+   */
+  readonly selected?: true
   /** The selection was longer than 200 code points. */
   readonly long?: true
   /** The selection ran past the target and was cut to it. */
@@ -278,14 +285,27 @@ export function labelPart(kind: PickKind, element: Element): Pick<PickPayload, '
   return kind === 'menu' ? { label: kindAndName(element) } : {}
 }
 
+/** What a `context` pick reads of the page's selection. */
+export interface ContextSelection {
+  /** The words a comment could go on, if any. */
+  readonly words: PageWords | null
+  /** Text is selected in the frame, so there is something to copy. */
+  readonly selected: boolean
+}
+
+/** What a `context` pick says about the selection. */
+function selectionPart({ words, selected }: ContextSelection, target: PickTarget): Pick<PickPayload, 'sel' | 'long' | 'crossed' | 'selected'> {
+  return { ...wordsPart(words, target), ...(selected ? { selected: true as const } : {}) }
+}
+
 /** A right-click's `context` pick: on the selected words, or on `element`. */
-export function contextPayload(tokens: TokenRegistry, element: Element, event: MouseEvent, words: PageWords | null, win: Window): PickPayload {
-  const target = describeTarget(tokens, words?.target ?? element)
-  return { kind: 'context', via: 'pointer', ...target, ...wordsPart(words, target), screen: screenOf(event), view: viewOf(win) }
+export function contextPayload(tokens: TokenRegistry, element: Element, event: MouseEvent, selection: ContextSelection, win: Window): PickPayload {
+  const target = describeTarget(tokens, selection.words?.target ?? element)
+  return { kind: 'context', via: 'pointer', ...target, ...selectionPart(selection, target), screen: screenOf(event), view: viewOf(win) }
 }
 
 /** A key press's `context` pick (K-1): on the selected words, or on `element`, opening at `point`. */
-export function contextKeyPayload(tokens: TokenRegistry, element: Element, words: PageWords | null, point: Point, win: Window): PickPayload {
+export function contextKeyPayload(tokens: TokenRegistry, element: Element, selection: ContextSelection, point: Point, win: Window): PickPayload {
   const target = describeTarget(tokens, element)
-  return { kind: 'context', via: 'keyboard', ...target, ...wordsPart(words, target), point, view: viewOf(win) }
+  return { kind: 'context', via: 'keyboard', ...target, ...selectionPart(selection, target), point, view: viewOf(win) }
 }

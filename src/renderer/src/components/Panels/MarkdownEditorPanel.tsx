@@ -20,22 +20,23 @@ import { IDockviewPanelProps } from 'dockview'
 import * as monaco from 'monaco-editor'
 import { MonacoEditorHandle } from '../Editor/MonacoMarkdownEditor'
 import { MarkdownPreviewHandle } from '../Editor/MarkdownPreview'
+import { requestHeadingJump } from '../Editor/headingJumps'
 import { EditorContextMenu } from '../ContextMenu/EditorContextMenu'
 import { FreshnessNotice } from '../FileConflictNotification/FreshnessNotice'
 import { selectNotice } from '../FileConflictNotification/freshnessNoticeCopy'
 import { useDialog } from '../Dialog'
 import { useToast } from '../Toast/ToastContext'
 import { useProjectStore } from '../../stores/useProjectStore'
-import { useSearchStore } from '../../stores/useSearchStore'
 import { getBasename } from '../../utils/fileUtils'
 import { openFileInPanel } from '../../utils/openFileInPanel'
 import { logger } from '../../utils/logger'
 import { useAutoSave } from '../../hooks/useAutoSave'
 import { useFileWatcher } from '../../hooks/useFileWatcher'
-import { useSearchKeyboard } from '../../hooks/useSearchKeyboard'
-import { MonacoSearchProvider, PreviewSearchProvider } from '../../providers/search'
+import { closeUnsavedTab } from '../../utils/closeUnsavedTab'
 
 // Extracted hooks
+import { useEditorSearch } from '../Editor/MarkdownEditorPanel/hooks/useEditorSearch'
+import { usePreviewSelectAll } from '../Editor/usePreviewSelectAll'
 import { useScrollSync } from '../Editor/MarkdownEditorPanel/hooks/useScrollSync'
 import { useExportHandlers } from '../Editor/MarkdownEditorPanel/hooks/useExportHandlers'
 import { useEditorContextMenu } from '../../hooks/useEditorContextMenu'
@@ -169,27 +170,8 @@ export function MarkdownEditorPanel(
   // Search Integration
   // =========================================================================
 
-  // Create search provider instances (memoized to avoid recreation)
-  const monacoProvider = useMemo(() => new MonacoSearchProvider(editorRef), [])
-  const previewProvider = useMemo(() => new PreviewSearchProvider(previewRef), [])
-
-  // Global keyboard shortcuts for search (Cmd/Ctrl+F)
-  useSearchKeyboard({ editorRef })
-
-  // Reset search when file changes (FR-013)
-  useEffect(() => {
-    useSearchStore.getState().resetSearch()
-    monacoProvider.clearHighlights()
-    previewProvider.clearHighlights()
-  }, [currentFile?.path, monacoProvider, previewProvider])
-
-  // Cleanup providers on unmount
-  useEffect(() => {
-    return () => {
-      monacoProvider.dispose()
-      previewProvider.dispose()
-    }
-  }, [monacoProvider, previewProvider])
+  const { monacoProvider, previewProvider } = useEditorSearch({ editorRef, previewRef, filePath: currentFile?.path, active: isActivePanel })
+  usePreviewSelectAll(isActivePanel, () => previewHandleRef.current?.element ?? null)
 
   // =========================================================================
   // File Watcher Hook
@@ -457,16 +439,18 @@ export function MarkdownEditorPanel(
   // Keyboard Shortcuts Hook
   // =========================================================================
   // `isActivePanel` (declared with the state above) gates every shortcut.
+  const closeTab = () => props.api.close()
+  // Read the store the tab's dirty dot and close button read, when the user
+  // asks to close. `currentFile.modified` is React state and can lag the edit,
+  // so a quick ⌘W after typing saw a clean file and discarded the change.
+  const isUnsaved = () =>
+    panelId !== undefined
+      ? useProjectStore.getState().dirtyPanelIds.has(panelId)
+      : (currentFile?.modified ?? false)
   useKeyboardShortcuts({
     onSave: () => handleSave('user'),
-    onClose: () => props.api.close(),
-    // Read the store the tab's dirty dot and close button read, at keypress
-    // time. `currentFile.modified` is React state and can lag the edit, so a
-    // quick ⌘W after typing saw a clean file and discarded the change.
-    isModified: () =>
-      panelId !== undefined
-        ? useProjectStore.getState().dirtyPanelIds.has(panelId)
-        : (currentFile?.modified ?? false),
+    onClose: closeTab,
+    isModified: isUnsaved,
     showConfirm,
     fileName: currentFile?.path ? getBasename(currentFile.path) : null,
     // Without this, one ⌘W closed every open tab and one ⌘S wrote every open
@@ -561,10 +545,8 @@ export function MarkdownEditorPanel(
     // `eslint-disable`) now that #74 ships an explicit "Open as source" path.
     const editorPanel = openFileInPanel(dockviewApi, targetFilePath, { kind: 'editor' })
 
-    // Scroll to anchor if provided
-    if (anchor && editorPanel) {
-      previewHandleRef.current?.scrollToAnchor(anchor)
-    }
+    // The heading is in the opened file, so its own preview does the jump
+    if (anchor && editorPanel) requestHeadingJump(String(editorPanel.params?.filePath ?? targetFilePath), anchor)
   }, [showToast])
 
   /**
@@ -655,7 +637,8 @@ export function MarkdownEditorPanel(
             notice={selectNotice({ state: watch.state, fileName: getBasename(currentFile.path) || 'File', tab: 'editor', tooLargeSize: watch.tooLargeSize, limitedDismissed })}
             fileName={getBasename(currentFile.path) || 'File'}
             handlers={{
-              restore: () => void handleSave('user'), close: () => props.api.close(),
+              restore: () => void handleSave('user'),
+              close: () => void closeUnsavedTab({ isUnsaved: isUnsaved(), fileName: getBasename(currentFile.path) || 'Untitled', showConfirm, close: closeTab }),
               'reload-from-disk': () => void watch.reloadFromDisk(), 'keep-local': watch.keepLocal,
               'dismiss-conflict': watch.dismissConflict, reload: () => void watch.reloadFromDisk(),
               'dismiss-limited': () => setLimitedDismissed(true)
@@ -687,6 +670,7 @@ export function MarkdownEditorPanel(
             onPreviewRendered={handlePreviewRendered}
             onSelectionChange={setSelectedText}
             isVisible={isPanelVisible}
+            isActive={isActivePanel}
             previewOverlay={comments.overlay}
           />
         </EditorErrorBoundary>

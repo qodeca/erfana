@@ -18,6 +18,12 @@ import type {
 } from '../../../shared/freshness/freshnessTypes'
 import type { TimingProfileName, WatchBucketName } from '../../../shared/freshness/timingProfiles'
 
+/**
+ * The subscriber may also follow a file outside the project that the user
+ * opened (`services/outsideFiles`). Only the `file-watch:subscribe` handler says so.
+ */
+export type OutsideOptIn = 'opened'
+
 /** Who holds a subscription (plan decision 8). */
 export type WatchOwner =
   | { readonly kind: 'window'; readonly webContentsId: number }
@@ -54,6 +60,7 @@ export interface WatchSubscription {
   readonly requestedPath: string
   /** The real path the subscribe resolved; a waitlisted subscription is armed on it later. */
   readonly realPath: string
+  readonly outside?: OutsideOptIn
   /** The session generation when the subscribe began (decision 15). */
   readonly generation: number
   /** The window's page generation when the subscribe began; `null` for an in-process owner. */
@@ -86,6 +93,8 @@ export interface WatchEntry {
   readonly filePath: string
   /** The profile whose gate timings the watcher uses (the one that created the entry). */
   readonly profile: TimingProfileName
+  /** From the subscription that created it: only one that opted in can reach a path outside the project. */
+  readonly outside?: OutsideOptIn
   /** `null` while suspended for a project switch, or before the first arm. */
   watcher: FSWatcher | null
   /** Closed for a project switch; `resumeSuspended` re-arms it (decision 18). */
@@ -107,6 +116,7 @@ export interface SubscribeInput {
   readonly watchId: string
   readonly filePath: string
   readonly profile: TimingProfileName
+  readonly outside?: OutsideOptIn
 }
 
 /** An event for the subscriptions of one entry, before the `watchId` is added. */

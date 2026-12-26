@@ -7,7 +7,9 @@
  */
 import { vi } from 'vitest'
 import { ACTION_BUBBLE_SIZE_PX } from '../../../../../shared/comments/overlayCore/actionBubble'
+import type { BrowserKeyInput } from '../../../../../shared/browser/browserKeys'
 import { BrowserMouseRouter, type RoutedMouseInput } from '../../input/browserMouseRouter'
+import type { BrowserTabPickDeps } from '../browserTabPickDeps'
 import { OutlineBand, type BandStrip } from '../pickBand'
 import { pickHarness, settle, type PickHarness } from './pickHarness'
 
@@ -25,17 +27,18 @@ export interface SelectRig {
   readonly prevented: string[]
 }
 
-export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void } = {}): SelectRig {
+export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void; heldInPage?: boolean; watchZoom?: BrowserTabPickDeps['watchZoom']; mac?: boolean } = {}): SelectRig {
   const draws: BandStrip[][] = []
   const surface = { draw: vi.fn((_bounds: unknown, strips: readonly BandStrip[]) => void draws.push([...strips])), hide: vi.fn(), destroy: vi.fn() }
   const band = new OutlineBand({ open: () => surface, placement: () => ({ clip: { x: 0, y: 0, width: 800, height: 600 }, view: { x: 0, y: 0, width: 800, height: 600 }, zoom: 1 }) })
-  const h = pickHarness({ band, deviceFrozen: options.deviceFrozen })
+  const h = pickHarness({ band, deviceFrozen: options.deviceFrozen, heldInPage: options.heldInPage, watchZoom: options.watchZoom })
   const prevented: string[] = []
   const router = new BrowserMouseRouter({
     state: () => h.state(),
     dispatch: (event) => h.routing.dispatch(event),
     now: () => h.clock.now(),
     doubleClickMs: 500,
+    mac: options.mac,
     focusPage: () => undefined,
     selection: () => h.pick.selection,
     clickPoint: () => h.pick.pointers,
@@ -45,6 +48,7 @@ export function selectRig(options: { deviceFrozen?: (frozen: boolean) => void } 
   h.contents.prependListener('before-mouse-event', (_event: unknown, mouse: RoutedMouseInput) =>
     router.handle({ preventDefault: () => void prevented.push(`${mouse.type}:${mouse.button ?? ''}`) }, mouse)
   )
+  h.contents.on('before-input-event', (_event: unknown, input: BrowserKeyInput) => router.key(input))
   return { h, band, draws, prevented }
 }
 
@@ -53,8 +57,8 @@ export async function selectModeOn(h: PickHarness): Promise<void> {
   await settle()
 }
 
-export async function click(h: PickHarness, at: { x: number; y: number }, button = 'left'): Promise<void> {
-  h.contents.mouse('mouseDown', at.x, at.y, button)
-  h.contents.mouse('mouseUp', at.x, at.y, button)
+export async function click(h: PickHarness, at: { x: number; y: number }, button = 'left', modifiers?: readonly string[]): Promise<void> {
+  h.contents.mouse('mouseDown', at.x, at.y, button, modifiers)
+  h.contents.mouse('mouseUp', at.x, at.y, button, modifiers)
   await settle()
 }

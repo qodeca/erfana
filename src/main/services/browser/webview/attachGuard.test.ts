@@ -35,7 +35,7 @@ describe('the A3 <webview> attach guard', () => {
     deps = { tickets, isMainHost: () => true, expectWebview: vi.fn(() => withdraw), platform: 'linux', defer: (run) => deferred.push(run) }
   })
 
-  const attempt = (src: unknown, prefs: Record<string, unknown> = { nodeIntegration: true, preload: '/evil.js', webSecurity: false, sandbox: false, contextIsolation: false }, params: Record<string, unknown> = {}) => {
+  const attempt = (src: unknown, prefs: Record<string, unknown> = { nodeIntegration: true, preload: '/evil.js', webSecurity: false, sandbox: false, contextIsolation: false, transparent: true, disablePopups: true }, params: Record<string, unknown> = {}) => {
     const event = { preventDefault: vi.fn() }
     const allParams = { ...UNSET_ATTRIBUTES, src, ...params }
     const ok = onWillAttach(deps, host, event, prefs, allParams)
@@ -47,7 +47,8 @@ describe('the A3 <webview> attach guard', () => {
     expect(ok).toBe(true)
     expect(event.preventDefault).not.toHaveBeenCalled()
     // disablePopups is false by name: a page's open reaches the tab's window-open handler (owner decision A8-Q2).
-    expect(prefs).toEqual({ ...BROWSER_WEB_PREFERENCES, session, plugins: false, disablePopups: false })
+    // transparent is false by name: a page without a background of its own is white, as in every browser, not Erfana's dark panel.
+    expect(prefs).toEqual({ ...BROWSER_WEB_PREFERENCES, session, plugins: false, disablePopups: false, transparent: false })
     expect(prefs).not.toHaveProperty('preload')
     expect(params.src).toBe('about:blank')
     for (const key of ['partition', 'useragent', 'httpreferrer']) expect(params).not.toHaveProperty(key)

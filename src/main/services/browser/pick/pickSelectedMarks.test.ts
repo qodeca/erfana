@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
+import { createManualClock } from '../../../../shared/clock'
+import type { PickReader } from './pickCdp'
+import type { PickFrames } from './pickFrames'
 import type { BandMark, OutlineBand } from './pickBand'
+import { IDENTITY } from './pickGeometry'
 import { PickEngineOutline } from './pickEngineOutline'
 import { PAINTED_SCRIPT } from './pickPageMark'
 import { selectedMarks } from './pickSelectedMarks'
@@ -15,7 +19,7 @@ const MARK: BandMark = { outline: { x: 1, y: 2, width: 3, height: 4 }, anchor: {
 
 function rig(patched: boolean) {
   const scripts: string[] = []
-  const contents = { executeJavaScriptInIsolatedWorld: vi.fn(async (_world: number, list: Array<{ code: string }>) => void scripts.push(...list.map((s) => s.code))) }
+  const contents = { executeJavaScriptInIsolatedWorld: vi.fn(async (_world: number, list: Array<{ code: string }>) => (scripts.push(...list.map((s) => s.code)), true)) }
   const sent: Array<{ method: string; params: unknown }> = []
   const engine = new PickEngineOutline({
     call: async (method, params) => {
@@ -25,8 +29,21 @@ function rig(patched: boolean) {
     }
   })
   const marks: Array<BandMark | null> = []
-  const band = { available: true, bubble: null, mark: (m: BandMark | null) => void marks.push(m) } as unknown as OutlineBand
-  const surfaces = selectedMarks(contents, (call) => call, band, engine, () => ({ node: NODE, viewPoint: { x: 0, y: 0 } }))
+  const band = {
+    available: true,
+    // Beside the anchor's top-right corner, wherever that is.
+    get bubble() {
+      const at = marks.at(-1)?.anchor
+      return at === undefined ? null : { x: at.x + 5, y: at.y - 20, width: 24, height: 24 }
+    },
+    mark: (m: BandMark | null) => void marks.push(m)
+  } as unknown as OutlineBand
+  const surfaces = selectedMarks(contents, (call) => call, band, engine, () => ({ node: NODE, viewPoint: { x: 0, y: 0 } }), {
+    reader: { call: async () => ({ quads: [[1, 2, 4, 2, 4, 6, 1, 6]] }) } as unknown as PickReader,
+    frames: { toView: async () => IDENTITY } as unknown as PickFrames,
+    clock: createManualClock(),
+    toView: (box) => box
+  })
   return { scripts, sent, marks, surfaces, engine }
 }
 
@@ -57,6 +74,50 @@ describe('selectedMarks (engine plan A6)', () => {
     r.surfaces.band!.mark(MARK)
     expect(r.marks).toEqual([MARK])
     await vi.waitFor(() => expect(r.marks.at(-1)).toEqual({ ...MARK, outline: null }))
+  })
+
+  it('under an open menu the bubble is off the band and the engine keeps its line; the latest mark is drawn once it closes', async () => {
+    const r = rig(true)
+    await r.engine.available()
+    r.surfaces.band!.mark(MARK)
+    r.surfaces.menu(true)
+    expect(r.marks.at(-1)).toBeNull()
+    expect(r.engine.state.selected?.node).toEqual(NODE)
+
+    const drawn = r.marks.length
+    const moved = { ...MARK, anchor: { ...MARK.anchor, y: 90 } }
+    r.surfaces.band!.mark(moved)
+    expect(r.marks).toHaveLength(drawn)
+
+    r.surfaces.menu(false)
+    expect(r.marks.at(-1)).toEqual({ ...moved, outline: null })
+    // Closed already: nothing is drawn again.
+    r.surfaces.menu(false)
+    expect(r.marks).toHaveLength(drawn + 1)
+  })
+
+  it('a moving element has its bubble from the engine; a menu that opens takes it away there too', async () => {
+    const r = rig(true)
+    await r.engine.available()
+    r.surfaces.band!.mark(MARK)
+    const box = { ...MARK.anchor, y: 90 }
+    r.surfaces.band!.mark({ ...MARK, outline: box, anchor: box })
+    await vi.waitFor(() => expect(r.marks.at(-1)?.bubble).toBeNull())
+    expect(r.engine.state.selected?.bubble).toMatchObject({ offsetX: 5, offsetY: -20 })
+    r.surfaces.menu(true)
+    expect(r.marks.at(-1)).toBeNull()
+    expect(r.engine.state.selected).toMatchObject({ node: NODE, bubble: null })
+  })
+
+  it('a selection that went under the menu is not brought back', async () => {
+    const r = rig(true)
+    await r.engine.available()
+    r.surfaces.band!.mark(MARK)
+    r.surfaces.menu(true)
+    r.surfaces.band!.mark(null)
+    r.surfaces.menu(false)
+    expect(r.marks.at(-1)).toBeNull()
+    expect(r.engine.state.selected).toBeNull()
   })
 
   it('without the patch the in-page mark shows and the band keeps the line (the fallback)', async () => {

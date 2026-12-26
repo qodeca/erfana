@@ -5,6 +5,7 @@
  * it ignores presses for 500 ms after it shows or its items change (G-28, the layer's SEC-6 guard), and a
  * press on the page – seen here as focus moving into the page element – closes it like a click elsewhere.
  */
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { ContextMenu } from './ContextMenu'
@@ -81,6 +82,28 @@ describe('DOM menu over a <webview> page (engine plan A7)', () => {
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Back' }), { key: 'Escape' })
     expect(document.activeElement).toBe(page)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps focus while it opens under StrictMode: a page handed it for a moment would take it back and close the menu', () => {
+    setBrowserPagesInDomForTests(true)
+    const page = pageElement()
+    page.focus()
+    const focus = vi.spyOn(page, 'focus')
+    render(<ContextMenu x={120} y={120} items={[{ label: 'Copy', action: vi.fn() }]} onClose={vi.fn()} />, { wrapper: StrictMode })
+    expect(focus).not.toHaveBeenCalled()
+    expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveFocus()
+  })
+
+  it.each([false, true])('gives focus back to the page when it goes (StrictMode: %s)', (strict) => {
+    setBrowserPagesInDomForTests(true)
+    const page = pageElement()
+    page.focus()
+    const view = render(<ContextMenu x={120} y={120} items={[{ label: 'Copy', action: vi.fn() }]} onClose={vi.fn()} />, {
+      wrapper: strict ? StrictMode : undefined
+    })
+    expect(page).not.toHaveFocus()
+    view.unmount()
+    expect(page).toHaveFocus()
   })
 
   // The page answered the hand-back after the press was over and took the keyboard from the terminal.

@@ -14,6 +14,7 @@
  * 4. On DiagramViewer close, portal returns to 'main'
  */
 
+import type { TerminalMenuTarget } from '../components/Panels/TerminalPanel/terminalMenuTarget'
 import { createContext, useContext, useRef, useState, useCallback, useMemo, type ReactNode } from 'react'
 
 export type PortalTarget = 'main' | 'diagram-viewer'
@@ -73,10 +74,10 @@ interface TerminalPortalContextValue {
   isTerminalReady: boolean
 
   /** Context menu position (null = closed) - global for xterm.js portability */
-  terminalContextMenuPosition: { x: number; y: number } | null
+  terminalContextMenuPosition: ({ x: number; y: number } & Partial<TerminalMenuTarget>) | null
 
   /** Open terminal context menu at position */
-  openTerminalContextMenu: (x: number, y: number) => void
+  openTerminalContextMenu: (x: number, y: number, target?: TerminalMenuTarget) => void
 
   /** Close terminal context menu */
   closeTerminalContextMenu: () => void
@@ -106,7 +107,7 @@ interface TerminalPortalProviderProps {
 
 export function TerminalPortalProvider({ children }: TerminalPortalProviderProps) {
   const [portalTarget, setPortalTargetState] = useState<PortalTarget>('main')
-  const [terminalContextMenuPosition, setTerminalContextMenuPosition] = useState<{ x: number; y: number } | null>(null)
+  const [terminalContextMenuPosition, setTerminalContextMenuPosition] = useState<({ x: number; y: number } & Partial<TerminalMenuTarget>) | null>(null)
 
   const diagramViewerContainerRef = useRef<HTMLDivElement>(null)
   const mainContainerRef = useRef<HTMLDivElement>(null)
@@ -175,8 +176,8 @@ export function TerminalPortalProvider({ children }: TerminalPortalProviderProps
   }, [])
 
   // Context menu handlers for global xterm.js context menu support
-  const openTerminalContextMenu = useCallback((x: number, y: number) => {
-    setTerminalContextMenuPosition({ x, y })
+  const openTerminalContextMenu = useCallback((x: number, y: number, target?: TerminalMenuTarget) => {
+    setTerminalContextMenuPosition({ x, y, ...target })
   }, [])
 
   const closeTerminalContextMenu = useCallback(() => {

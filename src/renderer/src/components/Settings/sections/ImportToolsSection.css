@@ -6,11 +6,6 @@
  * not .settings-description's --color-text-secondary (3.72:1, fails AA), per
  * docs/design-system/system/foundations/colors.html. */
 
-.import-tools-title:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-border-focus);
-  outline-offset: var(--space-1);
-}
-
 .import-tools-intro,
 .import-tools-note,
 .import-tools-hint__text,

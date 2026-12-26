@@ -97,6 +97,16 @@ export interface PreviewFocusPageResult {
 }
 
 /**
+ * Result of `preview:reload`: whether the panel had a page to reload. `false`
+ * – its open failed, or its view was suspended – means only a new
+ * `preview:open` can show one.
+ */
+export interface PreviewReloadResult {
+  /** `true` when a live page was told to reload. */
+  readonly ok: boolean
+}
+
+/**
  * Result of `preview:copySelection` (#463): whether the page was told to copy
  * its selection. A bare flag for the reason {@link PreviewFocusPageResult} is
  * one, and never the copied text: that stays in main and the clipboard.
@@ -260,6 +270,12 @@ export interface PreviewEmitters {
    * valid; the real bundle (`PreviewEmitterBundle` in `emit.ts`) requires it.
    */
   resizeHold?(panelId: string, held: boolean): void
+  /**
+   * View > Reload over the preview tab `panelId` of window `windowId`: its
+   * panel reloads. Only that window hears it, because panel ids are
+   * path-derived. Optional HERE for the same reason as `resizeHold`.
+   */
+  reloadRequested?(panelId: string, ignoreCache: boolean, windowId: number): void
   /**
    * A load main started has committed, or the page stepped to another place
    * in itself (issue #124, part 3 §3.5). `change` names a gated history entry,

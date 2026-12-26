@@ -9,7 +9,7 @@ import {
 } from 'dockview'
 import { MarkdownEditorPanel } from '../../Panels/MarkdownEditorPanel'
 import { ImageViewerPanel, type ImageViewerPanelParams } from '../../Panels/ImageViewerPanel'
-import { HtmlPreviewPanel, type HtmlPreviewPanelParams } from '../../Panels/HtmlPreviewPanel'
+import { SwitchableHtmlPreviewPanel, type HtmlPreviewPanelParams } from '../../Panels/HtmlPreviewPanel'
 import { BrowserPanel } from '../../Panels/BrowserPanel'
 import { PanelErrorBoundary } from '../../Panels/PanelErrorBoundary'
 import { WelcomePanel } from '../../Panels/WelcomePanel'
@@ -36,6 +36,7 @@ import {
   openBrowserTab,
   type BrowserPanelParams
 } from '../../../utils/openBrowserTab'
+import { useTabOverflowOccluder } from '../hooks/useTabOverflowOccluder'
 import { TEST_IDS } from '../../../constants/testids'
 import { WELCOME_PANEL_ID } from '../../../constants/panels'
 
@@ -90,7 +91,7 @@ const HtmlPreviewPanelWithBoundary = (
     resetKey={props.params?.filePath ?? null}
     componentName="HTML preview"
   >
-    <HtmlPreviewPanel {...props} />
+    <SwitchableHtmlPreviewPanel {...props} />
   </PanelErrorBoundary>
 )
 
@@ -155,6 +156,8 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
   // focus into the store, local addresses for the empty tab, and an editor tab
   // for each tab a page opened.
   const areaRef = useRef<HTMLDivElement>(null)
+  // The list of tabs that do not fit opens over the page area: a native page steps aside.
+  useTabOverflowOccluder(areaRef)
   useEffect(
     () =>
       mountBrowserTabEvents({

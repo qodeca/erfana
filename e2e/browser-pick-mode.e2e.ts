@@ -285,11 +285,11 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
 
-    // A right click does nothing in Select mode (owner decisions 2026-12-16) and the page's contextmenu never fires;
-    // the bubble's menu after it is the only one.
+    // A right click on the selected element opens its menu (owner decision 2026-12-25), and the page's contextmenu never fires.
     await flow.passClickWindows()
     await flow.click(cx, cy, 'right')
-    await flow.ui.openBubble(target)
+    await flow.ui.waitForMenu()
+    await expect(flow.actions).toHaveAccessibleName(/^span#target-label, /)
     await flow.pressInMenu('Escape')
     await expect(flow.actions).toHaveCount(0, { timeout: WAIT_MS })
     // Nothing so far – presses, clicks, the double click, the right click – reached the page. The page is held for

@@ -26,6 +26,8 @@ export interface FakeNode {
   readonly attrs?: Record<string, string>
   /** `[x, y, width, height]` in the node's own frame, CSS px; absent for a node with no box. */
   readonly box?: readonly [number, number, number, number]
+  /** An inline element that wraps: each line's box, with `box` around them all; absent: one box. */
+  readonly lines?: ReadonlyArray<readonly [number, number, number, number]>
   /** Border plus padding on each side, CSS px: the content box lies this far inside `box` (none: 0). */
   readonly inset?: number
   /** For an `<iframe>`: the frame it holds. */
@@ -121,8 +123,10 @@ export class FakePage {
   }
 
   private quad(node: FakeNode): number[] | null {
-    if (node.box === undefined) return null
-    const [x, y, w, h] = node.box
+    return node.box === undefined ? null : this.quadOf(node.box)
+  }
+
+  private quadOf([x, y, w, h]: readonly [number, number, number, number]): number[] {
     return [x, y, x + w, y, x + w, y + h, x, y + h]
   }
 
@@ -179,8 +183,8 @@ export class FakePage {
       return { backendNodeId: owner.id }
     })
     c.handle('DOM.getContentQuads', (p) => {
-      const q = this.quad(this.node(p.backendNodeId))
-      return { quads: q === null ? [] : [q] }
+      const { box, lines } = this.node(p.backendNodeId)
+      return { quads: (lines ?? (box === undefined ? [] : [box])).map((line) => this.quadOf(line)) }
     })
     c.handle('DOM.getDocument', (_p, session) => {
       const root = [...this.nodes.values()].find((n) => n.session === session && n.parent === undefined)

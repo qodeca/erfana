@@ -62,4 +62,14 @@ describe('PickPointers', () => {
     expect(pointers.takeClick()).toEqual({ x: 25, y: 22, globalX: 125, globalY: 122 })
     expect(pointers.takeClick()).toBeNull()
   })
+
+  it('a left press the router took as a right one is right with its release, and the next press is left again', () => {
+    const pointers = new PickPointers()
+    pointers.pressIsRight()
+    expect(pointers.buttonOf(at('mouseDown', 5))).toBe('right')
+    expect(pointers.buttonOf(at('mouseUp', 5))).toBe('right')
+    expect(pointers.buttonOf(at('mouseDown', 5))).toBe('left')
+    expect(pointers.buttonOf(at('mouseUp', 5))).toBe('left')
+    expect(pointers.buttonOf(at('mouseDown', 5, 'middle'))).toBe('middle')
+  })
 })

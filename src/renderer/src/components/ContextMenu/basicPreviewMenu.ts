@@ -10,8 +10,8 @@
  */
 import type { ContextMenuItem } from './ContextMenu'
 import { clipboardMenuItems } from './clipboardMenuItems'
+import { menuIconFields } from './menuIcons'
 import { TEST_IDS } from '../../constants/testids'
-import { renderIcon } from '../../utils/iconRegistry'
 import { formatShortcut } from '../../utils/shortcutLabel'
 import { textClipboard } from '../../services/textClipboard'
 
@@ -31,8 +31,7 @@ export interface BasicPreviewMenuSpec {
   /** Text is selected: Copy is enabled. Without it Copy stays, greyed out. */
   readonly canCopy: boolean
   /**
-   * Selects the whole preview. Absent: no Select all item – the HTML preview's
-   * page runs in its own process and has no route for it yet.
+   * Selects the whole preview. Absent: no Select all item.
    */
   readonly selectAll?: () => void
 }
@@ -50,7 +49,7 @@ export function basicPreviewMenuItems(spec: BasicPreviewMenuSpec): ContextMenuIt
     copy,
     {
       label: SELECT_ALL_LABEL,
-      icon: renderIcon('text-select', { 'aria-hidden': true }),
+      ...menuIconFields('text-select'),
       shortcut: formatShortcut('A', { mod: true }),
       action: spec.selectAll,
       testId: SELECT_ALL_TEST_ID

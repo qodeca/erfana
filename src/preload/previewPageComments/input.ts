@@ -101,8 +101,8 @@ function onPressControl(event: Event): boolean {
  * Stop an event from reaching the page. The ONLY place this preload calls
  * `preventDefault` (SEC-02): the comment-mode guard and pin clicks. A
  * `contextmenu` keeps its default unless `onPageInMode`: a right-click on the
- * page in Select mode does nothing (#530, owner decisions 2026-12-16), and on
- * macOS its default selects the word under the pointer.
+ * page in Select mode is Select mode's (#530), and on macOS its default selects
+ * the word under the pointer.
  */
 function swallow(event: Event, onPageInMode = false): void {
   event.stopImmediatePropagation()

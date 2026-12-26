@@ -55,6 +55,12 @@ export function onSelection(win: Window, point: Point): boolean {
   return pointerOnLines(linesOf(win), point)
 }
 
+/** Whether some text – not only spaces – is selected and, with a `point`, the pointer is on it: there is something to copy. */
+export function textSelected(win: Window, point?: Point): boolean {
+  if ((win.getSelection()?.toString() ?? '').trim() === '') return false
+  return point === undefined || onSelection(win, point)
+}
+
 /** Whether the selection shows in `viewport`: words out of view are ignored (C-16, I-12). */
 export function selectionInView(win: Window, viewport: Viewport): boolean {
   return lastLineInView(linesOf(win), viewOf(viewport)) !== null

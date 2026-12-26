@@ -311,7 +311,7 @@ Work budget (added after P3): steps 2–4 use lookup tables built once per parse
 ### 7.1 Enter comment mode
 1. Toggle or Ctrl+Alt+M (macOS Cmd+Option+M) → `preview:commentSetMode {panelId, on: true}`.
 2. Main sends `commentState {mode, showIcons, icons}` to each frame whose file maps via `frameFileMap`, and a mode-only state to every other frame.
-3. Each preload attaches capture-phase `pointerdown/mousedown/mouseup/click/auxclick/dblclick/contextmenu/dragstart/submit` listeners on `window` (registered before any page script). For `isTrusted` events: `stopImmediatePropagation()`, plus `preventDefault()` – for `contextmenu` too on the page in Select mode, because on macOS its default selects the word under the pointer and a right-click there does nothing (#530). Wheel and inner scrollers keep working.
+3. Each preload attaches capture-phase `pointerdown/mousedown/mouseup/click/auxclick/dblclick/contextmenu/dragstart/submit` listeners on `window` (registered before any page script). For `isTrusted` events: `stopImmediatePropagation()`, plus `preventDefault()` – for `contextmenu` too on the page in Select mode, because on macOS its default selects the word under the pointer and a right-click there does nothing (#530; changed 2026-12-25: on what is selected it opens the Select menu at the pointer). Wheel and inner scrollers keep working.
 4. The preload's capture-phase `keydown` handles the picker keys (§3). Only the toggle shortcut is forwarded by main.
 
 ### 7.2 Hover

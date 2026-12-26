@@ -25,7 +25,9 @@
  *   words (the bubble goes to their end); a click on them changes nothing; a
  *   click off them clears them and selects the target. A click on commented
  *   words selects with "Open thread" first in the bubble's menu (M33). A
- *   right-click does nothing. The click never reaches a link, and the rest of
+ *   right-click on what is selected opens the Select menu at the pointer
+ *   (owner decision 2026-12-26); anywhere else it does nothing. The click
+ *   never reaches a link, and the rest of
  *   the click family never reaches the preview's content (`contentGuard.ts`).
  *   The picker keys move real focus between targets: the picked one takes
  *   `tabindex="-1"` and the Focus card's ring (C-08.3, D-06) while it is the
@@ -57,6 +59,7 @@ import { useLatestRef } from '../../../hooks/useLatestRef'
 import { isMacOS } from '../../../utils/platform'
 import { clearPickTabIndex, setPickTabIndex } from './commentContentAttrs'
 import { guardContent } from './contentGuard'
+import { isRightClick } from '../../../../../shared/comments/overlayCore/rightClick'
 import { firstTargetInView, previewTree } from './pickerKeys'
 import type { PreviewCommentAdapter } from './previewAdapter'
 import { useSelectChoice, type SelectChoiceApi } from './useSelectChoice'
@@ -338,10 +341,11 @@ export function useHostPointerKeys(options: HostPointerKeysOptions): HostPointer
       paintPicked(target)
     }
     const onContextMenu = (event: MouseEvent): void => {
-      // Owner decision 2: in Select mode a right-click does nothing at all – no Select menu, no native menu.
+      // In Select mode a right-click opens the Select menu of what is selected, and does nothing anywhere else.
       if (latest.current.mode) {
         event.preventDefault()
         event.stopPropagation()
+        if (isRightClick(event)) choiceRef.current.rightClick(event.target as Node | null, { x: event.clientX, y: event.clientY })
         return
       }
       const target = targetOf(event)

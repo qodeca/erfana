@@ -67,8 +67,8 @@ export interface BandMark {
   readonly after: boolean
   /** The outline's line colour, `#rrggbb`. */
   readonly line: string
-  /** The bubble's body and dots, `#rrggbb`. */
-  readonly bubble: { readonly body: string; readonly ink: string }
+  /** The bubble's body and dots, `#rrggbb`; null: the engine draws it now (`pickMovingBubble.ts`), and only its place is worked out here. */
+  readonly bubble: { readonly body: string; readonly ink: string } | null
 }
 
 /** Where the page is now, in screen DIP, and its zoom. */
@@ -244,7 +244,8 @@ export class OutlineBand {
     const hover = wanted === null ? [] : bandStrips(inSurface(wanted.box, placement), placement.clip)
     // The selected element's line beneath the hover outline, the bubble above both.
     const strips = uncovered([...(mark?.outline ?? []), ...hover, ...(mark?.bubble ?? [])], holes)
-    if (strips.length === 0) return this.suspend()
+    // A bubble the engine draws has a place and no strips: the window stays, empty, for its return.
+    if (strips.length === 0 && (marked?.bubble !== null || mark?.bubbleInView == null)) return this.suspend()
     const colours = wanted?.colours ?? { line: marked?.line ?? '', fill: null }
     const drawn: BandState = { bounds, strips, colours }
     try {
@@ -359,12 +360,15 @@ function markStrips(mark: BandMark, placement: BandPlacement, holes: readonly Bo
   const visible = intersect({ ...origin, width: placement.view.width, height: placement.view.height }, { x: 0, y: 0, ...size })
   const box = visible === null ? null : placeBubble(inSurface(mark.anchor, placement), visible, mark.after, holes)
   if (box === null) return { outline, bubble: [], bubbleInView: null }
+  const bubbleInView = { ...box, x: box.x - origin.x, y: box.y - origin.y }
+  if (mark.bubble === null) return { outline, bubble: [], bubbleInView }
   const rects = bubbleRects(box)
+  const { body, ink } = mark.bubble
   const bubble: BandStrip[] = [
-    { tone: 'line', rect: rects.body, colour: mark.bubble.body },
-    ...rects.dots.map((rect): BandStrip => ({ tone: 'line', rect, colour: mark.bubble.ink }))
+    { tone: 'line', rect: rects.body, colour: body },
+    ...rects.dots.map((rect): BandStrip => ({ tone: 'line', rect, colour: ink }))
   ]
-  return { outline, bubble, bubbleInView: { ...box, x: box.x - origin.x, y: box.y - origin.y } }
+  return { outline, bubble, bubbleInView }
 }
 
 function roundBox(box: Box): Box {

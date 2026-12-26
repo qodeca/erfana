@@ -37,7 +37,7 @@ function previewRef(html: string): React.RefObject<MarkdownPreviewHandle | null>
   content.className = 'markdown-preview-content'
   content.innerHTML = html
   element.appendChild(content)
-  return { current: { scrollToAnchor: vi.fn(), flush: vi.fn().mockResolvedValue(undefined), element } }
+  return { current: { flush: vi.fn().mockResolvedValue(undefined), element } }
 }
 
 describe('useExportHandlers – comment attributes', () => {

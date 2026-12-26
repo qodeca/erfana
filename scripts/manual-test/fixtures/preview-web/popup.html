@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pop-up page</title>
+<style>body { font: 16px/1.6 sans-serif; margin: 16px; } button, input { font: inherit; margin: 4px; }</style>
+</head>
+<body>
+<h1>Pop-up page</h1>
+<p>This page tries to open a window 7 seconds after it loads. Tried: <span id="tried">no</span></p>
+<script>
+  setTimeout(() => {
+    window.open('two.html')
+    document.getElementById('tried').textContent = 'yes'
+  }, 7000)
+</script>
+</body>
+</html>

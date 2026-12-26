@@ -42,6 +42,7 @@ import { refusedMessage } from './browserPanel.logic'
 import { useBrowserBounds } from './useBrowserBounds'
 import { focusInPageOf, useBrowserKeys } from './useBrowserKeys'
 import { useBrowserPageFocus } from './useBrowserPageFocus'
+import { useOpeningFocus } from './useOpeningFocus'
 import { useTabFocusReturn } from './useTabFocusReturn'
 import { BROWSER_TEST_IDS } from './browserTestIds'
 import { StripRows } from './StripRows'
@@ -241,6 +242,7 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
   const keys = useBrowserKeys({
     tabId,
     panelId,
+    active: isActive,
     openFind,
     api,
     containerApi,
@@ -252,15 +254,14 @@ export function BrowserPanel(props: IDockviewPanelProps<BrowserPanelParams>): JS
     closeMenu: () => pick.close('toolbar')
   })
 
-  // A new empty tab opens with the address bar focused (025-FR-001), once it is drawn –
-  // after dockview's own group focus on activation.
-  const wantsAddressFocus = useRef(params?.focusAddress === true)
-  useEffect(() => {
-    if (!wantsAddressFocus.current || !isVisible) return
-    wantsAddressFocus.current = false
-    const frame = requestAnimationFrame(focusAddress)
-    return () => cancelAnimationFrame(frame)
-  }, [isVisible, focusAddress])
+  // A new empty tab opens with the address bar focused, a page-opened one with its page (025-FR-001).
+  useOpeningFocus({
+    place: params?.focusAddress === true ? 'address' : params?.focusPage === true ? 'page' : null,
+    visible: isVisible,
+    hasTab: tabId !== null,
+    focusAddress,
+    focusPage: () => focusPage(true)
+  })
 
   const load = useCallback(
     async (input: string, source: 'address' | 'history'): Promise<boolean> => {

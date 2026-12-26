@@ -20,7 +20,7 @@ Erfana uses a Monaco text editor with Markdown formatting, a separate Find bar, 
 
 **What they do:** Monaco's built-in editing commands work, such as multiple cursors, undo and redo, and line operations. **How to reach them:** Focus the editor. Right-click, or press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, to open Erfana's context menu. Erfana provides its own Find bar, not Monaco's find widget.
 
-**Context menu items:** **Explain**, **Modify**, **Ask**, **Visualize** and **Prompt** send the selected text to the CLI agent in the terminal. **Cut**, **Copy**, **Paste** and **Delete** follow them, each with its shortcut. Every item except **Paste** needs a text selection; **Delete** removes the selected text without copying it. For the steps, see [Turn a selection into a prompt](../how-to/turn-a-selection-into-a-prompt.md).
+**Context menu items:** **Explain**, **Ask**, **Change**, **Prompt** and **Visualize** send the selected text to the CLI agent in the terminal. **Cut**, **Copy**, **Paste** and **Delete** stand above them, each with its shortcut. Every item except **Paste** needs a text selection; **Delete** removes the selected text without copying it. For the steps, see [Turn a selection into a prompt](../how-to/turn-a-selection-into-a-prompt.md).
 
 ## View modes and scroll sync
 
@@ -34,7 +34,7 @@ Erfana uses a Monaco text editor with Markdown formatting, a separate Find bar, 
 
 ## Find bar
 
-**What it does:** Searches the open document; use next and previous controls, **Case sensitive**, and **Whole word**. **How to reach it:** <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>. <kbd>Enter</kbd> and <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd> move between matches, <kbd>Esc</kbd> closes it. With the find bar focused, <kbd>⌥⌘C</kbd> / <kbd>Alt+C</kbd> toggles case sensitivity and <kbd>⌥⌘W</kbd> / <kbd>Alt+W</kbd> whole word. See the [find-bar shortcut table](keyboard-shortcuts.md#editor-and-markdown-preview).
+**What it does:** Searches the open document, and closes when you go to another tab; use next and previous controls, **Case sensitive**, and **Whole word**. **How to reach it:** <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>. <kbd>Enter</kbd> and <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd> move between matches, <kbd>Esc</kbd> closes it. With the find bar focused, <kbd>⌥⌘C</kbd> / <kbd>Alt+C</kbd> toggles case sensitivity and <kbd>⌥⌘W</kbd> / <kbd>Alt+W</kbd> whole word. See the [find-bar shortcut table](keyboard-shortcuts.md#editor-and-markdown-preview).
 
 ## Statistics bar
 

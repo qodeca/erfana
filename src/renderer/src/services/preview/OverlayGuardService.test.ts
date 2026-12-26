@@ -393,6 +393,22 @@ describe('OverlayGuardService — production wiring of the panel gate', () => {
     expect(setVisibility).toHaveBeenLastCalledWith('preview-1', true, 'active-tab')
   })
 
+  it('hides a failed page, so the banner with Reload is not under it, and shows the page once it loads again', () => {
+    liveGuard()
+    usePreviewStore.getState().setLoadState('preview-1', 'failed')
+    expect(setVisibility).toHaveBeenLastCalledWith('preview-1', false, 'failed')
+
+    usePreviewStore.getState().setLoadState('preview-1', 'ready')
+    expect(setVisibility).toHaveBeenLastCalledWith('preview-1', true, 'active-tab')
+  })
+
+  it("leaves the page alone when another panel's page failed", () => {
+    liveGuard()
+    setVisibility.mockClear()
+    usePreviewStore.getState().setLoadState('preview-2', 'failed')
+    expect(setVisibility).not.toHaveBeenCalledWith('preview-1', expect.anything(), expect.anything())
+  })
+
   it('names the chrome gate first when both apply, and stays hidden until both clear', () => {
     usePreviewChromeGateStore.getState().setGate('preview-1', 'unconfirmed')
     usePreviewCollapsedStore.getState().setCollapsed('preview-1')

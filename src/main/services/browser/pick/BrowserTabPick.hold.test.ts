@@ -12,7 +12,9 @@ vi.mock('../../LoggingService', () => ({ logger: { debug: vi.fn(), info: vi.fn()
 
 import { DEFAULT_DOUBLE_CLICK_MS } from '../../../../shared/browser/routingState'
 import { settle } from './__test-helpers__/pickHarness'
+import { TabZoomSignal } from '../page/TabZoomSignal'
 import { click, ON_BUTTON, ON_LABEL, selectModeOn, selectRig as rig, type SelectRig as Rig } from './__test-helpers__/selectRig'
+import type { SelectedMarks } from './pickSelectedMarks'
 
 const ON_BUBBLE = { x: 130, y: 60 }
 /** Off every element of the sample page's button. */
@@ -163,6 +165,86 @@ describe('BrowserTabPick – the selected element holds the page (owner decision
     expect(gateClosed()).toBe(false)
     expect(r.h.pick.selected.target).not.toBeNull()
     expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  // The freeze landed after the scroll and stopped the page under the read: the bubble stayed 80 px behind (R3-19).
+  it.each([
+    ['the wheel on `before-mouse-event`', () => void r.h.contents.mouse('mouseWheel', ON_BUTTON.x, ON_BUTTON.y)],
+    ['a scroll on `input-event`', () => r.h.contents.scroll('gestureScrollUpdate')]
+  ])('%s between the click and its freeze: the page is not frozen after it, and the selection is read where it went', async (_name, scroll) => {
+    // The page has not drawn the mark yet: the pointer is held, the freeze waits (`PickSelectHoldDeps.painted`).
+    const { marks } = r.h.pick as unknown as { marks: SelectedMarks }
+    let painted: () => void = () => undefined
+    vi.spyOn(marks, 'painted').mockImplementationOnce(() => new Promise((resolve) => (painted = () => resolve(true))))
+    await click(r.h, ON_BUTTON)
+    expect(r.h.pick.hold.holdsPointer).toBe(true)
+    expect(r.h.pick.hold.isOn, 'held, not yet frozen').toBe(false)
+    const reads = vi.spyOn(r.h.pick.selected, 'scrolled')
+    scroll()
+    painted()
+    await settle()
+    expect(r.h.page.cdp.calls('Debugger.pause')).toEqual([])
+    expect(frozen()).toBe(false)
+    expect(gateClosed()).toBe(false)
+    expect(reads).toHaveBeenCalled()
+    expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  it.each(['mouseWheel', 'gestureScrollUpdate', 'gestureScrollEnd'])('own engine: %s, reported on `input-event` only, lets a frozen page run too', async (type) => {
+    await click(r.h, ON_BUTTON)
+    expect(frozen()).toBe(true)
+    r.h.contents.scroll(type)
+    await settle()
+    expect(frozen()).toBe(false)
+    expect(r.h.pick.selected.target).not.toBeNull()
+    expect(moveKept(ELSEWHERE)).toBe(true)
+  })
+
+  describe('a zoom step', () => {
+    const signal = new TabZoomSignal()
+    const zoomTo = async (zoom: number): Promise<void> => {
+      r.h.contents.zoom = zoom
+      signal.changed()
+      await settle()
+    }
+    beforeEach(async () => {
+      r = rig({ watchZoom: (listener) => signal.watch(listener) })
+      await selectModeOn(r.h)
+    })
+
+    // It stayed frozen: the toolbar said 110 %, the page kept its old picture and the bubble its old place.
+    it('lets a frozen page run, so it draws the new zoom; the element stays selected and the pointer held', async () => {
+      await click(r.h, ON_BUTTON)
+      expect(frozen()).toBe(true)
+      await zoomTo(1.5)
+      expect(frozen()).toBe(false)
+      expect(gateClosed()).toBe(false)
+      expect(r.h.pick.selected.target).not.toBeNull()
+      expect(moveKept(ELSEWHERE)).toBe(true)
+    })
+
+    it('under the open menu leaves the page frozen for its capture', async () => {
+      await click(r.h, ON_BUTTON)
+      await click(r.h, ON_BUBBLE)
+      expect(r.h.state().surface).toBe('menu')
+      await zoomTo(1.5)
+      expect(frozen()).toBe(true)
+    })
+
+    it('is not heard any more once the tab is closed', async () => {
+      await click(r.h, ON_BUTTON)
+      const reads = vi.spyOn(r.h.pick.selected, 'scrolled')
+      r.h.pick.dispose()
+      await zoomTo(1.5)
+      expect(reads).not.toHaveBeenCalled()
+    })
+  })
+
+  it('any other `input-event` leaves the frozen page frozen', async () => {
+    await click(r.h, ON_BUTTON)
+    for (const type of ['mouseMove', 'gestureScrollBegin', 'rawKeyDown']) r.h.contents.scroll(type)
+    await settle()
+    expect(frozen()).toBe(true)
   })
 
   it('a navigation while the selection\'s freeze is still pausing the page: device mode ends told the page runs', async () => {

@@ -167,6 +167,7 @@ exports[`preload surface > window.api.file and window.api.terminal expose the ex
   "rename",
   "revealInFileManager",
   "selectExternalFiles",
+  "useFromTerminal",
   "validateExternal",
   "validatePath",
   "writeFile",
@@ -176,6 +177,7 @@ exports[`preload surface > window.api.file and window.api.terminal expose the ex
 exports[`preload surface > window.api.file and window.api.terminal expose the expected members > terminal 1`] = `
 [
   "ackOutput",
+  "confirmHyperlink",
   "create",
   "getActivity",
   "getInfo",
@@ -188,6 +190,7 @@ exports[`preload surface > window.api.file and window.api.terminal expose the ex
   "onError",
   "onExit",
   "resize",
+  "resolveFileLink",
   "sendPrompt",
   "write",
 ]
@@ -331,11 +334,14 @@ exports[`preload surface > window.api.preview exposes the expected members 1`] =
   "onLoadStateChanged",
   "onOpenFileRequested",
   "onPageChanged",
+  "onReloadRequested",
   "onResizeHold",
   "onStillFrameChanged",
   "onVisibilityApplied",
   "open",
   "reload",
+  "reportActiveTab",
+  "selectAll",
   "setBounds",
   "setVisibility",
   "stopFind",

@@ -11,9 +11,12 @@ vi.mock('../../../services/browserTabGateway', () => ({ browserTabGateway: gatew
 vi.mock('../../../utils/logger', () => ({ logger: { warn, error: vi.fn(), info: vi.fn(), debug: vi.fn() } }))
 vi.mock('../../../utils/platform', () => ({ isMacOS: () => false, isWindows: () => true }))
 const still = vi.hoisted(() => ({ release: vi.fn() }))
+const pageHost = vi.hoisted(() => ({ focus: vi.fn(() => true), shownRects: vi.fn(() => []) }))
+vi.mock('../../../services/browser/pageHost/pageHostLayer', () => ({ pageHostLayer: pageHost }))
 vi.mock('../../../services/browser/browserStill', () => ({ browserStill: still, CONTEXT_MENU_STILL_HOLDER: 'contextMenu' }))
 
 import { menuPointInWindow, PageContextMenu } from './PageContextMenu'
+import type { ContextAction } from './browserMenus.logic'
 import { setBrowserPagesInDomForTests } from '../../../services/browser/pageHost/pagesInDom'
 import { useBrowserChromeStore } from '../../../stores/useBrowserChromeStore'
 import { useBrowserStillStore } from '../../../stores/useBrowserStillStore'
@@ -35,12 +38,15 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-function open(linkOrigin: OriginPartsPayload | null = { kind: 'nonWeb', scheme: 'mailto' }): void {
+function open(
+  linkOrigin: OriginPartsPayload | null = { kind: 'nonWeb', scheme: 'mailto' },
+  items: ContextAction[] = ['back', 'reload', 'openLinkInNewTab']
+): void {
   act(() => {
     useBrowserChromeStore.getState().openMenu({
       tabId: TAB,
       menuId: 'm1',
-      items: ['back', 'reload', 'openLinkInNewTab'],
+      items,
       linkOrigin,
       at: { x: 40, y: 30 }
     })
@@ -54,6 +60,27 @@ describe('PageContextMenu', () => {
     open()
     const other = render(<PageContextMenu tabId="browser-tab-2" pageOrigin={() => null} onClosed={vi.fn()} />)
     expect(other.container).toBeEmptyDOMElement()
+  })
+
+  it.each([
+    ['Copy', 'copy'],
+    ['Paste', 'paste'],
+    ['Select all', 'selectAll']
+  ] as const)('%s gives the page the focus first: the engine edits only a page that has it', (label, action) => {
+    render(<PageContextMenu tabId={TAB} pageOrigin={() => null} onClosed={vi.fn()} />)
+    open(null, [action])
+    fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${label}`) }))
+    expect(pageHost.focus).toHaveBeenCalledExactlyOnceWith(TAB)
+    expect(gateway.contextAction).toHaveBeenCalledExactlyOnceWith({ tabId: TAB, menuId: 'm1', action })
+    expect(pageHost.focus.mock.invocationCallOrder[0]).toBeLessThan(gateway.contextAction.mock.invocationCallOrder[0])
+  })
+
+  it('leaves the focus alone for an item that does not edit the page', () => {
+    render(<PageContextMenu tabId={TAB} pageOrigin={() => null} onClosed={vi.fn()} />)
+    open(null, ['inspect'])
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Inspect/ }))
+    expect(gateway.contextAction).toHaveBeenCalledTimes(1)
+    expect(pageHost.focus).not.toHaveBeenCalled()
   })
 
   it('names a link menu by the link (no header line, #530), shows the keys, and sends the chosen action', () => {

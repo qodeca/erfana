@@ -233,7 +233,7 @@ test.describe('HTML preview – Copy in the right-click menu outside Select mode
     await resetCommentSettings(windowWithTestProject)
   })
 
-  test('on selected words Copy copies them; elsewhere it is shown, disabled; the menu holds nothing else', async ({
+  test('on selected words Copy copies them; elsewhere it is shown, disabled; the menu holds only Copy and Select all', async ({
     windowWithTestProject: page,
     appWithTestProject: app
   }) => {
@@ -242,7 +242,7 @@ test.describe('HTML preview – Copy in the right-click menu outside Select mode
     await writeSystemClipboard(app, CLIPBOARD_SENTINEL)
 
     // Outside Select mode: in Select mode a right-click opens the Select menu, which has no Copy (Select mode UAT
-    // spec § Menus). Outside it the menu is the basic one (#530 A6): Copy, and no comment or prompt item. With
+    // spec § Menus). Outside it the menu is the basic one (#530 A6): Copy and Select all, no comment or prompt item. With
     // comments on, main instruments every page (OD-01), so once it says hello as commentable a right-click opens it.
     await openCommentPage(preview, app, HTML_PAGE, HTML_TITLE)
     await waitForCommentPanel(app)
@@ -258,7 +258,7 @@ test.describe('HTML preview – Copy in the right-click menu outside Select mode
     await expect(idleCopy).toHaveAccessibleName('Copy')
     await expect(idleCopy).toHaveAttribute('aria-disabled', 'true')
     await expect(chrome.menu()).toHaveAttribute('aria-label', 'Preview actions')
-    await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/])
+    await expect(chrome.menu().getByRole('menuitem')).toHaveText([/^Copy/, /^Select all/])
     await expect(idleCopy.locator('.context-menu-shortcut')).toHaveText(COPY_HINT)
     // Where the menu is drawn: over the live page it is in the menu layer, which holds the keys (#530 D14).
     await chrome.pressInMenu('Escape')
