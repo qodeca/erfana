@@ -272,7 +272,7 @@ export class GlobalSettingsService {
   }
 
   /**
-   * Resolves once every save asked for so far has ended, also a failed one (it
+   * Resolves once every save queued so far has ended, also a failed one (it
    * reports its own error). The quit sequence waits for it: the screen shows a
    * new value before it is on disk, and a save on a busy Windows machine took
    * up to 1.6 s, so quitting at once could lose the last change (#694).

@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   ENTER_HARD_MAX_DELAY_MS,
   ENTER_MAX_DELAY_MS,
-  CONPTY_FIRST_PIECE_CHARS,
+  CONPTY_FIRST_PIECE_BYTES,
   ENTER_MIN_QUIET_MS,
   ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE,
   ENTER_NO_OUTPUT_DELAY_MS,
@@ -231,8 +231,8 @@ describe('waitForInputToSettle (#449)', () => {
 
 describe('minQuietFor', () => {
   it('needs the long-paste quiet time only on Windows, and only past ConPTY\'s first piece', () => {
-    expect(minQuietFor('win32', CONPTY_FIRST_PIECE_CHARS + 1)).toBe(ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE)
-    expect(minQuietFor('win32', CONPTY_FIRST_PIECE_CHARS)).toBe(ENTER_MIN_QUIET_MS)
+    expect(minQuietFor('win32', CONPTY_FIRST_PIECE_BYTES + 1)).toBe(ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE)
+    expect(minQuietFor('win32', CONPTY_FIRST_PIECE_BYTES)).toBe(ENTER_MIN_QUIET_MS)
     expect(minQuietFor('darwin', 50_000)).toBe(ENTER_MIN_QUIET_MS)
     expect(minQuietFor('linux', 50_000)).toBe(ENTER_MIN_QUIET_MS)
   })

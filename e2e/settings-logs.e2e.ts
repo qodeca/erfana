@@ -49,7 +49,10 @@ test.describe('Settings overlay – Logs folder', () => {
     await expect(openLogsBtn).toBeEnabled()
 
     // The button asks the system for the folder that the section shows
-    const shown = (await byTestId(window, TEST_IDS.SETTINGS_LOGS_FOLDER_PATH).innerText()).trim()
+    const logsFolderPath = byTestId(window, TEST_IDS.SETTINGS_LOGS_FOLDER_PATH)
+    // The path is empty until the main process has answered
+    await expect(logsFolderPath).toContainText(`.erfana${sep}logs`)
+    const shown = (await logsFolderPath.innerText()).trim()
     await openLogsBtn.click()
     await expect
       .poll(() => app.evaluate(() => (globalThis as unknown as { __openedPaths: string[] }).__openedPaths))

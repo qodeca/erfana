@@ -118,7 +118,7 @@ export class PromptSender {
       if (stripControlCharacters(text).trim() === '') return { outcome: 'failed', process }
       if (!this.terminals.write(terminalId, toBracketedPaste(text))) return { outcome: 'failed', process }
       if (!submit) return { outcome: 'sent', process }
-      return await this.pressEnter(owner, terminalId, before, minQuietFor(this.platform(), text.length))
+      return await this.pressEnter(owner, terminalId, before, minQuietFor(this.platform(), Buffer.byteLength(text)))
     } catch (error) {
       logger.error('Prompt send failed', error instanceof Error ? error : undefined)
       return { outcome: 'failed', process: null }

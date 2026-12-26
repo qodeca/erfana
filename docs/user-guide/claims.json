@@ -7031,7 +7031,7 @@
       "quote": "Keeps one terminal's sends in order: the second paste waits for the first Enter (#449)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:131",
+      "source": "src/main/services/terminal/promptSend.test.ts:133",
       "match": "it('keeps one terminal\\'s sends in order",
       "note": "#530"
     },
@@ -7042,7 +7042,7 @@
       "quote": "Waits on the terminal's own output for Enter (the real settle rule, fake timers)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/terminal/promptSend.test.ts:147",
+      "source": "src/main/services/terminal/promptSend.test.ts:149",
       "match": "it('waits on the terminal\\'s own output for Enter",
       "note": "#530"
     },

@@ -35,22 +35,23 @@ export const ENTER_MIN_QUIET_MS = 400
  * joined the paste's last read: a line break, not a submit (#449 on Windows).
  */
 export const ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE = 1000
-/** A paste longer than this reaches a Windows program in more than ConPTY's first piece. */
-export const CONPTY_FIRST_PIECE_CHARS = 1000
+/** A paste of more UTF-8 bytes than this reaches a Windows program in more than ConPTY's first piece. */
+export const CONPTY_FIRST_PIECE_BYTES = 1000
 /**
  * Quiet time for each KiB of a long paste on Windows (#692). ConPTY passes on
  * almost no output while it still hands the paste over, so the terminal is
  * silent for as long as the rest of the paste takes: about 130 ms per KiB
  * (Windows 11 VM, 10 of 10 runs, 2026-12-25). At 13.7 KB that silence is 1.4 s,
  * longer than the fixed 1000 ms, and Enter joined the paste's last read. 200 ms
- * per KiB leaves room for a slower machine.
+ * per KiB leaves room for a slower machine. The rate was measured with text of
+ * one byte per character; other text counts by its UTF-8 bytes, the longer wait.
  */
 export const ENTER_QUIET_MS_PER_CONPTY_KIB = 200
 
-/** The quiet time {@link waitForInputToSettle} needs for a paste of `pasteChars` on `platform`. */
-export function minQuietFor(platform: NodeJS.Platform, pasteChars: number): number {
-  if (platform !== 'win32' || pasteChars <= CONPTY_FIRST_PIECE_CHARS) return ENTER_MIN_QUIET_MS
-  return Math.max(ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE, Math.ceil(pasteChars / 1024) * ENTER_QUIET_MS_PER_CONPTY_KIB)
+/** The quiet time {@link waitForInputToSettle} needs for a paste of `pasteBytes` UTF-8 bytes on `platform`. */
+export function minQuietFor(platform: NodeJS.Platform, pasteBytes: number): number {
+  if (platform !== 'win32' || pasteBytes <= CONPTY_FIRST_PIECE_BYTES) return ENTER_MIN_QUIET_MS
+  return Math.max(ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE, Math.ceil(pasteBytes / 1024) * ENTER_QUIET_MS_PER_CONPTY_KIB)
 }
 /**
  * With no output at all after the paste, press Enter after this long. Generous
