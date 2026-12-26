@@ -19,6 +19,8 @@ const FILE_URL = /\bfile:\/\/(?:localhost)?(\/[^\s"'<>`|]{1,2048})/gi
 export interface TerminalFileMatch extends FilePathMatch {
   /** Longer names the same text may be, for a file that is really called so (`notes:12`, `c#.md`); asked first, in order */
   readonly longerNames?: readonly FileReading[]
+  /** A `file://` address: it names one place, so no file elsewhere with the same name will do */
+  readonly exactOnly?: boolean
 }
 
 /** The path an address's path part names, or null when its %-codes are broken or hide a NUL. */
@@ -53,6 +55,7 @@ export function detectFileUrls(text: string): TerminalFileMatch[] {
     matches.push({
       fullMatch,
       path: shortest.path,
+      exactOnly: true,
       longerNames: readings.slice(0, -1),
       line: shortest.line,
       column: shortest.column,
@@ -66,7 +69,14 @@ export function detectFileUrls(text: string): TerminalFileMatch[] {
 const withWholeName = (match: FilePathMatch): TerminalFileMatch =>
   match.fullMatch === match.path ? match : { ...match, longerNames: [{ path: match.fullMatch }] }
 
-/** Every file named in a line of terminal text: `file://` addresses first, then plain paths. */
+/** A `file://` address of any kind, also on another computer. */
+const ANY_FILE_URL = /\bfile:\/\/[^\s"'<>`|]*/gi
+
+/** Every file named in a line of terminal text: `file://` addresses first, then the plain paths outside them. */
 export function detectTerminalFiles(text: string): TerminalFileMatch[] {
-  return [...detectFileUrls(text), ...detectFilePaths(text).map(withWholeName)]
+  const addresses = [...text.matchAll(ANY_FILE_URL)].map(({ 0: { length }, index }) => ({ start: index, end: index + length }))
+  const paths = detectFilePaths(text).filter(
+    ({ startIndex, endIndex }) => !addresses.some(({ start, end }) => startIndex < end && start < endIndex)
+  )
+  return [...detectFileUrls(text), ...paths.map(withWholeName)]
 }

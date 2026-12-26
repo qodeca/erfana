@@ -75,11 +75,11 @@ describe('openMenuAtCursor', () => {
     terminal.registerLinkProvider({
       provideLinks: (y, callback) =>
         callback([
-          createTerminalFileLink({ range: { start: { x: 6, y }, end: { x: 13, y } }, text: '/p/a报', path: '/p/a报', open: vi.fn() })
+          createTerminalFileLink({ range: { start: { x: 6, y }, end: { x: 13, y } }, text: '/p/abc报', path: '/p/abc报', open: vi.fn() })
         ])
     })
     await write(`中文 /p/abc报${moveCursor}`)
-    expect((await menuTarget()).link).toMatchObject({ kind: 'file', path: '/p/a报' })
+    expect((await menuTarget()).link).toMatchObject({ kind: 'file', path: '/p/abc报' })
   })
 
   it('takes the cursor\'s link before the pointer\'s, and leaves the pointer\'s in place', async () => {

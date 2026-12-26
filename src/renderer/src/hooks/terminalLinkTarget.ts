@@ -61,10 +61,14 @@ async function toAbsolute(path: string, { getCwd, projectRoot }: LinkLookup): Pr
   return normalizePath(isAbsolutePath(path) ? path : resolvePath(path, (await getCwd()) || '', projectRoot || ''))
 }
 
-/** Find a resolved path: with a file tree by its name too, else only where it says. */
-async function resolve(path: string, { projectRoot, files, treeTruncated, getIndex, ask }: LinkLookup): Promise<Resolution> {
+/** Find a resolved path: with a file tree by its name too, unless `exactOnly`; else only where it says. */
+async function resolve(
+  path: string,
+  { projectRoot, files, treeTruncated, getIndex, ask }: LinkLookup,
+  exactOnly = false
+): Promise<Resolution> {
   const nothing: Resolution = { path: null, candidates: null, byName: false, incomplete: false }
-  if (files.length === 0) {
+  if (exactOnly || files.length === 0) {
     const { exists, absolutePath } = await ask(path)
     return exists ? { ...nothing, path: absolutePath || path } : nothing
   }
@@ -115,7 +119,7 @@ export async function findLinkTarget(match: TerminalFileMatch, lookup: LinkLooku
   if (wholeName) return wholeName
 
   const written = withoutAt(match.path)
-  const found = await resolve(await toAbsolute(written, lookup), lookup)
+  const found = await resolve(await toAbsolute(written, lookup), lookup, match.exactOnly)
   let path = found.path
 
   // The @ may belong to the name after all: @types/node/index.d.ts

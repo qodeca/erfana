@@ -162,6 +162,18 @@ describe('HtmlPreviewPanel', () => {
     )
   })
 
+  it('View > Reload over a file previewed in another window opens it again here, and leaves that page alone', async () => {
+    preview.open.mockResolvedValue({ ok: false, errorCode: ErrorCode.PREVIEW_VIEW_LIMIT_REACHED })
+    render(<HtmlPreviewPanel {...makeProps('/proj/page.html')} />)
+    await screen.findByText('This file is already previewed in another window.')
+
+    act(() => listeners.reloadRequested?.({ panelId: 'preview-1', ignoreCache: false }))
+
+    await waitFor(() => expect(preview.open).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('This file is already previewed in another window.')).toBeInTheDocument()
+    expect(preview.reload).not.toHaveBeenCalled()
+  })
+
   it('retries a resume that was superseded, instead of stranding the panel', async () => {
     // THE DEFECT. `PREVIEW_OPEN_SUPERSEDED` is deliberately not a failure — the
     // handler logs and returns without touching state. On the RESUME path that

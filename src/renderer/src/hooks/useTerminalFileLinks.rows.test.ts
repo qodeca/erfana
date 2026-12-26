@@ -50,9 +50,9 @@ describe('file paths in the terminal', () => {
   })
 
   it('links a list item broken after a hyphen, on both rows', async () => {
-    const path = 'family/a-person/finance/2026-11-25-payment-demand/page-1.jpg'
+    const path = 'photos/a-trip/summer/2026-07-01-lake/page-1.jpg'
     disk.add(`/p/${path}`)
-    const links = await linksPerRow(['- family/a-person/finance/2026-11-25-payment-demand/page-', '  1.jpg', '', 'File name only'])
+    const links = await linksPerRow(['- photos/a-trip/summer/2026-07-01-lake/page-', '  1.jpg', '', 'File name only'])
     expect(texts(links)).toEqual([[path], [path], [], []])
     expect(links[1][0].range).toEqual({ start: { x: 3, y: 1 }, end: { x: 7, y: 2 } })
     links[1][0].activate(new MouseEvent('click'), path)

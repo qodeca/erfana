@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { Terminal } from '@xterm/xterm'
+import { Terminal, type ILink } from '@xterm/xterm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTerminalLinkHandler } from './terminalPanel.logic'
 import { terminalHover } from '../../../services/terminalHover'
@@ -9,7 +9,12 @@ import { openMenuAtCursor } from './terminalLinkAtCursor'
 import type { TerminalMenuTarget } from './terminalMenuTarget'
 import { loadTerminalLinkAddons, newTerminalLinkOptions, openTerminalHyperlink, openWebLinkIn, terminalWebLinkHover } from './terminalLinks'
 
-const { confirmHyperlink, resolveFileLink } = vi.hoisted(() => ({ confirmHyperlink: vi.fn(), resolveFileLink: vi.fn() }))
+const { confirmHyperlink, resolveFileLink, openBrowserTabAt } = vi.hoisted(() => ({
+  confirmHyperlink: vi.fn(),
+  resolveFileLink: vi.fn(),
+  openBrowserTabAt: vi.fn(async (..._args: unknown[]) => true)
+}))
+vi.mock('../../../utils/openBrowserTabAt', () => ({ openBrowserTabAt }))
 vi.mock('../../../services/terminalGateway', () => ({ terminalGateway: { confirmHyperlink, resolveFileLink } }))
 vi.mock('../../../utils/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
 
@@ -167,6 +172,20 @@ describe('loadTerminalLinkAddons, in a real terminal', () => {
     await write('\x1b]8;;vscode://file/p/a.ts\x07src/a.ts\x1b]8;;\x07')
     expect(reached.mock.calls.flat().filter((data) => data !== ';')).toEqual([])
     expect(terminal.buffer.active.getLine(0)?.translateToString(true)).toBe('src/a.ts')
+  })
+
+  it('a click on a web address opens a browser tab, never a window of the addon', async () => {
+    const register = vi.spyOn(terminal, 'registerLinkProvider')
+    const openWindow = vi.spyOn(window, 'open').mockReturnValue(null)
+    loadTerminalLinkAddons(terminal)
+    await write(`open ${URL_A}`)
+    const [[provider]] = register.mock.calls
+    const [link] = await new Promise<ILink[]>((resolve) => provider.provideLinks(1, (links) => resolve(links ?? [])))
+    link.activate(click(), link.text)
+    await vi.waitFor(() => expect(openBrowserTabAt).toHaveBeenCalledTimes(1))
+    expect(openBrowserTabAt.mock.calls[0][1]).toEqual({ kind: 'url', url: URL_A, source: 'terminalLink' })
+    expect(openWindow).not.toHaveBeenCalled()
+    openWindow.mockRestore()
   })
 
   it('lets the menu key find a web address', async () => {

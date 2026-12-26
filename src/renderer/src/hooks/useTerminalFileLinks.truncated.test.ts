@@ -102,6 +102,26 @@ describe('useTerminalFileLinks on a truncated tree', () => {
     expect(candidates.map((c) => c.path)).toEqual(['/project/big/Card.tsx'])
   })
 
+  it.each([true, false])('never takes a file with the same name for a file:// address that leads nowhere (tree cut short: %s)', async (truncated) => {
+    for (const address of ['file:///old/Button.tsx', 'file:///old/Button.tsx:3', 'file:///old/Button.tsx#top', 'file://server/old/Button.tsx']) {
+      expect(await linksFor(`see ${address}`, truncated, callbacks())).toEqual([])
+    }
+    // A plain path still finds the moved file
+    expect(await linksFor('see old/Button.tsx', truncated, callbacks())).toHaveLength(1)
+    // And beside an address, too
+    expect((await linksFor('file:///old/Button.tsx Button.tsx', truncated, callbacks())).map((link) => link.text)).toEqual(['Button.tsx'])
+  })
+
+  it('links a file:// address to the file it names, not to its namesake', async () => {
+    validatePath.mockImplementation(async ({ filePath }: { filePath: string }) =>
+      filePath === '/elsewhere/Button.tsx' ? { exists: true, absolutePath: filePath } : { exists: false })
+    const cb = callbacks()
+    const [link] = await linksFor('see file:///elsewhere/Button.tsx:3', false, cb)
+    await link.activate(new MouseEvent('click'), link.text)
+    expect(cb.onFileOpen).toHaveBeenCalledExactlyOnceWith('/elsewhere/Button.tsx', 3, undefined)
+    expect(cb.onShowPicker).not.toHaveBeenCalled()
+  })
+
   it('makes no search link of version, number or address tokens (round 4, item 1)', async () => {
     for (const line of [
       'Released v1.2 and 1.2.3 on 24.20.0',

@@ -42,7 +42,8 @@ function isProgramsOwnCopy(copied: string, screen: string): boolean {
 function holdsMoreThan(copied: string, screen: string): boolean {
   const text = copied.trim()
   const rows = rowsOf(screen)
-  if (rows[0] === '') return false
+  // One row, often one word, stands in an older text by chance
+  if (rows.length < 2) return false
   for (let from = text.indexOf(rows[0]); from !== -1; from = text.indexOf(rows[0], from + 1)) {
     const end = endOfRows(text, rows, from)
     if (end !== -1 && (from === 0) !== (end === text.length)) return true

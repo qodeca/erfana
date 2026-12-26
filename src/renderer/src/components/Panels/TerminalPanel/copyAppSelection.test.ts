@@ -83,6 +83,16 @@ describe('copyAppSelection', () => {
       expect(warningToast).toHaveBeenCalledTimes(1)
     })
 
+    it.each([
+      ['one word', 'line'],
+      ['one row between empty ones', '\n  line 5  \n\n']
+    ])('warns when only %s is visible: older text can hold it by chance', async (_name, screen) => {
+      readText.mockResolvedValueOnce('older text\nline 5')
+      await copy(screen, true)
+      expect(writeText).toHaveBeenCalledWith(screen)
+      expect(warningToast).toHaveBeenCalledTimes(1)
+    })
+
     it('does not take empty rows for a part of any text', async () => {
       readText.mockResolvedValueOnce('older text')
       await copy(' \n ', true)
