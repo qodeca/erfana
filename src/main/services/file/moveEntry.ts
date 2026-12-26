@@ -7,7 +7,7 @@ import { basename, dirname } from 'path'
 import { childPath } from '../../utils/childPath'
 import { logger } from '../LoggingService'
 import { errorCode, PROBE_NAME_PREFIX, renameBack } from './entryProbe'
-import { isSameRecord, recordEntry, removeRecorded } from './entryRecord'
+import { holdsAllOf, isSameRecord, recordEntry, removeRecorded } from './entryRecord'
 import { releaseHiddenName, takeHiddenName } from './hiddenName'
 import { undoCopy, type UnfinishedMove } from './undoCopy'
 
@@ -66,6 +66,11 @@ async function copyToFreePath(
     }
     // While nobody else knows the name
     const copied = await recordEntry(hiddenPath)
+    if (!holdsAllOf(copied, original)) {
+      throw new Error(
+        `The other disk cannot hold everything in "${basename(sourcePath)}", for example two names that differ only in letter case. Nothing was moved.`
+      )
+    }
     if (!isSameRecord(original, await recordEntry(sourcePath))) {
       throw new Error(`"${basename(sourcePath)}" changed while Erfana copied it, so it was not moved. Try again.`)
     }

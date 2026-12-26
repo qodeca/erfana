@@ -13,7 +13,7 @@ moved on.
 | Suite | Tests | Covers |
 |---|---|---|
 | `src/main/services/FileService.moveItem.test.ts` | 21 | Basic move operations, validation constraints, rename during move, name-conflict handling, error handling, `replaceExisting` |
-| `src/main/services/FileService.moveItem.failures.test.ts` | 37 | A Replace that fails keeps the old item; cross-filesystem (EXDEV) copy and delete, and their undo |
+| `src/main/services/FileService.moveItem.failures.test.ts` | 39 | A Replace that fails keeps the old item; cross-filesystem (EXDEV) copy and delete, and their undo |
 | `src/main/services/FileService.moveItem.letterCase.test.ts` | 6 | Names that differ only in letter case |
 | `src/main/services/FileService.copyItem.test.ts` | 11 | Basic copy operations, auto-numbering for name conflicts, validation constraints, error handling, copy to the same location |
 | `src/main/services/FileService.copyItem.limit.test.ts` | 2 | `MAX_COPY_ATTEMPTS` overflow guard |

@@ -51,6 +51,16 @@ export async function isUnchanged(rootPath: string, record: EntryRecord): Promis
 export const isSameRecord = (a: EntryRecord, b: EntryRecord): boolean =>
   a.size === b.size && [...a].every(([below, state]) => b.get(below) === state)
 
+/**
+ * Whether a copy holds every entry of its original. A disk that ignores letter
+ * case keeps one file of `Readme.md` and `README.md`, and no error says so. Such
+ * a disk can also write a letter with an accent in another form of Unicode.
+ */
+export function holdsAllOf(copy: EntryRecord, original: EntryRecord): boolean {
+  const names = new Set([...copy.keys()].map((below) => below.normalize('NFC')))
+  return copy.size >= original.size && [...original.keys()].every((below) => names.has(below.normalize('NFC')))
+}
+
 /** Whether every folder on the way to an entry is still a folder: a link in its place leads to files of others. */
 async function hasOwnFolders(rootPath: string, below: string): Promise<boolean> {
   for (let folder = below; folder !== ''; ) {
@@ -65,7 +75,10 @@ async function hasOwnFolders(rootPath: string, below: string): Promise<boolean> 
  * Deletes the recorded entries that nobody changed, one after the other. Files
  * of other programs stay, and so do the folders that hold them.
  *
- * Known rest: a change in the moment between the look at an entry and its delete.
+ * Known rests: a change in the moment between the look at an entry and its
+ * delete; a change of the same size that the time of the file does not show (FAT
+ * disks count in steps of two seconds); and what a program writes later into a
+ * file that it holds open.
  *
  * @param stopAtFirst - Stop when one entry stays, so that the rest stays complete
  * @returns `null` when no recorded entry is left, else why one is:

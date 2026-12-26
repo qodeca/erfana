@@ -220,7 +220,7 @@ Errors propagate through layers:
 - "Source and target paths are the same"
 - "Target must be a directory"
 - "Move failed: Could not delete source item. Operation rolled back." (cross-filesystem copy+delete, from `undoCopy`), "Could not move "<name>". The original is unchanged, but a copy may remain in the new folder.", or "Could not finish moving "<name>". A full copy is in the new folder…" when the original is no longer complete
-- `"<name>" changed while Erfana copied it, so it was not moved. Try again.` (cross-filesystem, from `moveEntry`)
+- `"<name>" changed while Erfana copied it, so it was not moved. Try again.` (cross-filesystem, from `moveEntry`), or `The other disk cannot hold everything in "<name>"…` when the copy misses an entry
 - After a drag, permission errors (`EACCES` / `EPERM`) become "Permission denied: cannot move item" and a missing item "Item not found"; a paste shows the error message as thrown (the clipboard store catches it and the toast shows `result.error`)
 - A path outside the project is refused by the IPC confinement layer before `FileService` runs
 

@@ -8,7 +8,7 @@
  * hoists to module scope. The calls are real; `root/disk2` stands for a second
  * disk, and a test can make the calls on one path fail.
  */
-import { existsSync, mkdirSync, readdirSync, renameSync, symlinkSync, utimesSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'fs'
 import type * as FsPromises from 'fs/promises'
 import { mkdir, mkdtemp, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
@@ -441,6 +441,30 @@ describe('FileService.moveItem – when the file system refuses', () => {
       const text = logged.flat().map((value) => (value instanceof Error ? value.stack : JSON.stringify(value))).join('\n')
       expect(text).toContain('EACCES')
       expect(text).not.toMatch(/pack|b\.md|erfana-move-fail-/)
+    })
+
+    it('moves nothing when the other disk sees two names as one, so that the copy misses a file', async () => {
+      await put('pack/sub/B.txt', 'one')
+      fail.code = (call, _from, to) => {
+        // What a disk that ignores letter case leaves of `B.txt` and `b.txt`
+        if (call === 'cp') rmSync(join(to!, 'sub/B.txt'))
+        return null
+      }
+      expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toBe(
+        'The other disk cannot hold everything in "pack", for example two names that differ only in letter case. Nothing was moved.'
+      )
+      expect([await read('pack/sub/B.txt'), await read('pack/sub/b.md'), await readdir(at('disk2/to'))]).toEqual(['one', 'deep', []])
+    })
+
+    it('moves a name that the other disk writes in another form of the same letters', async () => {
+      await put('pack/zo\u00eb.md', 'text')
+      fail.code = (call, _from, to) => {
+        if (call === 'cp') renameSync(join(to!, 'zo\u00eb.md'), join(to!, 'zoe\u0308.md'))
+        return null
+      }
+      await service.moveItem(at('pack'), at('disk2/to'))
+      expect(await readdir(root)).not.toContain('pack')
+      expect((await readdir(at('disk2/to/pack'))).length).toBe(2)
     })
 
     it('works under a hidden name that the watcher drops, and the tree too while it is in use', async () => {

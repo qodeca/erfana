@@ -200,7 +200,8 @@ Common errors and their handling:
 ```typescript
 // src/main/services/file/moveEntry.ts – cross-filesystem move (copy + delete)
 // 1. Records the original, copies it under a hidden name, records both again. The original
-//    changed meanwhile: the copy goes, and '"<name>" changed while Erfana copied it…'.
+//    changed meanwhile, or the copy misses an entry (a disk that ignores letter case): the
+//    copy goes, and the error says why. Nothing is moved.
 // 2. Gives the copy its name, then deletes the recorded entries of the original one by one
 //    (file/entryRecord.ts). It never deletes a file that is new or changed, and it stops at
 //    the first entry that stays.
