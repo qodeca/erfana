@@ -9,8 +9,8 @@
  * selection in the actual editor. The way between the two tabs matters as much:
  * what is typed in one must be what the other shows.
  *
- * @see src/renderer/src/components/Editor/MarkdownEditorPanel/components/SourceCodeToolbar.tsx
- * @see src/renderer/src/components/Editor/MonacoMarkdownEditor.tsx
+ * @see src/renderer/src/components/Editor/fileTab/components/SourceCodeToolbar.tsx
+ * @see src/renderer/src/components/Editor/CodeEditor.tsx
  */
 
 import type { Page } from '@playwright/test'

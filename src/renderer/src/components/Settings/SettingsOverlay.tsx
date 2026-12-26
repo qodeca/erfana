@@ -37,7 +37,6 @@ const LOG_LEVEL_OPTIONS: { value: LoggingLevel; label: string }[] = [
   { value: 'fatal', label: 'Fatal' }
 ]
 
-// Git status polling interval options (milliseconds)
 // Format bytes as human-readable size
 function formatModelSize(bytes: number): string {
   if (bytes >= 1_000_000_000) return `~${(bytes / 1_000_000_000).toFixed(1)} GB`

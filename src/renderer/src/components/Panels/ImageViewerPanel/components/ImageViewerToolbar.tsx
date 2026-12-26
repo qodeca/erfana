@@ -13,7 +13,7 @@
 
 import { FileCode, ZoomIn, ZoomOut, Maximize2, Minimize2, X } from 'lucide-react'
 
-import { OPEN_AS_SOURCE_LABEL } from '../../../Editor/MarkdownEditorPanel/components/markdownToolbarCopy'
+import { OPEN_AS_SOURCE_LABEL } from '../../../Editor/fileTab/components/markdownToolbarCopy'
 import { TEST_IDS } from '../../../../constants/testids'
 import { ImageViewerExportControls } from './ImageViewerExportControls'
 import { formatDimensions, formatFileSize, formatZoomLevel } from '../imageViewer.logic'

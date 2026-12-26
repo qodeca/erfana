@@ -29,7 +29,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useEditorContextMenu, type EditorContextMenuState } from './useEditorContextMenu'
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 
 // Mock the central clipboard service. Cut writes via writeText (and deletes
 // only on success); paste reads via readText (issue #203).

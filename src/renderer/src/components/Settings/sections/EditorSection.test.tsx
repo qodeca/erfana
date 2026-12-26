@@ -6,6 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
 import { globalSettings } from '../../../test-utils/globalSettings'
 import { EditorSection } from './EditorSection'
+import { FULL_WIDTH_SETTING_COPY } from './editorSectionCopy'
 
 const LABEL = 'Full width Markdown preview'
 
@@ -30,5 +31,10 @@ describe('EditorSection – full width', () => {
     render(<EditorSection />)
     fireEvent.click(screen.getByRole('checkbox', { name: LABEL }))
     expect(update).toHaveBeenCalledWith(true)
+  })
+
+  it('tells a screen reader what the switch does', () => {
+    render(<EditorSection />)
+    expect(screen.getByRole('checkbox', { name: LABEL })).toHaveAccessibleDescription(FULL_WIDTH_SETTING_COPY.description)
   })
 })

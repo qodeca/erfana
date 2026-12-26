@@ -7,10 +7,14 @@
  */
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { DockviewApi } from 'dockview'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
 import type { CommentFileView, CommentSaveResult } from '../../../../shared/ipc/preview-comment-schema'
+import { TEST_IDS } from '../../constants/testids'
+import { editorSaveRegistry } from '../../services/editorSaveRegistry'
 import { commentDrafts, type CommentListState } from '../../stores/usePreviewCommentStore'
+import { useProjectStore } from '../../stores/useProjectStore'
 import {
   damaged,
   fileView,
@@ -80,6 +84,25 @@ describe('CommentWindow – v2 thread states', () => {
     portalRoot.remove()
     commentDrafts.reset()
     resetCommentPendingWrites()
+  })
+
+  it('a reply makes the source code tab of the file look at the disk', async () => {
+    const checkDisk = vi.fn()
+    editorSaveRegistry.register('editor-index', { save: vi.fn(), hasConflict: () => false, holdAutosave: () => () => {}, checkDisk })
+    const file = fileView({ threads: [thread(1)] })
+    const panel = { id: 'editor-index', params: { filePath: file.filePath }, view: { contentComponent: 'editor' } }
+    useProjectStore.setState({ dockviewApi: { panels: [panel] } as unknown as DockviewApi })
+    try {
+      const { props } = setup({ list: ready([file]) })
+      const user = userEvent.setup()
+      await user.type(screen.getByTestId(TEST_IDS.COMMENT_REPLY_FIELD), 'Done')
+      await user.click(screen.getByRole('button', { name: 'Reply' }))
+      await waitFor(() => expect(props.onSave).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(checkDisk).toHaveBeenCalledTimes(1))
+    } finally {
+      editorSaveRegistry.reset()
+      useProjectStore.setState({ dockviewApi: null })
+    }
   })
 
   // ---- C-05 not found (S-05) ----

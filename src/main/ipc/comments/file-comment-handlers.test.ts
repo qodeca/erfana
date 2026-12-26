@@ -13,7 +13,6 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../shared/errors'
 import { FileCommentChannels } from '../../../shared/ipc/file-comment-channels'
-import { FILE_COMMENT_BUFFER_MAX_CHARS } from '../../../shared/ipc/file-comment-schema'
 import { logger } from '../../services/LoggingService'
 import type { FileCommentService } from '../../services/comments/FileCommentService'
 import type { ProjectSessionSnapshot } from '../../services/session/ProjectSession'
@@ -254,7 +253,7 @@ describe('file-comment handlers', () => {
   it.each([
     ['an unknown field', { panelId: PANEL, filePath: '/x.txt', extra: 1 }],
     ['an over-long path', { panelId: PANEL, filePath: `/${'a'.repeat(5000)}.txt` }],
-    ['a buffer over the file limit', { panelId: PANEL, filePath: '/x.txt', bufferText: 'a'.repeat(FILE_COMMENT_BUFFER_MAX_CHARS + 1) }]
+    ['the text of the file', { panelId: PANEL, filePath: '/x.txt', bufferText: 'a'.repeat(100) }]
   ])('024-AC-038 a malformed list (%s) is refused; logs carry issue codes only', async (_name, payload) => {
     const service = register()
     expect(await invoke(FileCommentChannels.LIST, payload)).toEqual(refused(ErrorCode.COMMENT_WRITE_FAILED, 'bad-request'))

@@ -73,22 +73,6 @@ describe('list, add, change and delete', () => {
     expect((await h.project.read('notes.txt')).toString('utf8')).toBe(DOC)
   })
 
-  it('shows the editor\'s unsaved text for display only; a write re-reads the disk', async () => {
-    await h.listOk('notes.txt')
-    await h.add('notes.txt', 3, 'On disk.')
-    const onDisk = await h.project.read('notes.txt')
-    const shown = await h.listOk('notes.txt', { bufferText: DOC })
-    expect(shown.file.threads).toHaveLength(0)
-    expect(await h.project.read('notes.txt')).toEqual(onDisk)
-    // The same text as the disk is the disk.
-    expect((await h.listOk('notes.txt', { bufferText: onDisk.toString('utf8') })).file.threads).toHaveLength(1)
-    // A write is planned on the disk, never on the buffer text.
-    const { file } = await h.listOk('notes.txt')
-    const [thread] = file.threads
-    const replied = await h.service.save(h.caller(), { panelId: PANEL, fileKey: file.fileKey, threadKey: thread.threadKey, rawHash: thread.rawHash, op: 'reply', text: 'Still here.' })
-    expect(replied).toMatchObject({ ok: true })
-  })
-
   it('stores valid selected words as anchor.sel and the words hint', async () => {
     await h.listOk('notes.txt')
     await h.add('notes.txt', 3, 'About these words.', { sel: { exact: 'paragraph', prefix: 'Second ', suffix: ' here.' } })

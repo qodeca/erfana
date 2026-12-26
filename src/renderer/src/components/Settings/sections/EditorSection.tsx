@@ -5,6 +5,9 @@ import { TEST_IDS } from '../../../constants/testids'
 import { isMarkdownPreviewFullWidth } from '../../../../../shared/ipc/global-settings-schema'
 import { FULL_WIDTH_SETTING_COPY } from './editorSectionCopy'
 
+const FULL_WIDTH_ID = 'markdown-preview-full-width'
+const FULL_WIDTH_DESCRIPTION_ID = `${FULL_WIDTH_ID}-description`
+
 /**
  * EditorSection - the Editor block of {@link SettingsOverlay}: Preserve line
  * breaks (`editor.preserveLineBreaks`) and the default width of the Markdown
@@ -43,18 +46,19 @@ export function EditorSection(): JSX.Element {
       </div>
       <div className="settings-row">
         <div className="settings-field">
-          <label htmlFor="markdown-preview-full-width" className="settings-label">
+          <label htmlFor={FULL_WIDTH_ID} className="settings-label">
             {FULL_WIDTH_SETTING_COPY.label}
           </label>
-          <p className="settings-description">{FULL_WIDTH_SETTING_COPY.description}</p>
+          <p id={FULL_WIDTH_DESCRIPTION_ID} className="settings-description">{FULL_WIDTH_SETTING_COPY.description}</p>
         </div>
         <input
           type="checkbox"
-          id="markdown-preview-full-width"
+          id={FULL_WIDTH_ID}
           className="settings-checkbox"
           checked={isMarkdownPreviewFullWidth(settings)}
           onChange={(e) => void updateMarkdownPreviewFullWidth(e.target.checked)}
           disabled={!settings}
+          aria-describedby={FULL_WIDTH_DESCRIPTION_ID}
           data-testid={TEST_IDS.SETTINGS_TOGGLE_FULL_WIDTH}
         />
       </div>

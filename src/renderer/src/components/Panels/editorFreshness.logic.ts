@@ -21,7 +21,7 @@ import { FRESHNESS_LIMITS, TIMING_PROFILES } from '../../../../shared/freshness/
 import type { SaveTrigger as AddOnTrigger } from '../../../../shared/freshness/saveAddOn'
 import { freshnessEnvironment } from '../../services/freshness/windowFreshness'
 import { formatMegabytes } from '../FileConflictNotification/freshnessNoticeCopy'
-import type { SaveTrigger } from './markdownEditorPanel.logic'
+import type { SaveTrigger } from './fileTabPanel.logic'
 
 /** The text of a file the editor opens, with the stamp of what was read. */
 export interface EditorText {
@@ -84,9 +84,11 @@ export async function readEditorText(filePath: string): Promise<EditorText> {
  * The save add-on's trigger for a panel save (F7): an autosave is conditional;
  * the tab's own Cmd/Ctrl+S on a deleted file restores it; everything else is
  * an unconditional, explicit save.
+ *
+ * @param onlyIfUnchanged - The save must be conditional whoever asked for it (an export)
  */
-export function saveTriggerFor(trigger: SaveTrigger, isFileDeleted: boolean): AddOnTrigger {
-  if (trigger === 'autosave') return 'autosave'
+export function saveTriggerFor(trigger: SaveTrigger, isFileDeleted: boolean, onlyIfUnchanged = false): AddOnTrigger {
+  if (trigger === 'autosave' || onlyIfUnchanged) return 'autosave'
   if (trigger === 'user' && isFileDeleted) return 'restore'
   return 'explicit'
 }

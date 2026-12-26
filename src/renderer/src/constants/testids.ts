@@ -221,9 +221,9 @@ export const TEST_IDS = {
   EDITOR_AREA: 'editor-area',
   /** Editor content container (includes editor and preview) */
   EDITOR_CONTENT: 'editor-content',
-  /** Editor pane wrapper (left side in split view) */
+  /** Text pane of the source code tab */
   EDITOR_PANE: 'editor-pane',
-  /** Preview pane wrapper (right side in split view) */
+  /** Page pane of the Markdown preview tab */
   PREVIEW_PANE: 'preview-pane',
   /** Monaco editor wrapper */
   EDITOR_MONACO: 'editor-monaco',

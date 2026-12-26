@@ -69,6 +69,21 @@ describe('PreviewToolbarTools', () => {
     expect(onOpenAsSource).toHaveBeenCalledOnce()
   })
 
+  it('marks the rule of the tools a narrow row hides, so it leaves with them and one rule stays', () => {
+    const css = readFileSync(resolve(__dirname, 'PreviewNavControls.css'), 'utf8')
+    const narrow = /@container \(width < 504px\) \{([\s\S]*?)\n\}/.exec(css)?.[1]
+    expect(narrow).toContain('.erf-band .erf-band__separator--outside')
+
+    const { container } = render(<PreviewToolbarTools onExportPdf={vi.fn()} onOpenAsSource={vi.fn()} />)
+    const rules = [...container.querySelectorAll('.erf-band__separator')]
+    expect(rules.map((rule) => rule.classList.contains('erf-band__separator--outside'))).toEqual([true, false])
+  })
+
+  it('keeps the only rule in a narrow row when Open as source is the only tool', () => {
+    const { container } = render(<PreviewToolbarTools onOpenAsSource={vi.fn()} />)
+    expect(container.querySelector('.erf-band__separator')).not.toHaveClass('erf-band__separator--outside')
+  })
+
   it('draws one rule, not two, when Open as source is the only tool', () => {
     const { container } = render(<PreviewToolbarTools onOpenAsSource={vi.fn()} />)
     expect(container.querySelectorAll('.erf-band__separator')).toHaveLength(1)
@@ -147,14 +162,14 @@ describe('PreviewToolbarTools', () => {
     expect(onOpenInBrowser).not.toHaveBeenCalled()
   })
 
-  it('names Export to PDF, Open in default browser and Find exactly as the narrow and minimal tiers of PreviewNavControls.css match them', () => {
+  it('names Export to PDF, both open-in-browser tools and Find exactly as the narrow and minimal tiers of PreviewNavControls.css match them', () => {
     // Those tiers hide the buttons by `[aria-label='…']`, so rewording either
     // would silently leave it on a row too narrow for it. Read the names off
     // the rendered buttons, not from a copy here, so the test follows the code.
     render(
       <>
         <PreviewFindTool onFind={vi.fn()} />
-        <PreviewToolbarTools onExportPdf={vi.fn()} onOpenInBrowser={vi.fn()} onOpenAsSource={vi.fn()} />
+        <PreviewToolbarTools onExportPdf={vi.fn()} onOpenInBrowser={vi.fn()} onOpenInBrowserTab={vi.fn()} previewFileName="index.html" onOpenAsSource={vi.fn()} />
       </>
     )
     const find = screen.getByTestId('preview-band-find').getAttribute('aria-label')
@@ -165,12 +180,18 @@ describe('PreviewToolbarTools', () => {
     const css = readFileSync(resolve(__dirname, 'PreviewNavControls.css'), 'utf8')
     const tier = (width: number): string | undefined =>
       new RegExp(`@container \\(width < ${width}px\\) \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1]
-    const narrow = tier(458)
-    const minimal = tier(390)
-    expect(narrow, 'the width < 458px block is missing').toBeDefined()
-    expect(minimal, 'the width < 390px block is missing').toBeDefined()
+    const narrow = tier(504)
+    const minimal = tier(400)
+    expect(narrow, 'the width < 504px block is missing').toBeDefined()
+    expect(minimal, 'the width < 400px block is missing').toBeDefined()
     expect(narrow).toContain(`.erf-band__tool[aria-label='${exportPdf}']`)
     expect(narrow).toContain(`.erf-band__tool[aria-label='${screen.getByTestId(OPEN).getAttribute('aria-label')}']`)
+    const browserTab = screen.getByTestId('preview-band-open-in-browser-tab').getAttribute('aria-label')
+    expect(browserTab?.endsWith('in a browser tab')).toBe(true)
+    expect(narrow).toContain(`.erf-band__tool[aria-label$='in a browser tab']`)
+    // The allowed count outlasts the first step: it still shows at the default window size (about 580px)
+    expect(tier(604)).not.toContain('erf-band__chip-allowed')
+    expect(tier(570)).toContain('erf-band__chip-allowed')
     // The way to the source is on the row at every width
     expect(css).not.toContain('Open as source\'')
     // Find outlasts the comment tools: it stays at every width the editor area

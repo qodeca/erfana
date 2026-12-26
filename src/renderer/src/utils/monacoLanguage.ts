@@ -129,6 +129,11 @@ function getExtension(filePath: string): string {
   return name.slice(dot + 1).toLowerCase()
 }
 
+/** The table's own entry: a file may be called `constructor`, a name every object inherits. */
+function ownEntry(table: Readonly<Record<string, string>>, key: string): string | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined
+}
+
 /**
  * Resolve the Monaco language id for a file path.
  *
@@ -137,8 +142,8 @@ function getExtension(filePath: string): string {
  */
 export function getMonacoLanguage(filePath: string): string {
   return (
-    NAME_TO_LANGUAGE[getBasename(filePath).toLowerCase()] ??
-    EXTENSION_TO_LANGUAGE[getExtension(filePath)] ??
+    ownEntry(NAME_TO_LANGUAGE, getBasename(filePath).toLowerCase()) ??
+    ownEntry(EXTENSION_TO_LANGUAGE, getExtension(filePath)) ??
     DEFAULT_LANGUAGE
   )
 }

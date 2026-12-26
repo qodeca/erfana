@@ -56,7 +56,7 @@ export type { ImageExtension } from '../../../shared/ipc/image-formats'
  *
  * Performs case-insensitive comparison against supported image extensions.
  * Used by ProjectPanel to determine whether to open a file in ImageViewerPanel
- * instead of MarkdownEditorPanel.
+ * instead of SourceCodePanel.
  *
  * @param filename - File name or full path to check
  * @returns True if the file has a supported image extension

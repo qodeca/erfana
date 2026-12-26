@@ -40,10 +40,10 @@ vi.mock('monaco-editor', () => ({}))
 
 // Monaco does not run in jsdom: an uncontrolled-looking textarea stands in,
 // with the one handle method the panel's save and take-back paths read.
-vi.mock('../Editor/MonacoMarkdownEditor', async () => {
+vi.mock('../Editor/CodeEditor', async () => {
   const { forwardRef } = await import('react')
   return {
-    MonacoMarkdownEditor: forwardRef<unknown, { value: string; onChange: (text: string) => void }>(({ value, onChange }, ref) => {
+    CodeEditor: forwardRef<unknown, { value: string; onChange: (text: string) => void }>(({ value, onChange }, ref) => {
       const textarea = useRef<HTMLTextAreaElement>(null)
       useImperativeHandle(ref, () => ({
         getEditor: () => ({ getValue: () => textarea.current?.value ?? '', deltaDecorations: () => [] }),
@@ -54,7 +54,7 @@ vi.mock('../Editor/MonacoMarkdownEditor', async () => {
   }
 })
 
-vi.mock('../Editor/MarkdownEditorPanel/components', () => ({
+vi.mock('../Editor/fileTab/components', () => ({
   SourceCodeToolbar: () => null,
   EditorErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }))

@@ -270,7 +270,7 @@ export class ProjectService {
     // Persist last project path
     await this.settingsService.setLastProjectPath(newPath)
 
-    // Add to recent projects (max 5) - CRITICAL: Updates timestamp!
+    // Add to recent projects (max MAX_RECENT_PROJECTS) - CRITICAL: Updates timestamp!
     const projectName = parse(newPath).base || newPath
     await this.settingsService.addRecentProject(newPath, projectName)
   }

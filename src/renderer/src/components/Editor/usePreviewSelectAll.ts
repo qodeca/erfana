@@ -9,6 +9,7 @@
  */
 import { useEffect } from 'react'
 import { useLatestRef } from '../../hooks/useLatestRef'
+import { isModalDialogOpen } from '../../utils/modalDialog'
 import { isMacOS } from '../../utils/platform'
 import { selectAllIn } from '../ContextMenu/basicPreviewMenu'
 
@@ -19,7 +20,7 @@ const DOCK_TAB = '.dv-tab'
 
 /** Whether a key pressed on `target` can be about the preview that `panel` holds. */
 function isAboutPreview(target: EventTarget | null, panel: Element | null): boolean {
-  if (document.querySelector('[aria-modal="true"]') !== null) return false
+  if (isModalDialogOpen()) return false
   if (!(target instanceof Element) || target.matches(TEXT_FIELD)) return false
   return target === document.body || target.closest(DOCK_TAB) !== null || panel?.contains(target) === true
 }

@@ -19,7 +19,7 @@
  * jumps to the end also shows up as wrong bytes. The assertion is on the file
  * written to disk, the user's real artefact.
  *
- * @see src/renderer/src/components/Editor/MonacoMarkdownEditor.tsx
+ * @see src/renderer/src/components/Editor/CodeEditor.tsx
  */
 
 import { readFile } from 'fs/promises'

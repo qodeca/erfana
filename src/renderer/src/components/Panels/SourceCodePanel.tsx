@@ -22,18 +22,20 @@ import { getBasename } from '../../utils/fileUtils'
 import { logger } from '../../utils/logger'
 import { EditorContextMenu } from '../ContextMenu/EditorContextMenu'
 import { useDialog } from '../Dialog'
-import { EditorErrorBoundary, SourceCodeToolbar } from '../Editor/MarkdownEditorPanel/components'
-import { useSourceSearch } from '../Editor/MarkdownEditorPanel/hooks/useEditorSearch'
-import { MonacoMarkdownEditor, type MonacoEditorHandle } from '../Editor/MonacoMarkdownEditor'
+import { EditorErrorBoundary, SourceCodeToolbar } from '../Editor/fileTab/components'
+import { SOURCE_CODE_LABEL } from '../Editor/fileTab/components/markdownToolbarCopy'
+import { useSourceSearch } from '../Editor/fileTab/hooks/useEditorSearch'
+import { CodeEditor, type MonacoEditorHandle } from '../Editor/CodeEditor'
 import { FreshnessNotice } from '../FileConflictNotification/FreshnessNotice'
 import { selectNotice } from '../FileConflictNotification/freshnessNoticeCopy'
 import { SearchBar } from '../Search'
 import { DocumentStatsBar } from './DocumentStatsBar'
 import { EditorLoadError } from './EditorLoadError'
-import { calculateStats } from './markdownEditorPanel.logic'
+import { FileLoadingState } from './FileLoadingState'
+import { calculateStats } from './fileTabPanel.logic'
 import { useOpenPreview } from './useOpenPreview'
 import { useSourceDocument } from './useSourceDocument'
-import './MarkdownEditorPanel.css'
+import './fileTabPanel.css'
 
 /** A place in the text to go to; a new object each time it is asked for. */
 interface SourceJump {
@@ -81,6 +83,7 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
 
   const closeTab = (): void => api.close()
   useKeyboardShortcuts({
+    panelId: panelId ?? api.id,
     onSave: () => save('user'),
     onClose: closeTab,
     isModified: isUnsaved,
@@ -130,7 +133,7 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
             fileName={fileName}
             handlers={{
               restore: () => void save('user'),
-              close: () => void closeUnsavedTab({ isUnsaved: isUnsaved(), fileName, showConfirm, close: closeTab }),
+              close: () => void closeUnsavedTab({ panelId: panelId ?? api.id, isUnsaved: isUnsaved(), fileName, showConfirm, close: closeTab }),
               'reload-from-disk': () => void watch.reloadFromDisk(),
               'keep-local': watch.keepLocal,
               'dismiss-conflict': watch.dismissConflict,
@@ -139,9 +142,9 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
             }}
           />
           <EditorErrorBoundary componentName="SourceCodeEditor">
-            <div className="editor-content" role="region" aria-label="Source code" data-testid={TEST_IDS.EDITOR_CONTENT}>
+            <div className="editor-content" role="region" aria-label={SOURCE_CODE_LABEL} data-testid={TEST_IDS.EDITOR_CONTENT}>
               <div className="editor-pane" data-testid={TEST_IDS.EDITOR_PANE}>
-                <MonacoMarkdownEditor
+                <CodeEditor
                   ref={editorRef}
                   value={currentFile.content}
                   onChange={document.onContentChange}
@@ -156,8 +159,10 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
             </div>
           </EditorErrorBoundary>
         </>
+      ) : loadError ? (
+        <EditorLoadError message={loadError} onRetry={document.retryLoad} />
       ) : (
-        loadError && <EditorLoadError message={loadError} onRetry={document.retryLoad} />
+        params?.filePath && <FileLoadingState filePath={params.filePath} />
       )}
 
       <EditorErrorBoundary componentName="DocumentStatsBar" fallback={null}>

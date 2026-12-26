@@ -16,17 +16,18 @@ import { useFileWatcher } from '../../hooks/useFileWatcher'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { useLatestFileLoad } from '../../hooks/useLatestFileLoad'
 import { useProjectStore } from '../../stores/useProjectStore'
-import { getBasename, isMarkdownFile } from '../../utils/fileUtils'
+import { defaultPanelKind } from '../../utils/fileKinds'
+import { getBasename } from '../../utils/fileUtils'
 import { openAsSource, openFileInPanel } from '../../utils/openFileInPanel'
 import { formatTabTitle } from '../../utils/tabTitle'
 import { useDialog } from '../Dialog'
 import { requestHeadingJump } from '../Editor/headingJumps'
 import { useMarkdownComments } from '../Editor/markdownComments/useMarkdownComments'
-import { EditorErrorBoundary, MarkdownToolbar } from '../Editor/MarkdownEditorPanel/components'
-import { usePreviewSearch } from '../Editor/MarkdownEditorPanel/hooks/useEditorSearch'
-import { useExportHandlers } from '../Editor/MarkdownEditorPanel/hooks/useExportHandlers'
-import { usePreviewWidth } from '../Editor/MarkdownEditorPanel/hooks/usePreviewWidth'
-import type { EditorFile } from '../Editor/MarkdownEditorPanel/types'
+import { EditorErrorBoundary, MarkdownToolbar } from '../Editor/fileTab/components'
+import { usePreviewSearch } from '../Editor/fileTab/hooks/useEditorSearch'
+import { useExportHandlers } from '../Editor/fileTab/hooks/useExportHandlers'
+import { usePreviewWidth } from '../Editor/fileTab/hooks/usePreviewWidth'
+import type { EditorFile } from '../Editor/fileTab/types'
 import { MarkdownPreview, type MarkdownPreviewHandle } from '../Editor/MarkdownPreview'
 import { usePreviewSelectAll } from '../Editor/usePreviewSelectAll'
 import { FreshnessNotice } from '../FileConflictNotification/FreshnessNotice'
@@ -36,8 +37,9 @@ import { useToast } from '../Toast/ToastContext'
 import { DocumentStatsBar } from './DocumentStatsBar'
 import { readEditorText } from './editorFreshness.logic'
 import { EditorLoadError } from './EditorLoadError'
-import { calculateStats } from './markdownEditorPanel.logic'
-import './MarkdownEditorPanel.css'
+import { FileLoadingState } from './FileLoadingState'
+import { calculateStats } from './fileTabPanel.logic'
+import './fileTabPanel.css'
 
 /** Params of the Markdown preview tab. */
 export interface MarkdownPreviewPanelParams {
@@ -81,11 +83,11 @@ export function MarkdownPreviewPanel(props: IDockviewPanelProps<MarkdownPreviewP
   const { fullWidth, toggleFullWidth } = usePreviewWidth()
   const searchProvider = usePreviewSearch(previewRef, { filePath: file?.path, active: isActive })
   usePreviewSelectAll(isActive, () => previewHandleRef.current?.element ?? null)
-  const exports = useExportHandlers({ currentFile: file, previewHandleRef, showToast })
+  const exports = useExportHandlers({ currentFile: file, previewHandleRef, showToast, checkDisk: watch.reloadIfUnedited })
 
   const closeTab = (): void => api.close()
   // Nothing to save here; the key is taken so that the browser does not answer it
-  useKeyboardShortcuts({ onSave: () => {}, onClose: closeTab, isModified: false, showConfirm, fileName, enabled: isActive })
+  useKeyboardShortcuts({ panelId: api.id, onSave: () => {}, onClose: closeTab, isModified: false, showConfirm, fileName, enabled: isActive })
 
   // ---- Other tabs
   const filePath = file?.path
@@ -102,8 +104,9 @@ export function MarkdownPreviewPanel(props: IDockviewPanelProps<MarkdownPreviewP
         showToast({ title: 'Error', message: 'Editor not ready', type: 'error', duration: 3000 })
         return
       }
-      // Another Markdown file shows as a page; a link to any other type shows its source
-      const panel = openFileInPanel(dockviewApi, target, { kind: isMarkdownFile(target) ? 'markdown' : 'editor' })
+      // The kind by name: Markdown as a page, a picture in the image viewer, all else as source.
+      // HTML too: a link never starts a page's scripts, so `resolvePanelKind` is not asked.
+      const panel = openFileInPanel(dockviewApi, target, { kind: defaultPanelKind(target) })
       // The heading is in the opened file, so its own preview does the jump
       if (anchor && panel) requestHeadingJump(String(panel.params?.filePath ?? target), anchor)
     },
@@ -185,8 +188,10 @@ export function MarkdownPreviewPanel(props: IDockviewPanelProps<MarkdownPreviewP
             </div>
           </EditorErrorBoundary>
         </>
+      ) : loadError ? (
+        <EditorLoadError message={loadError} onRetry={retry} />
       ) : (
-        loadError && <EditorLoadError message={loadError} onRetry={retry} />
+        params?.filePath && <FileLoadingState filePath={params.filePath} />
       )}
 
       <EditorErrorBoundary componentName="DocumentStatsBar" fallback={null}>

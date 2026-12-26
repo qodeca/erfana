@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
  * {@link SourceCodePanel}: the text it shows, line wrapping, and going to a
- * line. Saving is proven in the `.blockedSave` and `.deletedRecover` files.
+ * line. Saving is proven in `useSourceDocument.test.tsx` and in the
+ * `.blockedSave` and `.deletedRecover` files.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect, useImperativeHandle } from 'react'
@@ -18,10 +19,10 @@ interface EditorStandInProps {
   wrapLines?: boolean
   onEditorMount?: (editor: unknown) => void
 }
-vi.mock('../Editor/MonacoMarkdownEditor', async () => {
+vi.mock('../Editor/CodeEditor', async () => {
   const { forwardRef } = await import('react')
   return {
-    MonacoMarkdownEditor: forwardRef<unknown, EditorStandInProps>(function EditorStandIn({ value, wrapLines, onEditorMount }, ref) {
+    CodeEditor: forwardRef<unknown, EditorStandInProps>(function EditorStandIn({ value, wrapLines, onEditorMount }, ref) {
       const editor = { getValue: () => value, deltaDecorations: () => [], updateOptions: () => {} }
       useImperativeHandle(ref, () => ({ getEditor: () => editor, setPositionAndReveal: reveal }))
       // Monaco mounts once, after the panel's first render of the file.

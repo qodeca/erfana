@@ -55,7 +55,8 @@ export function isUsableFit(
     Number.isFinite(dims.cols) &&
     Number.isFinite(dims.rows) &&
     dims.cols >= Math.floor(MIN_FIT_COLS * scale) &&
-    dims.rows >= Math.floor(MIN_FIT_ROWS * scale)
+    // FitAddon never proposes less than 1 row, so a floor of 1 would guard nothing
+    dims.rows >= Math.max(2, Math.floor(MIN_FIT_ROWS * scale))
   )
 }
 

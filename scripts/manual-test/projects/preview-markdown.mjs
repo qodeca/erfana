@@ -166,7 +166,7 @@ export default {
   files: {
     'md/guide.md': GUIDE,
     'md/second.md': `# Second file\n\n${range(39, (n) => `Filler paragraph ${n}.`).join('\n\n')}\n\n## Target heading\n\nThe line under the target heading.\n`,
-    'md/links.md': '# More links\n\n- [Local web page](http://127.0.0.1:8124/)\n- [Outside the project](../../outside/plain.md)\n- [Mail](mailto:test@example.com)\n- [Phone](tel:+48000000000)\n',
+    'md/links.md': '# More links\n\n- [Local web page](http://127.0.0.1:8124/)\n- [Outside the project](../../outside/plain.md)\n- [Mail](mailto:test@example.com)\n- [Phone](tel:+48000000000)\n- [Picture](../pages/green.svg)\n',
     'md/many-fields.md': `---\n${range(30, (n) => `field${n}: ${n}`).join('\n')}\n---\n\nThe text under the fields.\n`,
     'md/bad-yaml.md': '---\ntitle: "not closed\n---\n\nThe text under the bad fields.\n',
     'md/pictures.md': '# More pictures\n\n<img src="http://127.0.0.1:8129/remote.png" alt="Web picture" width="160" height="100">\n\n![Too large](../assets/large.png)\n',

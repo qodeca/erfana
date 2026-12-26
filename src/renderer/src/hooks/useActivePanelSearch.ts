@@ -11,7 +11,7 @@ import { useCallback, useEffect } from 'react'
 import { useSearchStore } from '../stores/useSearchStore'
 import { useLatestRef } from './useLatestRef'
 import { useSearchKeyboard } from './useSearchKeyboard'
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 
 /** Options for {@link useActivePanelSearch}. */
 export interface ActivePanelSearchOptions {

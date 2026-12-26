@@ -22,6 +22,8 @@
   width: 100%;
   background: var(--color-bg-primary);
   overflow: hidden;
+  /* The toolbar's narrow row below asks this element how wide the panel is. */
+  container-type: inline-size;
 }
 
 /* ============================================
@@ -88,6 +90,24 @@
   flex-shrink: 0;
 }
 
+/*
+ * Narrow row: only the empty space gives way, every control stays.
+ *
+ * 433px is what the longest row (an SVG, with Open as source) needs once its
+ * texts have given all their room; with this padding it needs 397px, and the
+ * editor area can be 400px wide. Both measured in the app. A literal, because a
+ * container condition cannot read a custom property.
+ */
+@container (width < 433px) {
+  .toolbar {
+    padding-inline: var(--space-3);
+  }
+
+  .toolbarSeparator {
+    margin-inline: var(--space-2);
+  }
+}
+
 /* ============================================
  * Metadata Section
  * ============================================ */
@@ -125,6 +145,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Open as source stands in the row itself, not in a cluster that keeps its width */
+  flex-shrink: 0;
   width: var(--btn-height-md);
   height: var(--input-height-sm);
   padding: 0;

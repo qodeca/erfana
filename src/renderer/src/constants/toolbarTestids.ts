@@ -6,7 +6,7 @@
  */
 export const TOOLBAR_TEST_IDS = {
   // =========================================================================
-  // Toolbars of the Markdown preview and the source code tab (20)
+  // Toolbars of the Markdown preview and the source code tab (21)
   // =========================================================================
 
   /** Toolbar of the source code tab */

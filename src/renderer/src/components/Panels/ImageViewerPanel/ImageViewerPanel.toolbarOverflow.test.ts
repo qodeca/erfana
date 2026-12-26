@@ -107,6 +107,20 @@ describe('ImageViewerPanel toolbar at narrow widths', () => {
     expect(declaredValue(declarationsFor(selector), 'flex-shrink')).toBe('0')
   })
 
+  it('keeps a single button at full size too: Open as source is in no cluster', () => {
+    expect(declaredValue(declarationsFor('.controlButton'), 'flex-shrink')).toBe('0')
+  })
+
+  it('tightens the empty space below the width the SVG row needs, and hides no control', () => {
+    // 433px: the row of an SVG with Open as source, measured in the app. The
+    // editor area can be 400px wide, so the difference has to come from padding.
+    expect(declaredValue(declarationsFor('.container'), 'container-type')).toBe('inline-size')
+    const narrow = /@container \(width < 433px\) \{([\s\S]*?)\n\}/.exec(CLEAN_CSS)?.[1] ?? ''
+    expect(narrow).toMatch(/\.toolbar \{\s*padding-inline: var\(--space-3\);/)
+    expect(narrow).toMatch(/\.toolbarSeparator \{\s*margin-inline: var\(--space-2\);/)
+    expect(narrow).not.toContain('display')
+  })
+
   it('keeps the group separators from collapsing with the clusters', () => {
     // The two separators are what make the row read as three regions. At 1px
     // wide a shrinkable rule goes to zero before anything else does, taking the

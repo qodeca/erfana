@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 import { render, screen } from '@testing-library/react'
 import { useRef } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { requestHeadingJump } from './headingJumps'
 import { usePreviewScroll } from './previewScroll'
 
 function Preview({ visible }: { visible: boolean }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
-  usePreviewScroll('/p/guide.md', ref, visible)
+  usePreviewScroll('/p/guide.md', ref, visible, false)
   return (
     <div ref={ref} data-testid="preview">
       <h2 id="part">Part</h2>
@@ -81,5 +81,112 @@ describe('usePreviewScroll', () => {
       () => requestHeadingJump('/p/guide.md', 'missing')
     )
     expect(preview().scrollTop).toBe(640)
+  })
+})
+
+/**
+ * A page with a layout, which jsdom does not have: `[id, height at reading width,
+ * height at full width]`, one block under the other. The list holds two items.
+ * `space` is the margin between two blocks: no element is there.
+ */
+const PAGE: ReadonlyArray<readonly [string, number, number]> = [
+  ['intro', 400, 100],
+  ['long', 600, 300],
+  ['item-1', 200, 50],
+  ['item-2', 200, 100],
+  ['end', 2000, 1000],
+  ['closed', 100, 100],
+  ['space', 60, 60],
+  ['after', 500, 250]
+]
+const VIEW_TOP = 40
+
+function Page({ visible = true, fullWidth = false, dropped = false }: { visible?: boolean; fullWidth?: boolean; dropped?: boolean }): JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  usePreviewScroll('/p/guide.md', ref, visible, fullWidth)
+  return (
+    <div ref={ref} data-testid="preview" data-wide={fullWidth}>
+      <div className="markdown-preview-content">
+        <p id="intro" />
+        {dropped ? <h2 id="other" /> : <p id="long" />}
+        <ul>
+          <li id="item-1" />
+          <li id="item-2" />
+        </ul>
+        <p id="end" />
+        {/* No summary of its own, so its first child is content that a closed section does not lay out */}
+        <details id="closed">
+          <p id="unseen" />
+        </details>
+        <p id="after" />
+      </div>
+    </div>
+  )
+}
+
+/** Where a block starts and ends on the page, at the width the preview has now. */
+function span(id: string): { start: number; end: number } {
+  const height = preview().dataset.wide === 'true' ? 2 : 1
+  const at = PAGE.findIndex(([name]) => name === id)
+  const start = PAGE.slice(0, at).reduce((sum, block) => sum + block[height], 0)
+  return { start, end: start + PAGE[at][height] }
+}
+
+function pageRect(this: Element): DOMRect {
+  if (this === preview()) return new DOMRect(0, VIEW_TOP, 800, 500)
+  const ids = this.tagName === 'UL' ? ['item-1', 'item-2'] : [this.id]
+  if (!PAGE.some(([name]) => name === ids[0])) return new DOMRect()
+  const { start } = span(ids[0])
+  return new DOMRect(0, VIEW_TOP + start - preview().scrollTop, 800, span(ids[ids.length - 1]).end - start)
+}
+
+describe('usePreviewScroll when the width changes', () => {
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(pageRect)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['a block that starts at the top', 400, 100],
+    ['the same part of a block the reader is in the middle of', 700, 250],
+    ['the item of a list, not the list', 1200, 450],
+    ['the block after a list', 1400, 550],
+    ['a closed section, not the content it hides', 3450, 1600],
+    ['the distance to the next block when the view starts between two', 3530, 1680]
+  ])('keeps %s, there and back', (_name, reading, full) => {
+    const { rerender } = render(<Page />)
+    scrollTo(reading)
+    rerender(<Page fullWidth />)
+    expect(preview().scrollTop).toBe(full)
+    // No scroll event in between: the place is taken again by the change itself
+    rerender(<Page />)
+    expect(preview().scrollTop).toBe(reading)
+  })
+
+  it('stays at the very top', () => {
+    const { rerender } = render(<Page />)
+    rerender(<Page fullWidth />)
+    expect(preview().scrollTop).toBe(0)
+    scrollTo(300)
+    scrollTo(0)
+    rerender(<Page />)
+    expect(preview().scrollTop).toBe(0)
+  })
+
+  it('keeps the block when the default changes in Settings while the tab is hidden', () => {
+    const { rerender } = render(<Page />)
+    scrollTo(1200)
+    dockHidesAndShows((visible) => rerender(<Page visible={visible} fullWidth />))
+    expect(preview().scrollTop).toBe(450)
+  })
+
+  it('does not jump when the block is gone from the page', () => {
+    const { rerender } = render(<Page />)
+    scrollTo(700)
+    rerender(<Page dropped />)
+    rerender(<Page dropped fullWidth />)
+    expect(preview().scrollTop).toBe(700)
   })
 })

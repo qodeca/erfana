@@ -17,8 +17,7 @@ import {
   PREVIEW_DEBOUNCE_MIN_CHARS,
   PREVIEW_IDLE_DELAY_MS,
   PREVIEW_MAX_WAIT_MS,
-  type MarkdownPreviewHandle,
-  type PreviewRenderedInfo
+  type MarkdownPreviewHandle
 } from './MarkdownPreview'
 import { ToastProvider } from '../Toast/ToastContext'
 import { useGlobalSettingsStore } from '../../stores/useGlobalSettingsStore'
@@ -41,10 +40,10 @@ function bigDoc(marker: string): string {
 
 const ui = (
   content: string,
-  extra: { onRendered?: (info: PreviewRenderedInfo) => void; handle?: React.Ref<MarkdownPreviewHandle> } = {}
+  extra: { handle?: React.Ref<MarkdownPreviewHandle> } = {}
 ) => (
   <ToastProvider>
-    <MarkdownPreview ref={extra.handle} content={content} filePath={FILE_PATH} onRendered={extra.onRendered} />
+    <MarkdownPreview ref={extra.handle} content={content} filePath={FILE_PATH} />
   </ToastProvider>
 )
 
@@ -169,26 +168,6 @@ describe('MarkdownPreview – deferred rendering', () => {
     // Second fast render in a row: live again.
     rerender(ui(bigDoc('f5')))
     expect(container.textContent).toContain('f5')
-  })
-
-  it('tells onRendered about every committed render, with its own root', () => {
-    const seen = vi.fn()
-    const { container, rerender } = render(ui('# One', { onRendered: seen }))
-    const root = container.querySelector('.markdown-preview')
-    expect(seen).toHaveBeenLastCalledWith({ root, reason: 'content' })
-
-    rerender(ui('# Two', { onRendered: seen }))
-    expect(seen).toHaveBeenCalledTimes(2)
-  })
-
-  it('forwards a finished diagram to onRendered as a "diagram" render', () => {
-    const seen = vi.fn()
-    const { container } = render(ui('# One', { onRendered: seen }))
-    const root = container.querySelector('.markdown-preview') as HTMLElement
-    seen.mockClear()
-
-    root.querySelector('h1')!.dispatchEvent(new CustomEvent('mermaid:rendered', { bubbles: true }))
-    expect(seen).toHaveBeenCalledWith({ root, reason: 'diagram' })
   })
 })
 

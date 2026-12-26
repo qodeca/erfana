@@ -15,7 +15,9 @@
  */
 import * as fsp from 'fs/promises'
 import * as path from 'path'
+import { inflateRawSync } from 'zlib'
 import type { Page } from '@playwright/test'
+import { stubDialog } from 'electron-playwright-helpers'
 import { test, expect } from './fixtures/index'
 import { EditorPanelPage } from './pages/editor-panel.page'
 import { HtmlPreviewPage } from './pages/html-preview.page'
@@ -26,6 +28,7 @@ import { MonacoPage } from './pages/monaco.page'
 import { ProjectTreePage } from './pages/project-tree.page'
 import { TabBarPage } from './pages/tab-bar.page'
 import { byTestId } from './utils/locators'
+import { clickToolbarAction } from './utils/toolbarAction'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 
 const LONG_LINE = `value = "${'long '.repeat(120)}"`
@@ -38,6 +41,18 @@ test.use({
     'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="green"/></svg>\n'
   }
 })
+
+/** The text of a Word file: its `word/document.xml`, read from the ZIP entry; empty until the whole file is there. */
+async function wordText(file: string): Promise<string> {
+  const zip = await fsp.readFile(file).catch(() => Buffer.alloc(0))
+  const isComplete = zip.includes('PK\x05\x06') // the end record, the last thing the export writes
+  const name = zip.indexOf('word/document.xml')
+  if (!isComplete || name < 0) return ''
+  const header = name - 30 // a ZIP entry: 30 bytes, the name, the extra field, the data
+  const data = zip.subarray(name + zip.readUInt16LE(header + 26) + zip.readUInt16LE(header + 28))
+  const xml = zip.readUInt16LE(header + 8) === 0 ? data : inflateRawSync(data)
+  return xml.toString('utf-8')
+}
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
@@ -167,6 +182,29 @@ test.describe('Source code tab', () => {
 
     await button(page, 'Open preview').click()
     await expect.poll(title, { timeout: 15_000 }).toBe('Changed in the source')
+  })
+})
+
+test.describe('Export of a file with unsaved words', () => {
+  test('the preview saves the source tab first, so the newest words are in the Word file', async ({
+    windowWithTestProject: page,
+    appWithTestProject: app,
+    testProject
+  }) => {
+    const { panel, monaco } = await openSource(page, 'notes.md')
+    await button(page, 'Open preview').click()
+    await expect(panel.previewToolbar()).toBeVisible()
+    await new TabBarPage(page).sourceTab('notes.md').click()
+    await monaco.waitForReady()
+
+    const target = path.join(testProject.path, 'out.docx')
+    await stubDialog(app, 'showSaveDialog', { filePath: target, canceled: false })
+    await monaco.appendContent('\nNewest words.\n')
+    await button(page, 'Open preview').click()
+    await clickToolbarAction(page, panel.previewToolbar(), TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX)
+
+    await expect.poll(() => wordText(target), { timeout: 20_000 }).toContain('Newest words.')
+    expect(await fsp.readFile(path.join(testProject.path, 'notes.md'), 'utf-8')).toContain('Newest words.')
   })
 })
 

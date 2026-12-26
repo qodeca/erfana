@@ -25,7 +25,7 @@ export interface ExtractedFrontmatter {
   frontmatter: FrontmatterData | null
   /** The markdown body without frontmatter */
   body: string
-  /** Number of lines the frontmatter occupies (for scroll sync) */
+  /** Number of lines the frontmatter occupies (the body's line numbers start after it) */
   frontmatterLineCount: number
   /** Whether parsing failed (for fallback rendering) */
   parseError: boolean
@@ -109,8 +109,8 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       rawFrontmatter: frontmatterYaml
     }
   } catch (error) {
-    // Invalid YAML - log for debugging and return raw for fallback rendering
-    logger.warn('[frontmatterParser] Failed to parse YAML', { error })
+    // Invalid YAML - log where it is and return raw for fallback rendering
+    logger.warn('[frontmatterParser] Failed to parse YAML', yamlErrorPlace(error))
     return {
       frontmatter: null,
       body,
@@ -119,6 +119,19 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       rawFrontmatter: frontmatterYaml
     }
   }
+}
+
+/**
+ * What the log may hold of a YAML error: its name and its place in the file
+ * (both from 1). Never the error itself: js-yaml puts the document's text in
+ * `message`, `mark.buffer` and `mark.snippet`.
+ */
+function yamlErrorPlace(error: unknown): { name: string; line?: number; column?: number } {
+  if (!(error instanceof yaml.YAMLException)) return { name: error instanceof Error ? error.name : 'unknown' }
+  // An error can come without a mark, whatever its type says
+  const mark: yaml.Mark | undefined = error.mark
+  // js-yaml counts from 0, and from the line after the opening ---
+  return { name: error.name, ...(mark && { line: mark.line + 2, column: mark.column + 1 }) }
 }
 
 /**

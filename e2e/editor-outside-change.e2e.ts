@@ -14,7 +14,7 @@
  *   user editing it.
  *
  * @see src/renderer/src/utils/monacoValueSync.ts
- * @see src/renderer/src/components/Editor/MonacoMarkdownEditor.tsx
+ * @see src/renderer/src/components/Editor/CodeEditor.tsx
  */
 
 import { writeFile } from 'fs/promises'

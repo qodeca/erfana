@@ -5,7 +5,7 @@
  *
  * Extracted as framework-agnostic functions taking an injected `deps` object so
  * the decision logic is unit-testable without a real Monaco editor (mirrors
- * `terminalClipboard.logic.ts`). The editor-side adapter (MonacoMarkdownEditor)
+ * `terminalClipboard.logic.ts`). The editor-side adapter (CodeEditor)
  * supplies the concrete `deps` built from the live editor + the central
  * `textClipboard` service.
  *
@@ -175,7 +175,7 @@ export async function clipboardPaste(deps: MonacoClipboardDeps): Promise<void> {
  * Build the injected clipboard deps for the pure command logic from a live
  * Monaco editor + the Monaco namespace.
  *
- * Shared by BOTH the keybinding path (MonacoMarkdownEditor `addAction`) and the
+ * Shared by BOTH the keybinding path (CodeEditor `addAction`) and the
  * context-menu path (`useEditorContextMenu`) so the two cannot diverge — the
  * write-guards-delete cut invariant and the deterministic post-edit caret both
  * live here. The `executeEdits` adapter supplies Monaco's `endCursorState`
@@ -216,7 +216,7 @@ export function buildMonacoClipboardDeps(
 /**
  * Register the Copy/Cut/Paste `addAction`s on a Monaco editor.
  *
- * Extracted from MonacoMarkdownEditor so the registration (ids, chords, and the
+ * Extracted from CodeEditor so the registration (ids, chords, and the
  * delegation to the pure commands) is unit-testable without mounting the editor
  * or importing `monaco-editor` as a value.
  *

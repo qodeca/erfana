@@ -11,7 +11,7 @@
  * skips it instead of counting it failed.
  *
  * The real panel, `useFileWatcher` and the tracker run; Monaco and the other
- * jsdom-hostile leaves are stand-ins, as in `MarkdownEditorPanel.deletedRecover.test.tsx`.
+ * jsdom-hostile leaves are stand-ins, as in `SourceCodePanel.deletedRecover.test.tsx`.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useImperativeHandle, useRef } from 'react'
@@ -29,10 +29,10 @@ import { SourceCodePanel } from './SourceCodePanel'
 
 vi.mock('monaco-editor', () => ({}))
 
-vi.mock('../Editor/MonacoMarkdownEditor', async () => {
+vi.mock('../Editor/CodeEditor', async () => {
   const { forwardRef } = await import('react')
   return {
-    MonacoMarkdownEditor: forwardRef<unknown, { value: string; onChange: (text: string) => void }>(({ value, onChange }, ref) => {
+    CodeEditor: forwardRef<unknown, { value: string; onChange: (text: string) => void }>(({ value, onChange }, ref) => {
       const textarea = useRef<HTMLTextAreaElement>(null)
       useImperativeHandle(ref, () => ({
         getEditor: () => ({ getValue: () => textarea.current?.value ?? '', deltaDecorations: () => [] }),
@@ -43,7 +43,7 @@ vi.mock('../Editor/MonacoMarkdownEditor', async () => {
   }
 })
 
-vi.mock('../Editor/MarkdownEditorPanel/components', () => ({
+vi.mock('../Editor/fileTab/components', () => ({
   SourceCodeToolbar: () => null,
   EditorErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }))

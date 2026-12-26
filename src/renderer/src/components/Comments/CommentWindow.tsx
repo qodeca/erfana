@@ -255,7 +255,7 @@ export function CommentWindow(props: CommentWindowProps): React.JSX.Element {
       noteWrite(save)
       const file = visibleString(displayPath)
       const draftKey = save.op === 'reply' ? replyDraftKey(save.panelId, save.fileKey, save.threadKey) : undefined
-      const write = trackCommentWrite(save, { file, ...(draftKey === undefined ? {} : { draftKey }) })
+      const write = trackCommentWrite(save, { file, filePath: selection?.file.filePath, ...(draftKey === undefined ? {} : { draftKey }) })
       const result = await props.onSave(save)
       write.answered(result)
       if (result.ok) {

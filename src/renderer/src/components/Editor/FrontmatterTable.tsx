@@ -13,9 +13,9 @@ const MAX_NESTING_DEPTH = 3
 interface FrontmatterTableProps {
   /** Parsed frontmatter data */
   data: FrontmatterData
-  /** Starting line number for scroll sync */
+  /** Starting line number of the block in the file */
   lineStart?: number
-  /** Ending line number for scroll sync */
+  /** Ending line number of the block in the file */
   lineEnd?: number
 }
 
@@ -240,9 +240,9 @@ export function FrontmatterTable({
 interface FrontmatterCodeBlockProps {
   /** Raw YAML content */
   rawYaml: string
-  /** Starting line number for scroll sync */
+  /** Starting line number of the block in the file */
   lineStart?: number
-  /** Ending line number for scroll sync */
+  /** Ending line number of the block in the file */
   lineEnd?: number
 }
 

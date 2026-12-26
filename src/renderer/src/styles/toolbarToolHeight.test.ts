@@ -16,10 +16,10 @@ const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf-8')
 
 /** The toolbar stylesheets and the rules that size a tool. */
 const TOOLBAR_SHEETS = [
-  'components/Editor/MarkdownEditorPanel/components/MarkdownToolbar.css',
+  'components/Editor/fileTab/components/MarkdownToolbar.css',
   'components/Editor/MermaidToolbar/MermaidToolbar.css',
   'components/Toolbar/Toolbar.css',
-  'components/Panels/MarkdownEditorPanel.css',
+  'components/Panels/fileTabPanel.css',
   'components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.css'
 ]
 

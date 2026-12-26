@@ -258,7 +258,7 @@ export function usePreviewPanelActions({
   }, [containerApi, filePath])
 
   // Cmd/Ctrl+W closes the panel via the dockview api, matching how the tab
-  // close button and MarkdownEditorPanel close a panel (UX-006).
+  // close button and SourceCodePanel close a panel (UX-006).
   const closePanel = useCallback(() => api.close(), [api])
 
   // A move to another document (UX spec §1.6). The search store is global, so

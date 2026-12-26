@@ -10,11 +10,12 @@
  * and `.deletedRecover`.
  */
 import { act, renderHook, type RenderHookResult } from '@testing-library/react'
-import type { IDockviewPanelProps } from 'dockview'
+import type { DockviewApi, IDockviewPanelProps } from 'dockview'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { INDICATOR_DURATION_MS } from '../../constants/fileWatch'
 import { editorSaveRegistry } from '../../services/editorSaveRegistry'
 import { useProjectStore } from '../../stores/useProjectStore'
+import { resetCommentPendingWrites, trackCommentWrite, type TrackedCommentWrite } from '../Comments/commentPendingWrites'
 import { fileTabProps, installFileTab, type FileTabHarness } from './__test-utils__/fileTabHarness'
 import { useSourceDocument, type SourceDocument, type SourceDocumentOptions } from './useSourceDocument'
 
@@ -196,6 +197,51 @@ describe('useSourceDocument', () => {
     await pass(0)
     expect(hook.result.current.loadError).toBeNull()
     expect(hook.result.current.currentFile?.content).toBe('back\n')
+  })
+
+  describe('a preview writes a comment into the file, and the watch says nothing', () => {
+    const COMMENTED = 'one\n<!-- a comment -->\n'
+
+    beforeEach(() => {
+      tab.source.muted = true
+      const panel = { id: ID, params: { filePath: PATH }, view: { contentComponent: 'editor' } }
+      useProjectStore.setState({ dockviewApi: { panels: [panel] } as unknown as DockviewApi })
+    })
+    afterEach(resetCommentPendingWrites)
+
+    const startComment = (): TrackedCommentWrite =>
+      trackCommentWrite(
+        { panelId: 'markdown-main', op: 'add', draftToken: 'a'.repeat(32), text: 'a comment' },
+        { file: 'main.py', filePath: PATH }
+      )
+    /** Main wrote the file, and then answered. */
+    const landComment = (write: TrackedCommentWrite): Promise<void> => {
+      tab.disk.write(PATH, COMMENTED)
+      return act(async () => write.answered({ ok: true, threadKey: 't1' }))
+    }
+
+    it('the user’s next save keeps the comment', async () => {
+      const hook = await open()
+      await landComment(startComment())
+      await pass(1000)
+      buffer = hook.result.current.currentFile?.content ?? '' // the editor draws what the document holds
+
+      type(hook, `${buffer}two\n`)
+      await act(async () => void (await hook.result.current.save('user')))
+      expect(tab.disk.content(PATH)).toBe(`${COMMENTED}two\n`)
+    })
+
+    it('words typed while the comment was written stay, and the tab asks which version to keep', async () => {
+      const hook = await open()
+      const write = startComment()
+      type(hook, 'mine\n')
+      await landComment(write)
+      await pass(1000)
+
+      expect(hook.result.current.currentFile).toMatchObject({ content: 'mine\n', modified: true })
+      expect(hook.result.current.watch.externalChangeDetected).toBe(true)
+      expect(tab.disk.content(PATH)).toBe(COMMENTED)
+    })
   })
 
   it('the tab title says that the file has unsaved words', async () => {

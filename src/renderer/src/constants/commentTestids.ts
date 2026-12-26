@@ -227,7 +227,7 @@ export const COMMENT_TEST_IDS = {
   COMMENT_HOST_PAUSED: 'comment-host-paused',
   /** Paused band: Save {file} */
   COMMENT_HOST_PAUSED_SAVE: 'comment-host-paused-save',
-  /** Paused band, changed on disk: Go to editor */
+  /** Paused band, changed on disk: Go to source code */
   COMMENT_HOST_PAUSED_GO_TO_EDITOR: 'comment-host-paused-go-to-editor',
   // Selection comments (spec 024 commit 14, 024-FR-004)
   /** New-comment window: the words quote (C-21) */

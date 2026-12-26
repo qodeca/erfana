@@ -8,10 +8,15 @@ const { FakeWindow, focused, all, kind } = vi.hoisted(() => {
   const focused = { current: null as unknown }
   const all = { current: [] as unknown[] }
   class FakeWindow {
-    readonly webContents = { send: vi.fn() }
+    readonly webContents = { send: vi.fn(), kind: null as string | null }
     readonly restore = vi.fn()
     readonly focus = vi.fn()
-    constructor(private readonly minimized = false) {}
+    constructor(
+      private readonly minimized = false,
+      ownKind: string | null = null
+    ) {
+      this.webContents.kind = ownKind
+    }
     isDestroyed(): boolean {
       return false
     }
@@ -39,9 +44,9 @@ vi.mock('electron', () => ({
   }
 }))
 vi.mock('./utils/spawnNewInstance', () => ({ spawnNewInstance: vi.fn() }))
-vi.mock('./ipc/appWebContents', () => ({ appWebContentsKind: () => kind.current }))
+vi.mock('./ipc/appWebContents', () => ({ appWebContentsKind: (contents: { kind: string | null }) => contents.kind ?? kind.current }))
 
-import { installApplicationMenu } from './menu'
+import { installApplicationMenu, sendNewBrowserTab } from './menu'
 import { followProjectInMenu, projectMenuItems } from './menuProjectItems'
 
 type Session = Parameters<typeof followProjectInMenu>[1]
@@ -120,11 +125,25 @@ describe('project items of the File menu', () => {
     expect(minimized.webContents.send).toHaveBeenCalledWith('project:openCommand')
   })
 
-  it('leaves the window alone while a popup has the focus', () => {
-    kind.current = 'browserPopup'
+  it('asks the main window when a popup is in front, and never the popup', () => {
+    const popup = new FakeWindow(false, 'browserPopup')
     const main = new FakeWindow()
-    all.current = [main]
-    setup(false).items[0].click!({} as MenuItem, undefined, {})
+    all.current = [popup, main]
+    const [open] = setup(false).items
+    open.click!({} as MenuItem, popup as never, {})
+    focused.current = popup
+    open.click!({} as MenuItem, undefined, {})
+    expect(main.webContents.send.mock.calls).toEqual([['project:openCommand'], ['project:openCommand']])
+    expect(main.focus).toHaveBeenCalledTimes(2)
+    expect(popup.webContents.send).not.toHaveBeenCalled()
+  })
+
+  it('leaves New browser tab as it was: with a popup in front it tells no window', () => {
+    const popup = new FakeWindow(false, 'browserPopup')
+    const main = new FakeWindow()
+    all.current = [popup, main]
+    focused.current = popup
+    sendNewBrowserTab(undefined, true)
     expect(main.focus).not.toHaveBeenCalled()
     expect(main.webContents.send).not.toHaveBeenCalled()
   })

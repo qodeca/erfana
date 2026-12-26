@@ -54,16 +54,12 @@ describe('MarkdownPreviewPanel', () => {
     expect(screen.queryByRole('heading', { name: /First title/ })).toBeNull()
   })
 
-  it('never writes the file', async () => {
-    open()
-    await screen.findByRole('heading', { name: /First title/ })
-    fireEvent.keyDown(window, { key: 's', metaKey: true, ctrlKey: true })
-    await waitFor(() => expect(tab.source.writeCalls).toEqual([]))
-  })
   it.each([
     ['other.md', 'markdownPreview'],
     ['main.py', 'editor'],
-    ['page.html', 'editor']
+    ['page.html', 'editor'],
+    ['photo.png', 'imageViewer'],
+    ['logo.svg', 'imageViewer']
   ])('a link to %s opens it in the %s tab', async (target, component) => {
     tab.disk.write(PATH, `[Go there](./${target})\n`, { silent: true })
     open()

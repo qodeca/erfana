@@ -15,7 +15,7 @@
  *
  * @see src/renderer/src/components/Panels/SourceCodePanel.tsx
  * @see src/renderer/src/components/Panels/MarkdownPreviewPanel.tsx
- * @see src/renderer/src/components/Editor/MarkdownEditorPanel/components/MarkdownToolbar.tsx
+ * @see src/renderer/src/components/Editor/fileTab/components/MarkdownToolbar.tsx
  */
 
 import { Page, Locator, expect } from '@playwright/test'

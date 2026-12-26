@@ -20,17 +20,18 @@ import { useEditorReadOnlyHold } from '../../hooks/useEditorReadOnlyHold'
 import { useEditorSaveRegistration } from '../../hooks/useEditorSaveRegistration'
 import { useFileWatcher, type UseFileWatcherReturn } from '../../hooks/useFileWatcher'
 import { useLatestFileLoad } from '../../hooks/useLatestFileLoad'
+import type { SaveIfUnchangedResult } from '../../services/editorSaveRegistry'
 import { getLastSeenProjectGeneration } from '../../services/projectGeneration'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { formatSaveError, loggableError } from '../../utils/errorUtils'
 import { logger } from '../../utils/logger'
 import { formatTabTitle } from '../../utils/tabTitle'
-import type { EditorFile } from '../Editor/MarkdownEditorPanel/types'
-import type { MonacoEditorHandle } from '../Editor/MonacoMarkdownEditor'
+import type { EditorFile } from '../Editor/fileTab/types'
+import type { MonacoEditorHandle } from '../Editor/CodeEditor'
 import { useToast } from '../Toast/ToastContext'
 import { shouldAutosave } from './autosaveGate'
 import { holdEditorScroll, readEditorText, saveTriggerFor } from './editorFreshness.logic'
-import { extractFileName, settleSavedFile, shouldRecreateParentDirs, shouldToastSaveError, trackSaveInFlight, type SaveTrigger } from './markdownEditorPanel.logic'
+import { extractFileName, settleSavedFile, shouldRecreateParentDirs, shouldToastSaveError, trackSaveInFlight, type SaveTrigger } from './fileTabPanel.logic'
 
 /** Options of {@link useSourceDocument}. */
 export interface SourceDocumentOptions {
@@ -143,10 +144,11 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
    *
    * @param trigger - Who asked: the tab's own Cmd+S (`user`), `autosave`, or a
    *   save by id (`registry`); it decides folder restore and the failure toast
-   * @returns `true` when the write succeeded (issue #124: a save by id reads it)
+   * @param onlyIfUnchanged - Write only over the version the tab read, as an autosave does
    */
-  const handleSave = useCallback(async (trigger: SaveTrigger = 'user'): Promise<boolean> => {
-    if (!currentFile || isReadOnlyBlocked) return false // never over content it cannot show (#478 F1)
+  const writeBuffer = useCallback(async (trigger: SaveTrigger, onlyIfUnchanged = false): Promise<SaveIfUnchangedResult> => {
+    if (!currentFile) return 'failed'
+    if (isReadOnlyBlocked) return 'blocked' // never over content it cannot show (#478 F1)
     const isAutoSave = trigger === 'autosave'
 
     const finishInFlight = trackSaveInFlight(saveInFlightRef)
@@ -174,17 +176,17 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
       const generation = openedGenerationRef.current
       const reply = await watch.save({
         content: contentToSave,
-        trigger: saveTriggerFor(trigger, isFileDeleted),
+        trigger: saveTriggerFor(trigger, isFileDeleted, onlyIfUnchanged),
         generation,
         ...(shouldRecreateParentDirs(trigger, isFileDeleted) ? { createParentDirs: true as const } : {})
       })
       lastSaveErrorRef.current = null
 
-      // Step 3: the autosave found the file changed since it was read: nothing
+      // Step 3: a conditional save found the file changed since it was read: nothing
       // was written; the conflict bar (already up) says "Not saved"
       if (reply.status === 'changed-on-disk') {
         setIsAutoSaving(false)
-        return false
+        return 'blocked'
       }
 
       // Step 4: settle the file state in one update. If the user typed
@@ -208,7 +210,7 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
           setIsAutoSaving(false)
         }, INDICATOR_DURATION_MS)
       }
-      return true
+      return 'saved'
     } catch (error) {
       logger.error('Error saving file', loggableError(error))
       setIsAutoSaving(false)
@@ -223,11 +225,19 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
         }
         lastSaveErrorRef.current = message
       }
-      return false
+      return 'failed'
     } finally {
       finishInFlight()
     }
   }, [currentFile, isFileDeleted, watch, showToast, setIsAutoSaving, panelId, isReadOnlyBlocked, editorRef])
+  /** @returns `true` when the write succeeded (issue #124: a save by id reads it) */
+  const handleSave = useCallback(
+    async (trigger: SaveTrigger = 'user'): Promise<boolean> => (await writeBuffer(trigger)) === 'saved',
+    [writeBuffer]
+  )
+  /** The save an export asks for: held back by the same notices as an autosave. */
+  const saveIfUnchanged = async (): Promise<SaveIfUnchangedResult> =>
+    shouldAutosave(autosaveGate) ? writeBuffer('registry', true) : 'blocked'
   useLayoutEffect(() => {
     handleSaveRef.current = handleSave
   }, [handleSave])
@@ -254,7 +264,7 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
       releaseReadOnly()
       releaseAutoSave()
     }
-  }, () => saveInFlightRef.current ?? Promise.resolve())
+  }, () => saveInFlightRef.current ?? Promise.resolve(), watch.reloadIfUnedited, saveIfUnchanged)
 
   /**
    * Loads the tab's file into the editor; only the latest read applies (see

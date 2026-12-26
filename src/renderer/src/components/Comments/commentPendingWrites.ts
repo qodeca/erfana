@@ -20,6 +20,9 @@
  * - a write that lands **clears its session draft**, also with the window
  *   closed, so the next window on that element does not offer it again.
  *
+ * When a write ends, the source code tabs of its file look at the disk
+ * ({@link checkSourceTabs}): their next save must not put the old text back.
+ *
  * Module state, not component state: "Close" is the pending banner's only
  * action, and the hold and the draft outlive the window. The registry listens
  * to the gateway only while a write is tracked. A settle that never comes
@@ -38,6 +41,7 @@ import type {
 } from '../../../../shared/ipc/preview-comment-schema'
 import type { FileCommentSaveSettled } from '../../../../shared/ipc/file-comment-schema'
 import { fileCommentGateway } from '../../services/comments/fileCommentGateway'
+import { checkSourceTabs } from '../../services/comments/sourceTabCheck'
 import { commentGateway } from '../../services/preview/commentGateway'
 import { commentDrafts } from '../../stores/usePreviewCommentStore'
 
@@ -69,6 +73,8 @@ export function reasonOf({ event }: SettledCommentWrite): string | undefined {
 export interface TrackCommentWriteOptions {
   /** The file as the reader knows it, for the sentence that reports the outcome. */
   readonly file: string
+  /** The written file, project-space: its source code tabs look at the disk when the write ends. */
+  readonly filePath?: string
   /** The session draft the text was typed in: cleared when the write lands. */
   readonly draftKey?: string
   /** Runs once when the write ends: the autosave hold. */
@@ -115,6 +121,8 @@ function end(entry: Entry): void {
   if (!entries.delete(entry)) return
   clearTimeout(entry.timer)
   entry.options.release?.()
+  // Whatever the answer: a refused write can have reached the disk (C12), and a check of an unchanged file does nothing
+  if (entry.options.filePath !== undefined) checkSourceTabs(entry.options.filePath)
   if (entries.size === 0 && unlisten !== null) {
     unlisten()
     unlisten = null
@@ -164,7 +172,7 @@ function listenForSettles(): () => void {
  *
  * @example
  * ```ts
- * const write = trackCommentWrite(request, { file, draftKey, release: guard.holdForWrite() })
+ * const write = trackCommentWrite(request, { file, filePath, draftKey, release: guard.holdForWrite() })
  * write.answered(await commentGateway.save(request))
  * ```
  */

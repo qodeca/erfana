@@ -21,7 +21,7 @@
  * the file's whole folder, as a branch switch does when the folder exists on
  * one branch only. The panel-level version, with autosave's and the probe's
  * clocks on fake timers (the race of a file back just before autosave would
- * fire included), is `MarkdownEditorPanel.deletedRecover.test.tsx`.
+ * fire included), is `SourceCodePanel.deletedRecover.test.tsx`.
  *
  * A delete followed at once by the write back (`rm` then `writeFile`, back to
  * back) may reach the tab as a delete or as a change, depending on the

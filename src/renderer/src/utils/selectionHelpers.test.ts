@@ -13,7 +13,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { getSelectedText, getEditorSelection, getPreviewSelection } from './selectionHelpers'
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 
 // Mock Monaco editor types
 interface MockSelection {

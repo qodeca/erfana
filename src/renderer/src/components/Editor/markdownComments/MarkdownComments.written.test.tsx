@@ -25,6 +25,8 @@ const DOC = ['# Plan', '', 'First paragraph.', ''].join('\n')
 
 const paragraph = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview-content p[data-line-start="3"]')!
 
+const checkDisk = vi.fn()
+
 /** The panel in the dockview the dirty guard reads, clean. */
 function dockClean(): () => void {
   const panel = {
@@ -34,7 +36,7 @@ function dockClean(): () => void {
     api: { setActive: vi.fn() },
     group: { focus: vi.fn(), element: document.createElement('div') }
   }
-  const unregister = editorSaveRegistry.register(PANEL_ID, { save: vi.fn(async () => true), hasConflict: () => false, holdAutosave: vi.fn(() => vi.fn()) })
+  const unregister = editorSaveRegistry.register(PANEL_ID, { save: vi.fn(async () => true), hasConflict: () => false, holdAutosave: vi.fn(() => vi.fn()), checkDisk })
   useProjectStore.setState({
     dockviewApi: { panels: [panel], getPanel: (id: string) => (id === PANEL_ID ? panel : undefined) } as unknown as DockviewApi,
     dirtyPanelIds: new Set()
@@ -70,6 +72,7 @@ describe('Markdown Preview comments – the written text reaches the preview fro
     portalRoot.remove()
     unregister()
     useProjectStore.setState({ dockviewApi: null, dirtyPanelIds: new Set() })
+    checkDisk.mockClear()
     vi.restoreAllMocks()
   })
 
@@ -80,6 +83,13 @@ describe('Markdown Preview comments – the written text reaches the preview fro
     await waitFor(() => expect(onFileWritten).toHaveBeenCalledTimes(1))
     // Asked only after main answered: its write had finished.
     expect(api.save.mock.invocationCallOrder[0]).toBeLessThan(onFileWritten.mock.invocationCallOrder[0])
+  })
+
+  it('a saved comment makes the source code tab of the file look at the disk, so its next save keeps the comment', async () => {
+    render(<Harness content={DOC} />)
+    await saveNewComment()
+    await waitFor(() => expect(checkDisk).toHaveBeenCalledTimes(1))
+    expect(api.save.mock.invocationCallOrder[0]).toBeLessThan(checkDisk.mock.invocationCallOrder[0])
   })
 
   it('024-AC-024 a refused save wrote nothing, so the panel is not asked to read the file', async () => {

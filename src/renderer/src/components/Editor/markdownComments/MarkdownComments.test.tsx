@@ -413,7 +413,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByTestId(TEST_IDS.COMMENT_REPLY_FIELD)).toBeNull()
     })
 
-    it('024-AC-016 C-09: changed on disk too, the band warns and Go to editor shows the source code tab (F-03)', async () => {
+    it('024-AC-016 C-09: changed on disk too, the band warns and Go to source code shows the source code tab (F-03)', async () => {
       dock.unregister()
       dock = dockWith(true)
       const user = userEvent.setup()

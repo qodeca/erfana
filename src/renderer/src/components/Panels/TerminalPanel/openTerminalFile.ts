@@ -43,8 +43,9 @@ export async function openTerminalFile(
       // the terminal the user is typing in (QG-4a finding L-1). A new panel
       // still takes focus.
       //
-      // TODO(#26): position the cursor on an already-open panel once the editor
-      // API can accept a line/column after activation.
+      // For the same reason an already-open source code tab does not go to the
+      // line: `openFileInPanel` sends that jump only when it may take the focus
+      // too, because the jump puts the cursor in the editor (#26).
       openFileInPanel(dockviewApi, filePath, {
         kind,
         focusOnReuse: false,

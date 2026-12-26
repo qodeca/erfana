@@ -14,7 +14,7 @@
  *   raw blocks and nothing else (OD-03).
  * - **Paused:** while a source code tab of this window holds unsaved edits to
  *   the file (`useCommentDirtyGuard`), comments are read-only and the band
- *   offers Save {file} – or Go to editor when the file also changed on disk.
+ *   offers Save {file} – or Go to source code when the file also changed on disk.
  *   The preview and its comments both show the file on disk meanwhile.
  * - **Breaks:** nothing about `editor.preserveLineBreaks` is sent; main reads
  *   the setting for its render check.
@@ -157,10 +157,7 @@ export function useMarkdownComments(options: UseMarkdownCommentsOptions): Markdo
   const readWritten = useCallback(() => fileWrittenRef.current?.(), [fileWrittenRef])
   const source = useMemo<RendererCommentSource>(
     () => ({
-      list: bufferText => {
-        const started = bufferText === undefined ? takeEarlyList(early, filePath) : null
-        return started ?? fileCommentGateway.list({ panelId, filePath, ...(bufferText === undefined ? {} : { bufferText }) })
-      },
+      list: () => takeEarlyList(early, filePath) ?? fileCommentGateway.list({ panelId, filePath }),
       openDraft: target => fileCommentGateway.openDraft({ panelId, filePath, ...(target === undefined ? {} : { target }) }),
       save: async request => {
         const answer = await (request.op === 'add' ? timedAdd(request) : fileCommentGateway.save(request))
@@ -208,7 +205,6 @@ export function useMarkdownComments(options: UseMarkdownCommentsOptions): Markdo
     filePath,
     enabled,
     shown: isVisible,
-    previewView: true,
     activePanel: isActivePanel,
     adapter,
     source,

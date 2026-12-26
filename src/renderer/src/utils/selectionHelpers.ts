@@ -9,7 +9,7 @@
  * @module selectionHelpers
  */
 
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 
 /**
  * Gets selected text from Monaco editor or DOM selection.

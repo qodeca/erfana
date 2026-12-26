@@ -10,9 +10,9 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
-import { render, cleanup, act, fireEvent } from '@testing-library/react'
+import { render, cleanup, act } from '@testing-library/react'
 
-import { MarkdownPreview, type PreviewRenderedInfo } from './MarkdownPreview'
+import { MarkdownPreview } from './MarkdownPreview'
 import { ToastProvider } from '../Toast/ToastContext'
 import { useGlobalSettingsStore } from '../../stores/useGlobalSettingsStore'
 import { TIMING_PROFILES } from '../../../../shared/freshness/timingProfiles'
@@ -31,9 +31,9 @@ let files: Map<string, string>
 let read: Mock
 let directoryListeners: Array<(change: unknown) => void>
 
-const ui = (content: string, isVisible = true, onRendered?: (info: PreviewRenderedInfo) => void) => (
+const ui = (content: string, isVisible = true) => (
   <ToastProvider>
-    <MarkdownPreview content={content} filePath={FILE_PATH} isVisible={isVisible} onRendered={onRendered} />
+    <MarkdownPreview content={content} filePath={FILE_PATH} isVisible={isVisible} />
   </ToastProvider>
 )
 
@@ -43,10 +43,10 @@ async function advance(ms: number): Promise<void> {
   })
 }
 
-async function mount(content: string, isVisible = true, onRendered?: (info: PreviewRenderedInfo) => void) {
+async function mount(content: string, isVisible = true) {
   let result!: ReturnType<typeof render>
   await act(async () => {
-    result = render(ui(content, isVisible, onRendered))
+    result = render(ui(content, isVisible))
   })
   await advance(0)
   return result
@@ -190,14 +190,5 @@ describe('MarkdownPreview – project images (#71)', () => {
     await act(async () => rerender(ui('![icon](./assets/icon.svg)\n', true)))
     await advance(0)
     expect(container.querySelector('img[alt="icon"]')?.getAttribute('src')).toBe('data:image/svg+xml;base64,SVG1')
-  })
-
-  it('tells the panel an image arrived, so scroll sync re-measures', async () => {
-    const onRendered = vi.fn()
-    const { container } = await mount('![icon](./assets/icon.svg)\n', true, onRendered)
-    onRendered.mockClear()
-
-    fireEvent.load(container.querySelector('img[alt="icon"]')!)
-    expect(onRendered).toHaveBeenCalledWith(expect.objectContaining({ reason: 'image' }))
   })
 })

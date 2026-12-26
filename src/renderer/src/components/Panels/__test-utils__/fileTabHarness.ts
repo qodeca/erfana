@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /** A file tab in a test: the fake disk it reads, a dockview tab to sit in, and a record of the tabs it opens. */
+import { cleanup } from '@testing-library/react'
 import type { DockviewApi, IDockviewPanelProps } from 'dockview'
 import { vi, type Mock } from 'vitest'
 import { realClock } from '../../../../../shared/clock'
@@ -37,6 +38,7 @@ export function installFileTab(path: string, content: string): FileTabHarness {
     source,
     addPanel,
     restore: () => {
+      cleanup() // unmount first: a tab that starts to follow its file after the restore asks the real bridge
       restoreTrackers()
       restorePausable()
       useProjectStore.setState({ dockviewApi: null })
@@ -44,11 +46,11 @@ export function installFileTab(path: string, content: string): FileTabHarness {
   }
 }
 
-/** The props dockview gives the tab in front. */
-export function fileTabProps<P extends object>(params: P): IDockviewPanelProps<P> {
+/** The props dockview gives the tab in front – or, with `isActive: false`, a tab in the group beside it. */
+export function fileTabProps<P extends object>(params: P, { isActive = true }: { isActive?: boolean } = {}): IDockviewPanelProps<P> {
   const api = {
     id: 'tab',
-    isActive: true,
+    isActive,
     isVisible: true,
     setTitle: vi.fn(),
     close: vi.fn(),

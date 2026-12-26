@@ -193,7 +193,7 @@ const RENDERER_RESTRICTED_SYNTAX = [
   },
   // The `sanitizeFilePath` callee is part of the selector on purpose:
   // `editor-${...}` is also a legitimate React `key` (see
-  // EditorContentLayout), and only the sanitized-path form is a panel id.
+  // a list of open editors), and only the sanitized-path form is a panel id.
   {
     selector:
       "TemplateLiteral[quasis.0.value.raw='editor-'][expressions.0.callee.name='sanitizeFilePath']",

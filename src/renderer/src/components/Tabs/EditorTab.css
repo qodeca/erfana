@@ -81,6 +81,16 @@
   color: var(--color-text-primary);
 }
 
+/* What the icon says, in words: read by a screen reader, takes no room */
+.editor-tab-view-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Filename with truncation */
 .editor-tab-filename {
   white-space: nowrap;

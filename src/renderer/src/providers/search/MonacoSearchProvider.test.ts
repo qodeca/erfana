@@ -20,7 +20,7 @@
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 import { MonacoSearchProvider } from './MonacoSearchProvider'
 import type * as monaco from 'monaco-editor'
-import type { MonacoEditorHandle } from '../../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../../components/Editor/CodeEditor'
 import { logger } from '../../utils/logger'
 
 // Mock logger

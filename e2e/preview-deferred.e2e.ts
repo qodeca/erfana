@@ -97,7 +97,7 @@ test.describe('Markdown preview after typing in the source', () => {
     await expect(preview.locator('.mermaid-diagram svg').first()).toBeVisible({ timeout: 30_000 })
   })
 
-  test('a small document shows what was typed, before the save', async ({ windowWithTestProject: page }) => {
+  test('a small document shows what was typed, once it is saved', async ({ windowWithTestProject: page }) => {
     const { panel, monaco } = await openAtEndOf(page, SMALL, 'Short note.')
 
     await monaco.typeWithoutWaiting(' Added live.')

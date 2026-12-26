@@ -17,7 +17,7 @@ import {
   clipboardPaste,
   buildMonacoClipboardDeps
 } from '../utils/monacoClipboardCommands'
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 
 /**
  * Position and content data for the editor context menu.
@@ -74,9 +74,9 @@ export interface UseEditorContextMenuReturn {
  * @param options - Configuration options including editor ref
  * @returns Context menu state and action handlers
  *
- * @example Basic usage in MarkdownEditorPanel
+ * @example Basic usage in SourceCodePanel
  * ```tsx
- * function MarkdownEditorPanel() {
+ * function SourceCodePanel() {
  *   const editorRef = useRef<MonacoEditorHandle>(null)
  *
  *   const {
@@ -89,7 +89,7 @@ export interface UseEditorContextMenuReturn {
  *
  *   return (
  *     <>
- *       <MonacoMarkdownEditor
+ *       <CodeEditor
  *         ref={editorRef}
  *         onContextMenu={handleEditorContextMenu}
  *       />

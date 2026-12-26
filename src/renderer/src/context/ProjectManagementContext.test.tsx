@@ -104,6 +104,16 @@ describe('ProjectManagementContext', () => {
       unmount()
       expect(chooseOpenProject).toBeNull()
     })
+
+    it('leaves the project alone while a modal dialog is open: its work belongs to that project', () => {
+      render(
+        <ProjectManagementProvider>
+          <div role="dialog" aria-modal="true" />
+        </ProjectManagementProvider>
+      )
+      chooseOpenProject?.()
+      expect(mockProjectManagement.handleOpenProject).not.toHaveBeenCalled()
+    })
   })
 
   describe('window title', () => {

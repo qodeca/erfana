@@ -46,6 +46,11 @@ describe('a larger text size', () => {
     expect(isUsableFit({ cols: 2, rows: 1 }, 24)).toBe(false)
   })
 
+  it.each([20, 24])('rejects a wide panel that is almost flat at %i px (catches: a row floor of 1)', (size) => {
+    expect(isUsableFit({ cols: 80, rows: 1 }, size)).toBe(false)
+    expect(isUsableFit({ cols: 80, rows: 2 }, size)).toBe(true)
+  })
+
   it('does not raise the floor for smaller text', () => {
     expect(isUsableFit({ cols: MIN_FIT_COLS, rows: MIN_FIT_ROWS }, 10)).toBe(true)
   })

@@ -11,14 +11,17 @@
  */
 import type { BaseWindow, Menu, MenuItemConstructorOptions } from 'electron'
 import { FILE_EVENTS } from '../shared/ipc/file-channels'
-import { mainWindowOf } from './menuTarget'
+import { PROJECT_MENU_COPY } from './menuProjectCopy'
+import { frontMainWindow, mainWindowOf } from './menuTarget'
 import type { ProjectSession } from './services/session/ProjectSession'
 
 const OPEN_ID = 'open-project'
 const CHANGE_ID = 'change-project'
 
+/** With a popup in front there is still only one project to open: the main window's. */
 function askWindow(target: BaseWindow | undefined): void {
-  mainWindowOf(target)?.webContents.send(FILE_EVENTS.openProjectCommand)
+  const window = mainWindowOf(target) ?? frontMainWindow()
+  window?.webContents.send(FILE_EVENTS.openProjectCommand)
 }
 
 /** What the menu needs of the project session. */
@@ -28,8 +31,8 @@ export type FollowedProject = Pick<ProjectSession, 'current' | 'onChange'>
 export function projectMenuItems(): MenuItemConstructorOptions[] {
   const click: MenuItemConstructorOptions['click'] = (_item, window) => askWindow(window)
   return [
-    { id: OPEN_ID, label: 'Open project', visible: true, click },
-    { id: CHANGE_ID, label: 'Change project', visible: false, click }
+    { id: OPEN_ID, label: PROJECT_MENU_COPY.open, visible: true, click },
+    { id: CHANGE_ID, label: PROJECT_MENU_COPY.change, visible: false, click }
   ]
 }
 
