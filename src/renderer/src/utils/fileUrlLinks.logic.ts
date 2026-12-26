@@ -11,6 +11,7 @@
  */
 import { readPrintedFileAddress, type FileReading } from '../../../shared/terminal/fileAddress'
 import { detectFilePaths, type FilePathMatch } from './filePathLinks.logic'
+import { isWindows } from './platform'
 import { trimSentence } from './trimSentence'
 
 const FILE_URL = /\bfile:\/\/(?:localhost)?(\/[^\s"'<>`|]{1,2048})/gi
@@ -23,8 +24,12 @@ export interface TerminalFileMatch extends FilePathMatch {
   readonly exactOnly?: boolean
 }
 
-/** The path an address's path part names, or null when its %-codes are broken or hide a NUL. */
+/** A coded separator is part of a name and no name can hold one, as `fileURLToPath` in main says too. */
+const hidesSeparator = (encoded: string): boolean => (isWindows() ? /%2f|%5c/i : /%2f/i).test(encoded)
+
+/** The path an address's path part names, or null when its %-codes are broken or hide a NUL or a separator. */
 function decodePath(encoded: string): string | null {
+  if (hidesSeparator(encoded)) return null
   try {
     const path = decodeURIComponent(encoded)
     if (path.includes('\0') || path.startsWith('//')) return null

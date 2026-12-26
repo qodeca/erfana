@@ -124,6 +124,7 @@ describe('useTerminalFileLinks on a truncated tree', () => {
 
   it.each([
     ['in its query', 'file:///elsewhere/report.html?source=/project/notes.md', ['/elsewhere/report.html']],
+    ['behind a coded slash', 'file:///project%2Fnotes.md', []],
     ['on another computer', 'file://server/project/notes.md', []],
     ['at its start only', 'file:///project/notes.md%20old.md', []]
   ])('a file:// address with another path %s never opens that other file', async (_where, address, opened) => {
