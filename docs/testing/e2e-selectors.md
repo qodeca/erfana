@@ -80,9 +80,9 @@ const testId = getDynamicTestId(TEST_IDS.PROJECT_TREE_NODE, 'src/main/index.ts')
 | `terminal-status-checking` | Status: checking availability | static |
 | `terminal-status-unavailable` | Status: node-pty missing | static |
 | `terminal-status-error` | Status: error occurred | static |
-| `terminal-btn-capture-screen` | Full screen capture (macOS + Windows) | static |
-| `terminal-btn-capture-window` | Window capture (macOS + Windows) | static |
-| `terminal-btn-capture-area` | Area capture (macOS + Windows) | static |
+| `terminal-btn-capture-screen` | Full screen capture | static |
+| `terminal-btn-capture-window` | Window capture | static |
+| `terminal-btn-capture-area` | Area capture | static |
 | `terminal-btn-camera` | Camera photo capture | static |
 | `terminal-btn-expand` | Expand/restore terminal to cover the editor area | static |
 
@@ -115,7 +115,7 @@ Advisory macOS Screen Recording permission prompt. It appears **after** the OS d
 
 ## Claude status bar (3 testids)
 
-Per-terminal Claude Code context meter (macOS + Windows). Present only while `claude` is running in that panel.
+Per-terminal Claude Code context meter. Present only while `claude` is running in that panel.
 
 | Testid | Element | Type |
 |--------|---------|------|

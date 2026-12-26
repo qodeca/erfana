@@ -9,7 +9,7 @@
  * Security:
  * - Uses safeStorage.encryptStringAsync() for platform-native encryption
  * - Refuses to store a key (never writes plaintext) when encryption is
- *   unavailable or Linux falls back to the `basic_text` backend
+ *   unavailable or Linux falls back to a public password (`utils/linuxKeyring.ts`)
  * - Key files written by older versions in plaintext are still read once and
  *   rewritten encrypted when encryption is available
  * - Never logs API key values
@@ -23,6 +23,7 @@ import { join } from 'path'
 import { logger } from './LoggingService'
 import { atomicWriteBytes } from '../utils/atomicWrite'
 import { ApiKeyEncryptionUnavailableError } from './apiKeyErrors'
+import { isPubliclyReadable } from '../utils/linuxKeyring'
 import { syncSafeStorage } from '../utils/legacySafeStorage'
 
 /** Directory for storing encrypted keys */
@@ -94,8 +95,10 @@ class ApiKeyService implements IApiKeyService {
       throw new ApiKeyEncryptionUnavailableError()
     }
 
-    const encrypted = await safeStorage.encryptStringAsync(key)
-    await atomicWriteBytes(filePath, encrypted)
+    if (!(await this.writeProtected(filePath, key))) {
+      logger.warn('No keyring answered, refusing to store API key', { serviceName })
+      throw new ApiKeyEncryptionUnavailableError()
+    }
     logger.debug('API key stored with encryption', { serviceName })
 
     this.knownKeys.add(serviceName)
@@ -124,7 +127,7 @@ class ApiKeyService implements IApiKeyService {
         try {
           const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(data)
           if (shouldReEncrypt) {
-            await atomicWriteBytes(filePath, await safeStorage.encryptStringAsync(result))
+            await this.writeProtected(filePath, result)
           }
           return result
         } catch (decryptError) {
@@ -134,14 +137,17 @@ class ApiKeyService implements IApiKeyService {
           // `decryptStringAsync` reads what `encryptString` wrote): skipped.
           const syncValue = this.tryDecryptSync(data)
           if (syncValue !== null) {
-            await atomicWriteBytes(filePath, await safeStorage.encryptStringAsync(syncValue))
+            await this.writeProtected(filePath, syncValue)
             return syncValue
           }
           // Not decryptable: may be a plaintext file from an older version.
           const legacy = this.parseLegacyPlaintext(data)
           if (legacy === null) throw decryptError
-          await atomicWriteBytes(filePath, await safeStorage.encryptStringAsync(legacy))
-          logger.info('Migrated legacy API key file to encrypted storage', { serviceName })
+          if (await this.writeProtected(filePath, legacy)) {
+            logger.info('Migrated legacy API key file to encrypted storage', { serviceName })
+          } else {
+            logger.warn('No keyring answered, legacy API key file left as it is', { serviceName })
+          }
           return legacy
         }
       }
@@ -214,6 +220,14 @@ class ApiKeyService implements IApiKeyService {
         // Key file doesn't exist
       }
     }
+  }
+
+  /** Encrypt and write a key. False, with nothing written, when anyone could decrypt the result. */
+  private async writeProtected(filePath: string, key: string): Promise<boolean> {
+    const encrypted = await safeStorage.encryptStringAsync(key)
+    if (isPubliclyReadable(encrypted)) return false
+    await atomicWriteBytes(filePath, encrypted)
+    return true
   }
 
   /** The sync decrypt of `data`, or null when it fails or this Electron no longer has it. */

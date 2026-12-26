@@ -4,7 +4,7 @@ This document is the operator reference for the Erfana multi-platform release pi
 
 > **Service name note:** Microsoft has renamed "Azure Trusted Signing" to "Azure Artifact Signing". This doc uses the new name; the Azure CLI verb is still `az trustedsigning` and the electron-builder config key remains `win.azureSignOptions`. It covers topology, secrets, rotation calendar, end-user verification, failure recovery, and incident response.
 
-Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft release containing signed, notarized artifacts for Windows + macOS (the Linux distribution target was dropped), plus a minisign-signed `SHA256SUMS`. The local [`releasing-erfana`](../../.claude/skills/releasing-erfana/SKILL.md) skill handles pre-tag sanity, tag push, CI polling, cryptographic verification, and human approval. CI owns build, sign, notarize, verify, and draft upload.
+Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft release containing signed, notarized artifacts for Windows + macOS (the Linux packages are built locally, not released: [linux.md](linux.md)), plus a minisign-signed `SHA256SUMS`. The local [`releasing-erfana`](../../.claude/skills/releasing-erfana/SKILL.md) skill handles pre-tag sanity, tag push, CI polling, cryptographic verification, and human approval. CI owns build, sign, notarize, verify, and draft upload.
 
 > **SLSA Build L2 attestations are not used — by choice, no longer by constraint.** `qodeca/erfana` has been a **public** repository since 2026-06-16, so the Enterprise-Cloud gate GitHub applies to `actions/attest-build-provenance` on *private* repos does not apply here. The re-enable trigger this document originally recorded ("repo is made public") has already fired; the obsolete Team-plan rationale is retired. Attestations stay off pending a deliberate pipeline change — turning them on means adding `attestations: id-token: write` permissions plus an attest step to both build legs and extending the skill's Phase 4 gate to check provenance, and that work has not been scoped. Until then the authenticity anchors remain the minisign signature over the aggregate `SHA256SUMS` plus per-platform OS signing (Developer ID notarization on macOS, Azure Artifact Signing Authenticode on Windows): an attacker must compromise either the release-signing minisign key OR a platform signing credential to forge, independent of any GitHub-specific trust anchor.
 
@@ -228,7 +228,7 @@ Those budgets are `timeout-minutes` on the build jobs, and the clock starts only
 
 No self-hosted runners for release. Self-hosted Windows with a `.pfx` on disk is explicitly out of scope — side-doors outlive the rationale for creating them.
 
-The Linux distribution target (AppImage/deb/rpm) was dropped — Erfana ships on macOS + Windows only. Linux remains a supported dev environment and CI test runner.
+Linux x64 has a `.deb` and an `.rpm`, built with `npm run build:linux` ([linux.md](linux.md)). No release workflow builds, signs or publishes them yet. One that does must also add `linux-x64` to `SHIPPED_PLATFORMS` in `scripts/lib/release-supply-chain.mjs`, so that the release checks demand Erfana's own engine there too.
 
 ## Artifact set coupling (change all four together)
 
@@ -257,7 +257,7 @@ The inherit plist (`build/entitlements.mac.inherit.plist`) grants `cs.allow-jit`
 - Backfilling `v0.9.4`. First release on the new workflow is `v0.9.5`.
 - `release-please` / changesets / `semantic-release`.
 - Dedicated `release/*` branches.
-- Linux distribution (AppImage/deb/rpm/snap). Dropped — macOS + Windows only.
+- Linux packages in a release, and AppImage, snap or Flatpak. The `.deb` and `.rpm` are local builds only ([linux.md](linux.md)).
 - Sigstore/cosign per-binary signing.
 - Reproducible builds. Electron's V8 snapshot + native module timestamps make it impractical in 2026.
 

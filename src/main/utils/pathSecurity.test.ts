@@ -692,6 +692,71 @@ describe('isSystemDirectory – Windows rules on any host', () => {
   })
 })
 
+describe('isSystemDirectory – Linux rules on any host', () => {
+  const linux: SystemPathContext = { platform: 'linux', flavour: posix, home: '/home/me', env: {} }
+
+  it.each([
+    ['the keyring files', '/home/me/.local/share/keyrings'],
+    ['the KDE wallet', '/home/me/.local/share/kwalletd/x'],
+    ['the Chrome profile', '/home/me/.config/google-chrome/Default'],
+    ['the Chromium profile', '/home/me/.config/chromium'],
+    ['the Firefox profile', '/home/me/.mozilla/firefox'],
+    ['the Firefox profile in its new place', '/home/me/.config/mozilla/firefox'],
+    ['the Firefox snap', '/home/me/snap/firefox/common/.mozilla'],
+    ['the Chromium snap', '/home/me/snap/chromium'],
+    ['the Firefox Flatpak', '/home/me/.var/app/org.mozilla.firefox/x'],
+    ['the Brave profile', '/home/me/.config/BraveSoftware/Brave-Browser'],
+    ['the Edge profile', '/home/me/.config/microsoft-edge'],
+    ['the 32-bit libraries', '/lib32'],
+    ['the boot folder', '/boot/efi'],
+    ['the kernel settings', '/sys/kernel'],
+    ['the home of root', '/root/x'],
+    ['the system libraries', '/lib64'],
+    ['the variable data', '/var/log']
+  ])('refuses %s', (_name, value) => {
+    expect(isSystemDirectory(value, linux)).toBe(true)
+  })
+
+  it.each([
+    ['a project', '/home/me/Projects/x'],
+    ['the settings folder itself', '/home/me/.config'],
+    ['a removable drive', '/run/media/me/USB/notes'],
+    ['a second disk', '/mnt/data/notes']
+  ])('allows %s', (_name, value) => {
+    expect(isSystemDirectory(value, linux)).toBe(false)
+  })
+
+  // Regression: Fedora Silverblue and other image-based systems keep every home below /var/home.
+  it('allows a home below /var/home, and still protects its secrets', () => {
+    const atomic: SystemPathContext = { ...linux, home: '/var/home/me' }
+    expect(isSystemDirectory('/var/home/me/Projects/x', atomic)).toBe(false)
+    expect(isSystemDirectory('/var/home/me/.ssh', atomic)).toBe(true)
+    expect(isSystemDirectory('/var/homes', atomic)).toBe(true)
+  })
+
+  // Regression: with /home linked to /var/home, the real path of ~/.ssh did not match and /var/home let it through.
+  it('protects the secrets under the real path of a linked home too', () => {
+    const linked: SystemPathContext = { ...linux, realHome: '/var/home/me' }
+    expect(isSystemDirectory('/var/home/me/.ssh/id_ed25519', linked)).toBe(true)
+    expect(isSystemDirectory('/home/me/.ssh', linked)).toBe(true)
+    expect(isSystemDirectory('/var/home/me/Projects/x', linked)).toBe(false)
+  })
+
+  // Regression: in a container the user often is root, and could no longer open a project.
+  it('allows a project of root in the home of root, and still protects its secrets', () => {
+    const root: SystemPathContext = { ...linux, home: '/root' }
+    expect(isSystemDirectory('/root/project', root)).toBe(false)
+    expect(isSystemDirectory('/root/.ssh', root)).toBe(true)
+  })
+
+  it('leaves macOS as it was', () => {
+    const mac: SystemPathContext = { ...linux, platform: 'darwin', home: '/Users/me' }
+    expect(isSystemDirectory('/Users/me/.config/google-chrome', mac)).toBe(false)
+    expect(isSystemDirectory('/boot', mac)).toBe(false)
+    expect(isSystemDirectory('/var/home/me', mac)).toBe(true)
+  })
+})
+
 describe('isSystemDirectory – this machine\'s own administrative shares', () => {
   const win: SystemPathContext = {
     platform: 'win32',

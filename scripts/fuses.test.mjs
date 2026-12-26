@@ -238,10 +238,10 @@ describe('chmodNodePtySpawnHelper', () => {
 // chmod 0755 on copied media binaries — same POSIX-only mode assertions as
 // chmodNodePtySpawnHelper above. See docs/windows/known-flakes.md.
 describe('ensurePackedMediaBinaries', () => {
-  // Use an unpinned key (linux-x64) so verifyBinary does size-only (no SHA pin).
+  // Use an unpinned key (linux-arm64) so verifyBinary does size-only (no SHA pin).
   const PLATFORM = 'linux';
-  const ARCH_ENUM = Arch.x64;
-  const KEY = 'linux-x64';
+  const ARCH_ENUM = Arch.arm64;
+  const KEY = 'linux-arm64';
   let tmpRoot; // the per-test bundle resources dir
 
   // Seed the beforePack cache for KEY (CACHE_ROOT is the env-set temp dir).

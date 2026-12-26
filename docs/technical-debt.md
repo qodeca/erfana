@@ -915,7 +915,6 @@ One extra obstacle found since: `PreviewViewService.applyApprovedHosts` returns 
 - **Preview constants live in two files** (RA13). #124's limits are in `src/shared/preview-limits.ts` because `constants.ts` is past the cap; the older `PREVIEW` block stays in `constants.ts`.
 - **An editor opened through a symlink alias is not matched** (RS12). "One file, one tab" compares project-space paths (`pathsEqual`), so an editor tab opened by another spelling of the same file is not closed by a move.
 - **Multi-window keys** (RA11). Preview panel ids are unique per window only; anything that must span windows needs a (`windowId`, `panelId`) key. The app ships one window today.
-- **Linux has no default-browser detection.** "Open in default browser" always takes the fallback there (`shell.openPath`, the system's `.html` app).
 - **No renderer-side busy timeout for "Open in default browser".** The button stays busy until main answers, relying on main's 10 s launch limit.
 - **Export to PDF shows busy with `disabled`, not `aria-disabled`**, unlike the toolbar's other tools – Chromium drops focus from a control the moment it becomes `disabled`.
 - **The design claims ledger cannot composite translucent colours.** `--color-bg-selected` is translucent, so two pressed-fill contrast pairs on the permission-band card are checked by hand at the walk-through instead of generated.

@@ -11,6 +11,7 @@
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 import { tmpdir } from 'os'
+import { dirname } from 'path'
 
 // =============================================================================
 // Mock fluent-ffmpeg
@@ -380,6 +381,7 @@ describe('AudioExtractionService', () => {
 
       expect(result.audioPath).toMatch(/\.mp3$/)
       expect(result.audioPath).toContain('erfana-video-audio-')
+      expect(dirname(result.audioPath)).toBe((await import('../utils/privateTempDir')).privateTempDir())
       expect(result.durationSeconds).toBe(180)
       expect(mockSave).toHaveBeenCalledWith(result.audioPath)
     })
@@ -759,6 +761,7 @@ describe('AudioExtractionService', () => {
       expect(result.durationSeconds).toBe(300)
       expect(result.segmentPaths[0]).toContain('erfana-video-audio-')
       expect(result.segmentPaths[0]).toContain('-seg0.mp3')
+      expect(dirname(result.segmentPaths[0])).toBe((await import('../utils/privateTempDir')).privateTempDir())
     })
 
     it('should produce multiple segments for long video (>480s)', async () => {

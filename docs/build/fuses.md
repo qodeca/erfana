@@ -74,7 +74,7 @@ Dev builds were unaffected because `electron-vite`'s rebuild path runs `node-gyp
 
 ### Implementation
 
-The helper is dispatched by platform — Darwin and Linux both have node-pty prebuilds with the same `prebuilds/<platform>-<arch>/spawn-helper` layout (no `Release/` level — that path only exists for the `node-gyp` dev build under `build/Release/`). Windows uses `winpty-agent.exe` (which IS already `0755`-equivalent on NTFS) so no action there.
+The helper is dispatched by platform — only Darwin has the helper: node-pty ships its macOS prebuilds with `prebuilds/<platform>-<arch>/spawn-helper` (no `Release/` level — that path only exists for the `node-gyp` dev build under `build/Release/`). On Linux node-pty has no prebuilds and no helper; the package carries the `build/Release/pty.node` compiled in the build container. Windows uses `winpty-agent.exe` (which IS already `0755`-equivalent on NTFS) so no action there.
 
 Hardening — three guarantees baked into the helper:
 
@@ -116,7 +116,7 @@ Test coverage: `scripts/fuses.test.mjs` (`pruneForeignFfprobeBinaries` / `pruneF
 
 Doing the copy in `afterPack` means each DMG carries exactly its own current `ffmpeg` – no foreign-arch bloat, and no network I/O after `beforePack`. A missing or too-small binary throws under `requireMatch` instead of shipping a `spawn … ffmpeg ENOENT` regression.
 
-**Pin coverage – macOS only.** `FFMPEG_SHA256` pins `darwin-x64` and `darwin-arm64`; `win32-x64` and `linux-x64` sit commented out in `scripts/ensure-media-binaries.js` ("add when those legs are built/pinned"). `verifyBinary()` skips hashing entirely when no pin is supplied, so a missing pin degrades to size-only verification rather than failing the build. Consequences:
+**Pin coverage – macOS and Linux.** `FFMPEG_SHA256` pins `darwin-x64`, `darwin-arm64` and `linux-x64`; `win32-x64` sits commented out in `scripts/ensure-media-binaries.js` ("add when that leg is pinned"). `verifyBinary()` skips hashing entirely when no pin is supplied, so a missing pin degrades to size-only verification rather than failing the build. Consequences:
 
 - On a **macOS** pack, re-verifying at the packed path really does re-hash, so it closes the window between caching and packing.
 - On a **Windows** pack, there is no hash to re-check at either point. The packed `ffmpeg.exe` is validated against the ~1 MB size floor and nothing else — enough to catch a stub or a text placeholder, not enough to detect substitution. Adding a `win32-x64` entry to `FFMPEG_SHA256` closes that gap.

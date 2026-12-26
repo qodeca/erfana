@@ -37,10 +37,12 @@ describe('markIgnoredBySync (ADR 0009 decision 10, S30)', () => {
     expect(d.runXattr).not.toHaveBeenCalled()
   })
 
-  it('does nothing on Linux', async () => {
+  // Dropbox for Linux reads the same attribute, in Linux's `user.` namespace
+  // (help.dropbox.com/sync/ignored-files: `attr -s com.dropbox.ignored -V 1`).
+  it('sets the Dropbox attribute on Linux', async () => {
     const d = deps('linux')
     await markIgnoredBySync('/p/.erfana/browser', d)
-    expect(d.runXattr).not.toHaveBeenCalled()
+    expect(d.runXattr.mock.calls).toEqual([[['-n', 'user.com.dropbox.ignored', '-v', '1', '/p/.erfana/browser']]])
     expect(d.writeStream).not.toHaveBeenCalled()
   })
 

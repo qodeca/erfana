@@ -387,11 +387,11 @@ Three further `image-export:*` names exist in `src/shared/ipc/image-export-chann
 
 | Channel | Purpose |
 |---------|---------|
-| `screenshot:capture` | Cross-platform capture, mode-discriminated request (`screen` / `window` (Windows) / `window-native` (macOS) / `area`); Zod-validated, `.strict()` (#164) |
+| `screenshot:capture` | Cross-platform capture, mode-discriminated request (`screen` / `window` (Windows, Linux X11) / `window-native` (macOS, Linux Wayland) / `area`); Zod-validated, `.strict()` (#164) |
 | `screenshot:getDisplays` | Get available displays for multi-monitor |
 | `screenshot:getCapabilities` | Per-capturer capability matrix (`supported`, `hasNativeWindowPicker`, `areaCaptureMode`) — renderer hook calls once on mount instead of branching on `process.platform` (#164) |
 | `screenshot:getScreenPermission` | Advisory macOS Screen Recording status (`ScreenRecordingPermission`: `granted` / `denied` / `not-determined` / `restricted` / `unknown`). Read from `systemPreferences.getMediaAccessStatus('screen')`; returns `'unknown'` off macOS, on a handler error, or when the sender is untrusted. Used only to tailor the failure-path dialog copy – **never** to gate a capture |
-| `screenshot:enumerateWindows` | List capturable windows for the in-app picker on Windows; returns `availability`-discriminated union (`'enumerable'` / `'native-picker'` (macOS) / `'unsupported'`) with bounded `thumbnailDataUrl` (#164) |
+| `screenshot:enumerateWindows` | List capturable windows for the in-app picker on Windows and Linux X11; returns `availability`-discriminated union (`'enumerable'` / `'native-picker'` (macOS, Linux Wayland) / `'unsupported'`) with bounded `thumbnailDataUrl` (#164) |
 | `screenshot:areaSelected` | Overlay-only (frame-IPC): renderer posts the chosen rectangle. Listener attached per-call by `ScreenshotOverlayWindow` (`src/main/services/screenshot/ScreenshotOverlayWindow.ts`) via `overlay.webContents.mainFrame.ipc.on`; rejected on token / `senderFrame.url` mismatch. Not registered on the global `ipcMain` (#164) |
 | `screenshot:areaCancelled` | Overlay-only (frame-IPC): renderer signals user cancel (Escape / blur / close). Same per-call frame-scoped attachment; not registered globally (#164) |
 | `camera:save` | Persist a captured camera frame into the project |

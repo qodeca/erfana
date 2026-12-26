@@ -5,6 +5,7 @@ import {
   createProcessDetector,
   NoopClaudeProcessDetector,
 } from './createProcessDetector'
+import { LinuxClaudeProcessDetector } from './LinuxClaudeProcessDetector'
 import { MacClaudeProcessDetector } from './MacClaudeProcessDetector'
 import { WinClaudeProcessDetector } from './WinClaudeProcessDetector'
 
@@ -17,14 +18,18 @@ describe('createProcessDetector', () => {
     expect(createProcessDetector('win32')).toBeInstanceOf(WinClaudeProcessDetector)
   })
 
-  it.each<NodeJS.Platform>(['linux'])(
+  it('returns a LinuxClaudeProcessDetector on linux', () => {
+    expect(createProcessDetector('linux')).toBeInstanceOf(LinuxClaudeProcessDetector)
+  })
+
+  it.each<NodeJS.Platform>(['freebsd'])(
     'returns a no-op detector on %s',
     (platform) => {
       expect(createProcessDetector(platform)).toBeInstanceOf(NoopClaudeProcessDetector)
     }
   )
 
-  it.each<NodeJS.Platform>(['linux'])(
+  it.each<NodeJS.Platform>(['freebsd'])(
     'the no-op detector on %s reports running:false',
     async (platform) => {
       const detector = createProcessDetector(platform)

@@ -15,6 +15,7 @@ npm run dev              # Start dev server
 npm run build            # Production build
 npm run build:mac        # macOS package (.dmg)
 npm run build:win        # Windows package (NSIS .exe)
+npm run build:linux      # Linux x64 packages (.deb, .rpm), in a container
 
 # Quality
 npm run typecheck        # Type checking (node + web, and their tests + e2e)

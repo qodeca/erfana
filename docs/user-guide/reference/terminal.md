@@ -28,7 +28,7 @@ The integrated terminal runs your shell and any CLI agent you start. Erfana host
 
 ## Capture controls
 
-**What they do:** Capture the screen, a window or an area, or take a camera photo. The resulting file path is inserted into the terminal for the running agent or shell. **How to reach them:** the terminal header buttons **Capture screen**, **Capture window**, **Capture area** and **Capture photo**. Screen capture on macOS can require Screen Recording permission; Windows uses pickers and an area overlay. See [send a screenshot or photo](../how-to/send-a-screenshot-or-photo-to-the-agent.md).
+**What they do:** Capture the screen, a window or an area, or take a camera photo. The resulting file path is inserted into the terminal for the running agent or shell. **How to reach them:** the terminal header buttons **Capture screen**, **Capture window**, **Capture area** and **Capture photo**. Screen capture on macOS can require Screen Recording permission; Windows uses pickers and an area overlay; Linux uses your desktop's own screenshot screen (Wayland) or the same pickers as Windows (X11). See [send a screenshot or photo](../how-to/send-a-screenshot-or-photo-to-the-agent.md).
 
 ## File links and dropped files
 

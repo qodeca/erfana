@@ -26,7 +26,8 @@ specs for work not yet shipped. Those are the graph engine (004–008), multi-CL
 media transcription (009) and LiteParse import (021), are covered below. Most shipped features are
 tracked as GitHub issues, not specs.
 
-Platforms: **M** macOS, **W** Windows. Erfana ships for macOS and Windows only, so "all" means both.
+Platforms: **M** macOS, **W** Windows, **L** Linux x64. "all" means all three. Erfana has downloads for macOS and
+Windows; the Linux packages are [built locally](../build/linux.md).
 Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) or `src/shared/`
 (**S/**).
 
@@ -43,7 +44,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | APP-07 | Right activity bar: Terminal (hidden without a project) | all | activityBarConfig.ts | [reference/the-erfana-window](./reference/the-erfana-window.md#activity-bars) |
 | APP-08 | New Window: a separate instance; a project already open elsewhere focuses that window | all | M/utils/spawnNewInstance.ts, M/services/ProjectLockService.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
 | APP-09 | Dock menu New Window | M | M/index.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
-| APP-10 | Jump-list New Window | W | M/index.ts | [reference/windows-differences](./reference/windows-differences.md#keyboard-and-menus) |
+| APP-10 | New Window on the app icon: jump list (Windows), icon menu (Linux) | W, L | M/index.ts, electron-builder.yml | [reference/windows-differences](./reference/windows-differences.md#keyboard-and-menus) |
 | APP-11 | Quit confirmation (unsaved changes and/or busy terminal) | all | R/hooks/useQuitHandler.ts, R/utils/quitHelpers.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
 | APP-12 | Autosave: 2 s after typing stops, at least every 30 s; not a setting | all | R/components/Panels/MarkdownEditorPanel.tsx | [reference/files-erfana-keeps](./reference/files-erfana-keeps.md#autosave) |
 | APP-13 | File changed on disk: Reload from Disk / Keep My Version | all | R/components/FileConflictNotification/ | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
@@ -71,7 +72,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | TREE-09 | Cut / copy / paste files | all | ProjectTree.tsx | [how-to/organise-project-files](./how-to/organise-project-files.md#manage-files) |
 | TREE-10 | Folder right-click menu (**Cut**, **Copy**, **Paste**, **New File**, **New Folder**, **Rename**, **Import...**, **Delete**, **Reveal in Finder** or its platform equivalent) | all | ProjectTree/context-menu/strategies.tsx, commands.tsx | [reference/menus](./reference/menus.md#project-tree-context-menus) |
 | TREE-11 | File right-click menu; HTML files add Open as source, Open in default browser | all | same | [reference/menus](./reference/menus.md#project-tree-context-menus) |
-| TREE-12 | Reveal in Finder / Reveal in Explorer | all (label per OS) | commands.tsx | [reference/project-tree](./reference/project-tree.md#file-actions) |
+| TREE-12 | Reveal in Finder / Reveal in Explorer / Reveal in File Manager | all (label per OS) | commands.tsx | [reference/project-tree](./reference/project-tree.md#file-actions) |
 | TREE-13 | Delete moves the item to the Recycle Bin / Trash; a second prompt before a permanent delete when it cannot go there | all | context-menu/treeDelete.ts | [how-to/organise-project-files](./how-to/organise-project-files.md#manage-files) |
 | TREE-14 | Keyboard navigation: one Tab stop, arrows, Home/End, Enter, type-ahead, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> (#88) | all | ProjectTree/treeKeyboard.ts | [reference/project-tree](./reference/project-tree.md#keyboard-navigation) |
 | TREE-15 | Hidden patterns and watcher ignore list (per-project settings) | all | S/ipc/project-settings-schema.ts | [reference/settings](./reference/settings.md#per-project-settings) |
@@ -157,16 +158,16 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 |---|---|---|---|---|
 | TERM-01 | Built-in terminal running your shell and any CLI agent; bundled Cascadia Mono font | all | R/components/Panels/TerminalPanel.tsx | [how-to/run-an-agent-in-the-terminal](./how-to/run-an-agent-in-the-terminal.md#start-an-agent) |
 | TERM-02 | Header buttons: Scroll to bottom, Restart terminal, Lock scroll to bottom, Maximize terminal | all | TerminalPanel.tsx | [reference/terminal](./reference/terminal.md#header-controls) |
-| TERM-03 | Screen / window / area capture; path pasted into the terminal | M, W | M/services/screenshot/ | [how-to/send-a-screenshot-or-photo-to-the-agent](./how-to/send-a-screenshot-or-photo-to-the-agent.md#capture-an-image) |
+| TERM-03 | Screen / window / area capture; path pasted into the terminal | all | M/services/screenshot/ | [how-to/send-a-screenshot-or-photo-to-the-agent](./how-to/send-a-screenshot-or-photo-to-the-agent.md#capture-an-image) |
 | TERM-04 | macOS Screen Recording permission dialog: Close / Relaunch Erfana / Open Screen Recording settings | M | Dialog/ScreenPermissionDialog.tsx | [how-to/send-a-screenshot-or-photo-to-the-agent](./how-to/send-a-screenshot-or-photo-to-the-agent.md#capture-an-image) |
-| TERM-05 | Windows window picker, display picker, area overlay | W | Dialog/WindowPickerDialog.tsx, ScreenSelectDialog.tsx | [reference/windows-differences](./reference/windows-differences.md#keyboard-and-menus) |
+| TERM-05 | Erfana's own window picker and area overlay (Windows, Linux X11); display picker (all) | all | Dialog/WindowPickerDialog.tsx, ScreenSelectDialog.tsx | [reference/windows-differences](./reference/windows-differences.md#keyboard-and-menus) |
 | TERM-06 | Camera photo: camera picker, Mirror preview (per camera), JPEG path pasted | all | Dialog/CameraDialog.tsx | [how-to/send-a-screenshot-or-photo-to-the-agent](./how-to/send-a-screenshot-or-photo-to-the-agent.md#capture-an-image) |
 | TERM-07 | Clickable file paths, in the project or outside it (incl. `@path`, `~/path`, `file://`, `:line-line`), picker when several match | all | R/hooks/useTerminalFileLinks.ts, Dialog/FilePickerDialog.tsx | [reference/terminal](./reference/terminal.md#file-links-and-dropped-files) |
 | TERM-08 | Drop files to insert escaped paths | all | useTerminalDragDrop.ts | [reference/terminal](./reference/terminal.md#file-links-and-dropped-files) |
 | TERM-09 | Right-click menu: Copy, Paste, and the items of a link or a file path | all | ContextMenu/TerminalContextMenu.tsx | [reference/menus](./reference/menus.md#terminal-and-text-box-context-menus) |
 | TERM-10 | "Terminal not available": Recheck, Copy fix command | all | TerminalStatusContent.tsx | [reference/troubleshooting](./reference/troubleshooting.md#terminal-not-available) |
 | TERM-11 | Clean agent environment: Claude Code runs as a top-level session | all | M/services/TerminalService.ts | [Start your own agent](./how-erfana-works-with-agents.md#start-your-own-agent) |
-| TERM-12 | Restart terminal asks first while Claude Code runs, output follows input, or (macOS) a program runs | all | TerminalPanel/restartGuard.ts | [reference/terminal](./reference/terminal.md#header-controls) |
+| TERM-12 | Restart terminal asks first while Claude Code runs, output follows input, or (macOS, Linux) a program runs | all | TerminalPanel/restartGuard.ts | [reference/terminal](./reference/terminal.md#header-controls) |
 | TERM-13 | Removed 2026-11-05 – screen-reader support dropped (#440); was screen-reader mode: Auto / On / Off | – | – | – |
 | TERM-14 | Web links: selecting one opens a browser tab, Cmd/Ctrl-click the system browser | all | TerminalPanel/terminalLinks.ts | [reference/terminal](./reference/terminal.md#web-links) |
 | TERM-15 | Paste or drop of page-written or outside text with a line break or control character asks first | all | R/utils/terminalPasteGuard.ts, TerminalPanel/terminalPasteGuardAddon.ts | [reference/terminal](./reference/terminal.md#copy-and-paste) |
@@ -175,10 +176,10 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 
 | ID | Feature | Platforms | Source | Guide section |
 |---|---|---|---|---|
-| CC-01 | Context meter while `claude` runs: model, 200k/1M badge, %, coloured bar (under 30 %, 30–60 %, 60 %+) | M, W | TerminalPanel/components/ClaudeStatusBar.tsx | [reference/claude-code-status-bar](./reference/claude-code-status-bar.md#model-and-context-meter) |
-| CC-02 | Tooltip: exact tokens, "(inferred)" window | M, W | same | [reference/claude-code-status-bar](./reference/claude-code-status-bar.md#tooltip-and-limits) |
-| CC-03 | Reads Claude Code's own transcripts only; never writes its config | M, W | M/services/claudeStatus/ | [Read Claude Code status](./how-erfana-works-with-agents.md#read-claude-code-status) |
-| CC-04 | Limits: a deployment that caps a 1M model lower is still badged 1M (#48); on Windows the meter uses the terminal's start folder, so it hides after `cd` before `claude` | M, W | M/services/claudeStatus/ClaudeWindowDetector.ts, process/WinClaudeProcessDetector.ts | [reference/claude-code-status-bar](./reference/claude-code-status-bar.md#tooltip-and-limits) |
+| CC-01 | Context meter while `claude` runs: model, 200k/1M badge, %, coloured bar (under 30 %, 30–60 %, 60 %+) | all | TerminalPanel/components/ClaudeStatusBar.tsx | [reference/claude-code-status-bar](./reference/claude-code-status-bar.md#model-and-context-meter) |
+| CC-02 | Tooltip: exact tokens, "(inferred)" window | all | same | [reference/claude-code-status-bar](./reference/claude-code-status-bar.md#tooltip-and-limits) |
+| CC-03 | Reads Claude Code's own transcripts only; never writes its config | all | M/services/claudeStatus/ | [Read Claude Code status](./how-erfana-works-with-agents.md#read-claude-code-status) |
+| CC-04 | Limits: a deployment that caps a 1M model lower is still badged 1M (#48); on Windows the meter uses the terminal's start folder, so it hides after `cd` before `claude` | all | M/services/claudeStatus/ClaudeWindowDetector.ts, process/WinClaudeProcessDetector.ts | [reference/claude-code-status-bar](./reference/claude-code-status-bar.md#tooltip-and-limits) |
 
 ## Prompt templates
 
@@ -276,10 +277,10 @@ Every row goes into `reference/keyboard-shortcuts.md` with macOS and Windows col
 | ID | Feature | Platforms | Source | Guide section |
 |---|---|---|---|---|
 | MENU-01 | Erfana menu: About, Hide, Hide Others, Show All, Quit | M | M/menu.ts | [reference/menus](./reference/menus.md#erfana-menu-macos) |
-| MENU-02 | File: New Window; Exit (Windows) | all | M/menu.ts | [reference/menus](./reference/menus.md#file-menu) |
+| MENU-02 | File: New Window; Exit (Windows); About, Quit (Linux) | all | M/menu.ts | [reference/menus](./reference/menus.md#file-menu) |
 | MENU-03 | Edit: Undo, Redo, Cut, Copy, Paste, Select All | all | M/menu.ts | [reference/menus](./reference/menus.md#edit-menu) |
 | MENU-04 | View: Reload, Force Reload, Toggle DevTools, zoom, full screen | all | M/menu.ts | [reference/menus](./reference/menus.md#view-menu) |
-| MENU-05 | Window: Minimize, Zoom, Bring All to Front (macOS) / Close (Windows) | all | M/menu.ts | [reference/menus](./reference/menus.md#window-menu) |
+| MENU-05 | Window: Minimize, Zoom (Linux: Maximize), Bring All to Front (macOS) / Close (Windows, Linux) | all | M/menu.ts | [reference/menus](./reference/menus.md#window-menu) |
 | MENU-06 | Tab right-click: Close, Close Others, Close All | all | R/components/Tabs/useTabContextMenu.tsx | [reference/menus](./reference/menus.md#tab-context-menu) |
 | MENU-07 | Text-box right-click in every text field: Cut, Copy, Paste, Delete | all | ContextMenu/TextareaContextMenu.tsx | [reference/menus](./reference/menus.md#terminal-and-text-box-context-menus) |
 | DLG-01 | New file, new folder, rename dialogs | all | Dialog/NewFileDialog.tsx, NewFolderDialog.tsx, RenameDialog.tsx | [how-to/organise-project-files](./how-to/organise-project-files.md#manage-files) |

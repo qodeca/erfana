@@ -178,6 +178,22 @@ describe('lockHmac', () => {
     expect(await verifyLock({ ...baseLock, hmac: 'a'.repeat(64) })).toBe('no-key')
   })
 
+  // Regression: anyone can decrypt a "v10" secret on Linux, so a signature made with it proves nothing.
+  it.skipIf(process.platform !== 'linux')('is disabled when Linux encrypts with the public password', async () => {
+    mockSafeStorage.encryptStringAsync.mockImplementation(async (s) => Buffer.from(`v10|${s}`))
+    expect(await signLock(baseLock)).toBeUndefined()
+    expect(files.size).toBe(0)
+  })
+
+  it.skipIf(process.platform !== 'linux')('does not trust a stored secret made with the public password', async () => {
+    mockSafeStorage.encryptStringAsync.mockImplementation(async (s) => Buffer.from(`v11|${s}`))
+    await signLock(baseLock)
+    const [[path, stored]] = [...files.entries()]
+    files.set(path, Buffer.from(stored.toString().replace('v11|', 'v10|')))
+    _resetForTesting()
+    expect(await signLock(baseLock)).toBeUndefined()
+  })
+
   it('rejects a signature of the wrong length without throwing', async () => {
     await signLock(baseLock)
     expect(await verifyLock({ ...baseLock, hmac: 'abc' })).toBe('invalid')
