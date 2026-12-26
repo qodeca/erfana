@@ -3,14 +3,15 @@
 // Where the manual tests keep their data, and the guard that keeps every write and delete there.
 
 import { existsSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join, relative, resolve, isAbsolute } from 'node:path'
+import { dirname, join, relative, resolve, isAbsolute } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const MARKER = '.erfana-manual-test'
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
-/** The base folder. `ERFANA_MANUAL_DIR` moves it; the cases then need the same change by hand. */
-export function baseDir(env = process.env, home = homedir()) {
-  return resolve(env.ERFANA_MANUAL_DIR || join(home, 'erfana-manual'))
+/** The base folder, in the git-ignored `.local/` of this checkout. `ERFANA_MANUAL_DIR` moves it; the cases then need the same change by hand. */
+export function baseDir(env = process.env, root = ROOT) {
+  return resolve(env.ERFANA_MANUAL_DIR || join(root, '.local/erfana-manual'))
 }
 
 /** Makes the base folder, or refuses one that holds files this tool did not put there. */

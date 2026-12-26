@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Setup | |
 |---|---|
-| Project | `~/erfana-manual/preview-test` |
+| Project | `.local/erfana-manual/preview-test` |
 | Reset | `npm run manual -- reset preview-test outside` before each scenario, and before each row that finds a changed file |
 | Servers | `npm run manual -- serve start pages remote` |
 | Settings | The name in **Settings > Comments** is `Test User` (write down the old one for your undo list) |
@@ -93,7 +93,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S5 – Comments
 
-**Start:** `preview-test` is open and reset. `md/threads.md` is open in the preview, and `commented.html`. Each has three open comments and one resolved. Then Shell: `cd ~/erfana-manual/preview-test && perl -pi -e 's/^Last paragraph of/The final paragraph on/' md/threads.md && perl -pi -e 's/^<p>Third paragraph with/<p>The changed paragraph with/' commented.html`. So the third open comment of each is **Changed**. **Covers:** PV-07, HP-13, HP-14, KEY-20, KEY-30. **Design:** [drawer](../../design-system/system/patterns/drawer/index.html).
+**Start:** `preview-test` is open and reset. `md/threads.md` is open in the preview, and `commented.html`. Each has three open comments and one resolved. Then Shell: `cd .local/erfana-manual/preview-test && perl -pi -e 's/^Last paragraph of/The final paragraph on/' md/threads.md && perl -pi -e 's/^<p>Third paragraph with/<p>The changed paragraph with/' commented.html`. So the third open comment of each is **Changed**. **Covers:** PV-07, HP-13, HP-14, KEY-20, KEY-30. **Design:** [drawer](../../design-system/system/patterns/drawer/index.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -102,7 +102,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 | UX-S5.2 | 2 | Agent | any | Open the comment list in both previews. Click the sort button | In both: **Open** 3, **Resolved** 1, **Problems** 0; **File order**, **Changed first**, **Latest activity**; one row with the tag **Changed** |
 | UX-S5.7 | 3 | Agent | any | Open the comment list in `md/comments.md` and in `comments.html` | Both start with "No comments yet." and have the button **Turn on Select mode** |
 | UX-S5.3 | 2 | Agent | any | Compare the icon of "First comment" in both previews | The same speech bubble with two lines in the same colour and size, at the top right corner of the part |
-| UX-S5.4 | 1 | Agent | any | Shell: `cd ~/erfana-manual/preview-test && grep -cE "erfana:comment v1 id=" md/threads.md commented.html && grep -cE "^ *status: " md/threads.md commented.html && grep -cE "^ *comment by Test User at " md/threads.md commented.html && grep -cE "^ *@data \{" md/threads.md commented.html` | Eight lines, and each ends with `:4`. Both files use one form for a comment |
+| UX-S5.4 | 1 | Agent | any | Shell: `cd .local/erfana-manual/preview-test && grep -cE "erfana:comment v1 id=" md/threads.md commented.html && grep -cE "^ *status: " md/threads.md commented.html && grep -cE "^ *comment by Test User at " md/threads.md commented.html && grep -cE "^ *@data \{" md/threads.md commented.html` | Eight lines, and each ends with `:4`. Both files use one form for a comment |
 | UX-S5.5 | 2 | Agent | any | In both previews click the icon of "First comment" and press <kbd>⌥F9</kbd> / <kbd>Alt+F9</kbd> | Both show "Second comment" and **2 of 3** |
 
 ## UX-S6 – Find bar
@@ -149,8 +149,8 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 | UX-S9.2 | 2 | Agent | any | Look at the start of each tab | `picture.png` has a picture icon. `comments.html` and the browser tab have a globe. `comments.md` has only its name |
 | UX-S9.3 | 2 | Agent | any | Open `hang.html`, click **Hang** and wait 30 seconds. Then open `http://127.0.0.1:8124/hang.html` in a browser tab, click **Hang** and wait 10 seconds | The preview says "The preview stopped running.", the browser tab "This page is not responding." Both have the button **Reload**. **Undo:** close both tabs |
 | UX-S9.4 | 2 | Agent | any | Look at four empty places: the comment list of `md/comments.md`; a new browser tab; after **Close project** the project panel; **Home** | Each says what to do next: "No comments yet. …", "Type an address such as localhost:5173 in the address bar.", "Open a project to get started", "Open a project folder to start editing". **Undo:** open `preview-test` |
-| UX-S9.5 | 2 | Agent | any | Shell: `cd ~/erfana-manual/preview-test && rm assets/picture.png md/comments.md comments.html`. Wait 3 seconds and look at each tab | `picture.png` and `comments.md` have **(deleted)** in the tab and a notice "… was deleted, renamed or moved on disk." `comments.html` says "The preview stopped running." and does not show the old page |
-| UX-S9.6 | 2 | Agent | any | Make three errors: (1) click **Missing file** in `md/guide.md`; (2) point at the diagram in `md/guide.md` and click **LR**; (3) Shell: `cd ~/erfana-manual/preview-test && rm assets/picture.png`, then click **Export as PNG** in its tab. Wait 10 seconds after each, with the pointer away from the message | The messages **File Not Found**, **Prompt not sent** and **Export failed** are at the bottom left, with the same box, icon and cross. Each is still there after 10 seconds: an error stays until you close it |
+| UX-S9.5 | 2 | Agent | any | Shell: `cd .local/erfana-manual/preview-test && rm assets/picture.png md/comments.md comments.html`. Wait 3 seconds and look at each tab | `picture.png` and `comments.md` have **(deleted)** in the tab and a notice "… was deleted, renamed or moved on disk." `comments.html` says "The preview stopped running." and does not show the old page |
+| UX-S9.6 | 2 | Agent | any | Make three errors: (1) click **Missing file** in `md/guide.md`; (2) point at the diagram in `md/guide.md` and click **LR**; (3) Shell: `cd .local/erfana-manual/preview-test && rm assets/picture.png`, then click **Export as PNG** in its tab. Wait 10 seconds after each, with the pointer away from the message | The messages **File Not Found**, **Prompt not sent** and **Export failed** are at the bottom left, with the same box, icon and cross. Each is still there after 10 seconds: an error stays until you close it |
 
 ## UX-S10 – Dialogs
 
@@ -159,8 +159,8 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | UX-S10.1 | 2 | Agent | any | Open dialogs 1 to 6 and compare. Close each with **Cancel** | In all six the title is at the top left, the main button is the last at the bottom right, and **Cancel** is directly left of it with exactly this word |
-| UX-S10.2 | 1 | Agent | any | Open dialogs 1 to 5. In 1 type `new-file`, in 3 and 4 type `x`. Press <kbd>Esc</kbd> in each. Shell: `cd ~/erfana-manual/preview-test && git status --short` | Each closes. The command prints nothing: no file was made, deleted or changed. **Undo:** clear the drafts of 3 and 4 |
-| UX-S10.8 | 1 | Agent | any | Open dialog 6 and press <kbd>Esc</kbd> | It closes. The tab `second.md` is still open with your word. **Undo:** Shell: `cd ~/erfana-manual/preview-test && git show HEAD:md/second.md > md/second.md`, then choose **Reload from Disk** |
+| UX-S10.2 | 1 | Agent | any | Open dialogs 1 to 5. In 1 type `new-file`, in 3 and 4 type `x`. Press <kbd>Esc</kbd> in each. Shell: `cd .local/erfana-manual/preview-test && git status --short` | Each closes. The command prints nothing: no file was made, deleted or changed. **Undo:** clear the drafts of 3 and 4 |
+| UX-S10.8 | 1 | Agent | any | Open dialog 6 and press <kbd>Esc</kbd> | It closes. The tab `second.md` is still open with your word. **Undo:** Shell: `cd .local/erfana-manual/preview-test && git show HEAD:md/second.md > md/second.md`, then choose **Reload from Disk** |
 | UX-S10.3 | 1 | Agent | any | Open four dialogs that delete and look for the focus ring; do not press <kbd>Enter</kbd>: dialog 2; dialog 5; in `md/threads.md` **Resolved**, **Delete all resolved comments**; in a comment thread **…**, **Delete** | In all four the focus is on **Cancel**. The other button names the action: **Move to Trash** / **Move to Recycle Bin**, **Clear**, **Delete 1 comment**, **Delete comment** |
 | UX-S10.4 | 2 | Agent | any | Open dialogs 3 and 5. In each press <kbd>Tab</kbd> 20 times and look every 5 times | The focus ring is always in the dialog |
 | UX-S10.5 | 2 | Agent | any | Open dialog 5 and press <kbd>Esc</kbd>. Open dialog 3 and press <kbd>Esc</kbd>. After each press <kbd>Enter</kbd> | After the first, the eraser has the focus and <kbd>Enter</kbd> opens its menu. After the second, the paragraph is still selected and <kbd>Enter</kbd> opens the Select menu |

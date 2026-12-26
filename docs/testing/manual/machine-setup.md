@@ -125,11 +125,11 @@ It does not keep the list of recent projects. The list has five places, so the t
 npm run manual -- setup
 ```
 
-It makes `~/erfana-manual` with all test projects, and one file `~/erfana-manual-test.md`. You can run it again: it repairs what is missing. The folder is in the home folder and not in `.local/`, because cases need paths outside a repository and paths that start with `~/`. The tool writes and deletes only in a folder that has its own marker file.
+It makes `.local/erfana-manual` with all test projects, and one file `~/erfana-manual-test.md`. You can run it again: it repairs what is missing. The folder is in the git-ignored `.local/` of this checkout, as all temporary files are. The one file in the home folder is there because a case needs a path that starts with `~/`. The tool writes and deletes only in a folder that has its own marker file.
 
 It needs less than 2 minutes and about 600 MB. Two files are 251 MB and 60 MB, and two folders have more than 10,000 files.
 
-| Folder in `~/erfana-manual` | Used by |
+| Folder in `.local/erfana-manual` | Used by |
 |---|---|
 | `smoke` | [Smoke set](./smoke.md) |
 | `proj-a`, `proj-b`, `proj-gone`, `p1` to `p6`, `links` | App, windows and projects |
@@ -142,7 +142,7 @@ It needs less than 2 minutes and about 600 MB. Two files are 251 MB and 60 MB, a
 
 What is in each file: `scripts/manual-test/projects/`.
 
-**Servers.** `npm run manual -- serve start <name>` starts one in the background, `serve stop <name>` stops it, `serve status` shows all. Each answers only on this computer and writes its requests to `~/erfana-manual/.logs/<name>.log`.
+**Servers.** `npm run manual -- serve start <name>` starts one in the background, `serve stop <name>` stops it, `serve status` shows all. Each answers only on this computer and writes its requests to `.local/erfana-manual/.logs/<name>.log`.
 
 | Name | Port | What it is |
 |---|---|---|
@@ -193,6 +193,6 @@ The agent:
 1. Do what is left under "To undo" in `state.md`.
 2. Quit your Erfana.
 3. Check that Erfana is closed, because a running Erfana writes its settings over the restored ones. `npm run manual -- restore` puts the settings and the saved key back. A line with `LOOK` needs a person.
-4. `npm run manual -- clean` stops the servers and deletes `~/erfana-manual`. It refuses a folder that it did not make, and a folder whose server still runs.
+4. `npm run manual -- clean` stops the servers and deletes `.local/erfana-manual`. It refuses a folder that it did not make, and a folder whose server still runs.
 
 The person: delete the test key at OpenAI, delete the Whisper model file if it was not there before (`~/Library/Application Support/erfana/whisper/models`, Windows: `%APPDATA%\erfana\whisper\models`), take back the permissions of the agent, and turn notifications, sleep and updates on again.

@@ -11,7 +11,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Item | Value |
 |---|---|
-| Projects | `~/erfana-manual/manual-test`; for `SET-S7` `~/erfana-manual/preview-test` |
+| Projects | `.local/erfana-manual/manual-test`; for `SET-S7` `.local/erfana-manual/preview-test` |
 | Reset | `npm run manual -- reset manual-test preview-test`, before each scenario |
 | Server | `npm run manual -- serve start remote`, for `SET-S8` |
 | Backup | `npm run manual -- check` prints "the settings have a backup". If not, stop: do [machine setup, B1](./machine-setup.md#b1-backup) first |
@@ -66,9 +66,9 @@ Settings has no list of sections at the left: scroll the page. A change is saved
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | SET-S3.2 | 3 | Agent | any | Open **Polling interval** | The choices are `3s`, `5s`, `7s` and `10s` |
-| SET-S3.3 | 2 | Agent | any | Choose `3s` and close Settings. Shell: `cd ~/erfana-manual/manual-test && echo x >> docs/breaks.md`. Wait 10 seconds and look. Shell: `cd ~/erfana-manual/manual-test && git commit -qam x`. Wait 10 seconds | First `breaks.md` has the badge **M** and the bar says `M1`. After the commit the badge is gone and the bar says **Clean**. You did not click **Refresh**. **Undo:** choose `5s` |
+| SET-S3.3 | 2 | Agent | any | Choose `3s` and close Settings. Shell: `cd .local/erfana-manual/manual-test && echo x >> docs/breaks.md`. Wait 10 seconds and look. Shell: `cd .local/erfana-manual/manual-test && git commit -qam x`. Wait 10 seconds | First `breaks.md` has the badge **M** and the bar says `M1`. After the commit the badge is gone and the bar says **Clean**. You did not click **Refresh**. **Undo:** choose `5s` |
 | SET-S3.4 | 2 | Agent | any | Turn **Enable polling fallback** off | **Polling interval** is grey and does not open. **Undo:** turn it on |
-| SET-S3.5 | 2 | Agent | any | Turn **Enable polling fallback** off and close Settings. Shell: `cd ~/erfana-manual/manual-test && echo x >> docs/breaks.md`. Wait 10 seconds | `breaks.md` has the badge **M**: Erfana also sees changes without polling. **Undo:** turn it on |
+| SET-S3.5 | 2 | Agent | any | Turn **Enable polling fallback** off and close Settings. Shell: `cd .local/erfana-manual/manual-test && echo x >> docs/breaks.md`. Wait 10 seconds | `breaks.md` has the badge **M**: Erfana also sees changes without polling. **Undo:** turn it on |
 | SET-S3.6 | 2 | Agent | any | Choose `10s`. Restart Erfana and open Settings | The box is on and the interval is `10s`. **Undo:** choose `5s` |
 
 ## SET-S4 – Logging
@@ -94,7 +94,7 @@ Use only the made-up key `test-key-not-real-1234`. If the system asks for a pass
 | SET-S5.1 | 2 | Agent | any | Look at **OpenAI API key** | The field is empty and shows `sk-...` in grey. The text says "Required for transcription" |
 | SET-S5.2 | 1 | Agent | any | Type the made-up key in **OpenAI API key**. Do not leave the field | Only dots show, no letter |
 | SET-S5.3 | 2 | Agent | any | **After SET-S5.2.** Press <kbd>Tab</kbd> | The button **Remove key** is in the place of the field. The text says "API key is configured" |
-| SET-S5.4 | 1 | Agent | any | **After SET-S5.3.** Shell: `grep -rl test-key-not-real ~/.erfana ~/erfana-manual/manual-test` | The command prints nothing: the key is in no file as text |
+| SET-S5.4 | 1 | Agent | any | **After SET-S5.3.** Shell: `grep -rl test-key-not-real ~/.erfana .local/erfana-manual/manual-test` | The command prints nothing: the key is in no file as text |
 | SET-S5.5 | 2 | Agent | any | **After SET-S5.4.** Restart Erfana and open Settings | "API key is configured" with **Remove key**. The key is not on the screen |
 | SET-S5.6 | 1 | Agent | any | **After SET-S5.5.** Click **Remove key**. Restart Erfana and open Settings | The empty field shows with "Required for transcription" |
 | SET-S5.8 | 1 | Person | linux | On a system with no keyring type the made-up key and press <kbd>Tab</kbd> | A red text under the row says that the key was not saved. The text does not say "API key is configured" |
@@ -131,12 +131,12 @@ Use only the made-up key `test-key-not-real-1234`. If the system asks for a pass
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| SET-S7.5 | 2 | Agent | any | Open `md/threads.md` in the preview: it has comment icons. Turn **Comments in Markdown preview** off and close Settings. Shell: `cd ~/erfana-manual/preview-test && git status --short` | The page has no icons, and the toolbar has no **Select mode** and no comment count. The command prints nothing. **Undo:** turn it on |
+| SET-S7.5 | 2 | Agent | any | Open `md/threads.md` in the preview: it has comment icons. Turn **Comments in Markdown preview** off and close Settings. Shell: `cd .local/erfana-manual/preview-test && git status --short` | The page has no icons, and the toolbar has no **Select mode** and no comment count. The command prints nothing. **Undo:** turn it on |
 | SET-S7.6 | 3 | Agent | any | Type `Test Person` in **Your name**. Turn both comment switches off. Click the field **Your name** and type `x` | **Your name** and **Your email (optional)** are grey. The name is still `Test Person`. **Undo:** turn both on and clear the name |
 | SET-S7.7 | 2 | Agent | any | Open `comments.html`. Mark the paragraph "The quick brown fox…", click **…**, then **Add comment** | The dialog **Before your first comment** asks for **Name** |
-| SET-S7.8 | 2 | Agent | any | Type `Test Person` in **Your name**, press <kbd>Tab</kbd> and close Settings. Open `comments.html`, mark the paragraph "The quick brown fox…" and add the comment `One`. Shell: `grep 'comment by' ~/erfana-manual/preview-test/comments.html` | No name question comes. The line starts with `comment by Test Person at`, with no email |
+| SET-S7.8 | 2 | Agent | any | Type `Test Person` in **Your name**, press <kbd>Tab</kbd> and close Settings. Open `comments.html`, mark the paragraph "The quick brown fox…" and add the comment `One`. Shell: `grep 'comment by' .local/erfana-manual/preview-test/comments.html` | No name question comes. The line starts with `comment by Test Person at`, with no email |
 | SET-S7.9 | 2 | Agent | any | **After SET-S7.8.** Change **Your name** to `Second Person`, press <kbd>Tab</kbd> and close Settings. Mark "Item one" and add the comment `Two`. Run the same command | Two lines: `comment by Test Person at` and `comment by Second Person at` |
-| SET-S7.11 | 1 | Agent | any | **After SET-S7.9.** Shell: `grep -rl 'Second Person' ~/erfana-manual/preview-test ~/.erfana/settings.json --exclude-dir=.git` | Only `comments.html` and `~/.erfana/settings.json`: the name is in no settings file of the project. **Undo:** clear the name |
+| SET-S7.11 | 1 | Agent | any | **After SET-S7.9.** Shell: `grep -rl 'Second Person' .local/erfana-manual/preview-test ~/.erfana/settings.json --exclude-dir=.git` | Only `comments.html` and `~/.erfana/settings.json`: the name is in no settings file of the project. **Undo:** clear the name |
 | SET-S7.10 | 3 | Agent | any | Type `Test Person` in **Your name** and press <kbd>Tab</kbd>. Put 101 letters in the clipboard and paste them over the name. Press <kbd>Tab</kbd> and look. Close Settings and open it again | "Names can be up to 100 characters." shows. The name is `Test Person` again. **Undo:** clear the name |
 | SET-S7.12 | 2 | Agent | any | Turn **Run HTML files** and **Comments in Markdown preview** off. Type `Test Person` in **Your name** and press <kbd>Tab</kbd>. Restart Erfana and open Settings | Both switches are off, **Comments in HTML preview** is on, and the name is `Test Person`. **Undo:** turn both on and clear the name |
 
@@ -148,9 +148,9 @@ The project tree has the rows for hidden, ignored and excluded files: `TREE-S10`
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| SET-S8.5 | 2 | Agent | any | Shell: `cd ~/erfana-manual/manual-test && mkdir -p .erfana && echo '{"tree":{"hiddenPatterns":{"mode":"extend","patterns":["notes.tmp"]}}}' > .erfana/settings.json`. Open the project. Open `web/remote.html`. Click the permission chip, **Allow**, then **Confirm**. Shell: `cat ~/erfana-manual/manual-test/.erfana/settings.json` | The chip goes from **1 blocked · 0 allowed** to **0 blocked · 1 allowed**. The file has `http://127.0.0.1:8129` under `htmlPreview.allowlist.origins`, and still the pattern `notes.tmp` |
-| SET-S8.9 | 1 | Agent | any | Shell: `cd ~/erfana-manual/manual-test && mkdir -p .erfana && echo '{ broken' > .erfana/settings.json`. Click `manual-test` under **Recent Projects** on **Home**. Shell: `cat ~/erfana-manual/manual-test/.erfana/settings.json` | The project does not open. The message **Failed to Open Project** says "Project settings file contains invalid JSON". The file is still `{ broken` |
-| SET-S8.10 | 1 | Agent | any | **After SET-S8.9.** Shell: `cd ~/erfana-manual/manual-test && rm .erfana/settings.json`. Click `manual-test` under **Recent Projects** again | The project opens: after the repair nobody is locked out |
+| SET-S8.5 | 2 | Agent | any | Shell: `cd .local/erfana-manual/manual-test && mkdir -p .erfana && echo '{"tree":{"hiddenPatterns":{"mode":"extend","patterns":["notes.tmp"]}}}' > .erfana/settings.json`. Open the project. Open `web/remote.html`. Click the permission chip, **Allow**, then **Confirm**. Shell: `cat .local/erfana-manual/manual-test/.erfana/settings.json` | The chip goes from **1 blocked · 0 allowed** to **0 blocked · 1 allowed**. The file has `http://127.0.0.1:8129` under `htmlPreview.allowlist.origins`, and still the pattern `notes.tmp` |
+| SET-S8.9 | 1 | Agent | any | Shell: `cd .local/erfana-manual/manual-test && mkdir -p .erfana && echo '{ broken' > .erfana/settings.json`. Click `manual-test` under **Recent Projects** on **Home**. Shell: `cat .local/erfana-manual/manual-test/.erfana/settings.json` | The project does not open. The message **Failed to Open Project** says "Project settings file contains invalid JSON". The file is still `{ broken` |
+| SET-S8.10 | 1 | Agent | any | **After SET-S8.9.** Shell: `cd .local/erfana-manual/manual-test && rm .erfana/settings.json`. Click `manual-test` under **Recent Projects** again | The project opens: after the repair nobody is locked out |
 
 ## SET-S9 – The settings file of Erfana
 
