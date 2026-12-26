@@ -5,7 +5,6 @@ import type { Dirent } from 'fs'
 import { join, extname, basename, relative, sep, resolve as resolvePath } from 'path'
 import type { IFileService } from '../interfaces/IFileService'
 import { SymlinkDetector } from '../utils/SymlinkDetector'
-import { RollbackHandler } from '../utils/RollbackHandler'
 import { assertValidUserFilename } from '../utils/validateFilename'
 import {
   MAX_SPLIT_DEPTH,
@@ -279,7 +278,6 @@ export class FileService implements IFileService {
   private projectPath: string | null = null
   private session: Pick<ProjectSession, 'current'> | null = null
   private symlinkDetector = new SymlinkDetector()
-  private rollbackHandler = new RollbackHandler()
 
   // Dynamic hidden patterns (configurable per-project via .erfana/settings.json)
   private hiddenPatterns: string[] = [...DEFAULT_TREE_HIDDEN_PATTERNS]
@@ -1020,7 +1018,7 @@ export class FileService implements IFileService {
       throw new Error(`An item named "${finalName}" already exists in the target location`)
     }
 
-    const move = (): Promise<void> => moveEntry(sourcePath, targetPath, sourceStats.isDirectory(), this.rollbackHandler)
+    const move = (): Promise<void> => moveEntry(sourcePath, targetPath, sourceStats.isDirectory())
     if (conflicts.length > 0) {
       // Under the name it has on the disk
       const existingItemPath = childPath(targetParentPath, pickReplaced(conflicts, finalName))

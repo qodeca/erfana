@@ -17,7 +17,7 @@ import { basename, dirname } from 'path'
 import { childPath } from '../../utils/childPath'
 import { logger } from '../LoggingService'
 import { errorCode, IN_USE_CODES, PROBE_NAME_PREFIX, renameBack } from './entryProbe'
-import { showHiddenName, takeHiddenName } from './hiddenName'
+import { releaseHiddenName, takeHiddenName } from './hiddenName'
 
 /** The start of the name an item has while its replacement moves in. */
 export const REPLACED_NAME_PREFIX = `${PROBE_NAME_PREFIX}old-`
@@ -45,6 +45,15 @@ function cannotReplace(name: string, error: unknown): Error {
  */
 export async function replaceEntry(existingPath: string, move: () => Promise<void>): Promise<void> {
   const hiddenName = takeHiddenName(REPLACED_NAME_PREFIX)
+  try {
+    await replaceUnder(hiddenName, existingPath, move)
+  } finally {
+    // What is still on the disk under that name now is for the user to find
+    releaseHiddenName(hiddenName)
+  }
+}
+
+async function replaceUnder(hiddenName: string, existingPath: string, move: () => Promise<void>): Promise<void> {
   const hiddenPath = childPath(dirname(existingPath), hiddenName)
   try {
     await rename(existingPath, hiddenPath)
@@ -57,7 +66,6 @@ export async function replaceEntry(existingPath: string, move: () => Promise<voi
   } catch (error) {
     const failure = await renameBack(hiddenPath, existingPath)
     if (!failure) throw error
-    showHiddenName(hiddenName)
     logger.error('Replace left the old item under its hidden name', undefined, { hiddenName, code: failure.code })
     throw new Error(
       `The move failed (${reason(error)}), and the old "${basename(existingPath)}" could not get its name back. ` +
@@ -68,7 +76,7 @@ export async function replaceEntry(existingPath: string, move: () => Promise<voi
   try {
     await rm(hiddenPath, { recursive: true, force: true })
   } catch (error) {
-    // The new item is in place, so the move is done; only a hidden leftover stays.
+    // The new item is in place, so the move is done; only a leftover stays, which the tree shows.
     logger.warn('Replaced item could not be deleted', { hiddenName, code: errorCode(error) })
   }
 }

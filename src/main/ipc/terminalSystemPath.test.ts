@@ -11,6 +11,8 @@ const windows = { path: win32, platform: 'win32' as const }
 const home = { root: '/home/x/app', realRoot: '/home/x/app', caseSensitive: true }
 /** A project in a folder of the system, opened through a link. */
 const build = { root: '/home/x/link', realRoot: '/run/build/app', caseSensitive: true }
+/** An ordinary project, opened by a name in a folder of the system. */
+const linked = { root: '/run/link', realRoot: '/home/x/app', caseSensitive: true }
 
 describe('isSystemPathForTerminal', () => {
   it.each([
@@ -28,6 +30,7 @@ describe('isSystemPathForTerminal', () => {
     ['a missing file of that project', '/run/build/app/gone.md', null, build, false],
     ['a link of that project to an ordinary place', '/run/build/app/l', '/home/x/notes.md', build, false],
     ['a link of that project into another system folder', '/run/build/app/l', '/etc/hosts', build, true],
+    ['a missing file of a project opened by a system name', '/run/link/gone.md', null, linked, false],
     ['its neighbour', '/run/build/app-evil/a.md', '/run/build/app-evil/a.md', build, true]
   ])('%s', (_what, requested, real, project, refused) => {
     const isBlocked = (spellings: readonly string[]): boolean => isSystemPath(spellings, 'linux', {})

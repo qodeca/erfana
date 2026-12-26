@@ -15,8 +15,7 @@ import { isAtomicTempName } from '../../utils/atomicWrite'
 const inUse = new Set<string>()
 
 /**
- * A new unique name, left out of the tree until {@link showHiddenName} or the
- * end of the process.
+ * A new unique name, left out of the tree until {@link releaseHiddenName}.
  *
  * @param prefix - Must start with `PROBE_NAME_PREFIX`, for the watcher
  */
@@ -26,8 +25,8 @@ export function takeHiddenName(prefix: string): string {
   return name
 }
 
-/** Lets the tree show the item: the user has to find it. */
-export function showHiddenName(name: string): void {
+/** The work is over. What still has the name could not be removed, so the tree shows it. */
+export function releaseHiddenName(name: string): void {
   inUse.delete(name)
 }
 

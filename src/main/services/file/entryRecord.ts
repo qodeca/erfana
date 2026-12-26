@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
- * What a copy made by Erfana consists of, so that undoing it removes that and
- * nothing else: once the copy has its final name, other programs can add files
- * to it or change them.
+ * What an item consists of at one moment. A move to another disk records the
+ * original and its copy, so that undoing it removes only what it made, and only
+ * while the original is complete: other programs can change both meanwhile.
  */
 import type { BigIntStats } from 'fs'
 import { lstat, readdir, rmdir, unlink } from 'fs/promises'
 import { join } from 'path'
 import { errorCode, GONE_CODES } from './entryProbe'
 
-/** Path below the copy (`''` is the copy itself) -> its state; a folder comes before what is in it. */
-export type CopyRecord = ReadonlyMap<string, string>
+/** Path below the item (`''` is the item itself) -> its state; a folder comes before what is in it. */
+export type EntryRecord = ReadonlyMap<string, string>
 
 const FOLDER = 'folder'
 
@@ -21,11 +21,11 @@ const stateOf = (stats: BigIntStats): string =>
 
 const lookAt = (path: string): Promise<BigIntStats> => lstat(path, { bigint: true })
 
-/** Lists a copy while it still has its hidden name, when nobody else knows it. */
-export async function recordCopy(copyPath: string): Promise<CopyRecord> {
+/** Records an item with everything in it. */
+export async function recordEntry(rootPath: string): Promise<EntryRecord> {
   const record = new Map<string, string>()
   const visit = async (below: string): Promise<void> => {
-    const path = join(copyPath, below)
+    const path = join(rootPath, below)
     const state = stateOf(await lookAt(path))
     record.set(below, state)
     if (state !== FOLDER) return
@@ -35,6 +35,18 @@ export async function recordCopy(copyPath: string): Promise<CopyRecord> {
   return record
 }
 
+/** Whether every recorded entry is still there and nobody changed it. Entries that came later do not count. */
+export async function isUnchanged(rootPath: string, record: EntryRecord): Promise<boolean> {
+  try {
+    for (const [below, state] of record) {
+      if (stateOf(await lookAt(join(rootPath, below))) !== state) return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
 /**
  * Removes the recorded entries that nobody changed. Files of other programs
  * stay, and so do the folders that hold them.
@@ -42,7 +54,7 @@ export async function recordCopy(copyPath: string): Promise<CopyRecord> {
  * @returns `null` when nothing of the copy is left, else why something is:
  *   the file system's code, `changed`, or `none`
  */
-export async function removeRecorded(copyPath: string, record: CopyRecord): Promise<string | null> {
+export async function removeRecorded(copyPath: string, record: EntryRecord): Promise<string | null> {
   let left: string | null = null
   for (const [below, state] of [...record].reverse()) {
     const path = join(copyPath, below)

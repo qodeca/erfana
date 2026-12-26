@@ -5,11 +5,11 @@ import { constants } from 'fs'
 import { copyFile, cp, link, rename, rm } from 'fs/promises'
 import { basename, dirname } from 'path'
 import { childPath } from '../../utils/childPath'
-import type { RollbackHandler } from '../../utils/RollbackHandler'
 import { logger } from '../LoggingService'
-import { recordCopy, type CopyRecord } from './copyRecord'
 import { errorCode, PROBE_NAME_PREFIX, renameBack } from './entryProbe'
-import { takeHiddenName } from './hiddenName'
+import { recordEntry, type EntryRecord } from './entryRecord'
+import { releaseHiddenName, takeHiddenName } from './hiddenName'
+import { undoCopy } from './undoCopy'
 
 /** The start of the name a copy has until it is complete. */
 export const COPY_NAME_PREFIX = `${PROBE_NAME_PREFIX}copy-`
@@ -26,12 +26,7 @@ const NAME_TAKEN_CODES: ReadonlySet<string> = new Set(['name-taken', 'EEXIST', '
  *
  * @param targetPath - A free path; the caller has checked it
  */
-export async function moveEntry(
-  sourcePath: string,
-  targetPath: string,
-  isDirectory: boolean,
-  rollback: RollbackHandler
-): Promise<void> {
+export async function moveEntry(sourcePath: string, targetPath: string, isDirectory: boolean): Promise<void> {
   try {
     await rename(sourcePath, targetPath)
     return
@@ -39,11 +34,13 @@ export async function moveEntry(
     if (errorCode(error) !== 'EXDEV') throw error
   }
 
+  // Before the copy, so that a change made while it runs counts as a change
+  const original = await recordEntry(sourcePath)
   const copied = await copyToFreePath(sourcePath, targetPath, isDirectory)
   try {
     await rm(sourcePath, { recursive: true, force: true })
   } catch (deleteError) {
-    await rollback.rollbackCopyOnDeleteFailure(sourcePath, targetPath, copied, deleteError)
+    await undoCopy({ sourcePath, targetPath, original, copied, deleteError })
   }
 }
 
@@ -52,8 +49,9 @@ export async function moveEntry(
  * Until then nothing at the target is touched, so a failure removes the hidden
  * copy only, never what another program put there.
  */
-async function copyToFreePath(sourcePath: string, targetPath: string, isDirectory: boolean): Promise<CopyRecord> {
-  const hiddenPath = childPath(dirname(targetPath), takeHiddenName(COPY_NAME_PREFIX))
+async function copyToFreePath(sourcePath: string, targetPath: string, isDirectory: boolean): Promise<EntryRecord> {
+  const hiddenName = takeHiddenName(COPY_NAME_PREFIX)
+  const hiddenPath = childPath(dirname(targetPath), hiddenName)
   try {
     if (isDirectory) {
       // Relative links stay as they are, as they do in a rename
@@ -61,12 +59,15 @@ async function copyToFreePath(sourcePath: string, targetPath: string, isDirector
     } else {
       await copyFile(sourcePath, hiddenPath, constants.COPYFILE_EXCL)
     }
-    const copied = await recordCopy(hiddenPath)
+    // While nobody else knows the name
+    const copied = await recordEntry(hiddenPath)
     await giveName(hiddenPath, targetPath, isDirectory)
     return copied
   } catch (error) {
     await removeHidden(hiddenPath)
     throw error
+  } finally {
+    releaseHiddenName(hiddenName)
   }
 }
 

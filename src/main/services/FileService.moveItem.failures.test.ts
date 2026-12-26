@@ -8,13 +8,15 @@
  * hoists to module scope. The calls are real; `root/disk2` stands for a second
  * disk, and a test can make the calls on one path fail.
  */
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'fs'
 import type * as FsPromises from 'fs/promises'
 import { mkdir, mkdtemp, readdir, readFile, readlink, rm, stat, symlink, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join, sep } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileService } from './FileService'
+import { isProbeName } from './file/entryProbe'
+import { isTemporaryName } from './file/hiddenName'
 import { COPY_NAME_PREFIX } from './file/moveEntry'
 import { REPLACED_NAME_PREFIX } from './file/replaceEntry'
 
@@ -168,14 +170,14 @@ describe('FileService.moveItem – when the file system refuses', () => {
       expect([await read('a.md'), await read(hidden)]).toEqual(['from another program', 'old'])
     })
 
-    it('is done when only the delete of the old item fails, and the tree does not show the leftover', async () => {
+    it('is done when only the delete of the old item fails, and the tree shows the leftover, so that the user can delete it', async () => {
       fail.code = (call, path) => (call === 'rm' && isHidden(path) ? 'EBUSY' : null)
 
       await replace()
 
       expect(await read('a.md')).toBe('new')
       expect((await readdir(root)).some(isHidden)).toBe(true)
-      expect(JSON.stringify(await service.readDirectory(root))).not.toContain(REPLACED_NAME_PREFIX)
+      expect(JSON.stringify(await service.readDirectory(root))).toContain(REPLACED_NAME_PREFIX)
       expect((await service.findByName(root, 'a.md')).paths).toEqual([at('a.md')])
     })
 
@@ -254,21 +256,9 @@ describe('FileService.moveItem – when the file system refuses', () => {
       expect(await readdir(root)).toContain(name)
     })
 
-    it('a delete that stops halfway gives the original back what it lost, from the copy', async () => {
+    it('a delete that stops halfway keeps the complete copy, and says so by name', async () => {
       await put('pack/c.md', 'still there')
       fail.code = (call, path) => {
-        if (call !== 'rm' || path !== at('pack')) return null
-        rmSync(at('pack/sub'), { recursive: true })
-        return 'EBUSY'
-      }
-      expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toContain('Operation rolled back')
-      expect([await read('pack/sub/b.md'), await read('pack/c.md')]).toEqual(['deep', 'still there'])
-      expect(await readdir(at('disk2/to'))).toEqual([])
-    })
-
-    it('keeps the complete copy when the original cannot get back what it lost, and says so by name', async () => {
-      fail.code = (call, path) => {
-        if (call === 'cp') return path === at('pack') ? null : 'EACCES'
         if (call !== 'rm' || path !== at('pack')) return null
         rmSync(at('pack/sub'), { recursive: true })
         return 'EBUSY'
@@ -276,7 +266,19 @@ describe('FileService.moveItem – when the file system refuses', () => {
       const text = await message(service.moveItem(at('pack'), at('disk2/to')))
       expect(text).toContain('The complete copy of "pack" is in the new folder')
       expect(text).not.toContain(root)
-      expect(await read('disk2/to/pack/sub/b.md')).toBe('deep')
+      expect([await read('disk2/to/pack/sub/b.md'), await read('disk2/to/pack/c.md')]).toEqual(['deep', 'still there'])
+      expect(await read('pack/c.md')).toBe('still there')
+    })
+
+    it('keeps the copy when another program made a lost file of the original again', async () => {
+      fail.code = (call, path) => {
+        if (call !== 'rm' || path !== at('pack')) return null
+        rmSync(at('pack/sub/b.md'))
+        writeFileSync(at('pack/sub/b.md'), 'theirs, and new')
+        return 'EBUSY'
+      }
+      expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toContain('The complete copy of "pack"')
+      expect([await read('pack/sub/b.md'), await read('disk2/to/pack/sub/b.md')]).toEqual(['theirs, and new', 'deep'])
     })
 
     describe('and another program works at the target', () => {
@@ -284,7 +286,7 @@ describe('FileService.moveItem – when the file system refuses', () => {
       /** Another program makes the target folder while the copy runs. */
       const appearDuring = (copy: string, code: string | null, file = 'sub/b.md') => (call: string): string | null => {
         if (call !== copy || existsSync(theirs())) return null
-        mkdirSync(join(theirs(), 'sub'), { recursive: true })
+        mkdirSync(file ? join(theirs(), 'sub') : theirs(), { recursive: true })
         if (file) writeFileSync(join(theirs(), file), 'theirs')
         return code
       }
@@ -304,7 +306,7 @@ describe('FileService.moveItem – when the file system refuses', () => {
         expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toBe(
           'An item named "pack" already exists in the target location'
         )
-        expect(await readdir(at('disk2/to/pack/sub'))).toEqual(file ? ['b.md'] : [])
+        expect(await readdir(theirs())).toEqual(file ? ['sub'] : [])
         if (file) expect(await read('disk2/to/pack/sub/b.md')).toBe('theirs')
         expect(await read('pack/sub/b.md')).toBe('deep')
         expect(await readdir(at('disk2/to'))).toEqual(['pack'])
@@ -327,6 +329,26 @@ describe('FileService.moveItem – when the file system refuses', () => {
         fail.code = (call) => (call === 'link' ? 'ENOTSUP' : null)
         await service.moveItem(at('a.md'), at('disk2/to'))
         expect([await read('disk2/to/a.md'), await readdir(at('disk2/to'))]).toEqual(['text', ['a.md']])
+      })
+
+      it('undoing the move leaves a file that others changed without changing its size', async () => {
+        fail.code = (call, path) => {
+          if (call !== 'rm' || path !== at('pack')) return null
+          writeFileSync(at('disk2/to/pack/sub/b.md'), 'flat')
+          utimesSync(at('disk2/to/pack/sub/b.md'), 1000, 1000)
+          return 'EBUSY'
+        }
+        expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toContain('a copy may remain')
+        expect(await read('disk2/to/pack/sub/b.md')).toBe('flat')
+      })
+
+      it('a file that got its name is moved, also when its hidden name cannot be removed', async () => {
+        fail.code = (call, path) => (call === 'rm' && path.includes(COPY_NAME_PREFIX) ? 'EBUSY' : null)
+        await service.moveItem(at('a.md'), at('disk2/to'))
+        expect(await read('disk2/to/a.md')).toBe('text')
+        expect(await readdir(root)).not.toContain('a.md')
+        // Left on the disk, so the tree shows it: the user can delete it
+        expect(JSON.stringify(await service.readDirectory(at('disk2/to')))).toContain(COPY_NAME_PREFIX)
       })
 
       it('undoing the move leaves files that others added to the copy or changed in it, and says that a copy may remain', async () => {
@@ -359,36 +381,26 @@ describe('FileService.moveItem – when the file system refuses', () => {
       expect(text).not.toMatch(/pack|b\.md|erfana-move-fail-/)
     })
 
-    it('works under a hidden name of the watcher’s family, which the tree leaves out', async () => {
+    it('works under a hidden name that the watcher drops, and the tree too while it is in use', async () => {
       let seen: string[] = []
+      let hiddenThen = false
       fail.code = (call) => {
-        if (call === 'cp') seen = readdirSync(at('disk2/to'))
+        if (call === 'cp') {
+          seen = readdirSync(at('disk2/to'))
+          hiddenThen = isTemporaryName(seen[0])
+        }
         return null
       }
       await service.moveItem(at('pack'), at('disk2/to'))
-      expect(seen).toEqual([expect.stringMatching(new RegExp(`^\\${COPY_NAME_PREFIX}[0-9a-f-]{36}$`))])
-      // The same name again: this process gave it, so it counts as work in progress
-      await mkdir(join(at('disk2/to'), seen[0]))
-      const tree = JSON.stringify(await service.readDirectory(root))
-      expect(tree).toContain('pack')
-      expect(tree).not.toContain(COPY_NAME_PREFIX)
+      expect(seen).toEqual([expect.stringMatching(/^\.erfana-check-copy-[0-9a-f-]{36}$/)])
+      expect([isProbeName(seen[0]), hiddenThen, isTemporaryName(seen[0])]).toEqual([true, true, false])
     })
 
-    it.skipIf(process.platform === 'win32')('keeps the links in a folder as they are, through an undo too', async () => {
+    it.skipIf(process.platform === 'win32')('keeps the links in a folder as they are', async () => {
       await symlink('sub/b.md', at('pack/link.md'))
       await symlink(at('in'), at('pack/abs'))
-      const links = (folder: string): Promise<string[]> => Promise.all([readlink(at(`${folder}/link.md`)), readlink(at(`${folder}/abs`))])
-      fail.code = (call, path) => {
-        if (call !== 'rm' || path !== at('pack')) return null
-        rmSync(at('pack/link.md'))
-        return 'EBUSY'
-      }
-      expect(await message(service.moveItem(at('pack'), at('disk2/to')))).toContain('Operation rolled back')
-      expect(await links('pack')).toEqual(['sub/b.md', at('in')])
-
-      fail.code = () => null
       await service.moveItem(at('pack'), at('disk2/to'))
-      expect(await links('disk2/to/pack')).toEqual(['sub/b.md', at('in')])
+      expect(await Promise.all([readlink(at('disk2/to/pack/link.md')), readlink(at('disk2/to/pack/abs'))])).toEqual(['sub/b.md', at('in')])
       expect((await stat(at('disk2/to/pack/link.md'))).isFile()).toBe(true)
     })
   })

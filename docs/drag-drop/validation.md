@@ -198,19 +198,16 @@ Common errors and their handling:
 ### Rollback Strategy
 
 ```typescript
-// src/main/utils/RollbackHandler.ts
-export class RollbackHandler {
-  // Cross-filesystem move (copy + delete): if deleting the source fails, give the source
-  // back what it lost, remove the copy, log codes only, and throw
-  // 'Move failed: Could not delete source item. Operation rolled back.'
-  // If the source cannot get its files back, the complete copy stays and the error says so.
-  // Only what the move copied is removed (`file/copyRecord.ts`); when something of the copy
-  // stays, the error says that a copy may remain.
-  async rollbackCopyOnDeleteFailure(sourcePath: string, targetPath: string, copied: CopyRecord, deleteError: unknown): Promise<void>
-}
+// src/main/services/file/undoCopy.ts
+// Cross-filesystem move (copy + delete) whose delete failed. Always throws:
+// - the original is complete and unchanged: the copy is removed (only what the move made,
+//   `file/entryRecord.ts`): 'Move failed: Could not delete source item. Operation rolled back.'
+// - part of the copy could not be removed: a copy may remain in the new folder
+// - the original is not complete: the copy stays, and the error says where it is
+export async function undoCopy(move: FailedMove): Promise<never>
 ```
 
-**Usage**: `moveEntry` (`src/main/services/file/moveEntry.ts`), which `FileService.moveItem` runs, calls `rollbackCopyOnDeleteFailure` in its EXDEV copy+delete path. There is no generic operation stack – each rollback is an explicit call.
+**Usage**: `moveEntry` (`src/main/services/file/moveEntry.ts`), which `FileService.moveItem` runs, calls `undoCopy` in its EXDEV copy+delete path. There is no generic operation stack.
 
 ## Testing
 
@@ -227,5 +224,5 @@ See [testing.md](./testing.md) for test coverage details.
 - **Validation**: [src/renderer/src/hooks/useDragDropTree.ts](../../src/renderer/src/hooks/useDragDropTree.ts)
 - **File Operations**: [src/main/services/FileService.ts](../../src/main/services/FileService.ts)
 - **Symlink Detection**: [src/main/utils/SymlinkDetector.ts](../../src/main/utils/SymlinkDetector.ts)
-- **Rollback Handler**: [src/main/utils/RollbackHandler.ts](../../src/main/utils/RollbackHandler.ts)
+- **Undo of a move to another disk**: [src/main/services/file/undoCopy.ts](../../src/main/services/file/undoCopy.ts)
 - **Pause Controller**: [src/main/utils/PauseController.ts](../../src/main/utils/PauseController.ts)
