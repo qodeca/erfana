@@ -15,6 +15,9 @@ import { basename, dirname, join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileService } from './FileService'
 
+/** Names a folder lists beside its real ones: most disks cannot hold two spellings of one name. */
+const { alsoListed } = vi.hoisted(() => ({ alsoListed: { names: [] as string[], folder: '' } }))
+
 vi.mock('fs/promises', async (importOriginal) => {
   const real = await importOriginal<typeof FsPromises>()
   const strict = <A extends unknown[], R>(name: string, call: (path: string, ...rest: A) => Promise<R>) =>
@@ -25,7 +28,18 @@ vi.mock('fs/promises', async (importOriginal) => {
       }
       return call(path, ...rest)
     }
-  const mocked = { ...real, stat: strict('stat', real.stat), lstat: strict('lstat', real.lstat), rm: strict('rm', real.rm) }
+  const readdir = async (path: string, ...rest: []): Promise<string[]> => {
+    const names = await real.readdir(path, ...rest)
+    return path === alsoListed.folder ? [...alsoListed.names, ...names] : names
+  }
+  const mocked = {
+    ...real,
+    readdir,
+    stat: strict('stat', real.stat),
+    lstat: strict('lstat', real.lstat),
+    rm: strict('rm', real.rm),
+    rename: strict('rename', real.rename)
+  }
   return { ...mocked, default: mocked }
 })
 
@@ -38,7 +52,10 @@ describe('FileService.moveItem – Replace of a name in other letter case', () =
     service = new FileService()
     service.setProjectPath(root)
   })
-  afterEach(() => rm(root, { recursive: true, force: true }))
+  afterEach(async () => {
+    alsoListed.names = []
+    await rm(root, { recursive: true, force: true })
+  })
 
   it('replaces the folder that is there, and the new one keeps its own name', async () => {
     await mkdir(join(root, 'Docs'))
@@ -83,5 +100,38 @@ describe('FileService.moveItem – Replace of a name in other letter case', () =
     await expect(service.moveItem(file, root, 'case.md', true)).rejects.toThrow(/^Cannot replace "Case.md"/)
     expect(await readdir(root)).toEqual(['Case.md'])
     expect(await readFile(file, 'utf-8')).toBe('keep')
+  })
+  describe('two spellings on the disk', () => {
+    beforeEach(async () => {
+      await mkdir(join(root, 'in', 'docs'), { recursive: true })
+      await writeFile(join(root, 'in', 'docs', 'new.md'), 'new')
+      alsoListed.folder = root
+    })
+
+    it('DOCS and Docs, and docs moves in: nothing is deleted, nothing moves', async () => {
+      await mkdir(join(root, 'Docs'))
+      await writeFile(join(root, 'Docs', 'old.md'), 'old')
+      alsoListed.names = ['DOCS']
+
+      await expect(service.moveItem(join(root, 'in', 'docs'), root, undefined, true)).rejects.toThrow(
+        /^Cannot replace "docs" because several items/
+      )
+      alsoListed.names = []
+      expect((await readdir(root)).sort()).toEqual(['Docs', 'in'])
+      expect(await readdir(join(root, 'Docs'))).toEqual(['old.md'])
+      expect(await readdir(join(root, 'in', 'docs'))).toEqual(['new.md'])
+    })
+
+    it('Docs and docs: the item with exactly this name is the one replaced', async () => {
+      await mkdir(join(root, 'docs'))
+      await writeFile(join(root, 'docs', 'old.md'), 'old')
+      alsoListed.names = ['Docs']
+
+      await service.moveItem(join(root, 'in', 'docs'), root, undefined, true)
+
+      alsoListed.names = []
+      expect((await readdir(root)).sort()).toEqual(['docs', 'in'])
+      expect(await readdir(join(root, 'docs'))).toEqual(['new.md'])
+    })
   })
 })

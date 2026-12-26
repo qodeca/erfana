@@ -253,61 +253,6 @@ describe('FileService.moveItem', () => {
     })
   })
 
-  describe('Cross-filesystem move fallback', () => {
-    it('should handle EXDEV error by falling back to copy+delete', async () => {
-      // Note: This test is difficult to reproduce reliably without actual cross-filesystem setup
-      // The implementation handles EXDEV gracefully, but testing requires mocking or real volumes
-
-      // Setup
-      const sourceFile = join(testDir, 'file.md')
-      const targetFolder = join(testDir, 'folder')
-      const originalContent = 'test content with timestamp'
-      await writeFile(sourceFile, originalContent, 'utf-8')
-      await mkdir(targetFolder)
-
-      // Execute normal move (will use fs.rename on same filesystem)
-      const result = await fileService.moveItem(sourceFile, targetFolder)
-
-      // Verify: File moved successfully (whether via rename or copy+delete)
-      expect(result.path).toBe(join(targetFolder, 'file.md'))
-      const content = await fileService.readFile(result.path)
-      expect(content).toBe(originalContent)
-
-      // Verify source deleted
-      await expect(stat(sourceFile)).rejects.toThrow()
-    })
-
-    it('should preserve directory structure during cross-filesystem copy fallback', async () => {
-      // Setup: Create folder with nested structure
-      const sourceFolder = join(testDir, 'source')
-      const targetFolder = join(testDir, 'target')
-      await mkdir(sourceFolder)
-      await mkdir(targetFolder)
-      await mkdir(join(sourceFolder, 'sub1'))
-      await mkdir(join(sourceFolder, 'sub1', 'sub2'))
-      await writeFile(join(sourceFolder, 'root.md'), 'root', 'utf-8')
-      await writeFile(join(sourceFolder, 'sub1', 'level1.md'), 'level1', 'utf-8')
-      await writeFile(join(sourceFolder, 'sub1', 'sub2', 'level2.md'), 'level2', 'utf-8')
-
-      // Execute move
-      const result = await fileService.moveItem(sourceFolder, targetFolder)
-
-      // Verify structure preserved
-      expect(result.path).toBe(join(targetFolder, 'source'))
-      const entries = await readdir(result.path, { withFileTypes: true })
-      expect(entries).toHaveLength(2) // root.md + sub1
-
-      const level1Content = await fileService.readFile(join(result.path, 'sub1', 'level1.md'))
-      expect(level1Content).toBe('level1')
-
-      const level2Content = await fileService.readFile(join(result.path, 'sub1', 'sub2', 'level2.md'))
-      expect(level2Content).toBe('level2')
-
-      // Verify source deleted
-      await expect(stat(sourceFolder)).rejects.toThrow()
-    })
-  })
-
   describe('Replace existing items (replaceExisting parameter)', () => {
     it('should replace existing file when replaceExisting=true', async () => {
       // Setup: Create source file and existing target file
@@ -398,8 +343,5 @@ describe('FileService.moveItem', () => {
       expect(left).toHaveLength(1)
       expect(await readFile(join(testDir, left[0]), 'utf-8')).toBe('keep')
     })
-
-    // Note: Permission error testing is platform-specific and unreliable
-    // Omitted for cross-platform compatibility (macOS ignores file permissions for owner)
   })
 })

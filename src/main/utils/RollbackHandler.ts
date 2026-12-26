@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { rm } from 'fs/promises'
+import { cp, rm } from 'fs/promises'
+import { basename } from 'path'
 import { logger } from '../services/LoggingService'
 
 /**
@@ -13,15 +14,18 @@ import { logger } from '../services/LoggingService'
  */
 export class RollbackHandler {
   /**
-   * Rollback a copy operation if the source deletion fails
-   * Used in cross-filesystem moves (copy + delete pattern)
+   * Undo a move to another disk (copy + delete) whose delete failed.
    *
-   * @param _sourcePath - Path to the source file/directory (unused, kept for API clarity)
-   * @param targetPath - Path to the copied file/directory (to be deleted on rollback)
-   * @throws Error with descriptive message about the rollback
+   * A folder's delete can stop halfway, so the original first gets back what it
+   * lost; only then is the copy removed. When that fails, the copy may be the
+   * only complete one, so it stays.
+   *
+   * @param sourcePath - The original, complete or in part
+   * @param targetPath - The complete copy
+   * @throws always: that the move was rolled back, or where the complete copy is (name only)
    */
   async rollbackCopyOnDeleteFailure(
-    _sourcePath: string,
+    sourcePath: string,
     targetPath: string,
     deleteError: unknown
   ): Promise<void> {
@@ -29,6 +33,17 @@ export class RollbackHandler {
       deleteError instanceof Error ? deleteError : undefined,
       { targetPath }
     )
+
+    try {
+      // `force: false` leaves everything that is still there as it is
+      await cp(targetPath, sourcePath, { recursive: true, force: false, preserveTimestamps: true })
+    } catch (refillError) {
+      logger.error('Rollback failed: the copy stays', refillError instanceof Error ? refillError : undefined)
+      const name = basename(sourcePath)
+      throw new Error(
+        `Move failed: Could not delete all of "${name}". The complete copy of "${name}" is in the new folder; the original may miss files.`
+      )
+    }
 
     try {
       await rm(targetPath, { recursive: true, force: true })
