@@ -51,6 +51,9 @@ test('File > Change project opens another project, and after a close it is Open 
 
     await byTestId(page, TEST_IDS.PROJECT_TREE_BTN_CLOSE).click()
     await expect.poll(() => shown(app)).toEqual(['Open project'])
+    // The menu changes when main has closed the project; the window finishes a moment later, and until then it ignores the menu as its own button does
+    await tree.waitForFileGone('other.md')
+    await expect(tree.openProjectButton()).toBeEnabled()
     await choose(app, 'Open project')
     await tree.waitForFile('other.md')
     await expect.poll(() => shown(app)).toEqual(['Change project'])

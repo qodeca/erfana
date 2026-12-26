@@ -73,4 +73,20 @@ describe.each(TABS)('find in the %s', (_name, Provider, useSearch) => {
     unmount()
     expect(dispose).toHaveBeenCalledOnce()
   })
+
+  it('takes its marks away when another tab opens in front of it in the same moment', () => {
+    // One commit: this tab goes behind and the new tab starts ("Open preview", "Open as source")
+    const front = renderHook(
+      ({ swapped }: { swapped: boolean }) => {
+        const next = usePreviewSearch(previewRef, { active: swapped, filePath: swapped ? '/project/next.md' : undefined })
+        return { tab: useSearch({ active: !swapped, filePath: '/project/one.md' }), next }
+      },
+      { initialProps: { swapped: false } }
+    )
+    const clear = vi.spyOn(front.result.current.tab, 'clearHighlights')
+    searchFor('one')
+    front.rerender({ swapped: true })
+    expect(clear).toHaveBeenCalledOnce()
+    expect(search().isOpen).toBe(false)
+  })
 })

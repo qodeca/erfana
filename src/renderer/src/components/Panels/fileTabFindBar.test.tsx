@@ -52,4 +52,18 @@ describe.each([
     act(() => useSearchStore.getState().openSearch())
     expect(screen.queryAllByTestId(TEST_IDS.SEARCH_BAR)).toHaveLength(bars)
   })
+
+  it('keeps Find open when it is asked for in the moment the text shows', async () => {
+    const isLoaded = (): boolean => screen.queryByRole('textbox', { name: 'Editor' }) !== null || screen.queryByRole('heading', { name: /Title/ }) !== null
+    // Runs right after the text is on the page, before React's later effects
+    const onceLoaded = new MutationObserver(() => {
+      if (!isLoaded()) return
+      onceLoaded.disconnect()
+      useSearchStore.getState().openSearch()
+    })
+    onceLoaded.observe(document.body, { childList: true, subtree: true })
+    render(<Panel {...fileTabProps({ filePath: PATH, panelId: 'tab' })} />)
+    await loaded()
+    expect(await screen.findByTestId(TEST_IDS.SEARCH_BAR)).toBeInTheDocument()
+  })
 })

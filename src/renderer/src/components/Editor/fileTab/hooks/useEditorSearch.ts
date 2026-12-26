@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /** Find in a file tab: the source code tab searches the text, the Markdown preview its page. */
-import { useCallback, useEffect, useMemo, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, type RefObject } from 'react'
 import { useActivePanelSearch } from '../../../../hooks/useActivePanelSearch'
 import { MonacoSearchProvider, PreviewSearchProvider } from '../../../../providers/search'
 import { useLatestRef } from '../../../../hooks/useLatestRef'
@@ -26,7 +26,9 @@ function useTabSearch(
   useActivePanelSearch({ active, clearHighlights, editorRef })
 
   const activeRef = useLatestRef(active)
-  useEffect(() => {
+  // Before the text is painted: later, this would close a Find that was just opened on it.
+  // `activeRef` is current here: its own layout effect is declared above this one
+  useLayoutEffect(() => {
     // One store for the window: a tab that loads its file behind another must not close Find of the one in front
     if (activeRef.current) useSearchStore.getState().resetSearch()
     clearHighlights()
