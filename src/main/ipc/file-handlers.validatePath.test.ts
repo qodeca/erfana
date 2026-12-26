@@ -255,8 +255,9 @@ describe('file:validatePath', () => {
       const up = `${projectRoot}${path.sep}..${path.sep}`
       await expect(validatePath({}, { filePath: `${up}other` })).resolves.toHaveProperty('exists', true)
       expect(mockStat).toHaveBeenCalledWith(abs('/other'))
-      const system = process.platform === 'win32' ? `Windows${path.sep}x` : 'etc/passwd'
-      await expect(validatePath({}, { filePath: `${up}${system}` })).resolves.toEqual({
+      // The tests may run from another drive than C:, and only C: holds the Windows folder
+      const system = process.platform === 'win32' ? 'C:\\project\\..\\Windows\\x' : `${up}etc/passwd`
+      await expect(validatePath({}, { filePath: system })).resolves.toEqual({
         exists: false,
         error: 'Access to system paths not allowed'
       })
