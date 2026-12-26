@@ -36,6 +36,7 @@ if [ "${1:-}" != "--inside" ]; then
   exit "$status"
 fi
 shift
+if [ "${ERFANA_PRIVATE_GNOME:-}" != 1 ]; then echo "--inside is only for this script itself: it would change your own desktop's settings." >&2; exit 2; fi
 
 # GNOME will not start without a system bus: this one is empty, so nothing asks the real machine for anything.
 dbus-daemon --session --address="unix:path=$RUNTIME/system_bus" --nofork --nopidfile &

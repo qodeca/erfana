@@ -178,7 +178,7 @@ Production calls `createScreenshotService()` and lets it pick; tests pass a stub
 ### Key features
 - Three capture modes — screen, window, area — on macOS, Windows (#164) and Linux
 - Multi-monitor support via `screen.getAllDisplays()` and `display_id` matching
-- Captures saved to OS temp directory as PNG (`erfana-screenshot-{timestamp}.png`)
+- Captures saved to OS temp directory as PNG (`erfana-screenshot-{timestamp}.png`), on Linux inside `erfana-<uid>` there, a folder only this user can open (`src/main/utils/privateTempDir.ts`)
 - Native screencapture: 30 s timeout; cross-platform overlay: 60 s timeout, the Linux screenshot portal too
 - Window picker dialog (`WindowPickerDialog`) on Windows and Linux X11; native picker on macOS and Linux Wayland
 

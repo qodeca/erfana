@@ -210,7 +210,10 @@ async function launch(
  * browser and lives until the user closes it, so waiting for its exit would
  * hold the renderer's busy state that long, and a timeout would kill the
  * browser. It is started detached instead and settles once it has spawned;
- * a spawn error still rejects. Exported for its unit test.
+ * a spawn error still rejects. Linux's `gtk-launch` ends at once with the
+ * answer in its exit code, but the browser it started keeps its output pipes:
+ * it gets none, and its exit is waited for, not the end of its output.
+ * Exported for its unit tests.
  */
 export function runLaunchCommand(
   platform: NodeJS.Platform,
@@ -225,6 +228,12 @@ export function runLaunchCommand(
         child.unref()
         resolve()
       })
+      return
+    }
+    if (platform === 'linux') {
+      const child = spawn(file, [...args], { stdio: 'ignore', shell: false, timeout: BROWSER_LAUNCH_TIMEOUT_MS })
+      child.once('error', reject)
+      child.once('exit', (code, signal) => (code === 0 ? resolve() : reject({ code: code ?? undefined, signal })))
       return
     }
     nodeExecFile(file, [...args], { timeout: BROWSER_LAUNCH_TIMEOUT_MS }, error =>

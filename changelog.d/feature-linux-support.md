@@ -18,7 +18,9 @@
 ### Security
 
 - **On Linux without a running keyring, Erfana refuses to save API keys and browser sign-ins.** Chromium then encrypts with a password that is public, while it still reports a keyring.
-- **On Linux, files in the keyring folders, in Chrome, Chromium and Firefox profiles, and in more system folders are refused**, as their macOS and Windows counterparts are.
+- **On Linux, files in the keyring folders, in Chrome, Chromium, Edge, Brave and Firefox profiles, and in more system folders are refused**, as their macOS and Windows counterparts are.
+
+- **On Linux, screenshots, camera photos and sound to transcribe are kept in a folder that only you can open.** The system's temp folder is shared by every user of the machine.
 
 ### Internal
 

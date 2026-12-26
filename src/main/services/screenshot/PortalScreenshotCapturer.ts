@@ -13,8 +13,8 @@
  * it to its own temp file and removes that one: the user asked for a picture
  * in the terminal, not for a file.
  */
-import { copyFile, readFile, rm, writeFile } from 'fs/promises'
-import { nativeImage, screen, type Rectangle } from 'electron'
+import { lstat, readFile, rm, writeFile } from 'fs/promises'
+import { nativeImage, screen, type NativeImage, type Rectangle } from 'electron'
 import { SCREENSHOT } from '../../../shared/constants'
 import { ERROR_MESSAGES, ErrorCode } from '../../../shared/errors'
 import type {
@@ -29,7 +29,7 @@ import { generateScreenshotPath, resolveDisplay } from './sharedHelpers'
 import type { IScreenshotCapturer } from './types'
 
 const NO_PORTAL_MESSAGE =
-  'Your desktop did not answer the screenshot request. Install xdg-desktop-portal and the part for your desktop (for example xdg-desktop-portal-gnome or xdg-desktop-portal-kde), then sign in again.'
+  'Your desktop could not take the screenshot. Make sure that xdg-desktop-portal and the part for your desktop (for example xdg-desktop-portal-gnome or xdg-desktop-portal-kde) are installed, then sign in again.'
 
 type PortalRequest = (request: { interactive: boolean; timeoutMs: number }) => Promise<PortalAnswer>
 
@@ -68,15 +68,22 @@ export class PortalScreenshotCapturer implements IScreenshotCapturer {
       return failure(ErrorCode.SCREENSHOT_FAILED, NO_PORTAL_MESSAGE)
     }
     if (answer.status === 'timeout') return failure(ErrorCode.SCREENSHOT_TIMEOUT)
-    if (answer.status === 'declined') {
-      // The plain mode shows no dialog to cancel, only the permission question.
-      return failure(interactive ? ErrorCode.SCREENSHOT_CANCELLED : ErrorCode.SCREENSHOT_PERMISSION_DENIED)
+    if (answer.status !== 'taken') {
+      // The plain mode shows no dialog to cancel, only the permission question; its "no" arrives as `failed`.
+      if (!interactive) return failure(ErrorCode.SCREENSHOT_PERMISSION_DENIED)
+      return answer.status === 'declined' ? failure(ErrorCode.SCREENSHOT_CANCELLED) : failure(ErrorCode.SCREENSHOT_FAILED, NO_PORTAL_MESSAGE)
     }
     try {
+      if (!(await lstat(answer.filePath)).isFile()) throw new Error('not a plain file')
+      const bytes = await readFile(answer.filePath)
+      const picture = nativeImage.createFromBuffer(bytes)
+      if (picture.isEmpty()) throw new Error('unreadable picture')
       const filePath = generateScreenshotPath()
-      await copyFile(answer.filePath, filePath)
-      await rm(answer.filePath, { force: true })
-      if (display !== null) await cropToDisplay(filePath, display.bounds)
+      await writeFile(filePath, display === null ? bytes : cropToDisplay(picture, display.bounds), { mode: 0o600, flag: 'wx' })
+      // Last, so that a failure above never costs the user their picture.
+      await rm(answer.filePath, { force: true }).catch((error: NodeJS.ErrnoException) =>
+        logger.warn("The desktop's copy of the screenshot stays", { code: error.code ?? 'unknown' })
+      )
       return { success: true, filePath }
     } catch (error) {
       logger.warn('Screenshot portal picture could not be read', {
@@ -88,19 +95,16 @@ export class PortalScreenshotCapturer implements IScreenshotCapturer {
 }
 
 /** Cut one display out of a picture of them all, whose scale is the picture's width over the desktop's. */
-async function cropToDisplay(filePath: string, bounds: Rectangle): Promise<void> {
+function cropToDisplay(picture: NativeImage, bounds: Rectangle): Buffer {
   const all = screen.getAllDisplays().map((display) => display.bounds)
   const left = Math.min(...all.map((area) => area.x))
   const top = Math.min(...all.map((area) => area.y))
   const width = Math.max(...all.map((area) => area.x + area.width)) - left
-  const picture = nativeImage.createFromBuffer(await readFile(filePath))
-  if (picture.isEmpty()) throw new Error('unreadable picture')
   const scale = picture.getSize().width / width
-  const cut = picture.crop({
+  return picture.crop({
     x: Math.round((bounds.x - left) * scale),
     y: Math.round((bounds.y - top) * scale),
     width: Math.round(bounds.width * scale),
     height: Math.round(bounds.height * scale)
-  })
-  await writeFile(filePath, cut.toPNG())
+  }).toPNG()
 }

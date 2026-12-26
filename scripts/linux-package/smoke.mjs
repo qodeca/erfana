@@ -189,7 +189,8 @@ let page = null
 const shot = (name) => page.screenshot({ path: join(out, `${name}.png`) }).catch(() => {})
 
 /** The PNG files the app's screenshot buttons wrote since `before`. */
-const captures = () => readdirSync(tmpdir()).filter((name) => name.startsWith('erfana-screenshot-') && name.endsWith('.png'))
+const pictures = join(tmpdir(), `erfana-${process.getuid()}`)
+const captures = () => (existsSync(pictures) ? readdirSync(pictures) : []).filter((name) => name.startsWith('erfana-screenshot-') && name.endsWith('.png'))
 
 async function openTerminal() {
   if ((await page.getByTestId('terminal-instance').count()) === 0) await page.getByTestId('activity-bar-btn-terminal').click()
@@ -202,7 +203,7 @@ async function capture(button, keys) {
   const before = new Set(captures())
   await page.getByTestId(button).click()
   const name = await answerDialog(`the ${button} picture`, keys, () => captures().find((file) => !before.has(file)))
-  const file = join(tmpdir(), name)
+  const file = join(pictures, name)
   await until('the whole picture', () => statSync(file).size > 1_000)
   if (!readFileSync(file).subarray(0, 4).equals(PNG)) throw new Error('the picture is not a PNG')
   copyFileSync(file, join(out, `${button}.png`))

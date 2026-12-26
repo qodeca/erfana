@@ -32,7 +32,11 @@ describe('the Linux package configuration', () => {
   })
 
   it('has one script that builds both', () => {
-    expect(JSON.parse(read('package.json')).scripts['build:linux']).toMatch(/linux/)
+    expect(JSON.parse(read('package.json')).scripts['build:linux']).toBe('bash scripts/linux-package/build.sh')
+    const script = read('scripts/linux-package/build.sh')
+    expect(script).toMatch(/electron-builder --linux deb rpm --x64 --publish never/)
+    // As in the release workflows: never pack the stock engine when Erfana's own is missing.
+    expect(script).toMatch(/ERFANA_REQUIRE_ENGINE=own .*electron-vite build/)
   })
 
   // Regression: with these two left out, every PDF import fails in the installed app.

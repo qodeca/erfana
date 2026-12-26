@@ -19,7 +19,7 @@ if [ "${1:-}" = "--inside" ]; then
   cd /work
   npm ci --no-audit --no-fund
   # V8's default limit in a container is too small for the renderer build.
-  NODE_OPTIONS=--max-old-space-size=4096 npx electron-vite build
+  ERFANA_REQUIRE_ENGINE=own NODE_OPTIONS=--max-old-space-size=4096 npx electron-vite build
   npm run check:no-test-hooks
   npx electron-builder --linux deb rpm --x64 --publish never
   exit 0
@@ -45,8 +45,11 @@ OUT="$ROOT/release/$VERSION"
 mkdir -p "$OUT"
 
 mounts=(-v "$ROOT":/work -v "$VOLUME-modules":/work/node_modules -v "$VOLUME-out":/work/out -v "$VOLUME-cache":/tmp/home)
-"$ENGINE" run --rm --user 0 "${mounts[@]}" "$IMAGE" chown "$(id -u):$(id -g)" /work/node_modules /work/out /tmp/home
-"$ENGINE" run --rm --init --user "$(id -u):$(id -g)" -e HOME=/tmp/home "${mounts[@]}" "$IMAGE" \
+options=()
+# Podman without root: keep this user's number inside, and let the container read the checkout under SELinux.
+if "$ENGINE" --version | grep -qi podman; then options=(--userns=keep-id --security-opt label=disable); fi
+"$ENGINE" run --rm "${options[@]}" --user 0 "${mounts[@]}" "$IMAGE" chown "$(id -u):$(id -g)" /work/node_modules /work/out /tmp/home
+"$ENGINE" run --rm --init "${options[@]}" --user "$(id -u):$(id -g)" -e HOME=/tmp/home "${mounts[@]}" "$IMAGE" \
   bash /work/scripts/linux-package/build.sh --inside
 
 ls -l "$OUT/erfana-$VERSION-amd64.deb" "$OUT/erfana-$VERSION-x86_64.rpm"

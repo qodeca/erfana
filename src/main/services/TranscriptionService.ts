@@ -20,7 +20,6 @@
  * @see Issue #75 - Media import with transcription
  */
 import { readFile, writeFile, unlink } from 'fs/promises'
-import { tmpdir } from 'os'
 import { join, extname } from 'path'
 import { TRANSCRIPTION } from '../../shared/constants'
 import { ErrorCode } from '../../shared/errors'
@@ -32,6 +31,7 @@ import type {
 import { apiKeyService } from './ApiKeyService'
 import { audioMetadataService } from './AudioMetadataService'
 import { logger } from './LoggingService'
+import { privateTempDir } from '../utils/privateTempDir'
 
 /**
  * Transcription Service Interface
@@ -319,7 +319,7 @@ class TranscriptionService implements ITranscriptionService {
 
       // Write chunk to temp file
       const chunkPath = join(
-        tmpdir(),
+        privateTempDir(),
         `${TRANSCRIPTION.TEMP_PREFIX}${Date.now()}-${chunkNum}.${ext}`
       )
       const chunkBuffer = fileBuffer.subarray(startByte, endByte)

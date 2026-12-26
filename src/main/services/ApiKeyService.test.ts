@@ -200,6 +200,20 @@ describe('ApiKeyService', () => {
   // ===========================================================================
 
   describe('getKey', () => {
+    // Regression: the old plaintext file was rewritten with Chromium's public password and logged as encrypted.
+    it.skipIf(process.platform !== 'linux')(
+      'returns an old plaintext key and leaves its file alone when no keyring answers',
+      async () => {
+        mockReadFile.mockResolvedValue(Buffer.from('sk-old-key'))
+        mockSafeStorage.decryptStringAsync.mockRejectedValueOnce(new Error('not encrypted'))
+        mockSafeStorage.encryptStringAsync.mockResolvedValueOnce(Buffer.from('v10public'))
+
+        const { createApiKeyService } = await import('./ApiKeyService')
+        expect(await createApiKeyService().getKey('openai')).toBe('sk-old-key')
+        expect(mockWriteFile).not.toHaveBeenCalled()
+      }
+    )
+
     it('should decrypt and return stored key', async () => {
       const encrypted = Buffer.from('encrypted:sk-test-key')
       mockReadFile.mockResolvedValue(encrypted)

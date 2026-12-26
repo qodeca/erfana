@@ -35,6 +35,8 @@ The packages get the same checks as the macOS and Windows builds (`scripts/fuses
 
 ## What differs from macOS
 
+Screenshots, camera photos and sound to transcribe go to `/tmp/erfana-<uid>`, a folder only you can open: `/tmp` itself is shared by every user of the machine.
+
 | Feature | On Linux |
 |---|---|
 | Screenshots | Wayland: the desktop's own screenshot screen, through `xdg-desktop-portal`. X11: Erfana's own pickers, as on Windows |

@@ -257,7 +257,8 @@ export type ScreenshotCaptureRequest = z.infer<typeof ScreenshotCaptureRequestSc
  * - `supported`: `true` if the platform has any working capturer
  *   (`darwin`, `win32` or `linux`; everything else returns `false`).
  * - `hasNativeWindowPicker`: `true` on macOS, where the native
- *   `screencapture -iw` provides its own picker. Renderer-side picker
+ *   `screencapture -iw` provides its own picker, and on Linux under Wayland,
+ *   where the desktop does. Renderer-side picker
  *   dialog stays hidden in this case.
  * - `areaCaptureMode`: `'native'` on macOS (screencapture -is), `'overlay'`
  *   on Windows (in-app `AreaSelectOverlay`). The renderer doesn't switch

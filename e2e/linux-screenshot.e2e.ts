@@ -26,8 +26,10 @@ import {
 import { E2E_CHROMIUM_ARGS } from './fixtures/isolation'
 import { IS_LINUX_CONTAINER } from './utils/linux-container'
 
+/** The app's own folder in the shared temp folder (`src/main/utils/privateTempDir.ts`). */
+const PICTURES = path.join(os.tmpdir(), `erfana-${process.getuid?.()}`)
 const pictures = (): string[] =>
-  fs.readdirSync(os.tmpdir()).filter((name) => /^erfana-screenshot-\d+\.png$/.test(name))
+  (fs.existsSync(PICTURES) ? fs.readdirSync(PICTURES) : []).filter((name) => /^erfana-screenshot-\d+\.png$/.test(name))
 
 test.describe('Screenshots on Linux (X11)', () => {
   test('captures the screen from the terminal header', async () => {
@@ -55,9 +57,11 @@ test.describe('Screenshots on Linux (X11)', () => {
       await byTestId(window, TEST_IDS.TERMINAL_BTN_CAPTURE_SCREEN).click()
       const fresh = (): string | undefined => pictures().find((name) => !before.has(name))
       await expect.poll(fresh, { timeout: 30_000 }).toBeTruthy()
-      const file = path.join(os.tmpdir(), fresh() as string)
+      const file = path.join(PICTURES, fresh() as string)
       try {
         await expect.poll(() => fs.readFileSync(file).subarray(1, 4).toString('latin1')).toBe('PNG')
+        // Regression: every user of the machine could read a picture straight in /tmp.
+        expect(fs.statSync(PICTURES).mode & 0o777).toBe(0o700)
         // A PNG's width and height are at bytes 16 and 20.
         const png = fs.readFileSync(file)
         expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1920, 1080])

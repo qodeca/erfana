@@ -264,17 +264,29 @@ class Reader {
     if (end > this.bytes.length) throw new DbusWireError('an array ends after its message')
     if (element[0] !== '{') {
       const items: unknown[] = []
-      while (this.at < end) items.push(this.value(element, depth + 1))
+      while (this.at < end) {
+        const from = this.at
+        items.push(this.value(element, depth + 1))
+        this.checkElement(from, end)
+      }
       return items
     }
     const [key, value] = splitSignature(element.slice(1, -1))
     const entries = Object.create(null) as Record<string, unknown>
     while (this.at < end) {
+      const from = this.at
       this.align(8)
       const name = String(this.value(key, depth + 1))
       entries[name] = this.value(value, depth + 1)
+      this.checkElement(from, end)
     }
     return entries
+  }
+
+  /** An element takes bytes (an empty struct would repeat for ever) and stays inside its array. */
+  private checkElement(from: number, end: number): void {
+    if (this.at === from) throw new DbusWireError('an array element takes no bytes')
+    if (this.at > end) throw new DbusWireError('an element ends after its array')
   }
 }
 

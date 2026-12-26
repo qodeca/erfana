@@ -25,11 +25,14 @@ const PORTAL = { destination: 'org.freedesktop.portal.Desktop', path: '/org/free
 const REQUEST_INTERFACE = 'org.freedesktop.portal.Request'
 /** Connecting and subscribing are answered by the bus itself, at once. */
 const BUS_TIMEOUT_MS = 5_000
+const ASK = 'Portal screenshot'
 
 export type PortalAnswer =
   | { status: 'taken'; filePath: string }
   /** The user closed the dialog, or refused the permission. */
   | { status: 'declined' }
+  /** The desktop ended the request itself: it failed, or (plain mode) the user refused the permission. */
+  | { status: 'failed' }
   | { status: 'timeout' }
 
 export interface PortalScreenshotRequest {
@@ -61,33 +64,48 @@ export async function requestPortalScreenshot({
       BUS_TIMEOUT_MS,
       'Portal subscription'
     )
-    const answer = bus.wait(
-      (message) => message.type === MESSAGE_TYPE.signal && message.path === requestPath && message.member === 'Response'
-    )
-    const asked = bus.call({
-      ...PORTAL,
-      interface: 'org.freedesktop.portal.Screenshot',
-      member: 'Screenshot',
-      body: [
-        ['s', ''],
-        ['a{sv}', { handle_token: token, interactive }]
-      ]
-    })
-    // The answer counts whenever it comes; the call matters only when it fails.
-    const failed = new Promise<never>((_resolve, reject) => asked.catch(reject))
-    return readAnswer(await withTimeout(Promise.race([answer, failed]), timeoutMs, 'Portal screenshot'))
+    return readAnswer(await withTimeout(ask(bus, requestPath, token, interactive), timeoutMs, ASK))
   } catch (error) {
-    if (error instanceof TimeoutError) return { status: 'timeout' }
+    if (error instanceof TimeoutError && error.message.startsWith(ASK)) return { status: 'timeout' }
     throw error
   } finally {
     bus.close()
   }
 }
 
-/** The signal's body is `(u, a{sv})`: 0 is success, with the picture's `uri`; anything else is a "no". */
+/**
+ * Make the call and wait for its answer. Any program on the bus can send a
+ * signal, so only the one from the program that replied to the call counts –
+ * the bus itself fills in the sender. The answer may arrive ahead of that reply.
+ */
+async function ask(bus: DbusConnection, requestPath: string, token: string, interactive: boolean): Promise<DbusMessage> {
+  const portal: { name?: string } = {}
+  const early: DbusMessage[] = []
+  const answer = bus.wait((message) => {
+    if (message.type !== MESSAGE_TYPE.signal || message.path !== requestPath || message.member !== 'Response') return false
+    if (portal.name === undefined) early.push(message)
+    return portal.name !== undefined && message.sender === portal.name
+  })
+  answer.catch(() => {}) // Not awaited when the answer came early or the call failed.
+  const reply = await bus.call({
+    ...PORTAL,
+    interface: 'org.freedesktop.portal.Screenshot',
+    member: 'Screenshot',
+    body: [
+      ['s', ''],
+      ['a{sv}', { handle_token: token, interactive }]
+    ]
+  })
+  if (reply.sender === undefined) throw new Error('the portal gave no name')
+  portal.name = reply.sender
+  return early.find((message) => message.sender === portal.name) ?? answer
+}
+
+/** The signal's body is `(u, a{sv})`: 0 is success, with the picture's `uri`; 1 is the user's "no"; 2 is any other end. */
 function readAnswer(message: DbusMessage): PortalAnswer {
   const [code, results] = message.body
-  if (code !== 0) return { status: 'declined' }
+  if (code === 1) return { status: 'declined' }
+  if (code !== 0) return { status: 'failed' }
   const uri = (results as Record<string, unknown> | undefined)?.uri
   if (typeof uri !== 'string' || !uri.startsWith('file:///')) throw new Error('the portal named no local file')
   return { status: 'taken', filePath: fileURLToPath(uri) }

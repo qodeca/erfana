@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../shared/errors'
 import type { PortalAnswer } from './portal/portalScreenshot'
 
-const fsMock = vi.hoisted(() => ({ copyFile: vi.fn(), rm: vi.fn(), readFile: vi.fn(), writeFile: vi.fn() }))
+const fsMock = vi.hoisted(() => ({ lstat: vi.fn(), rm: vi.fn(), readFile: vi.fn(), writeFile: vi.fn() }))
 vi.mock('fs/promises', () => fsMock)
 
 const image = vi.hoisted(() => ({
@@ -35,6 +35,8 @@ vi.mock('../LoggingService', () => ({ logger: { info: vi.fn(), warn: vi.fn(), er
 import { PortalScreenshotCapturer } from './PortalScreenshotCapturer'
 
 const PICTURE = '/home/me/Pictures/Screenshot.png'
+/** A new file that only this user can read. */
+const OWNER_ONLY = { mode: 0o600, flag: 'wx' }
 const taken: PortalAnswer = { status: 'taken', filePath: PICTURE }
 
 function capturer(answer: PortalAnswer | Error = taken) {
@@ -47,7 +49,7 @@ function capturer(answer: PortalAnswer | Error = taken) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  fsMock.copyFile.mockResolvedValue(undefined)
+  fsMock.lstat.mockResolvedValue({ isFile: () => true })
   fsMock.rm.mockResolvedValue(undefined)
   fsMock.readFile.mockResolvedValue(Buffer.from('png'))
   fsMock.writeFile.mockResolvedValue(undefined)
@@ -73,7 +75,8 @@ describe('PortalScreenshotCapturer', () => {
 
     expect(await subject.capture({ mode })).toEqual({ success: true, filePath: '/tmp/erfana-screenshot-1.png' })
     expect(request).toHaveBeenCalledWith(expect.objectContaining({ interactive }))
-    expect(fsMock.copyFile).toHaveBeenCalledWith(PICTURE, '/tmp/erfana-screenshot-1.png')
+    expect(fsMock.readFile).toHaveBeenCalledWith(PICTURE)
+    expect(fsMock.writeFile).toHaveBeenCalledWith('/tmp/erfana-screenshot-1.png', Buffer.from('png'), OWNER_ONLY)
     // GNOME leaves its own copy in the user's Pictures folder: Erfana takes it away again.
     expect(fsMock.rm).toHaveBeenCalledWith(PICTURE, { force: true })
   })
@@ -84,7 +87,7 @@ describe('PortalScreenshotCapturer', () => {
 
     expect(result.success).toBe(true)
     expect(image.crop).toHaveBeenCalledWith({ x: 2560, y: 0, width: 1920, height: 1080 })
-    expect(fsMock.writeFile).toHaveBeenCalledWith('/tmp/erfana-screenshot-1.png', Buffer.from('cropped'))
+    expect(fsMock.writeFile).toHaveBeenCalledWith('/tmp/erfana-screenshot-1.png', Buffer.from('cropped'), OWNER_ONLY)
   })
 
   it('scales the cut on a display with a scale factor', async () => {
@@ -125,11 +128,36 @@ describe('PortalScreenshotCapturer', () => {
   })
 
   it('fails when the picture cannot be read', async () => {
-    fsMock.copyFile.mockRejectedValue(new Error('ENOENT'))
+    fsMock.readFile.mockRejectedValue(new Error('ENOENT'))
     expect(await capturer().capturer.capture({ mode: 'area' })).toMatchObject({
       success: false,
       errorCode: ErrorCode.SCREENSHOT_FAILED
     })
+  })
+
+  // Regression: the user's picture was removed before Erfana had its own.
+  it.each([
+    ['is no picture', () => image.isEmpty.mockReturnValue(true)],
+    ['is no plain file', () => fsMock.lstat.mockResolvedValue({ isFile: () => false })],
+    ['cannot be saved', () => fsMock.writeFile.mockRejectedValue(new Error('ENOSPC'))]
+  ])('leaves the file of the desktop alone when it %s', async (_name, broken) => {
+    broken()
+    expect(await capturer().capturer.capture({ mode: 'screen' })).toMatchObject({ errorCode: ErrorCode.SCREENSHOT_FAILED })
+    expect(fsMock.rm).not.toHaveBeenCalled()
+  })
+
+  it('still hands over the picture when the copy of the desktop cannot be removed', async () => {
+    fsMock.rm.mockRejectedValue(new Error('EROFS'))
+    expect(await capturer().capturer.capture({ mode: 'area' })).toMatchObject({ success: true })
+  })
+
+  // xdg-desktop-portal answers 2 for a refused permission in the plain mode, and for a failure in the others.
+  it.each([
+    ['screen', ErrorCode.SCREENSHOT_PERMISSION_DENIED],
+    ['area', ErrorCode.SCREENSHOT_FAILED],
+    ['window-native', ErrorCode.SCREENSHOT_FAILED]
+  ] as const)('a failed %s capture is %s', async (mode, errorCode) => {
+    expect(await capturer({ status: 'failed' }).capturer.capture({ mode })).toMatchObject({ success: false, errorCode })
   })
 
   it('refuses the window-id mode, which only the in-app picker uses', async () => {

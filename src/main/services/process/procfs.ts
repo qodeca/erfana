@@ -24,11 +24,12 @@ export interface ProcEntry {
 /** Every process that can be read. One that ends meanwhile is left out. Rejects when the table itself cannot be read. */
 export async function readProcTable(root = '/proc'): Promise<ProcEntry[]> {
   const pids = (await readdir(root)).filter((name) => /^\d+$/.test(name))
-  const entries = await Promise.all(pids.map((pid) => readEntry(root, Number(pid))))
+  const entries = await Promise.all(pids.map((pid) => readProcEntry(Number(pid), root)))
   return entries.filter((entry): entry is ProcEntry => entry !== null)
 }
 
-async function readEntry(root: string, pid: number): Promise<ProcEntry | null> {
+/** One process, or null when it cannot be read or is gone. */
+export async function readProcEntry(pid: number, root = '/proc'): Promise<ProcEntry | null> {
   try {
     const dir = join(root, String(pid))
     const [stat, cmdline] = await Promise.all([readFile(join(dir, 'stat'), 'utf8'), readFile(join(dir, 'cmdline'), 'utf8')])

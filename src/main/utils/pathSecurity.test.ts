@@ -702,6 +702,12 @@ describe('isSystemDirectory – Linux rules on any host', () => {
     ['the Chromium profile', '/home/me/.config/chromium'],
     ['the Firefox profile', '/home/me/.mozilla/firefox'],
     ['the Firefox profile in its new place', '/home/me/.config/mozilla/firefox'],
+    ['the Firefox snap', '/home/me/snap/firefox/common/.mozilla'],
+    ['the Chromium snap', '/home/me/snap/chromium'],
+    ['the Firefox Flatpak', '/home/me/.var/app/org.mozilla.firefox/x'],
+    ['the Brave profile', '/home/me/.config/BraveSoftware/Brave-Browser'],
+    ['the Edge profile', '/home/me/.config/microsoft-edge'],
+    ['the 32-bit libraries', '/lib32'],
     ['the boot folder', '/boot/efi'],
     ['the kernel settings', '/sys/kernel'],
     ['the home of root', '/root/x'],
@@ -726,6 +732,21 @@ describe('isSystemDirectory – Linux rules on any host', () => {
     expect(isSystemDirectory('/var/home/me/Projects/x', atomic)).toBe(false)
     expect(isSystemDirectory('/var/home/me/.ssh', atomic)).toBe(true)
     expect(isSystemDirectory('/var/homes', atomic)).toBe(true)
+  })
+
+  // Regression: with /home linked to /var/home, the real path of ~/.ssh did not match and /var/home let it through.
+  it('protects the secrets under the real path of a linked home too', () => {
+    const linked: SystemPathContext = { ...linux, realHome: '/var/home/me' }
+    expect(isSystemDirectory('/var/home/me/.ssh/id_ed25519', linked)).toBe(true)
+    expect(isSystemDirectory('/home/me/.ssh', linked)).toBe(true)
+    expect(isSystemDirectory('/var/home/me/Projects/x', linked)).toBe(false)
+  })
+
+  // Regression: in a container the user often is root, and could no longer open a project.
+  it('allows a project of root in the home of root, and still protects its secrets', () => {
+    const root: SystemPathContext = { ...linux, home: '/root' }
+    expect(isSystemDirectory('/root/project', root)).toBe(false)
+    expect(isSystemDirectory('/root/.ssh', root)).toBe(true)
   })
 
   it('leaves macOS as it was', () => {

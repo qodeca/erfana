@@ -1951,7 +1951,7 @@
       "quote": "Platform-native encryption via `safeStorage.encryptStringAsync()`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:98",
+      "source": "src/main/services/ApiKeyService.ts:227",
       "match": "const encrypted = await safeStorage.encryptStringAsync(key)",
       "note": "Doc named safeStorage.encryptString(); the service uses encryptStringAsync()"
     },
@@ -1972,7 +1972,7 @@
       "quote": "Keys stored as binary files in `~/.erfana/{serviceName}-api-key.enc`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:250",
+      "source": "src/main/services/ApiKeyService.ts:259",
       "match": "return join(KEYS_DIR, `${serviceName}-api-key.enc`)"
     },
     {
@@ -1982,7 +1982,7 @@
       "quote": "Path traversal protection (validates service name format: `[a-z0-9-]+`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:247",
+      "source": "src/main/services/ApiKeyService.ts:256",
       "match": "if (!/^[a-z0-9-]+$/.test(serviceName)) {"
     },
     {
@@ -2002,7 +2002,7 @@
       "quote": "`initializeCache(serviceNames)` – Populate `hasKey()` cache from filesystem",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:212",
+      "source": "src/main/services/ApiKeyService.ts:213",
       "match": "async initializeCache(serviceNames: string[]): Promise<void> {"
     },
     {
@@ -2042,7 +2042,7 @@
       "quote": "failures **throw** (e.g. `Error('ffmpeg is not available')` when `isAvailable()` is false)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/AudioExtractionService.ts:129",
+      "source": "src/main/services/AudioExtractionService.ts:130",
       "match": "throw new Error('ffmpeg is not available')"
     },
     {
@@ -2052,7 +2052,7 @@
       "quote": "Only `durationSeconds` is required; **there is no `fileSize` field**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/AudioExtractionService.ts:29",
+      "source": "src/main/services/AudioExtractionService.ts:30",
       "match": "export interface VideoMetadata {"
     },
     {
@@ -9226,7 +9226,7 @@
       "quote": "`SYSTEM_DIRECTORIES` in `src/main/utils/pathSecurity.ts` lists `/tmp` and `/private`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:35",
+      "source": "src/main/utils/pathSecurity.ts:36",
       "match": "  '/tmp',"
     },
     {
@@ -9236,7 +9236,7 @@
       "quote": "validation failed: Cannot open system or sensitive directories as projects",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:205",
+      "source": "src/main/utils/pathSecurity.ts:238",
       "match": "throw new AppError('Cannot open system or sensitive directories as projects'"
     },
     {
@@ -10218,7 +10218,7 @@
       "quote": "`validateProjectPath` and `assertAcceptableProjectRoot` (`src/main/utils/pathSecurity.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:200",
+      "source": "src/main/utils/pathSecurity.ts:233",
       "match": "export function assertAcceptableProjectRoot(realRoot: string): void {"
     },
     {
@@ -22745,7 +22745,7 @@
       "quote": "`src/main/utils/pathSecurity.ts:62-72` — Windows system-path blocklist",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:68",
+      "source": "src/main/utils/pathSecurity.ts:83",
       "match": "const WINDOWS_SYSTEM_ENV = ["
     },
     {
@@ -23380,7 +23380,7 @@
       "quote": "`WINDOWS_SYSTEM_ENV` / `WINDOWS_SYSTEM_FALLBACK` in `src/main/utils/pathSecurity.ts:62-72`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:78",
+      "source": "src/main/utils/pathSecurity.ts:93",
       "match": "const WINDOWS_SYSTEM_FALLBACK = ["
     },
     {
@@ -26665,7 +26665,7 @@
       "quote": "Keys are encrypted with Electron `safeStorage`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:98",
+      "source": "src/main/services/ApiKeyService.ts:227",
       "match": "const encrypted = await safeStorage.encryptStringAsync(key)",
       "note": "Named the keychain backends per platform, which no source line states; reworded to safeStorage."
     },
@@ -28403,7 +28403,7 @@
       "quote": "Drive roots, network-share roots, system and credential folders refused",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:179",
+      "source": "src/main/utils/pathSecurity.ts:212",
       "match": "Whether a path is the top of a volume or share"
     },
     {
@@ -28413,7 +28413,7 @@
       "quote": "system and credential folders refused as projects",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:117",
+      "source": "src/main/utils/pathSecurity.ts:149",
       "match": "join(ctx.home, '.ssh'),"
     },
     {
@@ -31716,7 +31716,7 @@
       "quote": "Erfana refuses the top of a drive, volume or network share",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:190",
+      "source": "src/main/utils/pathSecurity.ts:223",
       "match": "Cannot open the top of a drive, volume or network share as a project",
       "note": "Page read as refusing any network share; only the top of a drive, volume or share is refused."
     },
@@ -31727,7 +31727,7 @@
       "quote": "or a system folder, as a project",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:205",
+      "source": "src/main/utils/pathSecurity.ts:238",
       "match": "Cannot open system or sensitive directories as projects"
     },
     {
@@ -41203,7 +41203,7 @@
       "quote": "The top of a drive or volume (such as `/` or `C:\\`), the top of a network share",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:190",
+      "source": "src/main/utils/pathSecurity.ts:223",
       "match": "Cannot open the top of a drive, volume or network share as a project"
     },
     {
@@ -41213,7 +41213,7 @@
       "quote": "on Windows the Windows, Program Files and ProgramData folders",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:78",
+      "source": "src/main/utils/pathSecurity.ts:93",
       "match": "'C:\\\\Windows', 'C:\\\\Program Files', 'C:\\\\ProgramData'"
     },
     {
@@ -41223,7 +41223,7 @@
       "quote": "folders such as `.ssh` or `.aws` are refused",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:117",
+      "source": "src/main/utils/pathSecurity.ts:149",
       "match": "join(ctx.home, '.ssh')"
     },
     {
@@ -41233,7 +41233,7 @@
       "quote": "and so is a link (a symlink or junction) that leads to one",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:194",
+      "source": "src/main/utils/pathSecurity.ts:227",
       "match": "a link or junction can lead a harmless typed path to a volume",
       "note": "Said \"link or shortcut\"; the check follows symlinks and junctions via realpath, not Windows .lnk shortcut files."
     },
@@ -41669,7 +41669,7 @@
       "quote": "and says why in plain words",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:205",
+      "source": "src/main/utils/pathSecurity.ts:238",
       "match": "Cannot open system or sensitive directories as projects"
     },
     {
@@ -41679,7 +41679,7 @@
       "quote": "or `.aws` are refused",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:119",
+      "source": "src/main/utils/pathSecurity.ts:151",
       "match": "join(ctx.home, '.aws')"
     },
     {
@@ -43579,7 +43579,7 @@
       "quote": "A folder inside a network share still opens.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:187",
+      "source": "src/main/utils/pathSecurity.ts:220",
       "match": "return normalized === flavour.parse(normalized).root"
     },
     {
@@ -50848,7 +50848,7 @@
       "quote": "API keys and the project-lock secret still use `safeStorage` directly",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ApiKeyService.ts:98",
+      "source": "src/main/services/ApiKeyService.ts:227",
       "match": "await safeStorage.encryptStringAsync(key)"
     },
     {
@@ -51222,7 +51222,7 @@
       "quote": "sensitive folders in the home folder such as `.ssh`, `.gnupg` and `.aws`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:117",
+      "source": "src/main/utils/pathSecurity.ts:149",
       "match": "join(ctx.home, '.ssh'),"
     },
     {
@@ -51232,7 +51232,7 @@
       "quote": "the Windows, Program Files and ProgramData folders",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:78",
+      "source": "src/main/utils/pathSecurity.ts:93",
       "match": "'C:\\\\Windows', 'C:\\\\Program Files', 'C:\\\\ProgramData'"
     },
     {
@@ -51242,7 +51242,7 @@
       "quote": "`assertAcceptableProjectRoot` runs on the canonical path",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:200",
+      "source": "src/main/utils/pathSecurity.ts:233",
       "match": "export function assertAcceptableProjectRoot(realRoot: string): void {"
     },
     {
@@ -51252,7 +51252,7 @@
       "quote": "the top of a network share",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/utils/pathSecurity.ts:179",
+      "source": "src/main/utils/pathSecurity.ts:212",
       "match": "Whether a path is the top of a volume or share"
     },
     {

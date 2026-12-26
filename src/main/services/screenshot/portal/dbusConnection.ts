@@ -66,7 +66,7 @@ export class DbusConnection {
     let last: Error = new Error('no session bus address')
     for (const path of paths) {
       try {
-        const connection = new DbusConnection(await withTimeout(connectTo(path), timeoutMs, 'Session bus'))
+        const connection = new DbusConnection(await connectTo(path, timeoutMs))
         await connection.start(uid, timeoutMs)
         return connection
       } catch (error) {
@@ -162,12 +162,22 @@ export class DbusConnection {
   }
 }
 
-function connectTo(path: string): Promise<Socket> {
+/** A connected socket. One that does not connect in time is destroyed, not left open. */
+function connectTo(path: string, timeoutMs: number): Promise<Socket> {
   return new Promise((resolve, reject) => {
     const socket = netConnect({ path })
-    socket.once('error', reject)
+    const timer = setTimeout(() => socket.destroy(new Error('the session bus did not answer')), timeoutMs)
+    const settle = (): void => {
+      clearTimeout(timer)
+      socket.off('error', fail)
+    }
+    const fail = (error: Error): void => {
+      settle()
+      reject(error)
+    }
+    socket.once('error', fail)
     socket.once('connect', () => {
-      socket.off('error', reject)
+      settle()
       resolve(socket)
     })
   })

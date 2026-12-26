@@ -35,6 +35,9 @@ vi.mock('fs/promises', () => ({
 
 const mockTmpdir = vi.fn()
 
+// The private folder on Linux has its own tests (`privateTempDir.test.ts`).
+vi.mock('../utils/privateTempDir', () => ({ privateTempDir: () => mockTmpdir() }))
+
 vi.mock('os', async (importOriginal) => {
   const actual = await importOriginal<typeof import('os')>()
   return {

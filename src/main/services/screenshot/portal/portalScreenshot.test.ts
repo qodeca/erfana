@@ -8,7 +8,7 @@ import { createServer, type Server, type Socket } from 'node:net'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { decodeMessage, messageSize, type DbusMessage } from './dbusWire'
 import { DbusCallError, unixSocketPaths } from './dbusConnection'
 import { requestPortalScreenshot } from './portalScreenshot'
@@ -121,7 +121,35 @@ describe.skipIf(process.platform === 'win32')('requestPortalScreenshot', () => {
   })
 
   it('reports a refusal or a closed dialog as declined', async () => {
-    expect(await ask({ Screenshot: [GLIB.handle, GLIB.cancel] })).toEqual({ status: 'declined' })
+    const no = Buffer.from(GLIB.ended)
+    no.writeUInt32LE(1, no.length - 8) // the body is the code and an empty map
+    expect(await ask({ Screenshot: [GLIB.handle, no] })).toEqual({ status: 'declined' })
+  })
+
+  // Regression: a desktop that fails (code 2) looked like a user who cancelled, and nothing was shown.
+  it('tells a desktop that failed from a user who said no', async () => {
+    expect(await ask({ Screenshot: [GLIB.handle, GLIB.ended] })).toEqual({ status: 'failed' })
+  })
+
+  // Regression: any program on the bus could answer first and name a file of its choice.
+  it('ignores an answer from another program, before and after the reply to the call', async () => {
+    const forged = Buffer.from(GLIB.ended)
+    const at = forged.indexOf(':1.7')
+    expect(at).toBeGreaterThan(0)
+    forged.write(':1.9', at)
+    expect(await ask({ Screenshot: [forged, GLIB.handle, forged, GLIB.ok] })).toMatchObject({ status: 'taken' })
+  })
+
+  it('says the desktop is missing, not that the user was slow, when the bus does not subscribe', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const asked = expect(ask({ AddMatch: [] })).rejects.toThrow(/subscription/i)
+      await vi.waitFor(() => expect(bus?.calls.map((call) => call.member)).toContain('AddMatch'))
+      await vi.advanceTimersByTimeAsync(5_001)
+      await asked
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('stops waiting at the time limit and closes the connection', async () => {

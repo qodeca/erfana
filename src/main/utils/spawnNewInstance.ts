@@ -49,7 +49,7 @@ export interface SpawnConfig {
  * - Development: Uses `npm run dev` in the project root
  * - macOS production: Uses `open -n -a` to launch the .app bundle
  * - Windows production: Directly spawns the .exe
- * - Other platforms (dev only — Erfana ships macOS + Windows): spawns the executable directly
+ * - Linux and other platforms: spawns the executable directly
  *
  * @returns SpawnConfig object with command, args, and options
  *

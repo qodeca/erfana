@@ -86,4 +86,31 @@ describe('dbusWire – reading', () => {
     odd[0] = 0x78
     expect(() => messageSize(odd)).toThrow(DbusWireError)
   })
+
+  /** A signal whose body is one 8-aligned array: `size` is what it claims, 8 zero bytes are what it holds. */
+  const oneArray = (signature: string, size: number): Buffer => {
+    const field = Buffer.from([8, 1, 0x67, 0, signature.length, ...Buffer.from(signature), 0])
+    const head = Buffer.alloc(16 + Math.ceil(field.length / 8) * 8)
+    head.set([0x6c, 4, 0, 1])
+    head.writeUInt32LE(16, 4)
+    head.writeUInt32LE(1, 8)
+    head.writeUInt32LE(field.length, 12)
+    head.set(field, 16)
+    const body = Buffer.alloc(16)
+    body.writeUInt32LE(size, 0)
+    return Buffer.concat([head, body])
+  }
+
+  it('reads the array the next two tests break', () => {
+    expect(decodeMessage(oneArray('at', 8)).body).toEqual([[0n]])
+  })
+
+  // Regression: an empty struct takes no bytes, so reading an array of them never ended and froze the app.
+  it('refuses an array whose elements take no bytes', () => {
+    expect(() => decodeMessage(oneArray('a()', 8))).toThrow(DbusWireError)
+  })
+
+  it('refuses an array whose last element ends after the array', () => {
+    expect(() => decodeMessage(oneArray('at', 4))).toThrow(DbusWireError)
+  })
 })

@@ -217,7 +217,7 @@ Capture screenshots directly from the terminal toolbar with file paths automatic
 - **Capture Area** (BoxSelect icon): macOS opens the OS crosshair, Linux Wayland the desktop's screenshot screen; Windows opens a transparent always-on-top `ScreenshotOverlayWindow` for drag-to-select
 
 **Behavior**:
-- Screenshots saved to OS temp directory as PNG (`erfana-screenshot-{timestamp}.png`)
+- Screenshots saved to OS temp directory as PNG (`erfana-screenshot-{timestamp}.png`), on Linux inside `erfana-<uid>` there, a folder only this user can open (`src/main/utils/privateTempDir.ts`)
 - File path automatically pasted to the active terminal with shell-safe escaping
 - Success/error toasts provide user feedback
 - 30 s timeout for the macOS native selection, 60 s for the cross-platform overlay and the Linux screenshot portal (`SCREENSHOT.OVERLAY_TIMEOUT_MS`)
@@ -283,7 +283,7 @@ Capture photos from connected cameras directly from the terminal toolbar.
 - Shutter animation on capture
 
 **Behavior**:
-- Photos saved to OS temp directory as JPEG, named from the **local** date/time: `erfana-camera-YYYY-MM-DD-HHMMSS.jpg` (e.g. `erfana-camera-2026-08-07-143052.jpg`)
+- Photos saved to OS temp directory as JPEG, named from the **local** date/time: `erfana-camera-YYYY-MM-DD-HHMMSS.jpg` (e.g. `erfana-camera-2026-08-07-143052.jpg`), in the same folder as the screenshots
 - File path automatically pasted to active terminal with proper quoting
 - Success/error toasts provide user feedback
 - 20MB size limit for photo data

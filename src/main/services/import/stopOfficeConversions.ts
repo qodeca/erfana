@@ -11,9 +11,10 @@
  * LibreOffice the user has open.
  */
 import { logger } from '../LoggingService'
-import { descendantsOf, readProcTable, type ProcEntry } from '../process/procfs'
+import { descendantsOf, readProcEntry, readProcTable, type ProcEntry } from '../process/procfs'
 
-const PROFILE_MARK = 'liteparse-lo-profile'
+/** LibreOffice's option for its profile folder. A program that only mentions the folder's name does not match. */
+const PROFILE_OPTION = /^-env:UserInstallation=.*liteparse-lo-profile/
 
 /** Linux only. Returns how many processes were stopped; never rejects. */
 export async function stopOfficeConversions(rootPid: number = process.pid): Promise<number> {
@@ -23,14 +24,15 @@ export async function stopOfficeConversions(rootPid: number = process.pid): Prom
   } catch {
     return 0
   }
-  const targets = new Set<number>()
+  const targets = new Map<number, ProcEntry>()
   for (const row of descendantsOf(rows, rootPid)) {
-    if (!row.args.some((arg) => arg.includes(PROFILE_MARK))) continue
-    targets.add(row.pid)
-    for (const below of descendantsOf(rows, row.pid)) targets.add(below.pid)
+    if (!row.args.some((arg) => PROFILE_OPTION.test(arg))) continue
+    for (const target of [row, ...descendantsOf(rows, row.pid)]) targets.set(target.pid, target)
   }
   let stopped = 0
-  for (const pid of targets) {
+  for (const [pid, target] of targets) {
+    // The number may belong to a new program by now.
+    if ((await readProcEntry(pid))?.startTicks !== target.startTicks) continue
     try {
       process.kill(pid, 'SIGKILL')
       stopped += 1

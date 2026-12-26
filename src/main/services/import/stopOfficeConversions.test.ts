@@ -55,6 +55,14 @@ describe.skipIf(process.platform !== 'linux')('stopOfficeConversions (#388)', ()
     process.kill(other.inner, 'SIGKILL')
   })
 
+  // Regression: a program in a terminal that only mentions the profile name was killed too.
+  it('leaves a program alone that only names the profile folder', async () => {
+    const search = await start('-r', 'liteparse-lo-profile', '.')
+    expect(await stopOfficeConversions()).toBe(0)
+    expect(alive(search.launcher)).toBe(true)
+    process.kill(search.inner, 'SIGKILL')
+  })
+
   it('does nothing when no conversion runs', async () => {
     expect(await stopOfficeConversions()).toBe(0)
   })
