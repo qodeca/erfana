@@ -216,7 +216,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## TERM-S11 – The shell ends
 
-**Start:** `manual-test` is open with `docs/guide.md` in **Editor Only**. The terminal shows an empty prompt. **Covers:** TERM-01, TERM-02, PT-10.
+**Start:** `manual-test` is open with `docs/guide.md` as source. The terminal shows an empty prompt. **Covers:** TERM-01, TERM-02, PT-10.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -272,7 +272,7 @@ Start Erfana from PowerShell with the full path of the shell: `$env:SHELL = '<pa
 
 ## PT-S1 – Send a prompt from the editor
 
-**Start:** `manual-test` is open with `docs/guide.md` in **Editor Only**. The echo agent was started again, so `prompt.log` is empty. **Covers:** PT-01, PT-02, PT-03, PT-04, PT-05, PT-10, KEY-20, KEY-22.
+**Start:** `manual-test` is open with `docs/guide.md` as source. The echo agent was started again, so `prompt.log` is empty. **Covers:** PT-01, PT-02, PT-03, PT-04, PT-05, PT-10, KEY-20, KEY-22.
 
 If **Prompt pasted, not sent** shows in a case that does not expect it, write **FAIL** and do not send again: the text is already in the terminal.
 
@@ -290,13 +290,13 @@ If **Prompt pasted, not sent** shows in a case that does not expect it, write **
 | PT-S1.10 | 2 | Agent | any | Highlight line 9 and choose **Visualize**. Choose **Pie Charts**, leave the text field empty and click **Send**. Shell: read `prompt.log` | It has the line `Diagram type: pie` |
 | PT-S1.11 | 2 | Agent | any | Highlight line 10 and choose **Ask**. Type `draft words` and press <kbd>Esc</kbd>. Choose **Ask** on the same line again | `prompt.log` is empty and the field still has `draft words`. Clear the field and click **Cancel** |
 | PT-S1.12 | 2 | Agent | any | Shell: `pbcopy <<< "$(printf 'x%.0s' {1..5000})"` (Windows: `clip` in place of `pbcopy`). Highlight line 11, choose **Prompt** and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | The counter shows `4,000 / 4,000` |
-| PT-S1.13 | 2 | Agent | any | Open `docs/long.md` in **Editor Only**. Highlight all and choose **Explain**. Shell: `grep -c "Erfana cut the selected text to the first 20,000 characters" ~/erfana-manual/prompt.log` | The number is 1 |
+| PT-S1.13 | 2 | Agent | any | Open `docs/long.md` as source. Highlight all and choose **Explain**. Shell: `grep -c "Erfana cut the selected text to the first 20,000 characters" ~/erfana-manual/prompt.log` | The number is 1 |
 | PT-S1.14 | 2 | Agent | any | Hide the terminal. Highlight line 3 and choose **Explain** | The terminal opens and shows the prompt |
 | PT-S1.15 | 2 | Agent | any | Highlight line 3. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, type `As`, press <kbd>Enter</kbd> | The dialog **Ask** opens, with no use of the mouse in the menu |
 
 ## PT-S2 – A prompt that Erfana must not send
 
-**Start:** `manual-test` is open with `docs/guide.md` in **Editor Only**. The terminal shows an empty prompt; no echo agent runs. **Covers:** PT-10, PT-02, PT-04.
+**Start:** `manual-test` is open with `docs/guide.md` as source. The terminal shows an empty prompt; no echo agent runs. **Covers:** PT-10, PT-02, PT-04.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -305,13 +305,13 @@ If **Prompt pasted, not sent** shows in a case that does not expect it, write **
 | PT-S2.3 | 1 | Agent | any | Highlight line 4 and choose **Ask**. Type `keep my words` and click **Send** | "Prompt not sent." shows under the field. The dialog stays, and the field has `keep my words` |
 | PT-S2.4 | 2 | Agent | any | **After PT-S2.3.** Click **Cancel**. Start the echo agent. Choose **Ask** on line 4 and click **Send**. Shell: `grep -c "keep my words" ~/erfana-manual/prompt.log` | The number is 1 |
 | PT-S2.5 | 2 | Agent | mac | Terminal: `script /dev/null`. Highlight line 5 and choose **Ask**. Look. Click **Cancel**. Terminal: `exit` | The dialog said "Sends to Terminal · script" and "Erfana can't see what runs inside it" |
-| PT-S2.6 | 2 | Agent | mac | Start the echo agent. Open `docs/bad<name.md` in **Editor Only**. Highlight line 3, choose **Change**, type `x y z` and click **Send** | The dialog says that the name of the file "has characters Erfana can't safely put in a prompt". `prompt.log` is empty |
-| PT-S2.7 | 2 | Agent | mac | Start the echo agent. Open `docs/bad<name.md` in **Editor Only**. Highlight line 3 and choose **Explain**. Shell: read `prompt.log` | The prompt was sent. The name of the file is only inside the block marked `ERFANA-UNTRUSTED` |
+| PT-S2.6 | 2 | Agent | mac | Start the echo agent. Open `docs/bad<name.md` as source. Highlight line 3, choose **Change**, type `x y z` and click **Send** | The dialog says that the name of the file "has characters Erfana can't safely put in a prompt". `prompt.log` is empty |
+| PT-S2.7 | 2 | Agent | mac | Start the echo agent. Open `docs/bad<name.md` as source. Highlight line 3 and choose **Explain**. Shell: read `prompt.log` | The prompt was sent. The name of the file is only inside the block marked `ERFANA-UNTRUSTED` |
 | PT-S2.8 | 1 | Agent | mac | Terminal: `python3 take-one-paste.py`. It takes one paste and ends before Erfana presses Enter. **Batch.** Highlight line 6 and choose **Explain**. Wait 3 seconds | **Prompt pasted, not sent** says "Terminal has the prompt, but Enter did not reach it. Press Enter in the terminal to send it." The terminal shows `Got`, a number of bytes and an empty prompt: the shell ran nothing |
 
 ## PT-S3 – Prompts from the preview and from diagrams
 
-**Start:** `manual-test` is open with `docs/diagrams.md` in **Preview Only**. The echo agent was started again, so `prompt.log` is empty. **Covers:** PT-01, PT-02, PT-03, PT-04, PT-05, PT-06, PT-07, PT-08, KEY-20.
+**Start:** `manual-test` is open with `docs/diagrams.md` in the preview. The echo agent was started again, so `prompt.log` is empty. **Covers:** PT-01, PT-02, PT-03, PT-04, PT-05, PT-06, PT-07, PT-08, KEY-20.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|

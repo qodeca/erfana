@@ -37,7 +37,10 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | APP-S1.15 | 3 | Agent | any | **Batch.** Before the batch, click **Open project** and type the path of `proj-a` in the system dialog. In one batch: press the last <kbd>Enter</kbd>, wait 1 second, screenshot | The message **Project Opened** shows the path of `proj-a` |
 | APP-S1.3 | 2 | Agent | any | Click **Open project**. Click **Cancel** in the system dialog | The welcome view still shows. There is no error message |
 | APP-S1.4 | 2 | Agent | any | Open `proj-a`. Click the tab with the house icon (tooltip **Home**) | The first button says **Change project**, and **Import...** is beside it |
-| APP-S1.5 | 2 | Agent | any | Open `p1`, `p2`, `p3`, `p4`, `p5` and `p6`, one after the other. Click **Home** | **Recent Projects** lists five projects, from top to bottom `p6`, `p5`, `p4`, `p3`, `p2` |
+| APP-S1.5 | 2 | Agent | any | Make the window 1400 × 900. Open `p1`, `p2`, `p3`, `p4`, `p5` and `p6`, one after the other. Click **Home** | The first six rows of **Recent Projects** are, from top to bottom, `p6`, `p5`, `p4`, `p3`, `p2`, `p1` |
+| APP-S1.16 | 2 | Agent | any | **After APP-S1.5.** Make the window lower in steps of 100, until it is 600 high, with a look after each step. Then make it 900 high again | With each lower window the list has the same number of rows or fewer; the oldest go first. No row is cut, the gaps between the rows never change, and the free space above the panel is always too small for one more row. At 900 the rows are back. **Undo:** make the window 1400 × 900 |
+| APP-S1.17 | 3 | Agent | any | **After APP-S1.5.** Press <kbd>Tab</kbd> until a row of the list has focus and press <kbd>End</kbd>. Make the window 600 high | The last row that is left has the focus ring. **Undo:** make the window 1400 × 900 |
+| APP-S1.18 | 3 | Agent | any | **After APP-S1.5.** Make the window as low as it gets. Scroll over the welcome panel, up and down | At least one project shows. The title **Welcome to ERFANA** and the last row can both be reached. **Undo:** make the window 1400 × 900 |
 | APP-S1.6 | 2 | Agent | any | Open `proj-b` and click **Close project**. Click the row `proj-b` under **Recent Projects** | `proj-b` opens: the tree shows `README.md` |
 | APP-S1.7 | 2 | Agent | any | Open `proj-b` and click **Close project**. Click the cross at the right end of the row `proj-b` (tooltip **Remove from recent projects**) | The row goes away. The welcome view still shows: the project did not open |
 | APP-S1.8 | 1 | Agent | any | **After APP-S1.7.** Shell: `ls ~/erfana-manual/proj-b` | It prints `README.md`: only the row was removed, not the folder |
@@ -50,7 +53,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## APP-S2 – Change and close a project without losing work
 
-**Start:** `proj-a` is reset and open, `one.md` and `two.md` are in two tabs, both in **Editor Only** and saved. The terminal is quiet. **Covers:** APP-04, APP-20.
+**Start:** `proj-a` is reset and open, `one.md` and `two.md` are in two tabs, both as source and saved. The terminal is quiet. **Covers:** APP-04, APP-20.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -116,7 +119,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## APP-S6 – Close the window and quit
 
-**Start:** `proj-a` is reset and open in one Erfana window, `one.md` and `two.md` are in two tabs in **Editor Only** and saved. The terminal is quiet. "The app quits" means: its window is gone, and its process number is gone after 10 seconds. **Covers:** APP-11, KEY-25, MENU-01, MENU-02.
+**Start:** `proj-a` is reset and open in one Erfana window, `one.md` and `two.md` are in two tabs as source and saved. The terminal is quiet. "The app quits" means: its window is gone, and its process number is gone after 10 seconds. **Covers:** APP-11, KEY-25, MENU-01, MENU-02.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -135,7 +138,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## APP-S7 – Tabs
 
-**Start:** `proj-a` is reset and open with `one.md`, `two.md` and `three.md` in three saved tabs, all in **Editor Only**. No other file tab is open. **Covers:** APP-17, MENU-06.
+**Start:** `proj-a` is reset and open with `one.md`, `two.md` and `three.md` in three saved tabs, all as source. No other file tab is open. **Covers:** APP-17, MENU-06.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -187,13 +190,13 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## MENU-S1 – App menus
 
-**Start:** `proj-a` is reset and open with `one.md` in one saved tab in **Editor Only**. The terminal is quiet, and the zoom is 100%. The menus are in the menu bar of macOS; on Windows <kbd>Alt</kbd> shows them. **Covers:** MENU-01, MENU-02, MENU-03, MENU-04, MENU-05, KEY-24, KEY-25.
+**Start:** `proj-a` is reset and open with `one.md` in one saved tab as source. The terminal is quiet, and the zoom is 100%. The menus are in the menu bar of macOS; on Windows <kbd>Alt</kbd> shows them. **Covers:** MENU-01, MENU-02, MENU-03, MENU-04, MENU-05, KEY-24, KEY-25.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | MENU-S1.1 | 3 | Agent | mac | Open the menu with the name of the app, at the left. Click **About** | The version is the same as on **Home** |
 | MENU-S1.2 | 3 | Agent | mac | In the same menu click **Hide**. Click the app in the Dock. Click **Hide Others**, then **Show All**, with a look after each | The app hides and comes back, the other apps hide, then all apps show |
-| MENU-S1.3 | 2 | Agent | win | Open **File** | It has **New Window**, **New browser tab** and **Exit** |
+| MENU-S1.3 | 2 | Agent | win | Open **File** | It has **New Window**, **New browser tab**, **Change project** and **Exit** |
 | MENU-S1.4 | 2 | Agent | any | Type `menu` at the end of the editor. Click **Edit > Undo**, then **Edit > Redo**, with a look after each | `menu` goes away, then comes back |
 | MENU-S1.5 | 2 | Agent | any | Highlight a word in the editor. Click **Edit > Cut**, then **Edit > Paste**, with a look after each | The word goes away, then comes back at the text cursor |
 | MENU-S1.6 | 2 | Agent | any | Click **Create new markdown file** and type `abc`. Click **Edit > Select All** and **Edit > Copy**. Clear the field with <kbd>Backspace</kbd>. Click **Edit > Paste** | `abc` is in the field. The text in the editor did not change |
@@ -207,10 +210,14 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | MENU-S1.14 | 3 | Agent | any | Click **Window > Minimize** and bring the window back from the Dock or the taskbar. Click **Window > Zoom** | The window hides, comes back, then has another size. **Undo:** make the window 1400 × 900 |
 | MENU-S1.15 | 3 | Agent | mac | Open a window of the file manager over Erfana. Click Erfana in the Dock, then **Window > Bring All to Front** | The Erfana window is in front of the file manager |
 | MENU-S1.16 | 1 | Agent | win | Do **Keep unsaved** with `one.md`. Click **Window > Close** | The dialog **Unsaved changes** says **You have unsaved changes. Discard and quit?** |
+| MENU-S1.17 | 1 | Agent | any | Open **File**, look, and click **Change project**. Choose `~/erfana-manual/proj-b`. **Undo:** open `proj-a` | The folder window of the system shows. Then `proj-b` opens. **File** has no **Open project** while a project is open |
+| MENU-S1.18 | 1 | Agent | any | Click **Close project**. Open **File**, look, and click **Open project**. Choose `~/erfana-manual/proj-a` | **File** has **Open project** and no **Change project**. Then `proj-a` opens |
+| MENU-S1.19 | 2 | Agent | any | Make a **Conflict** in `one.md`. Click **File > Change project** and choose `~/erfana-manual/proj-b` if the folder window shows. In the question click **Cancel** | Erfana asks about the tab that could not be saved. After **Cancel**, `proj-a` is still open |
+| MENU-S1.20 | 2 | Agent | mac | Minimize the window with the yellow button. Click **File > Change project**. In the folder window click **Cancel** | The window comes back from the Dock, and the folder window shows on it |
 
 ## MENU-S2 – Right-click menus of text fields
 
-**Start:** `proj-a` is reset and open with `one.md` in **Editor Only**. No dialog is open. **The field** is **File name:** in the dialog of **Create new markdown file**, with the text `abc def`. **Covers:** MENU-07, KEY-26.
+**Start:** `proj-a` is reset and open with `one.md` as source. No dialog is open. **The field** is **File name:** in the dialog of **Create new markdown file**, with the text `abc def`. **Covers:** MENU-07, KEY-26.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -243,15 +250,15 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## KEY-S1 – Window-wide keys
 
-**Start:** `proj-a` is reset and open with `one.md` in **Preview Only**. The project panel and the terminal show, and the terminal is quiet. **Covers:** KEY-01, KEY-02, KEY-03, KEY-04, KEY-22.
+**Start:** `proj-a` is reset and open with `one.md` in the preview. The project panel and the terminal show, and the terminal is quiet. **Covers:** KEY-01, KEY-02, KEY-03, KEY-04, KEY-22.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | KEY-S1.1 | 2 | Agent | any | Click the preview. Press <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> two times, with a look after each | The project panel hides, then shows |
-| KEY-S1.2 | 2 | Agent | any | Click **Editor Only**. Highlight `first` and press <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> | The editor shows `**first**`, and the project panel does not move |
+| KEY-S1.2 | 2 | Agent | any | Open `one.md` as source. Highlight `first` and press <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> | The editor shows `**first**`, and the project panel does not move |
 | KEY-S1.3 | 2 | Agent | any | Terminal: `echo key-three`. Press <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd> two times, with a look after each | The terminal hides, then shows again with `key-three` |
 | KEY-S1.4 | 2 | Agent | any | Press <kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd> two times, with a look after each | The terminal fills the editor area, then has its first width |
-| KEY-S1.5 | 1 | Agent | any | **Batch.** Before the batch, click **Editor Only** and the end of the text. In one batch: type `max-1` and press <kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd>. Wait 4 seconds and press the key again. Shell: `grep -c max-1 ~/erfana-manual/proj-a/one.md` | `max-1` is in the editor, and the command prints `1` |
+| KEY-S1.5 | 1 | Agent | any | **Batch.** Before the batch, open `one.md` as source and click the end of the text. In one batch: type `max-1` and press <kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd>. Wait 4 seconds and press the key again. Shell: `grep -c max-1 ~/erfana-manual/proj-a/one.md` | `max-1` is in the editor, and the command prints `1` |
 | KEY-S1.6 | 2 | Agent | any | Click **Close project**. Press <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>, then <kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd> | No terminal opens, and no error shows |
 | KEY-S1.7 | 2 | Agent | any | Open the folder `quiet` in the tree. Shell: `cd ~/erfana-manual/proj-a && echo x > quiet/new.md`. Wait 5 seconds: the tree does not show the file. Press <kbd>⌥⌘R</kbd> / <kbd>Ctrl+Alt+R</kbd> and wait 3 seconds | `new.md` is in the tree now, and the folder `quiet` is still open |
 | KEY-S1.8 | 3 | Agent | any | Click **Create new markdown file** and type `abc`. Press <kbd>⌥⌘R</kbd> / <kbd>Ctrl+Alt+R</kbd> in the field | The dialog stays open with `abc` |
@@ -259,7 +266,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## KEY-S2 – Use menus and dialogs with the keyboard only
 
-**Start:** `proj-a` is reset and open with `one.md` (in front) and `two.md` in two tabs in **Editor Only**. The echo agent runs in the terminal. No menu is open. **Covers:** KEY-20, KEY-21, KEY-22, KEY-26.
+**Start:** `proj-a` is reset and open with `one.md` (in front) and `two.md` in two tabs as source. The echo agent runs in the terminal. No menu is open. **Covers:** KEY-20, KEY-21, KEY-22, KEY-26.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|

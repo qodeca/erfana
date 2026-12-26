@@ -194,6 +194,8 @@ awk '/^<<<ERFANA-UNTRUSTED-/{i=1;o++} /^<<<END-ERFANA-UNTRUSTED-/{i=0} /pineappl
 | BRW-S10.8 | 3 | Agent | any | Click **Zoom in** until **150%**. Choose **Tablet width (768px)** | The zoom is **100%** |
 | BRW-S10.9 | 2 | Agent | any | Open `leave.html` and type `a` in the field. Choose **Phone width (390px)**. In the question click **Stay** | The `a` is still in the field, and the page width button still says **Full width** |
 | BRW-S10.10 | 2 | Agent | any | Start the echo agent. Empty the captures. Choose **Phone width (390px)**, mark the heading, click **…**, **Explain**. Shell: `cd ~/erfana-manual/preview-test/.erfana/browser/captures && grep -h '^- Device:' *.md`, then `ffprobe -v error -show_entries stream=width -of csv=p=0 NAME` with the `.png` that is not the crop | "Device: iPhone 12 Pro, portrait, 390 × 844, pixel ratio 3, mobile user agent, touch" and `1170`. **KNOWN:** on Linux the number is smaller |
+| BRW-S10.11 | 1 | Agent | any | Choose **Phone width (390px)** and wait until the page says Width 390. Close this tab with its cross. Wait 5 seconds | Only this tab closes. [The app works](./README.md#words), and the system shows no crash report. **Undo:** open the test page in a new tab |
+| BRW-S10.12 | 1 | Agent | any | Choose **Tablet width (768px)** and wait until the page says Width 768. Close this tab with its cross. Wait 5 seconds | Only this tab closes. [The app works](./README.md#words), and the system shows no crash report. **Undo:** open the test page in a new tab |
 
 ## BRW-S11 – Questions of a page
 

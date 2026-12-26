@@ -14,16 +14,16 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | Servers | `npm run manual -- serve start pages` for `PV-S2.5`, `npm run manual -- serve start remote` for `PV-S3.5` |
 | Settings | **Settings > Comments**: write down the old name for your undo list, then set the name `Test User` and no email |
 
-- A Markdown file opens in **Preview Only**. All rows use this view, if they do not name another.
+- A click on a Markdown file opens its preview. All rows use this tab, if they do not name another. "Open `x` as source" means: click **Open as source** in the toolbar.
 - **Read the clipboard** means Shell: `pbpaste` (macOS), `powershell -NoProfile -Command Get-Clipboard` (Windows), `xclip -o -selection clipboard` or `wl-paste` (Linux). Do it only after your own copy.
 - A comment that you began and did not save comes back in the next **Add comment** on the same part, also after a reset. Clear the field first.
 - The rules come from the guide: [Markdown preview](../../user-guide/reference/markdown-preview.md), [Comment on a preview](../../user-guide/how-to/comment-on-a-preview.md), [Work with Mermaid diagrams](../../user-guide/how-to/work-with-mermaid-diagrams.md).
 
-**Contents:** [PV-S1 – Read a Markdown file](#pv-s1--read-a-markdown-file) · [PV-S2 – Follow links](#pv-s2--follow-links) · [PV-S3 – Look at pictures](#pv-s3--look-at-pictures) · [PV-S4 – Copy text](#pv-s4--copy-text) · [PV-S5 – Find in the preview](#pv-s5--find-in-the-preview) · [PV-S6 – Select a part of the page](#pv-s6--select-a-part-of-the-page) · [PV-S7 – Write and answer a comment](#pv-s7--write-and-answer-a-comment) · [PV-S8 – Find comments in the list](#pv-s8--find-comments-in-the-list) · [PV-S9 – A file that changes under a comment](#pv-s9--a-file-that-changes-under-a-comment) · [PV-S10 – Unsaved edits and limits](#pv-s10--unsaved-edits-and-limits) · [PV-S13 – Comment in difficult places](#pv-s13--comment-in-difficult-places) · [PV-S11 – Send a block to the agent](#pv-s11--send-a-block-to-the-agent) · [MM-S1 – Read a diagram](#mm-s1--read-a-diagram) · [MM-S2 – Look at a diagram in full screen](#mm-s2--look-at-a-diagram-in-full-screen) · [MM-S3 – Change a diagram with words](#mm-s3--change-a-diagram-with-words) · [PV-S12 – Keys that act on the tab](#pv-s12--keys-that-act-on-the-tab) · [Test data](#test-data)
+**Contents:** [PV-S1 – Read a Markdown file](#pv-s1--read-a-markdown-file) · [PV-S14 – Choose the width of the page](#pv-s14--choose-the-width-of-the-page) · [PV-S2 – Follow links](#pv-s2--follow-links) · [PV-S3 – Look at pictures](#pv-s3--look-at-pictures) · [PV-S4 – Copy text](#pv-s4--copy-text) · [PV-S5 – Find in the preview](#pv-s5--find-in-the-preview) · [PV-S6 – Select a part of the page](#pv-s6--select-a-part-of-the-page) · [PV-S7 – Write and answer a comment](#pv-s7--write-and-answer-a-comment) · [PV-S8 – Find comments in the list](#pv-s8--find-comments-in-the-list) · [PV-S9 – A file that changes under a comment](#pv-s9--a-file-that-changes-under-a-comment) · [PV-S10 – Unsaved edits and limits](#pv-s10--unsaved-edits-and-limits) · [PV-S13 – Comment in difficult places](#pv-s13--comment-in-difficult-places) · [PV-S11 – Send a block to the agent](#pv-s11--send-a-block-to-the-agent) · [MM-S1 – Read a diagram](#mm-s1--read-a-diagram) · [MM-S2 – Look at a diagram in full screen](#mm-s2--look-at-a-diagram-in-full-screen) · [MM-S3 – Change a diagram with words](#mm-s3--change-a-diagram-with-words) · [PV-S12 – Keys that act on the tab](#pv-s12--keys-that-act-on-the-tab) · [Test data](#test-data)
 
 ## PV-S1 – Read a Markdown file
 
-**Start:** `preview-test` is open and `md/guide.md` is open in **Preview Only**. **Settings > Editor > Preserve line breaks** is off. **Covers:** PV-01, PV-02, PV-03, SET-01.
+**Start:** `preview-test` is open and `md/guide.md` is open in the preview. **Settings > Editor > Preserve line breaks** is off. **Covers:** PV-01, PV-02, PV-03, SET-01.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -35,14 +35,28 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | PV-S1.6 | 1 | Agent | any | Click the word **Button** under **Raw HTML** | It is plain text, not a button. No alert opens |
 | PV-S1.7 | 2 | Agent | any | Read the first paragraph | "This line follows a single line break." goes on in the same line as "deleted words." |
 | PV-S1.8 | 2 | Agent | any | Turn **Settings > Editor > Preserve line breaks** on, close the settings and read the first paragraph | "This line follows a single line break." starts on a new line. **Undo:** turn the setting off |
-| PV-S1.9 | 2 | Agent | any | Click **Split Vertical (Side by Side)**. Click the end of the line `# Test guide` in the editor and type ` typed-word` | The heading in the preview says "Test guide typed-word" at once |
+| PV-S1.9 | 1 | Agent | any | Click **Open as source**. In the new tab click the end of the line `# Test guide` and type ` typed-word`. Wait 4 seconds and click the tab of the preview | The heading in the preview says "Test guide typed-word" |
+| PV-S1.13 | 1 | Agent | any | Read the tooltips of the toolbar from left to right | **Select mode**, **Find**, **Comments**, **Full width**, **Export to PDF**, **Export to Word**, **Open as source**. No tooltip names an editor or a split view |
 | PV-S1.10 | 2 | Agent | any | Go to the end of the page. Shell: `cd ~/erfana-manual/preview-test && echo "Added on the disk." >> md/guide.md`. Wait 3 seconds | "Added on the disk." is on the page without a click |
 | PV-S1.11 | 2 | Agent | any | Click the page and press <kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> | Only the document is highlighted, not the tree, the tabs or the toolbar |
 | PV-S1.12 | 2 | Agent | any | Scroll until **Pictures** is at the top. Open `md/second.md`, then click the tab `guide.md` | **Pictures** is at the top again |
 
+## PV-S14 – Choose the width of the page
+
+**Start:** `preview-test` is open. **Settings > Editor > Full width Markdown preview** is off. Close all tabs, then open `md/second.md` and `md/guide.md`: `guide.md` is in front in the preview. Press <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> and <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd> to close the project panel and the terminal. The text now has empty space at both sides. **Covers:** PV-08, SET-18.
+
+| ID | P | Who | OS | Steps | Expected |
+|---|---|---|---|---|---|
+| PV-S14.1 | 2 | Agent | any | Point at the button with the arrow ↔, left of **Export to PDF**, and read the tooltip. Then click it | The tooltip is **Full width**. After the click the button is highlighted, and the text goes from the left edge of the preview to the right edge, with only a small margin |
+| PV-S14.2 | 2 | Agent | any | Click **Full width** two times. Look after each click | After the first click the empty space at both sides is gone. After the second click it is back and the button is not highlighted |
+| PV-S14.3 | 2 | Agent | any | Click **Full width**. Click the tab `second.md` and look, then the tab `guide.md` | `second.md` has empty space at both sides. `guide.md` still has full width: the button changes only its own tab |
+| PV-S14.8 | 2 | Agent | any | Click **Full width**. Click **Open as source**, look at the toolbar, and click the tab of the preview | The source code tab has no **Full width**. In the preview the button is still highlighted |
+| PV-S14.5 | 2 | Agent | any | Click **Full width** in `guide.md`. Turn **Settings > Editor > Full width Markdown preview** on, close Settings and look at both tabs. Turn it off again and look at both tabs | `guide.md` has full width all the time. `second.md` has full width only while the setting is on |
+| PV-S14.6 | 3 | Agent | any | Click **Full width**. Restart Erfana, open `md/guide.md` and look at the button | **Full width** is not highlighted: Erfana remembers only the setting, not the button |
+
 ## PV-S2 – Follow links
 
-**Start:** `md/guide.md` is open in **Preview Only** at the heading **Links**, and it is the only file tab. Rows that name `md/links.md` start with this file instead. **Covers:** PV-04.
+**Start:** `md/guide.md` is open in the preview at the heading **Links**, and it is the only file tab. Rows that name `md/links.md` start with this file instead. **Covers:** PV-04.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -59,7 +73,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## PV-S3 – Look at pictures
 
-**Start:** `md/guide.md` is open in **Preview Only** at the heading **Pictures**. **Covers:** PV-06.
+**Start:** `md/guide.md` is open in the preview at the heading **Pictures**. **Covers:** PV-06.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -73,19 +87,19 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## PV-S4 – Copy text
 
-**Start:** `md/guide.md` is open in **Preview Only**, Select mode is off, no text is highlighted. **Covers:** PV-05, KEY-26.
+**Start:** `md/guide.md` is open in the preview, Select mode is off, no text is highlighted. **Covers:** PV-05, KEY-26.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | PV-S4.1 | 2 | Agent | any | Click a paragraph, then right-click it | The menu has only **Copy** and **Select all**. **Copy** is grey |
 | PV-S4.2 | 2 | Agent | any | Double-click the word **words**, right-click it and click **Copy**. Read the clipboard | It is `words` |
-| PV-S4.3 | 2 | Agent | any | Right-click a paragraph and click **Select all**. Press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>. Read the clipboard | It contains `Test guide` and `The last line of the guide.` It does not contain `Preview Only` or `places-crlf.md` (a name in the tree) |
+| PV-S4.3 | 2 | Agent | any | Right-click a paragraph and click **Select all**. Press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>. Read the clipboard | It contains `Test guide` and `The last line of the guide.` It does not contain `Export to PDF` or `places-crlf.md` (a name in the tree) |
 | PV-S4.4 | 2 | Agent | any | Click a paragraph and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> | The menu of `PV-S4.1` opens. **Select all** has the focus, because **Copy** is grey |
 | PV-S4.5 | 3 | Agent | any | Double-click the word **words** and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>. Press <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Esc</kbd>, with a look after each | The focus is on **Copy** at first, then on **Select all**, **Copy**, **Select all**. <kbd>Esc</kbd> closes the menu |
 
 ## PV-S5 – Find in the preview
 
-**Start:** `md/second.md` is open in **Preview Only**, the find bar is closed, **Aa** and **ab** are off. **Covers:** KEY-09, KEY-11.
+**Start:** `md/second.md` is open in the preview, the find bar is closed, **Aa** and **ab** are off. **Covers:** KEY-09, KEY-11.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -98,7 +112,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## PV-S6 – Select a part of the page
 
-**Start:** `md/comments.md` is open in **Preview Only**, `git status` is clean, Select mode is off. The first paragraph is "The quick brown fox jumps over the lazy dog." on line 7. **Covers:** PV-07, KEY-29.
+**Start:** `md/comments.md` is open in the preview, `git status` is clean, Select mode is off. The first paragraph is "The quick brown fox jumps over the lazy dog." on line 7. **Covers:** PV-07, KEY-29.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -115,13 +129,14 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | PV-S6.11 | 2 | Agent | any | Mark the first paragraph. Press <kbd>Enter</kbd>, <kbd>Esc</kbd>, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, <kbd>Esc</kbd>, <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> | The Select menu opens after each of the three keys that is not <kbd>Esc</kbd> |
 | PV-S6.12 | 2 | Agent | any | Mark the box **Frontmatter** and click **…** | **Add comment** is in the menu, but grey |
 | PV-S6.13 | 2 | Agent | any | Open `md/second.md`. Mark "Filler paragraph 5." and scroll down by about 100 px | The outline and **…** are still at "Filler paragraph 5." |
-| PV-S6.14 | 2 | Agent | any | Click **Split Vertical (Side by Side)** and read the tooltips of the toolbar | No tooltip says **Select mode** or **Comments** |
-| PV-S6.15 | 2 | Agent | any | Click **Split Vertical (Side by Side)**, click into the editor and press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> | No violet label shows |
+| PV-S6.14 | 2 | Agent | any | Click **Open as source** and read the tooltips of the toolbar in the new tab | No tooltip says **Select mode** or **Comments** |
+| PV-S6.15 | 2 | Agent | any | Click **Open as source**, click into the text and press <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>. Then click the tab of the preview | No violet label shows in either tab |
+| PV-S6.27 | 1 | Agent | any | Add the comment `two-way` to a paragraph in the preview. Click **Open as source**. Type ` more-words` at the end of the last line of the text and wait 4 seconds. Click **Open preview** | The source code tab shows a comment block with `two-way`, with no message about a changed file. The preview shows `more-words`, and the comment is still there |
 | PV-S6.16 | 3 | Agent | any | Click the page and press <kbd>⌥⌘M</kbd> / <kbd>Ctrl+Alt+M</kbd> two times | The violet label shows after the first press and goes after the second. This older key stays for one more release |
 
 ## PV-S7 – Write and answer a comment
 
-**Start:** `md/comments.md` is open in **Preview Only**, `git status` is clean, Select mode is off, no comment window is open. The name in **Settings > Comments** is `Test User`. `md/last-comment.md` has one open comment "Check this" on its last paragraph, `md/threads.md` has three open comments and one resolved. **Covers:** PV-07, KEY-20, KEY-30.
+**Start:** `md/comments.md` is open in the preview, `git status` is clean, Select mode is off, no comment window is open. The name in **Settings > Comments** is `Test User`. `md/last-comment.md` has one open comment "Check this" on its last paragraph, `md/threads.md` has three open comments and one resolved. **Covers:** PV-07, KEY-20, KEY-30.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -147,7 +162,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## PV-S8 – Find comments in the list
 
-**Start:** `md/threads.md` is open in **Preview Only** and not changed. Its file order is "Old comment" (resolved, first paragraph), "First comment" (**Item two**), "Second comment" (the table, the newest), "Third comment" (the last paragraph). The comment list is open with **Open** and **Sort: File order**. **Covers:** PV-07.
+**Start:** `md/threads.md` is open in the preview and not changed. Its file order is "Old comment" (resolved, first paragraph), "First comment" (**Item two**), "Second comment" (the table, the newest), "Third comment" (the last paragraph). The comment list is open with **Open** and **Sort: File order**. **Covers:** PV-07.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -163,7 +178,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## PV-S9 – A file that changes under a comment
 
-**Start:** `md/last-comment.md` is open in **Preview Only** and not changed. It has one open comment "Check this" on "Last paragraph of the page." The comment list is open and **Open** shows 1. **Covers:** PV-07.
+**Start:** `md/last-comment.md` is open in the preview and not changed. It has one open comment "Check this" on "Last paragraph of the page." The comment list is open and **Open** shows 1. **Covers:** PV-07.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -179,20 +194,20 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## PV-S10 – Unsaved edits and limits
 
-**Start:** `md/last-comment.md` is open in **Preview Only** and not changed. It has one open comment. **Covers:** PV-07.
+**Start:** `md/last-comment.md` is open in the preview and not changed. It has one open comment. **Covers:** PV-07.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| PV-S10.1 | 1 | Agent | any | **Batch.** Click **Editor Only**, click into the text, type `x`, click **Preview Only** | A band says "last-comment.md has unsaved changes. Save the file to change comments." with the button **Save last-comment.md**. Take one more screenshot after 4 seconds: the band is gone |
-| PV-S10.2 | 1 | Agent | any | Keep `last-comment.md` unsaved: click **Editor Only**. Shell: `cd ~/erfana-manual/preview-test && rm md/last-comment.md`. Click the end of the line `# Comment page` and type ` my-word`. Shell: `cd ~/erfana-manual/preview-test && cp md/second.md md/last-comment.md`. Wait 3 seconds. Click **Preview Only** | A band says "last-comment.md changed outside Erfana. You see your unsaved version here. Go to the editor and choose which version to keep." with the button **Go to editor**. The page shows "Comment page my-word" |
-| PV-S10.3 | 1 | Agent | any | **After PV-S10.2.** Click **Go to editor**, then **Keep My Version**. Wait 3 seconds. Click **Preview Only**. Shell: `cd ~/erfana-manual/preview-test && grep -c my-word md/last-comment.md` | The view was **Editor Only** after the first click. The band is gone and the command prints `1` |
+| PV-S10.1 | 1 | Agent | any | **Batch.** Before the batch, click **Open as source**. In one batch: click into the text, type `x`, click the tab of the preview | A band says "last-comment.md has unsaved changes. Save the file to change comments." with the button **Save last-comment.md**. Take one more screenshot after 4 seconds: the band is gone |
+| PV-S10.2 | 1 | Agent | any | Keep `last-comment.md` unsaved: click **Open as source**. Shell: `cd ~/erfana-manual/preview-test && rm md/last-comment.md`. Click the end of the line `# Comment page` and type ` my-word`. Shell: `cd ~/erfana-manual/preview-test && cp md/second.md md/last-comment.md`. Wait 3 seconds. Click the tab of the preview | A band says "last-comment.md changed outside Erfana. You see your unsaved version here. Go to the editor and choose which version to keep." with the button **Go to editor**. The page shows "Comment page my-word" |
+| PV-S10.3 | 1 | Agent | any | **After PV-S10.2.** Click **Go to editor**, then **Keep My Version**. Wait 3 seconds. Click the tab of the preview. Shell: `cd ~/erfana-manual/preview-test && grep -c my-word md/last-comment.md` | The first click brought the source code tab to the front. The band is gone and the command prints `1` |
 | PV-S10.4 | 2 | Agent | any | Open `md/two-megabytes.md`, wait 10 seconds and point at **Select mode** | The page shows "A paragraph of text." The tooltip starts with "Select mode is unavailable" and ends with "The size limit is 2 MB." |
 | PV-S10.5 | 1 | Agent | any | Open `md/comments.md`. Mark the first paragraph, click **…**, **Add comment** and type `Keep me`. Shell: `cd ~/erfana-manual/preview-test && chmod a-w md/comments.md`. Click **Comment** | The dialog stays and says "Couldn't save because comments.md can't be changed. Your text is still here." The field has `Keep me`. **Undo:** `cd ~/erfana-manual/preview-test && chmod u+w md/comments.md`, clear the field and close the dialog |
 | PV-S10.6 | 2 | Agent | any | Turn **Settings > Comments > Comments in Markdown preview** off and close the settings. Shell: `cd ~/erfana-manual/preview-test && git status --short` | **Select mode**, the comment count and the icon are gone. The command prints nothing. **Undo:** turn it on |
 
 ## PV-S13 – Comment in difficult places
 
-**Start:** `md/places.md` is open in **Preview Only** and not changed, Select mode is off, the comment list is open, **Show comment icons and underlines** is cleared. The name is `Test User`. **Place test:** (1) Take a screenshot of the page. (2) Mark the part, click **…**, **Add comment**, type `a --> b <b>x</b>`, press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>. (3) Press <kbd>Esc</kbd> until the violet label is gone. Take a second screenshot. Shell: `cd ~/erfana-manual/preview-test && git diff --numstat`. (4) In the list click the row, **…** beside the message, **Delete**, **Delete comment**. Shell: `cd ~/erfana-manual/preview-test && git status --short`. **It passes** when the row in the list says `a --> b <b>x</b>` with all its signs, the page looks the same in both pictures, the second number of `--numstat` is `0` (no old line changed), and the last command prints nothing. **Covers:** PV-07.
+**Start:** `md/places.md` is open in the preview and not changed, Select mode is off, the comment list is open, **Show comment icons and underlines** is cleared. The name is `Test User`. **Place test:** (1) Take a screenshot of the page. (2) Mark the part, click **…**, **Add comment**, type `a --> b <b>x</b>`, press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>. (3) Press <kbd>Esc</kbd> until the violet label is gone. Take a second screenshot. Shell: `cd ~/erfana-manual/preview-test && git diff --numstat`. (4) In the list click the row, **…** beside the message, **Delete**, **Delete comment**. Shell: `cd ~/erfana-manual/preview-test && git status --short`. **It passes** when the row in the list says `a --> b <b>x</b>` with all its signs, the page looks the same in both pictures, the second number of `--numstat` is `0` (no old line changed), and the last command prints nothing. **Covers:** PV-07.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -208,7 +223,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## PV-S11 – Send a block to the agent
 
-**Start:** `md/comments.md` is open in **Preview Only**, `git status` is clean, so the first paragraph is on line 7. Select mode is off. The terminal shows an empty prompt and no agent runs. **Covers:** PV-07.
+**Start:** `md/comments.md` is open in the preview, `git status` is clean, so the first paragraph is on line 7. Select mode is off. The terminal shows an empty prompt and no agent runs. **Covers:** PV-07.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -224,7 +239,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## MM-S1 – Read a diagram
 
-**Start:** `md/guide.md` is open in **Preview Only** at the heading **Diagram** and not changed. The terminal shows an empty prompt and no agent runs. **Covers:** MM-01, MM-02.
+**Start:** `md/guide.md` is open in the preview at the heading **Diagram** and not changed. The terminal shows an empty prompt and no agent runs. **Covers:** MM-01, MM-02.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -240,7 +255,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## MM-S2 – Look at a diagram in full screen
 
-**Start:** `md/guide.md` is open in **Preview Only** at the heading **Diagram**. You pointed at the good diagram and clicked **View fullscreen**. **Covers:** MM-03, KEY-19.
+**Start:** `md/guide.md` is open in the preview at the heading **Diagram**. You pointed at the good diagram and clicked **View fullscreen**. **Covers:** MM-03, KEY-19.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -253,7 +268,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## MM-S3 – Change a diagram with words
 
-**Start:** `md/guide.md` is open in **Preview Only** and not changed. You pointed at the good diagram, clicked **View fullscreen**, then **Edit diagram**, so the panel is open. The terminal has an empty prompt and no agent runs. Rows with the echo agent: close the full screen, start it, open the full screen and the panel again. **Covers:** MM-04, KEY-20.
+**Start:** `md/guide.md` is open in the preview and not changed. You pointed at the good diagram, clicked **View fullscreen**, then **Edit diagram**, so the panel is open. The terminal has an empty prompt and no agent runs. Rows with the echo agent: close the full screen, start it, open the full screen and the panel again. **Covers:** MM-04, KEY-20.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -267,13 +282,13 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## PV-S12 – Keys that act on the tab
 
-**Start:** `md/guide.md` is open in **Preview Only** and saved. `md/second.md` is open in a second tab. The Erfana window has its normal zoom. **Covers:** KEY-07, KEY-08, KEY-24.
+**Start:** `md/guide.md` is open in the preview and saved. `md/second.md` is open in a second tab. The Erfana window has its normal zoom. **Covers:** KEY-07, KEY-08, KEY-24.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | PV-S12.1 | 2 | Agent | any | Click the page of `guide.md`. Press <kbd>⌘-</kbd> / <kbd>Ctrl+-</kbd>, then <kbd>⌘0</kbd> / <kbd>Ctrl+0</kbd> | The page, the tree and the tabs all get smaller, then all are as before. A Markdown page has no zoom of its own |
 | PV-S12.2 | 1 | Agent | any | Click the page of `guide.md` and press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd> | Only the tab `guide.md` closes, without a question. The window, the project and the tab `second.md` stay |
-| PV-S12.3 | 1 | Agent | any | Click the tab `second.md`, then **Editor Only**. Shell: `cd ~/erfana-manual/preview-test && rm md/second.md`. Click the end of the first line and type ` saved-by-key`. Press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>. Shell: `cd ~/erfana-manual/preview-test && head -1 md/second.md` | The command prints `# Second file saved-by-key`. The unsaved mark is gone |
+| PV-S12.3 | 1 | Agent | any | Click the tab `second.md`, then **Open as source**. Shell: `cd ~/erfana-manual/preview-test && rm md/second.md`. Click the end of the first line and type ` saved-by-key`. Press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>. Shell: `cd ~/erfana-manual/preview-test && head -1 md/second.md` | The command prints `# Second file saved-by-key`. The unsaved mark is gone |
 
 ## Test data
 

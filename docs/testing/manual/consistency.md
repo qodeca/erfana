@@ -16,14 +16,14 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | A person | `UX-S11.5` |
 
 - One control must have the same place, icon, name, size, tooltip, menu and keys in each part of Erfana. The rules are in the [design system](../../design-system/README.md).
-- **The three views** are the tabs of `md/comments.md` in **Preview Only** (the Markdown preview), `comments.html` (the HTML preview) and `http://127.0.0.1:8124/` (the browser tab). The file filter of the tree is **All files**.
+- **The three views** are the tabs of `md/comments.md` in the preview (the Markdown preview), `comments.html` (the HTML preview) and `http://127.0.0.1:8124/` (the browser tab). The file filter of the tree is **All files**.
 - **How to compare.** Take a zoomed screenshot of each part, in a window of the same size, before you judge. **PASS** needs the same thing in every part that the row names. A difference that the row does not name is a **FAIL**: write both parts and both values.
 
 **Contents:** [UX-S1 – Toolbars](#ux-s1--toolbars) · [UX-S2 – Tooltips](#ux-s2--tooltips) · [UX-S3 – Menus](#ux-s3--menus) · [UX-S4 – Select mode](#ux-s4--select-mode) · [UX-S5 – Comments](#ux-s5--comments) · [UX-S6 – Find bar](#ux-s6--find-bar) · [UX-S7 – Links](#ux-s7--links) · [UX-S8 – Zoom](#ux-s8--zoom) · [UX-S9 – Tabs, empty states and errors](#ux-s9--tabs-empty-states-and-errors) · [UX-S10 – Dialogs](#ux-s10--dialogs) · [UX-S11 – Focus, colours and words](#ux-s11--focus-colours-and-words) · [Test data](#test-data)
 
 ## UX-S1 – Toolbars
 
-**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in **Preview Only**, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. **Covers:** PV-05, HP-03, BRW-03. **Design:** [toolbar](../../design-system/system/components/toolbar/index.html), [toolbar overflow](../../design-system/system/patterns/toolbar-overflow/index.html), [icon](../../design-system/system/components/icon/index.html).
+**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in the preview, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. **Covers:** PV-05, HP-03, BRW-03. **Design:** [toolbar](../../design-system/system/components/toolbar/index.html), [toolbar overflow](../../design-system/system/patterns/toolbar-overflow/index.html), [icon](../../design-system/system/components/icon/index.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## UX-S2 – Tooltips
 
-**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in **Preview Only**, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. In `comments.html` and in the browser tab no other page was opened before. **Covers:** HP-03, BRW-03. **Design:** [tooltip](../../design-system/system/components/tooltip/index.html).
+**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in the preview, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. In `comments.html` and in the browser tab no other page was opened before. **Covers:** HP-03, BRW-03. **Design:** [tooltip](../../design-system/system/components/tooltip/index.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -51,13 +51,13 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## UX-S3 – Menus
 
-**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in **Preview Only**, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. `assets/picture.png` is open too. The terminal shows an empty prompt. No text is highlighted and Select mode is off. "A menu of Erfana" is a dark box with square corners in the style of the app. The menu of the system has another font and, on macOS, round corners. **Covers:** PV-05, BRW-01, MENU-06, MENU-07, KEY-15, KEY-26. **Design:** [menu](../../design-system/system/components/menu/index.html).
+**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in the preview, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. `assets/picture.png` is open too. The terminal shows an empty prompt. No text is highlighted and Select mode is off. "A menu of Erfana" is a dark box with square corners in the style of the app. The menu of the system has another font and, on macOS, round corners. **Covers:** PV-05, BRW-01, MENU-06, MENU-07, KEY-15, KEY-26. **Design:** [menu](../../design-system/system/components/menu/index.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | UX-S3.1 | 2 | Agent | any | Right-click a paragraph in `md/comments.md`, then in `comments.html` | One menu of Erfana in each, with **Copy** (grey) and **Select all** |
 | UX-S3.9 | 2 | Agent | any | Right-click an empty place of the page in the browser tab | One menu of Erfana. It has **Reload** and **Select all** |
-| UX-S3.10 | 2 | Agent | any | Open `md/second.md` in **Editor Only** and right-click the text | One menu of Erfana. It starts with **Cut**, **Copy**, **Paste**, **Delete** |
+| UX-S3.10 | 2 | Agent | any | Open `md/second.md` as source and right-click the text | One menu of Erfana. It starts with **Cut**, **Copy**, **Paste**, **Delete** |
 | UX-S3.11 | 2 | Agent | any | Right-click the terminal | One menu of Erfana with **Copy** and **Paste** |
 | UX-S3.12 | 2 | Agent | any | Press <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd> in `md/comments.md` and right-click the find field | One menu of Erfana with **Cut**, **Copy**, **Paste**, **Delete** |
 | UX-S3.13 | 2 | Agent | any | Right-click the file `notes.md`, then the folder `pages` in the tree | One menu of Erfana in each. Both start with **Cut**, **Copy** |
@@ -67,7 +67,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | UX-S3.4 | 3 | Agent | any | Read the menus of a tab and of the folder `pages` | Sentence case, and no dots at the end. **KNOWN:** the tab menu has **Close Others** and **Close All**, the tree menu has **New File**, **New Folder** and **Import...** |
 | UX-S3.5 | 2 | Agent | any | Right-click the link **Page two** in the browser tab. Terminal: `echo http://127.0.0.1:8129/external`, then right-click the address in the output | Both menus have **Open link in new tab**, **Open link in system browser**, **Copy link address**, in this order |
 | UX-S3.6 | 2 | Agent | any | Click a paragraph in `md/comments.md` and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>Esc</kbd>. Do the same in `comments.html` | The same in both: the menu opens over the page, the focus moves inside it, <kbd>Esc</kbd> closes it |
-| UX-S3.15 | 2 | Agent | any | Click the text of `md/second.md` in **Editor Only** and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, <kbd>↓</kbd>, <kbd>End</kbd>, <kbd>Home</kbd>, <kbd>Esc</kbd> | The menu opens at the text cursor with the focus on **Cut**. Then **Copy**, the last item and **Cut** have it. <kbd>Esc</kbd> closes the menu |
+| UX-S3.15 | 2 | Agent | any | Click the text of `md/second.md` as source and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, <kbd>↓</kbd>, <kbd>End</kbd>, <kbd>Home</kbd>, <kbd>Esc</kbd> | The menu opens at the text cursor with the focus on **Cut**. Then **Copy**, the last item and **Cut** have it. <kbd>Esc</kbd> closes the menu |
 | UX-S3.16 | 2 | Agent | any | Terminal: `echo keep`. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, <kbd>↓</kbd>, <kbd>Esc</kbd> | A menu opens over the terminal, the focus moves, and <kbd>Esc</kbd> closes it. No sign is typed after the prompt |
 | UX-S3.17 | 2 | Agent | any | Click an empty place of the page in the browser tab and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, <kbd>End</kbd>, <kbd>Home</kbd>, <kbd>Esc</kbd> | The menu opens over the page. The last item, then the first have the focus. <kbd>Esc</kbd> closes it |
 | UX-S3.7 | 2 | Agent | any | Open a menu and press a letter: `r` in the menu of `notes.md`, `p` in the menu of the editor, `s` in the menu of the Markdown preview | The focus goes to **Rename**, to **Paste** and to **Select all**. No letter is typed anywhere |
@@ -77,7 +77,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S4 – Select mode
 
-**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in **Preview Only**, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. Select mode is off in all three views. The terminal shows an empty prompt and no agent runs. **Covers:** PV-07, HP-13, BRW-04, KEY-28, KEY-29. **Design:** [select bubble](../../design-system/system/components/select-bubble/index.html), [interaction](../../design-system/system/foundations/interaction.html).
+**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in the preview, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. Select mode is off in all three views. The terminal shows an empty prompt and no agent runs. **Covers:** PV-07, HP-13, BRW-04, KEY-28, KEY-29. **Design:** [select bubble](../../design-system/system/components/select-bubble/index.html), [interaction](../../design-system/system/foundations/interaction.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -93,7 +93,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S5 – Comments
 
-**Start:** `preview-test` is open and reset. `md/threads.md` is open in **Preview Only**, and `commented.html`. Each has three open comments and one resolved. Then Shell: `cd ~/erfana-manual/preview-test && perl -pi -e 's/^Last paragraph of/The final paragraph on/' md/threads.md && perl -pi -e 's/^<p>Third paragraph with/<p>The changed paragraph with/' commented.html`. So the third open comment of each is **Changed**. **Covers:** PV-07, HP-13, HP-14, KEY-20, KEY-30. **Design:** [drawer](../../design-system/system/patterns/drawer/index.html).
+**Start:** `preview-test` is open and reset. `md/threads.md` is open in the preview, and `commented.html`. Each has three open comments and one resolved. Then Shell: `cd ~/erfana-manual/preview-test && perl -pi -e 's/^Last paragraph of/The final paragraph on/' md/threads.md && perl -pi -e 's/^<p>Third paragraph with/<p>The changed paragraph with/' commented.html`. So the third open comment of each is **Changed**. **Covers:** PV-07, HP-13, HP-14, KEY-20, KEY-30. **Design:** [drawer](../../design-system/system/patterns/drawer/index.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -107,7 +107,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S6 – Find bar
 
-**Start:** `preview-test` is open with four tabs: `md/second.md` in **Preview Only** (the word `filler`), `long.html` (`needle`), `http://127.0.0.1:8124/long.html` in a browser tab (`needle`), and `md/guide.md` in **Editor Only** (`file`). No find bar is open. The terminal has no find of its own. **Covers:** KEY-09, KEY-11.
+**Start:** `preview-test` is open with four tabs: `md/second.md` in the preview (the word `filler`), `long.html` (`needle`), `http://127.0.0.1:8124/long.html` in a browser tab (`needle`), and `md/guide.md` as source (`file`). No find bar is open. The terminal has no find of its own. **Covers:** KEY-09, KEY-11.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -119,7 +119,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S7 – Links
 
-**Start:** `preview-test` is open with `md/guide.md` in **Preview Only** and `links.html`. **Open links in this tab** is off. The servers `pages` and `remote` run. **Covers:** PV-04, HP-06, BRW-01, DLG-02.
+**Start:** `preview-test` is open with `md/guide.md` in the preview and `links.html`. **Open links in this tab** is off. The servers `pages` and `remote` run. **Covers:** PV-04, HP-06, BRW-01, DLG-02.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -130,7 +130,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S8 – Zoom
 
-**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in **Preview Only**, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. All zooms are at 100%. **Covers:** HP-09, BRW-03, MM-03, IMG-03, IMG-06, KEY-18, KEY-19, KEY-24.
+**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in the preview, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. All zooms are at 100%. **Covers:** HP-09, BRW-03, MM-03, IMG-03, IMG-06, KEY-18, KEY-19, KEY-24.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -141,7 +141,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S9 – Tabs, empty states and errors
 
-**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in **Preview Only**, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. `assets/picture.png` is open too. The terminal shows an empty prompt and no agent runs. **Covers:** HP-05, HP-10, BRW-05, MM-02, MENU-06. **Design:** [tabs](../../design-system/system/components/tabs/index.html), [states](../../design-system/system/patterns/states/index.html), [feedback](../../design-system/system/components/feedback/index.html).
+**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in the preview, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. `assets/picture.png` is open too. The terminal shows an empty prompt and no agent runs. **Covers:** HP-05, HP-10, BRW-05, MM-02, MENU-06. **Design:** [tabs](../../design-system/system/components/tabs/index.html), [states](../../design-system/system/patterns/states/index.html), [feedback](../../design-system/system/components/feedback/index.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -154,7 +154,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S10 – Dialogs
 
-**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in **Preview Only**, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. No agent runs. `md/second.md` is not open. **Six dialogs:** (1) **Create new markdown file** in the project panel; (2) right-click `notes.md`, **Delete**; (3) mark a paragraph in `md/comments.md`, **…**, **Add comment**; (4) the same with **Ask**; (5) the eraser (**Clear data**) in the browser tab, **Clear browsing data**; (6) open `md/second.md`, make it **Keep unsaved** in **Editor Only**, press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>. **Covers:** KEY-20, KEY-22, MM-03. **Design:** [dialog](../../design-system/system/patterns/dialog/index.html), [button](../../design-system/system/components/button/index.html).
+**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in the preview, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. No agent runs. `md/second.md` is not open. **Six dialogs:** (1) **Create new markdown file** in the project panel; (2) right-click `notes.md`, **Delete**; (3) mark a paragraph in `md/comments.md`, **…**, **Add comment**; (4) the same with **Ask**; (5) the eraser (**Clear data**) in the browser tab, **Clear browsing data**; (6) open `md/second.md`, make it **Keep unsaved** as source, press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>. **Covers:** KEY-20, KEY-22, MM-03. **Design:** [dialog](../../design-system/system/patterns/dialog/index.html), [button](../../design-system/system/components/button/index.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -169,7 +169,7 @@ The menus of a tree row, a tab and a text field with the keys are in [KEY-S2](./
 
 ## UX-S11 – Focus, colours and words
 
-**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in **Preview Only**, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. The terminal shows an empty prompt and no agent runs. **Covers:** KEY-27. **Design:** [focus](../../design-system/system/foundations/focus.html), [theme](../../design-system/system/foundations/theme.html), [writing](../../design-system/system/foundations/writing.html).
+**Start:** `preview-test` is open with the three views in three tabs: `md/comments.md` in the preview, `comments.html`, and `http://127.0.0.1:8124/` in a browser tab. The servers `pages` and `remote` run. The terminal shows an empty prompt and no agent runs. **Covers:** KEY-27. **Design:** [focus](../../design-system/system/foundations/focus.html), [theme](../../design-system/system/foundations/theme.html), [writing](../../design-system/system/foundations/writing.html).
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|

@@ -20,7 +20,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 Settings has no list of sections at the left: scroll the page. A change is saved at once; a text field is saved when you leave it.
 
-**Contents:** [SET-S1 – Open and close Settings](#set-s1--open-and-close-settings) · [SET-S2 – Editor and project tree](#set-s2--editor-and-project-tree) · [SET-S3 – Git status](#set-s3--git-status) · [SET-S4 – Logging](#set-s4--logging) · [SET-S5 – Transcription](#set-s5--transcription) · [SET-S6 – Import tools](#set-s6--import-tools) · [SET-S7 – HTML preview and comments](#set-s7--html-preview-and-comments) · [SET-S8 – Settings of one project](#set-s8--settings-of-one-project) · [SET-S9 – The settings file of Erfana](#set-s9--the-settings-file-of-erfana) · [Test data](#test-data)
+**Contents:** [SET-S1 – Open and close Settings](#set-s1--open-and-close-settings) · [SET-S2 – Editor and project tree](#set-s2--editor-and-project-tree) · [SET-S10 – Terminal](#set-s10--terminal) · [SET-S3 – Git status](#set-s3--git-status) · [SET-S4 – Logging](#set-s4--logging) · [SET-S5 – Transcription](#set-s5--transcription) · [SET-S6 – Import tools](#set-s6--import-tools) · [SET-S7 – HTML preview and comments](#set-s7--html-preview-and-comments) · [SET-S8 – Settings of one project](#set-s8--settings-of-one-project) · [SET-S9 – The settings file of Erfana](#set-s9--the-settings-file-of-erfana) · [Test data](#test-data)
 
 ## SET-S1 – Open and close Settings
 
@@ -29,7 +29,7 @@ Settings has no list of sections at the left: scroll the page. A change is saved
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | SET-S1.1 | 2 | Agent | any | Click the gear at the bottom of the left activity bar | **Settings** fills the window |
-| SET-S1.2 | 2 | Agent | any | Open Settings. Scroll from the top to the end | The sections are **Editor**, **Project tree**, **Git status**, **Logging**, **Transcription**, **Import tools**, **HTML preview** and **Comments**, in this order |
+| SET-S1.2 | 2 | Agent | any | Open Settings. Scroll from the top to the end | The sections are **Editor**, **Project tree**, **Terminal**, **Git status**, **Logging**, **Transcription**, **Import tools**, **HTML preview** and **Comments**, in this order |
 | SET-S1.3 | 2 | Agent | any | Open Settings. Press <kbd>Esc</kbd> | Settings closes, and `docs/breaks.md` shows as before |
 | SET-S1.4 | 2 | Agent | any | Open Settings. Click **Close settings** (the cross at the top right) | Settings closes, and `docs/breaks.md` shows as before |
 | SET-S1.5 | 2 | Agent | any | Open Settings. Press <kbd>Tab</kbd> 30 times, with a screenshot after each 5 | Each screenshot shows a focus ring on a control of Settings, and never one behind it |
@@ -37,13 +37,27 @@ Settings has no list of sections at the left: scroll the page. A change is saved
 
 ## SET-S2 – Editor and project tree
 
-**Start:** `manual-test` is open. Only `docs/breaks.md` is open, in **Split Vertical (Side by Side)**. In Settings **Preserve line breaks** is off and **Follow the active tab** is on. **Covers:** SET-01.
+**Start:** `manual-test` is open. Only `docs/breaks.md` is open, in the preview. In Settings **Preserve line breaks** and **Full width Markdown preview** are off and **Follow the active tab** is on. **Covers:** SET-01, SET-18.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | SET-S2.2 | 2 | Agent | any | Open Settings, turn **Preserve line breaks** on and close Settings | In the preview "This is the first line." and "This is the second line." are on two lines. Before the change they were on one. **Undo:** turn it off |
-| SET-S2.3 | 2 | Agent | any | Turn **Preserve line breaks** on. Restart Erfana. Open `docs/breaks.md` in **Preview Only** and look, then open Settings | The preview shows two lines, and the box is on. **Undo:** turn it off |
+| SET-S2.3 | 2 | Agent | any | Turn **Preserve line breaks** on. Restart Erfana. Open `docs/breaks.md` in the preview and look, then open Settings | The preview shows two lines, and the box is on. **Undo:** turn it off |
+| SET-S2.7 | 2 | Agent | any | Press <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> and <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd> to close the project panel and the terminal, and look. Open Settings, turn **Full width Markdown preview** on and close Settings | Before the change the text has empty space at both sides. After it the text goes from edge to edge, and the **Full width** button in the toolbar is highlighted. **Undo:** turn the setting off and open both panels |
+| SET-S2.8 | 2 | Agent | any | Turn **Full width Markdown preview** on. Restart Erfana. Open `docs/breaks.md` and look at the toolbar, then open Settings | The **Full width** button is highlighted, and the box in Settings is on. **Undo:** turn it off |
 | SET-S2.6 | 2 | Agent | any | Open `web/index.html` with **Open as source**. Turn **Follow the active tab** off. Close all folders in the tree. Click the tab `breaks.md` | All folders stay closed. **Undo:** turn it on |
+
+## SET-S10 – Terminal
+
+**Start:** `manual-test` is open. The terminal is open and shows an empty prompt. In Settings **Font size** is `12 px (default)`. **Covers:** SET-19.
+
+| Case | P | Who | OS | Steps | Expected |
+|---|---|---|---|---|---|
+| SET-S10.1 | 3 | Agent | any | Open the list **Font size** | The choices are `10 px`, `11 px`, `12 px (default)`, `13 px`, `14 px`, `16 px`, `18 px`, `20 px` and `24 px` |
+| SET-S10.2 | 2 | Agent | any | Terminal: `echo font-size-test`. Take a picture. Choose `18 px` and close Settings | The same terminal still shows `font-size-test`, and its letters are about one and a half times as high as in the first picture. The text of the project tree has the same size as before. **Undo:** choose `12 px (default)` |
+| SET-S10.3 | 2 | Agent | any | Choose `24 px` and close Settings. Terminal: `echo 1234567890123456789012345678901234567890123456789012345678901234567890` | The line goes on in the next row at the right edge of the panel. All 70 digits can be read, and no letter is cut. **Undo:** choose `12 px (default)` |
+| SET-S10.4 | 2 | Agent | any | Close the terminal with <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>. Choose `18 px`, close Settings and open the terminal again. Terminal: `echo ok` | The letters are large, the text before is still there, and `ok` shows. **Undo:** choose `12 px (default)` |
+| SET-S10.5 | 2 | Agent | any | Choose `18 px`. Restart Erfana, look at the terminal, then open Settings | The letters are large from the start, and **Font size** is `18 px`. **Undo:** choose `12 px (default)` |
 
 ## SET-S3 – Git status
 
@@ -117,7 +131,7 @@ Use only the made-up key `test-key-not-real-1234`. If the system asks for a pass
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| SET-S7.5 | 2 | Agent | any | Open `md/threads.md` in **Preview Only**: it has comment icons. Turn **Comments in Markdown preview** off and close Settings. Shell: `cd ~/erfana-manual/preview-test && git status --short` | The page has no icons, and the toolbar has no **Select mode** and no comment count. The command prints nothing. **Undo:** turn it on |
+| SET-S7.5 | 2 | Agent | any | Open `md/threads.md` in the preview: it has comment icons. Turn **Comments in Markdown preview** off and close Settings. Shell: `cd ~/erfana-manual/preview-test && git status --short` | The page has no icons, and the toolbar has no **Select mode** and no comment count. The command prints nothing. **Undo:** turn it on |
 | SET-S7.6 | 3 | Agent | any | Type `Test Person` in **Your name**. Turn both comment switches off. Click the field **Your name** and type `x` | **Your name** and **Your email (optional)** are grey. The name is still `Test Person`. **Undo:** turn both on and clear the name |
 | SET-S7.7 | 2 | Agent | any | Open `comments.html`. Mark the paragraph "The quick brown fox…", click **…**, then **Add comment** | The dialog **Before your first comment** asks for **Name** |
 | SET-S7.8 | 2 | Agent | any | Type `Test Person` in **Your name**, press <kbd>Tab</kbd> and close Settings. Open `comments.html`, mark the paragraph "The quick brown fox…" and add the comment `One`. Shell: `grep 'comment by' ~/erfana-manual/preview-test/comments.html` | No name question comes. The line starts with `comment by Test Person at`, with no email |

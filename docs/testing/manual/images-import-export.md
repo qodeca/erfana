@@ -48,6 +48,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | IMG-S1.3 | 2 | Agent | any | Click `photo.jpg`, `photo.webp` and `photo.bmp`, one by one | Each one shows the same four colours and `1200 x 800`. The formats are `JPEG`, `WebP` and `BMP` |
 | IMG-S1.4 | 2 | Agent | any | Click `anim.gif`. Take two zoomed screenshots, 1 second apart | The two pictures are different |
 | IMG-S1.5 | 2 | Agent | any | Click `logo.svg`. Click **Zoom in** until 500%. Zoom into the edge of the white circle | A green rectangle with a white circle, `200 x 100`. The edge of the circle has no steps |
+| IMG-S1.20 | 1 | Agent | any | Click `logo.svg`. Click **Open as source** in the toolbar | A second tab `logo.svg` with the icon `<>` shows text that starts with `<svg` or `<?xml`. The picture stays in its own tab |
+| IMG-S1.21 | 2 | Agent | any | Click a `.png` file and look at the toolbar | There is no **Open as source** |
 | IMG-S1.6 | 2 | Agent | any | Click `multi.ico` | A small square with the four colours shows, and the format is `ICO` |
 | IMG-S1.7 | 2 | Agent | any | Click `broken.png` | An error text and **Reload** show, in place of the picture |
 | IMG-S1.8 | 3 | Agent | any | Click `photo.png`. Make the editor area narrow until the details at the left are cut | All buttons at the right are still whole, and nothing covers the picture |
@@ -95,7 +97,7 @@ The same notices for a text file: [editor, ED-S9](./editor.md).
 
 ## EX-S1 – Export Markdown to PDF and Word
 
-**Start:** `docs/export.md` is open in **Split Vertical (Side by Side)**, and `exports` is empty. **Covers:** EX-01
+**Start:** `docs/export.md` is open in the preview, and `exports` is empty. **Covers:** EX-01
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -105,15 +107,15 @@ The same notices for a text file: [editor, ED-S9](./editor.md).
 | EX-S1.4 | 2 | Agent | any | **After EX-S1.3.** Use **Word text** and **Word pictures** on `export.docx` | The text has "Alpha item", "Blue boat" and "The last words of the export page." The number of pictures is 2: the photo and the diagram |
 | EX-S1.15 | 3 | Person | any | Export `docs/export.md` to Word and open the file in a word processor | It opens with no repair question. The heading, list, table, photo and diagram are in the order of the page |
 | EX-S1.5 | 2 | Agent | any | **Batch.** Click **Export to PDF**, then **Cancel** in the system dialog | No message shows and `exports` is empty |
-| EX-S1.6 | 2 | Agent | any | Click **Editor Only**. Read the tooltips of both export buttons | Both are greyed out, and both tooltips have "switch to preview or split mode" |
-| EX-S1.7 | 2 | Agent | any | Click **Preview Only**, then **Export to PDF**, and save in `exports`. Use **PDF text** | The text has "The last words of the export page." |
-| EX-S1.8 | 1 | Agent | any | **Batch.** Click at the end of the last line in the editor, type ` NEW-WORDS-77` and click **Export to PDF**. Then save in `exports` and use **PDF text** | The text has `NEW-WORDS-77` |
+| EX-S1.16 | 2 | Agent | any | Open `docs/export.md` as source and look at the toolbar | There is no **Export to PDF** and no **Export to Word** |
+| EX-S1.7 | 2 | Agent | any | Scroll the preview to its end, click **Export to PDF**, and save in `exports`. Use **PDF text** | The text has "The last words of the export page." |
+| EX-S1.8 | 1 | Agent | any | Open `docs/export.md` as source. Click at the end of the last line, type ` NEW-WORDS-77` and wait 4 seconds. Click the tab of the preview, click **Export to PDF**, save in `exports` and use **PDF text** | The text has `NEW-WORDS-77` |
 | EX-S1.9 | 2 | Agent | any | Shell: `echo old > ~/erfana-manual/exports/export.pdf`. Click **Export to PDF**, save with that name and answer **Replace** / **Yes**. Shell: `head -c 5 ~/erfana-manual/exports/export.pdf` | It prints `%PDF-`. **Project unchanged** prints `READY` |
-| EX-S1.10 | 2 | Agent | any | **Batch.** Open `docs/remote.md` in **Preview Only**. Click **Export to Word** and save in `exports` | **Remote images skipped** says "1 remote image(s) were not embedded (blocked for security)". **Word pictures** says 0 |
-| EX-S1.14 | 2 | Agent | any | **Batch.** Open `docs/export-broken.md` in **Preview Only**: the second diagram shows an error. Click **Export to Word** and save in `exports` | **Diagram conversion warning** says "1 of 2 diagram(s) could not be converted". **Word pictures** says 1, and the text has "Text between." and "Text after." |
+| EX-S1.10 | 2 | Agent | any | **Batch.** Open `docs/remote.md` in the preview. Click **Export to Word** and save in `exports` | **Remote images skipped** says "1 remote image(s) were not embedded (blocked for security)". **Word pictures** says 0 |
+| EX-S1.14 | 2 | Agent | any | **Batch.** Open `docs/export-broken.md` in the preview: the second diagram shows an error. Click **Export to Word** and save in `exports` | **Diagram conversion warning** says "1 of 2 diagram(s) could not be converted". **Word pictures** says 1, and the text has "Text between." and "Text after." |
 | EX-S1.11 | 2 | Agent | mac | Shell: `cd ~/erfana-manual/exports && echo old > export.pdf && chmod 444 export.pdf`. **Export to PDF**, save with that name and answer **Replace**. Shell: `cat ~/erfana-manual/exports/export.pdf` | **Export failed** shows with a reason, and the command prints `old`. **Undo:** `npm run manual -- reset exports` |
 | EX-S1.12 | 2 | Agent | any | Make the editor area narrow until both export buttons are gone from the toolbar. Click **More actions** (…), then **Export to PDF**, and save in `exports` | The menu has **Export to PDF** and **Export to Word**, and `export.pdf` is in `exports` |
-| EX-S1.13 | 2 | Agent | any | Open `docs/export-comment.md` in **Preview Only**: one comment icon shows. Export it to PDF and to Word. Use **PDF text**, **PDF pages** and **Word text** | Both files have "The release ships when every check is green." Neither has "Please review this.", and the page picture has no comment icon |
+| EX-S1.13 | 2 | Agent | any | Open `docs/export-comment.md` in the preview: one comment icon shows. Export it to PDF and to Word. Use **PDF text**, **PDF pages** and **Word text** | Both files have "The release ships when every check is green." Neither has "Please review this.", and the page picture has no comment icon |
 
 ## EX-S2 – Export an HTML page to PDF
 

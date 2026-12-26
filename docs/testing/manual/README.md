@@ -68,7 +68,8 @@ A **scenario** (`TREE-S3`) is one job of a user. A **case** (`TREE-S3.2`) is one
 | **Click** | One left click. In a menu or list, choose that item |
 | **Highlight** | Select text, by a double-click, a drag, or <kbd>Shift</kbd> and the arrow keys |
 | **Mark** | Turn Select mode on (<kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>), then click that part of the page. An outline and the button **…** show |
-| **Type in** a file | A Markdown file opens in **Preview Only**, where you cannot type. If you see no line numbers, click **Editor Only** in the toolbar first. The same is true for "click the end of the text" and for a highlight that a case makes in the editor |
+| **Type in** a file | A click on a Markdown file opens its **preview**, where you cannot type. If you see no line numbers, click **Open as source** in the toolbar first and work in the new tab. The same is true for "click the end of the text" and for a highlight that a case makes in the editor |
+| Open a file **as source** | Right-click it in the tree and click **Open as source**. The tab has the icon `<>` before the name. "In the preview" means the tab that a click on the file opens |
 | **Shell:** | Your own command tool. Never the screen. Start each command with the full folder: `cd ~/erfana-manual/tree-test && …` |
 | **Terminal:** | Type it in the terminal panel inside Erfana |
 | **Echo agent** | A stand-in for an AI agent. Terminal: `tee ../prompt.log`. It is a running program, so Erfana sends prompts to it, and you read them in the file `prompt.log` beside the project. The screen shows each prompt two times; count only in the file. <kbd>Ctrl+C</kbd> stops it |

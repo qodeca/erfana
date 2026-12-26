@@ -54,7 +54,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S2.3 | 3 | Agent | any | **After TREE-S2.2.** Click the tab `README.md`. | `docs` and `deep` close again, and `README.md` is underlined |
 | TREE-S2.4 | 2 | Agent | any | Read the tooltip of the warning icon before `.env.example`, then of the one before `server.key`. | Each says **Sensitive file - may contain credentials** |
 | TREE-S2.5 | 2 | Agent | any | Zoom into the row `link.md`. | A chain link icon is before its name. `README.md` has none |
-| TREE-S2.6 | 2 | Agent | any | Right-click `page.html` and click **Open as source**. | A tab with the text `<!doctype html>` opens in the editor |
+| TREE-S2.6 | 2 | Agent | any | Right-click `page.html` and click **Open as source**. | A tab with the icon `<>` shows the text `<!doctype html>` |
 | TREE-S2.7 | 2 | Agent | any | Right-click `page.html` and click **Open in default browser**. | A page with the heading **Page** opens in the web browser of the system. **Undo:** close that browser tab |
 | TREE-S2.8 | 3 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && ls -a`. Then read the first level of the tree. | `ls` prints `.git` and `node_modules`. The tree shows neither |
 
@@ -65,14 +65,16 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | TREE-S3.1 | 2 | Agent | any | Restart Erfana, so that nothing is copied. Right-click the folder `docs`. | In order: **Cut**, **Copy**, **New File**, **New Folder**, **Rename**, **Import...**, **Delete**, **Reveal in Finder** / **Reveal in Explorer**. There is no **Paste** |
-| TREE-S3.2 | 2 | Agent | any | Restart Erfana, so that nothing is copied. Right-click `README.md`. | In order: **Cut**, **Copy**, **Rename**, **Delete**, **Reveal in Finder** / **Reveal in Explorer** |
+| TREE-S3.2 | 2 | Agent | any | Restart Erfana, so that nothing is copied. Right-click `README.md`. | In order: **Open as source**, **Cut**, **Copy**, **Rename**, **Delete**, **Reveal in Finder** / **Reveal in Explorer** |
 | TREE-S3.3 | 2 | Agent | any | Right-click `page.html`. | **Open as source** and **Open in default browser** are the first two items |
+| TREE-S3.20 | 1 | Agent | any | Right-click `README.md` and click **Open as source**. | A tab with the icon `<>` shows `# Tree test` with line numbers |
+| TREE-S3.21 | 2 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && printf PK > pack.zip && echo a=1 > plain.toml`. Right-click `pack.zip`, close the menu, then right-click `plain.toml`. | The menu of `plain.toml` starts with **Open as source**. The menu of `pack.zip` does not have it |
 | TREE-S3.4 | 3 | Agent | any | Right-click the project folder's own row `tree-test`. Then right-click `docs`. | **Cut**, **Copy** and **Delete** show a shortcut for `docs` and none for `tree-test` |
 | TREE-S3.5 | 1 | Agent | any | Right-click the project folder's own row, click **Delete** and confirm. | An error message shows, and `ls ~/erfana-manual/tree-test` still prints `README.md` and `docs`. If the folder is gone: `npm run manual -- setup tree-test` |
 | TREE-S3.6 | 2 | Agent | any | **Batch.** Right-click `README.md`, click **Rename**, type `GUIDE.md`, press <kbd>Enter</kbd>. | The message says **Item renamed successfully**. `cat GUIDE.md` prints `# Tree test`, and `README.md` is gone from the disk |
 | TREE-S3.7 | 1 | Agent | any | Right-click `docs/a.md`, click **Rename**, type `b.md` and press <kbd>Enter</kbd>. | The dialog stays open and says **A file with this name already exists**. On the disk `docs/a.md` has `text a` and `docs/b.md` has `text b` |
 | TREE-S3.8 | 2 | Agent | any | Rename the folder `docs` to `papers` with its menu. | `docs` is gone from the disk, and `ls papers` prints `a.md`, `b.md`, `clash.md`, `deep`, `erfana-trash.md` and `run.log` |
-| TREE-S3.9 | 1 | Agent | any | Open `docs/a.md` and click **Editor Only**. Rename it in the tree to `a2.md`. Type a word in the old tab and wait 5 seconds. | The old tab shows **a.md (deleted)** and has the word. `ls docs` prints `a2.md` and no `a.md` |
+| TREE-S3.9 | 1 | Agent | any | Open `docs/a.md` as source. Rename it in the tree to `a2.md`. Type a word in the old tab and wait 5 seconds. | The old tab shows **a.md (deleted)** and has the word. `ls docs` prints `a2.md` and no `a.md` |
 | TREE-S3.10 | 2 | Agent | any | Right-click `docs`, click **New File**, type `from-menu` and press <kbd>Enter</kbd>. | `docs/from-menu.md` is on the disk |
 | TREE-S3.11 | 2 | Agent | any | Right-click `docs/a.md` and click **Reveal in Finder** / **Reveal in Explorer**. | The file manager shows the folder `docs` with `a.md` selected. **Undo:** close that window |
 | TREE-S3.12 | 3 | Agent | any | Make the window 700 px high. Right-click the lowest visible row. | All items from **Cut** to the **Reveal** item are inside the window. **Undo:** make the window 1400 × 900 |
@@ -96,7 +98,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S4.10 | 1 | Agent | any | Cut the folder `docs` and paste into `docs/deep`. | The error says **Cannot move a folder into its own subfolder**, and `git status --short` in `tree-test` prints nothing |
 | TREE-S4.11 | 2 | Agent | any | Copy the folder `docs` and paste into `inbox`. Shell: `cd ~/erfana-manual/tree-test && diff -r docs inbox/docs`. | `diff` prints nothing |
 | TREE-S4.12 | 2 | Agent | any | Focus the row `docs/a.md`. Press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, focus `inbox/clash.md` and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | `inbox/a.md` has `text a`: the copy goes to the folder of the focused file |
-| TREE-S4.13 | 2 | Agent | any | Open `docs/a.md` in **Editor Only**. Click the folder `docs`. Highlight `text` in the editor, press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, then <kbd>→</kbd> and <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | The editor shows `texttext a`. `ls docs` prints no new file |
+| TREE-S4.13 | 2 | Agent | any | Open `docs/a.md` as source. Click the folder `docs`. Highlight `text` in the editor, press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, then <kbd>→</kbd> and <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | The editor shows `texttext a`. `ls docs` prints no new file |
 | TREE-S4.14 | 2 | Agent | any | Copy `docs/a.md`. Shell: `cd ~/erfana-manual/tree-test && rm docs/a.md`. Paste into `inbox`. | An error message shows, and `inbox/a.md` is not on the disk |
 | TREE-S4.15 | 2 | Agent | any | **Batch.** Copy `link.md` and paste into `inbox`. | The warning **Symlink Copied** shows |
 | TREE-S4.16 | 1 | Agent | any | Cut the folder `pack` and paste into `inbox`, which has another `pack`. Read the dialog and press <kbd>Enter</kbd> as the first key. | The dialog said **A folder named "pack" already exists in the target folder. Do you want to replace it?** `pack/new.md` and `inbox/pack/only-here.md` are both still on the disk |
@@ -154,7 +156,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S7.3 | 1 | Agent | any | Shell on macOS: `find ~/.Trash -name 'erfana-trash*'`, and count the lines. Right-click `docs/erfana-trash.md`, click **Delete**, then **Move to Trash** / **Move to Recycle Bin**. | The file is gone from `docs`. The same command prints one line more. If the system refuses the command, or on Windows, look for the file in the Trash / Recycle Bin window |
 | TREE-S7.4 | 1 | Person | any | **After TREE-S7.3.** Put the file back from the Trash / Recycle Bin. | `docs/erfana-trash.md` shows in the tree again and has the text `delete this file` |
 | TREE-S7.5 | 1 | Agent | any | Right-click the folder `erfana-trash-folder`, click **Delete**, read the dialog and click **Move to Trash** / **Move to Recycle Bin**. | **Delete Folder** said **“erfana-trash-folder” and everything in it**. The folder is gone from the project, and it is in the Trash / Recycle Bin with `one.md` and `two.md` |
-| TREE-S7.6 | 1 | Agent | any | Open `docs/b.md` in **Editor Only**. Delete it in the tree and confirm. Type a word in the tab and wait 5 seconds. | The tab shows **b.md (deleted)** and has the text and the word. `docs/b.md` is not on the disk |
+| TREE-S7.6 | 1 | Agent | any | Open `docs/b.md` as source. Delete it in the tree and confirm. Type a word in the tab and wait 5 seconds. | The tab shows **b.md (deleted)** and has the text and the word. `docs/b.md` is not on the disk |
 | TREE-S7.7 | 1 | Person | any | Copy `tree-test` to a network drive or into WSL and open the copy. Delete `docs/a.md` and confirm. In the second dialog click **Cancel**. | The second dialog was **Delete permanently?**, and `docs/a.md` is still there |
 | TREE-S7.8 | 1 | Person | any | In the same copy delete `docs/a.md`, confirm, and click **Delete permanently**. | `docs/a.md` is gone |
 | TREE-S7.9 | 2 | Agent | win | Terminal: `cd docs`. Delete the folder `docs` in the tree and confirm. | An error says **“docs” is in use – close the programs or terminals using it, then try again.** **Delete permanently?** does not show, and `docs` is still on the disk |
@@ -194,7 +196,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S9.6 | 2 | Agent | any | Terminal: `git switch --detach`. | The bar shows **HEAD (detached)** |
 | TREE-S9.9 | 2 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && rm docs/b.md`. | The bar shows `D1` |
 | TREE-S9.10 | 2 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && echo x > docs/new2.md && git add docs/new2.md && git mv docs/a.md docs/moved.md`. | `new2.md` and `moved.md` have the badge **A**, and the bar shows `D1` and `A2`: Erfana shows a move as a deleted and an added file |
-| TREE-S9.11 | 2 | Agent | any | Shell, first line: `cd ~/erfana-manual/tree-test && git switch -c other && echo B > docs/a.md && git commit --no-gpg-sign -am b`. Second line: `cd ~/erfana-manual/tree-test && git switch main && echo A > docs/a.md && git commit --no-gpg-sign -am a && git merge other`. Open `docs/a.md` in **Editor Only**. | `a.md` has the badge **!**, `docs` has a dot, and the bar shows `!1`. The editor shows a line that starts with `<<<<<<<`. **Undo:** Shell: `cd ~/erfana-manual/tree-test && git merge --abort` |
+| TREE-S9.11 | 2 | Agent | any | Shell, first line: `cd ~/erfana-manual/tree-test && git switch -c other && echo B > docs/a.md && git commit --no-gpg-sign -am b`. Second line: `cd ~/erfana-manual/tree-test && git switch main && echo A > docs/a.md && git commit --no-gpg-sign -am a && git merge other`. Open `docs/a.md` as source. | `a.md` has the badge **!**, `docs` has a dot, and the bar shows `!1`. The editor shows a line that starts with `<<<<<<<`. **Undo:** Shell: `cd ~/erfana-manual/tree-test && git merge --abort` |
 | TREE-S9.7 | 3 | Agent | any | Open the project `no-md`, which is not a git project. | There is no bar under the tree and no error message |
 | TREE-S9.8 | 3 | Agent | any | Open the project `git-many`. Read the tooltip of the warning icon in the bar. | **Too many changes - showing first 10,000 files** |
 
