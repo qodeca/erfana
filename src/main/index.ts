@@ -746,16 +746,16 @@ app.on('before-quit', (event): Promise<void> | undefined => {
           () => projectLockService.dispose(),
           LOCK_DISPOSE_TIMEOUT_MS
         ),
-      // Best-effort: the remaining disposers run together, bounded by the same
-      // helper the lock release uses — so the timer is cleared on both branches and
-      // a timeout leaves a log line instead of passing silently.
-      // `Promise.allSettled` swallows individual failures so one bad disposer
-      // can't cancel the others.
+      // Best-effort: the remaining disposers run together, bounded by the same helper the
+      // lock release uses — so the timer is cleared on both branches and a timeout leaves a
+      // log line instead of passing silently. `Promise.allSettled` swallows individual
+      // failures so one bad disposer can't cancel the others.
       () =>
         disposeWithin(
           'best-effort disposers',
           async () => {
             await Promise.allSettled([
+              globalSettingsService.flush(), // a setting changed just before the quit reaches disk (#694)
               fileWatcherService.dispose(),
               directoryWatcherService.dispose(),
               terminalService.dispose(),

@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ForegroundRead } from '../terminalForegroundRead'
 import { PromptSender, type PromptTerminals } from './promptSend'
-import { CONPTY_FIRST_PIECE_CHARS, ENTER_MIN_QUIET_MS, ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE } from '../../../shared/terminal/inputSettle'
+import { CONPTY_FIRST_PIECE_BYTES, ENTER_MIN_QUIET_MS, ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE } from '../../../shared/terminal/inputSettle'
 
 const logger = vi.hoisted(() => ({ trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }))
 vi.mock('../LoggingService', () => ({ logger }))
@@ -39,9 +39,11 @@ describe('PromptSender (#530 slice 4, QG A13)', () => {
   })
 
   it('asks the settle rule for the ConPTY long-paste quiet time only for a long paste on Windows', async () => {
-    const long = 'x'.repeat(CONPTY_FIRST_PIECE_CHARS + 1)
+    const long = 'x'.repeat(CONPTY_FIRST_PIECE_BYTES + 1)
     for (const [platform, text, quiet] of [
       ['win32', long, ENTER_MIN_QUIET_MS_CONPTY_LONG_PASTE],
+      // 6,000 characters of 3 bytes: ConPTY's rate is per KiB, 18 of them at 200 ms (#692)
+      ['win32', '字'.repeat(6000), 3600],
       ['win32', 'Explain this', ENTER_MIN_QUIET_MS],
       ['darwin', long, ENTER_MIN_QUIET_MS]
     ] as const) {

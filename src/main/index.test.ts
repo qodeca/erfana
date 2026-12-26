@@ -339,7 +339,8 @@ describe('Main Process - Window Creation', () => {
         }),
         // Returns an unsubscribe, like the real service: the preview teardown
         // calls it on quit.
-        onSettingsChanged: vi.fn(() => () => {})
+        onSettingsChanged: vi.fn(() => () => {}),
+        flush: vi.fn(() => Promise.resolve())
       }
     }))
 
@@ -443,7 +444,8 @@ describe('Main Process - Window Creation', () => {
         ensureModel: vi.fn(),
         listInstalledModels: vi.fn(() => Promise.resolve([])),
         getModelInfo: vi.fn(() => ({ size: 0, installed: false })),
-        deleteModel: vi.fn()
+        deleteModel: vi.fn(),
+        dispose: vi.fn(() => Promise.resolve())
       }
     }))
 
@@ -1106,6 +1108,25 @@ describe('Main Process - Window Creation', () => {
       try {
         await run({ preventDefault: vi.fn() })
         expect(killActiveLibreOfficeProbes).toHaveBeenCalledTimes(1)
+      } finally {
+        cleanup()
+      }
+    })
+
+    it('should wait for a settings save in progress before app.exit(0) (#694)', async () => {
+      const { globalSettingsService } = (await import('./services/GlobalSettingsService')) as any
+      let saved: () => void = () => undefined
+      globalSettingsService.flush.mockReturnValue(new Promise<void>((resolve) => { saved = resolve }))
+      const { run, cleanup } = await loadAndGetBeforeQuit()
+
+      try {
+        const quitting = run({ preventDefault: vi.fn() })
+        await vi.waitFor(() => expect(globalSettingsService.flush).toHaveBeenCalledTimes(1))
+        expect(mockApp.exit).not.toHaveBeenCalled()
+
+        saved()
+        await quitting
+        expect(mockApp.exit).toHaveBeenCalledWith(0)
       } finally {
         cleanup()
       }
