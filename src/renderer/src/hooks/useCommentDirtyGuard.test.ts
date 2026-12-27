@@ -7,7 +7,7 @@
 import { act, renderHook } from '@testing-library/react'
 import type { DockviewApi } from 'dockview'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { editorSaveRegistry } from '../services/editorSaveRegistry'
+import { editorSaveRegistry, type SaveIfUnchangedResult } from '../services/editorSaveRegistry'
 import { useProjectStore } from '../stores/useProjectStore'
 import { useCommentDirtyGuard } from './useCommentDirtyGuard'
 
@@ -38,6 +38,7 @@ describe('useCommentDirtyGuard', () => {
   } as unknown as DockviewApi
   let conflict = false
   const save = vi.fn(async () => true)
+  const saveIfUnchanged = vi.fn(async (): Promise<SaveIfUnchangedResult> => 'saved')
   const release = vi.fn()
   const holdAutosave = vi.fn(() => release)
   let unregister: () => void
@@ -46,6 +47,7 @@ describe('useCommentDirtyGuard', () => {
     conflict = false
     unregister = editorSaveRegistry.register(editor.id, {
       save,
+      saveIfUnchanged,
       hasConflict: () => conflict,
       holdAutosave
     })
@@ -83,7 +85,8 @@ describe('useCommentDirtyGuard', () => {
     await act(async () => {
       await expect(result.current.save()).resolves.toBe(true)
     })
-    expect(save).toHaveBeenCalled()
+    expect(saveIfUnchanged).toHaveBeenCalledOnce()
+    expect(save, 'a plain save would write over a newer file').not.toHaveBeenCalled()
     act(() => useProjectStore.setState({ dirtyPanelIds: new Set() }))
     expect(result.current.state).toBe('clean')
     expect(result.current.justSaved).toBe(true)
@@ -116,7 +119,7 @@ describe('useCommentDirtyGuard', () => {
   })
 
   it('a save of ours that does not land does not count as saved', async () => {
-    save.mockResolvedValueOnce(false)
+    saveIfUnchanged.mockResolvedValueOnce('failed')
     useProjectStore.setState({ dirtyPanelIds: new Set([editor.id]) })
     const { result } = renderHook(() => useCommentDirtyGuard(FILE))
     await act(async () => {
@@ -126,13 +129,28 @@ describe('useCommentDirtyGuard', () => {
     expect(result.current.cleared).toBe('clean')
   })
 
+  it('a file that is newer than the tab knew is not overwritten: the save finds the conflict and the guard shows it', async () => {
+    saveIfUnchanged.mockImplementationOnce(async () => {
+      conflict = true // the tab's own check before the write
+      return 'blocked'
+    })
+    useProjectStore.setState({ dirtyPanelIds: new Set([editor.id]) })
+    const { result } = renderHook(() => useCommentDirtyGuard(FILE))
+    expect(result.current.state).toBe('dirty')
+    await act(async () => {
+      await expect(result.current.save()).resolves.toBe(false)
+    })
+    expect(result.current.state).toBe('conflict')
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('R-024 a tab in the changed-on-disk conflict is "conflict" and is never saved from here', async () => {
     conflict = true
     useProjectStore.setState({ dirtyPanelIds: new Set([editor.id]) })
     const { result } = renderHook(() => useCommentDirtyGuard(FILE))
     expect(result.current.state).toBe('conflict')
     await expect(result.current.save()).resolves.toBe(false)
-    expect(save).not.toHaveBeenCalled()
+    expect(saveIfUnchanged).not.toHaveBeenCalled()
   })
 
   it('Go to tab does nothing when the dirty tab has gone from the layout', () => {

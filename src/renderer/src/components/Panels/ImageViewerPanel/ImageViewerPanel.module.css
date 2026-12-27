@@ -118,9 +118,9 @@
  * ============================================ */
 
 .toolbarMetadata {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
+  /* A block of text, not a flex box: only then does the ellipsis show where the details are cut. */
+  display: block;
+  white-space: nowrap;
   /* UX-8: the metadata group is what gives way in a narrow split layout, so the
      status slot never shifts the zoom controls sideways mid-click.
 
@@ -132,6 +132,10 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.metadataItem + .metadataItem {
+  margin-inline-start: var(--space-4);
 }
 
 .metadataItem {
@@ -434,6 +438,11 @@
   text-overflow: ellipsis;
   /* Override dockview's inherited user-select: none (issue #211). */
   user-select: text;
+}
+
+/* Nothing to say: its room goes to the details. The margin stays, so a message moves no zoom control (UX-8). */
+.statusSlot:empty {
+  flex-basis: 0;
 }
 
 /* ============================================

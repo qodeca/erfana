@@ -40,6 +40,7 @@ import { getImageFormat } from '../../../utils/imageUtils'
 import { openAsSource } from '../../../utils/openFileInPanel'
 import { getBasename, sanitizeFileName } from '../../../utils/fileUtils'
 import { formatTabTitle } from '../../../utils/tabTitle'
+import { OPEN_AS_SOURCE_LABEL } from '../../Editor/fileTab/components/markdownToolbarCopy'
 import { TEST_IDS } from '../../../constants/testids'
 import { useFileChangeSubscription } from '../../../hooks/useFileChangeSubscription'
 import { DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
@@ -401,7 +402,7 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
           {/* A picture made of text is repaired in its text, and no toolbar shows here */}
           {isSvgFile(filePath) && (
             <button type="button" className={styles.bannerButton} onClick={showSource}>
-              Open as source
+              {OPEN_AS_SOURCE_LABEL}
             </button>
           )}
         </div>

@@ -103,6 +103,7 @@ export function SourceCodeToolbar(props: SourceCodeToolbarProps): JSX.Element {
           {
             kind: 'pinned' as const,
             id: 'modified',
+            yields: true,
             content: (
               <span className="modified-indicator" aria-hidden="true" data-testid={TEST_IDS.MODIFIED_INDICATOR}>
                 ●

@@ -4869,7 +4869,7 @@
       "quote": "- `ImageViewerPanel.module.css` - The panel's styles, as a CSS module",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:63",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:64",
       "match": "import styles from './ImageViewerPanel.module.css'",
       "note": "Said \"The one remaining CSS module in the app\" – an absence claim no line proves; reworded to what the import shows."
     },
@@ -5378,7 +5378,7 @@
       "quote": "(`ToolbarOverflow/ToolbarOverflow.tsx:278`, shared by the Markdown and Mermaid toolbars, and `ImageViewerToolbar.tsx:173`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ToolbarOverflow/ToolbarOverflow.tsx:387",
+      "source": "src/renderer/src/components/ToolbarOverflow/ToolbarOverflow.tsx:392",
       "match": "role={toolbarLabel ? 'toolbar' : undefined}"
     },
     {
@@ -5397,7 +5397,7 @@
       "quote": "`MarkdownToolbar.css` types its separator width as a pixel literal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/fileTab/components/MarkdownToolbar.css:137",
+      "source": "src/renderer/src/components/Editor/fileTab/components/MarkdownToolbar.css:142",
       "match": "width: 1px;"
     },
     {
@@ -5470,7 +5470,7 @@
       "quote": "`ImageViewerPanel.module.css` sets it on four (`:117`, `:307`, `:409`, `:499`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:526",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:535",
       "match": "user-select: text;",
       "note": "Fourth rule moved from :518 to :499 after the screen-reader removal; quote line number updated."
     },
@@ -20224,7 +20224,7 @@
       "quote": "# - Toolbar shows \"Reloaded from disk\" (1 second)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/fileTab/components/toolbarParts.tsx:63",
+      "source": "src/renderer/src/components/Editor/fileTab/components/toolbarParts.tsx:65",
       "match": "            Reloaded from disk"
     },
     {
@@ -21687,7 +21687,7 @@
       "quote": "check the frontmatter (`frontmatterParser.ts`, uses `JSON_SCHEMA`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/frontmatterParser.ts:90",
+      "source": "src/renderer/src/utils/frontmatterParser.ts:97",
       "match": "schema: yaml.JSON_SCHEMA"
     },
     {
@@ -25112,7 +25112,7 @@
       "quote": "Full-screen exit is handled by Escape.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:190",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:191",
       "match": "onEscape: fullScreen.close,",
       "note": "Re-pointed: the old source line only mapped Escape to the generic fullscreen action; this line shows Escape closes full screen."
     },
@@ -26697,7 +26697,7 @@
       "quote": "repainting when the file changes on disk",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:148",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:149",
       "match": "const watch = useFileChangeSubscription(filePath, {"
     },
     {
@@ -36033,7 +36033,7 @@
       "quote": "drag to pan, or double-select to toggle fit and 100%",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:331",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:332",
       "match": "onDoubleClick={transform.handleDoubleClick}"
     },
     {
@@ -36083,7 +36083,7 @@
       "quote": "<kbd>Esc</kbd> exits full screen",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:190",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:191",
       "match": "onEscape: fullScreen.close,",
       "test": "src/renderer/src/components/Panels/ImageViewerPanel/hooks/useImageViewerTransform.test.ts",
       "note": "Escape is routed to the full-screen overlay's close handler; the toolbar button also reads 'Exit full screen (Escape)' (ImageViewerToolbar.tsx:306)"
@@ -36257,7 +36257,7 @@
       "quote": "**How to reach them:** Focus the image tab.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:177",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:178",
       "match": "return Boolean(panelRef.current?.contains(active) || overlayRef.current?.contains(active))",
       "note": "Key handler returns early unless focus is inside the panel or its full-screen overlay"
     },
@@ -36299,7 +36299,7 @@
       "quote": "The button is not there in full screen.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:297",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:298",
       "match": "isSvgFile(filePath) && !inFullScreen ? showSource : undefined"
     },
     {
@@ -37425,7 +37425,7 @@
       "quote": "| Image pan; leave full screen | Arrow keys; <kbd>Esc</kbd> | Same |",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:190",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:191",
       "match": "onEscape: fullScreen.close",
       "note": "Ledger fix: the logic line names the action \"fullscreen\" (toggle); the wiring shows Escape closes full screen, matching the page."
     },
@@ -41264,7 +41264,7 @@
       "quote": "image tabs show **(deleted)**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:214",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx:215",
       "match": "formatTabTitle(getBasename(filePath) || 'Image', false, watch.isFileDeleted)"
     },
     {
@@ -52941,7 +52941,7 @@
       "quote": "lists `.controlButton[aria-disabled='true']` (and its `:hover`) alongside `.spinner`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:581",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:590",
       "match": ".controlButton[aria-disabled='true']:hover {"
     },
     {
@@ -56766,7 +56766,7 @@
       "quote": "3. Select **Open preview**, the last button of the source toolbar, to go back to the preview.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/fileTab/components/SourceCodeToolbar.tsx:129",
+      "source": "src/renderer/src/components/Editor/fileTab/components/SourceCodeToolbar.tsx:130",
       "match": "id: 'open-preview',"
     },
     {
@@ -56859,7 +56859,7 @@
       "quote": "When the toolbar is too narrow, the buttons that do not fit are in its **More actions** (…) menu.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/fileTab/components/SourceCodeToolbar.tsx:144",
+      "source": "src/renderer/src/components/Editor/fileTab/components/SourceCodeToolbar.tsx:145",
       "match": "<ToolbarOverflow",
       "note": "#461: the Markdown toolbar renders through ToolbarOverflow."
     },
@@ -56920,7 +56920,7 @@
       "quote": "**Open preview**, the last button of the source toolbar, goes back",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/fileTab/components/SourceCodeToolbar.tsx:129",
+      "source": "src/renderer/src/components/Editor/fileTab/components/SourceCodeToolbar.tsx:130",
       "match": "id: 'open-preview',"
     },
     {

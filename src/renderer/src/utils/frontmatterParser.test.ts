@@ -279,6 +279,29 @@ Content`
       expect(result.frontmatter?.description).toBe('This is a long\nmultiline description\n')
     })
 
+    it('does not draw a small block that repeats itself into a huge one', () => {
+      // 500 items, named 500 times: about 3 KB of text, 250,000 values
+      const list = Array(500).fill('1').join(',')
+      const repeated = Array(500).fill('*a').join(',')
+      const result = extractFrontmatter(`---\na: &a [${list}]\nb: [${repeated}]\n---\nContent`)
+
+      expect(result.frontmatter).toBeNull()
+      expect(result.parseError).toBe(true)
+      expect(result.rawFrontmatter).toContain('too many values')
+      expect(result.rawFrontmatter?.length).toBeLessThan(1100)
+      expect(result.body).toBe('Content')
+    })
+
+    it('does not draw a block that holds itself', () => {
+      expect(extractFrontmatter('---\na: &a [1, *a]\n---\nContent').frontmatter).toBeNull()
+    })
+
+    it('still draws a long plain list, and a name used a few times', () => {
+      const long = extractFrontmatter(`---\nlist: [${Array(5000).fill('1').join(',')}]\n---\n`)
+      expect(long.frontmatter?.list).toHaveLength(5000)
+      expect(extractFrontmatter('---\na: &a [1, 2]\nb: *a\n---\n').frontmatter).toEqual({ a: [1, 2], b: [1, 2] })
+    })
+
     it('should reject frontmatter exceeding size limit (100KB)', () => {
       // Create frontmatter larger than 100KB
       const largeValue = 'x'.repeat(101_000)

@@ -45,7 +45,7 @@ The status is `proposed` because the owner approved the running app and has not 
 
 - **Source code tab** – a Markdown file, another file, Wrap lines off and on, not saved, loading, load error.
 - **Markdown preview tab** – Full width off and on; loading and load error as in the source code tab.
-- **HTML preview** – full, narrow and minimal row. **Image viewer** – an SVG.
+- **HTML preview** – full, narrow and minimal row. **Image viewer** – an SVG. Not drawn: a stopped HTML preview and an SVG that cannot be shown have no toolbar, so **Open as source** is a button of their own screen, after **Reload**, in the look those screens already had.
 - **Project tree menu** – a text file (Open as source first), a file that holds no text (no such item).
 - **Settings** – Full width Markdown preview off and on, Terminal font size.
 - **Home** – a low and a tall window. **File menu** – Open project, Change project.

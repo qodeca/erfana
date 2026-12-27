@@ -45,12 +45,14 @@ export const SPACER: ToolbarEntry = { kind: 'spacer', id: 'spacer', className: '
 /**
  * "Auto-saving..." and "Reloaded from disk". The live region is PERMANENTLY
  * mounted (pinned, so it never moves into the menu): one that enters the DOM at
- * the same moment its text appears is not announced (WCAG 2.2 4.1.3, #70 UX-1).
+ * the same moment its text appears is not announced (WCAG 2.2 4.1.3, #70 UX-1). The words
+ * take only free room: a save must not move a button for a second.
  */
 export function statusEntry({ isAutoSaving = false, isReloading }: { isAutoSaving?: boolean; isReloading: boolean }): ToolbarEntry {
   return {
     kind: 'pinned',
     id: 'status',
+    yields: true,
     content: (
       <span className="file-status-slot" role="status">
         {isAutoSaving && (

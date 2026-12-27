@@ -176,6 +176,29 @@ test.describe('Source code tab', () => {
     }
   })
 
+  test('the words "Auto-saving..." move no button, also where the row is just full', async ({
+    windowWithTestProject: page,
+    appWithTestProject: app
+  }) => {
+    const tree = new ProjectTreePage(page)
+    const monaco = new MonacoPage(page, new KeyboardHelper(page))
+    await tree.runContextMenuAction(tree.fileRow('notes.md'), 'Open as source')
+    await monaco.waitForReady()
+    const preview = page.getByRole('button', { name: 'Open preview' }).filter({ visible: true })
+    // The panel is about 580px, 554px and 536px wide: the full row fits, with less room than the words need
+    for (const width of [1400, 1340, 1300]) {
+      await app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setContentSize(w, 868), width)
+      await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
+      await monaco.placeCursorAfter('Second words.')
+      await page.keyboard.insertText(' more')
+      await expect(byTestId(page, TEST_IDS.MODIFIED_INDICATOR)).toBeVisible()
+      const before = await preview.boundingBox()
+      await expect(byTestId(page, TEST_IDS.AUTOSAVE_INDICATOR)).toBeAttached({ timeout: 10_000 })
+      expect(await preview.boundingBox(), `at ${width}`).toEqual(before)
+      await expect(byTestId(page, TEST_IDS.AUTOSAVE_INDICATOR)).toHaveCount(0)
+    }
+  })
+
   test('an SVG picture that cannot be drawn still has the way to its source', async ({
     windowWithTestProject: page,
     testProject

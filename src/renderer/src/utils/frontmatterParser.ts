@@ -42,6 +42,13 @@ export interface ExtractedFrontmatter {
 const MAX_FRONTMATTER_SIZE = 100_000
 
 /**
+ * Most values one block may hold once its aliases (`*name`) are written out. A
+ * few KB of text can name one list many times and grow to millions of table
+ * cells, which would freeze the window.
+ */
+const MAX_FRONTMATTER_VALUES = 10_000
+
+/**
  * Extracts YAML frontmatter from markdown content.
  *
  * @param content - Raw markdown content
@@ -101,6 +108,17 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       }
     }
 
+    if (holdsTooManyValues(data)) {
+      logger.warn('[frontmatterParser] Frontmatter holds too many values')
+      return {
+        frontmatter: null,
+        body,
+        frontmatterLineCount,
+        parseError: true,
+        rawFrontmatter: frontmatterYaml.slice(0, 1000) + '\n... (truncated, too many values)'
+      }
+    }
+
     return {
       frontmatter: data,
       body,
@@ -119,6 +137,19 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       rawFrontmatter: frontmatterYaml
     }
   }
+}
+
+/** Whether drawing `data` would take more than {@link MAX_FRONTMATTER_VALUES} values; also true for a value that holds itself. */
+function holdsTooManyValues(data: FrontmatterData): boolean {
+  const waiting: FrontmatterValue[] = [data]
+  // A list that grows while it is walked: every value counts each time it is named
+  for (const value of waiting) {
+    if (value === null || typeof value !== 'object') continue
+    const held = Array.isArray(value) ? value : Object.values(value)
+    if (waiting.length + held.length > MAX_FRONTMATTER_VALUES) return true
+    waiting.push(...held)
+  }
+  return false
 }
 
 /**

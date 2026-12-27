@@ -109,6 +109,11 @@ export interface ToolbarPinned {
   kind: 'pinned'
   /** Stable id, unique in the toolbar */
   id: string
+  /**
+   * Words that come and go (a status): they take only room that is free and are
+   * cut there, so no button moves when they show.
+   */
+  yields?: boolean
   content: ReactNode
 }
 
@@ -359,8 +364,8 @@ export function ToolbarOverflow({
       return (
         <span
           key={entry.id}
-          className="erf-toolbar-overflow__pinned"
-          {...{ [SLOT_ID_ATTRIBUTE]: entry.id, [SLOT_KIND_ATTRIBUTE]: 'pinned' }}
+          className={`erf-toolbar-overflow__pinned${entry.yields ? ' erf-toolbar-overflow__pinned--yields' : ''}`}
+          {...{ [SLOT_ID_ATTRIBUTE]: entry.id, [SLOT_KIND_ATTRIBUTE]: entry.yields ? 'yields' : 'pinned' }}
         >
           {entry.content}
         </span>

@@ -28,7 +28,7 @@
  *
  * @module hooks/useCommentDirtyGuard
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useReducer, useState } from 'react'
 import { useProjectStore } from '../stores/useProjectStore'
 import { editorSaveRegistry } from '../services/editorSaveRegistry'
 import { findEditorTabsShowing } from '../utils/openFileInPanel'
@@ -55,7 +55,11 @@ export interface CommentDirtyGuard {
    * modal comment window FIRST: its focus trap would pull focus back.
    */
   readonly goToTab: () => void
-  /** Save the dirty tab; `false` when it did not save. Never offered in the conflict state. */
+  /**
+   * Save the dirty tab; `false` when it did not save. Never offered in the
+   * conflict state, and never over a file that is newer than the tab knew: the
+   * tab then goes into that state.
+   */
   readonly save: () => Promise<boolean>
   /**
    * Hold the autosave of every editor tab showing the file for the length of
@@ -101,6 +105,8 @@ export function useCommentDirtyGuard(filePath: string | null): CommentDirtyGuard
   // Set before our own save starts – the tab can turn clean before the
   // promise settles – and cleared again when that save did not land.
   const [savedByUs, setSavedByUs] = useState(false)
+  // The conflict state above has no store to follow, so a refused save looks at it again
+  const [, lookAgain] = useReducer((count: number) => count + 1, 0)
   const cleared = justSaved ? (savedByUs ? 'saved' : 'clean') : null
 
   const goToTab = useCallback(() => {
@@ -126,8 +132,12 @@ export function useCommentDirtyGuard(filePath: string | null): CommentDirtyGuard
   const save = useCallback(async () => {
     if (dirtyId === null || editorSaveRegistry.hasConflict(dirtyId)) return false
     setSavedByUs(true)
-    const ok = await editorSaveRegistry.save(dirtyId)
-    if (!ok) setSavedByUs(false)
+    // Under the rules of an autosave: an agent may have written the file a moment ago, before the tab heard of it
+    const ok = (await editorSaveRegistry.saveIfUnchanged(dirtyId)) === 'saved'
+    if (!ok) {
+      setSavedByUs(false)
+      lookAgain()
+    }
     return ok
   }, [dirtyId])
 

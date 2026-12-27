@@ -43,6 +43,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
+  min-width: 0;
 }
 
 .markdown-toolbar .modified-indicator {
@@ -52,6 +53,10 @@
 }
 
 .markdown-toolbar .file-status-indicator {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-accent-secondary);
   font-size: var(--text-sm);
   animation: fadeIn var(--transition-normal);

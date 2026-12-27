@@ -68,10 +68,10 @@ function dockWith(conflict = false) {
     api: { setActive: vi.fn() },
     group: { focus: vi.fn(), element: document.createElement('div') }
   }
-  const save = vi.fn(async () => true)
+  const save = vi.fn(async () => 'saved' as const)
   const release = vi.fn()
   const holdAutosave = vi.fn(() => release)
-  const unregister = editorSaveRegistry.register(SOURCE_PANEL_ID, { save, hasConflict: () => conflict, holdAutosave })
+  const unregister = editorSaveRegistry.register(SOURCE_PANEL_ID, { save: async () => true, saveIfUnchanged: save, hasConflict: () => conflict, holdAutosave })
   useProjectStore.setState({
     dockviewApi: { panels: [panel], getPanel: (id: string) => (id === SOURCE_PANEL_ID ? panel : undefined) } as unknown as DockviewApi,
     dirtyPanelIds: new Set()

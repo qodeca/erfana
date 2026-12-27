@@ -123,6 +123,16 @@ describe('ImageViewerPanel toolbar at narrow widths', () => {
     expect(narrow).not.toContain('display')
   })
 
+  it('ends cut details with an ellipsis, and an empty status keeps no room from them', () => {
+    // An ellipsis needs text in the box itself: a flex box cuts its items in the middle of a letter
+    expect(declaredValue(declarationsFor('.toolbarMetadata'), 'display')).toBe('block')
+    expect(declaredValue(declarationsFor('.toolbarMetadata'), 'white-space')).toBe('nowrap')
+    expect(declaredValue(declarationsFor('.toolbarMetadata'), 'text-overflow')).toBe('ellipsis')
+    expect(declaredValue(declarationsFor('.statusSlot:empty'), 'flex-basis')).toBe('0')
+    // UX-8: a margin that came and went would move the zoom controls
+    expect(declarationsFor('.statusSlot:empty')).not.toContain('margin')
+  })
+
   it('keeps the group separators from collapsing with the clusters', () => {
     // The two separators are what make the row read as three regions. At 1px
     // wide a shrinkable rule goes to zero before anything else does, taking the

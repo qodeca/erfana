@@ -52,6 +52,13 @@ describe('ToolbarOverflow.css – the contract the fit is measured against (#451
     }
   })
 
+  it('lets a yielding status give up all its width: the hook counts it at this min-width', () => {
+    const yields = '.erf-toolbar-overflow__pinned--yields'
+    expect(value(OVERFLOW, yields, 'flex')).toBe('0 1 auto')
+    expect(value(OVERFLOW, yields, 'min-width')).toBe('0')
+    expect(value(OVERFLOW, yields, 'overflow')).toBe('hidden')
+  })
+
   it('lets the row shrink with its panel and paint nothing past its edge', () => {
     // A flex item's min-width defaults to its content: without 0 the row would
     // stay as wide as all its buttons and the panel would clip it (the bug).
