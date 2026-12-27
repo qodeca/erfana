@@ -69,14 +69,19 @@ it('keeps a .gitignore that another set-up made between the two looks at it', as
   expect(await readFile(file, 'utf8')).toBe('*')
 })
 
-it.skipIf(process.platform === 'win32')('refuses a named pipe swapped in between the check and the open, and does not wait for a writer', async () => {
+it('refuses what is no plain file, swapped in between the check and the open, and does not wait on it', async () => {
   const file = join(project, 'notes')
   await writeFile(file, 'x')
   disk.afterCheck = async () => {
     await rm(file)
-    execFileSync('mkfifo', [file])
+    // A named pipe blocks a plain open until a writer comes. Windows has none in a folder: there a folder takes its place.
+    if (process.platform === 'win32') await mkdir(file)
+    else execFileSync('mkfifo', [file])
   }
-  await expect(readFileNoFollow(project, ['notes'], 16)).rejects.toMatchObject({ code: 'wrong-type' })
+  // Windows may refuse the folder at the open, with its own error code.
+  const code = process.platform === 'win32' ? expect.any(String) : 'wrong-type'
+  await expect(readFileNoFollow(project, ['notes'], 16)).rejects.toMatchObject({ code })
+  expect(disk.afterCheck, 'the swap ran').toBeUndefined()
 })
 
 it('refuses a file that grows past the limit between its size check and the read', async () => {
