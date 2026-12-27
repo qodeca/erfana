@@ -1208,7 +1208,7 @@ remote host</a> screen.</p>
   A taller band pushes the native page down – a bounds push and the <span data-claim="band-ack-timeout-ms" title="time the previewed page has to confirm it moved, ms (src/shared/constants.ts)">300</span> ms proof cycle – so the row never wraps
   and never changes height. It steps down instead, by a container query on <code>.erf-band</code>.
   <strong>Compact</strong>, below the width the full row needs: tighter padding and gaps, and a little narrower (below
-  <span data-claim="nav-chip-tail" title="width below which the chip drops its allowed count, px">570</span>px) the chip keeps
+  <span data-claim="nav-chip-tail" title="width below which the chip drops its allowed count, px">576</span>px) the chip keeps
   "12 blocked" but drops "· 34 allowed", so what stays visible is still the start of its accessible name
   (SC 2.5.3). <strong>Narrow</strong>, below the width the compact row needs: Export to PDF leaves the row and
   the Tab order, and so do Open in a browser tab and Open in default browser; Find and Open as source stay. <strong>Minimal</strong>, below the
@@ -1232,7 +1232,7 @@ remote host</a> screen.</p>
   chip, and read these numbers again before touching the CSS.
   <br><br>
   Today the tiers switch below <strong><span data-claim="nav-tier-1" title="first band tier breakpoint in PreviewNavControls.css, px">604</span>px</strong>,
-  <strong><span data-claim="nav-tier-2" title="second band tier breakpoint in PreviewNavControls.css, px">504</span>px</strong> and <strong><span data-claim="nav-tier-3" title="third band tier breakpoint in PreviewNavControls.css, px">400</span>px</strong>
+  <strong><span data-claim="nav-tier-2" title="second band tier breakpoint in PreviewNavControls.css, px">510</span>px</strong> and <strong><span data-claim="nav-tier-3" title="third band tier breakpoint in PreviewNavControls.css, px">400</span>px</strong>
   (read from <code>nav.css</code>). Measure a row's need in the browser's inspector before changing them.
 </div>
 

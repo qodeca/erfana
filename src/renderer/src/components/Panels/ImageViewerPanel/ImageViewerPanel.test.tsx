@@ -321,6 +321,25 @@ describe('ImageViewerPanel – Open as source', () => {
     expect(screen.queryAllByRole('button', { name: 'Open as source' })).toHaveLength(count)
   })
 
+  it.each([
+    ['/proj/logo.svg', 1],
+    ['/proj/icon.png', 0]
+  ])('%s that cannot be drawn has %i button for it beside Reload', async (path, count) => {
+    const addPanel = vi.fn(() => ({ api: { setActive: vi.fn() }, group: { focus: vi.fn() } }))
+    useProjectStore.setState({ dockviewApi: { getPanel: () => undefined, panels: [], addPanel } as never })
+    h.readBytes.mockRejectedValueOnce(new Error('cannot be decoded'))
+    render(<ImageViewerPanel {...h.makeProps(path)} />)
+    await screen.findByRole('alert')
+    expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_RELOAD)).toBeInTheDocument()
+
+    const buttons = screen.queryAllByRole('button', { name: 'Open as source' })
+    expect(buttons).toHaveLength(count)
+    buttons.forEach((button) => fireEvent.click(button))
+    expect(addPanel).toHaveBeenCalledTimes(count)
+    if (count) expect(addPanel).toHaveBeenCalledWith(expect.objectContaining({ component: 'editor' }))
+    useProjectStore.setState({ dockviewApi: null })
+  })
+
   it('opens the source code tab of the picture', async () => {
     const addPanel = vi.fn(() => ({ api: { setActive: vi.fn() }, group: { focus: vi.fn() } }))
     useProjectStore.setState({ dockviewApi: { getPanel: () => undefined, panels: [], addPanel } as never })

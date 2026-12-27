@@ -150,6 +150,46 @@ test.describe('Source code tab', () => {
     await expect(tabs.sourceTab('notes.md')).toHaveCount(1)
   })
 
+  test('the way to the source stands at the same place in every tab, in a wide and in a narrow window', async ({
+    windowWithTestProject: page,
+    appWithTestProject: app
+  }) => {
+    const tree = new ProjectTreePage(page)
+    const button = page.getByRole('button', { name: /^Open (as source|preview)$/ }).filter({ visible: true })
+    const place = async (): Promise<string> => {
+      const box = await button.boundingBox()
+      return box ? `${Math.round(box.x)},${Math.round(box.y)}` : 'none'
+    }
+    // 1700: every toolbar has its full row. 1300: the panel is about 536px, where the row of a page is tighter.
+    for (const width of [1700, 1300]) {
+      await app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setContentSize(w, 868), width)
+      await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
+      await tree.fileRow('notes.md').click()
+      await expect(page.getByTestId(TEST_IDS.EDITOR_PREVIEW)).toBeVisible()
+      const first = await place()
+      expect(first).not.toBe('none')
+      for (const name of ['page.html', 'logo.svg']) {
+        await tree.fileRow(name).click()
+        await expect(page.locator('.dv-active-tab').filter({ hasText: name })).toBeVisible()
+        await expect.poll(place, `${name} at ${width}`).toBe(first)
+      }
+    }
+  })
+
+  test('an SVG picture that cannot be drawn still has the way to its source', async ({
+    windowWithTestProject: page,
+    testProject
+  }) => {
+    await fsp.writeFile(path.join(testProject.path, 'broken.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><rect></svg')
+    const tree = new ProjectTreePage(page)
+    await tree.fileRow('broken.svg').click()
+    await expect(page.getByRole('alert').filter({ hasText: 'cannot be decoded' })).toBeVisible()
+    await page.getByRole('button', { name: 'Open as source' }).click()
+    const monaco = new MonacoPage(page, new KeyboardHelper(page))
+    await monaco.waitForReady()
+    expect(await monaco.getContent()).toContain('<rect></svg')
+  })
+
   test('an SVG picture shows a change made in its source', async ({ windowWithTestProject: page, testProject }) => {
     await new ProjectTreePage(page).fileRow('logo.svg').click()
     const picture = byTestId(page, TEST_IDS.IMAGE_VIEWER_IMAGE)

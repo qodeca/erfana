@@ -132,7 +132,7 @@ export interface PreviewPanelActions {
   /** This file is previewed in another window: the text, and "Open as source". */
   limitReachedBanner: PreviewBannerProps
   /**
-   * The preview stopped running, or its page could not open: the text, and Reload – which takes focus when
+   * The preview stopped running, or its page could not open: the text, Open as source, and Reload – which takes focus when
    * the banner mounts, since a keyboard reader is mid-flow here (UX-008). After
    * a same-tab move onto a broken page, the move-caused text and a return
    * button that leads (issue #124, part 3 §3.8).
@@ -333,6 +333,8 @@ export function usePreviewPanelActions({
       actionLabel: COPY.reload,
       onAction: () => reload(),
       autoFocusAction: true,
+      // No toolbar shows here, and the fault is often in the code of the page
+      secondaryAction: { label: COPY.openAsSource, onAction: openAsSource },
       returnAction: navigation.failedBanner.returnAction
     },
     leavePage

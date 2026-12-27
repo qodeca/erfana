@@ -146,8 +146,10 @@ describe('usePreviewPanelActions – open as source after a same-tab move', () =
     act(() => result.current.limitReachedBanner.onAction())
 
     act(() => result.current.openAsSource())
-    expect(mockOpenAsSource).toHaveBeenCalledTimes(2)
-    expect(mockOpenAsSource.mock.calls).toEqual([[containerApi, '/proj/sub/b.html'], [containerApi, '/proj/sub/b.html']])
+    // A page that stopped or could not open: its code is where the fault is
+    expect(result.current.failedBanner.secondaryAction?.label).toBe('Open as source')
+    act(() => result.current.failedBanner.secondaryAction?.onAction())
+    expect(mockOpenAsSource.mock.calls).toEqual(Array(3).fill([containerApi, '/proj/sub/b.html']))
   })
 })
 

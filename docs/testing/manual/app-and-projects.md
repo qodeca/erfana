@@ -274,8 +274,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| KEY-S2.1 | 2 | Agent | any | Click `three.md` in the tree. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> | One menu opens at the row, and its first item **Cut** has focus |
-| KEY-S2.2 | 2 | Agent | any | **After KEY-S2.1.** With a look after each: press <kbd>End</kbd>, <kbd>Home</kbd>, <kbd>↓</kbd>, then type `ren` | Focus is on the last item, on **Cut**, on **Copy**, then on **Rename** |
+| KEY-S2.1 | 2 | Agent | any | Click `three.md` in the tree. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> | One menu opens at the row, and its first item **Open as source** has focus |
+| KEY-S2.2 | 2 | Agent | any | **After KEY-S2.1.** With a look after each: press <kbd>End</kbd>, <kbd>Home</kbd>, <kbd>↓</kbd>, then type `ren` | Focus is on the last item, on **Open as source**, on **Cut**, then on **Rename** |
 | KEY-S2.3 | 2 | Agent | any | Click `three.md` in the tree and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, then <kbd>Esc</kbd>. Open the menu again with the same key and press <kbd>Tab</kbd> | <kbd>Esc</kbd> and <kbd>Tab</kbd> both close the menu, and focus is on the row `three.md` |
 | KEY-S2.4 | 2 | Agent | any | **Batch.** Before the batch, click `three.md` in the tree and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>. Press <kbd>↓</kbd> to **Copy**. In one batch: press <kbd>Space</kbd>, screenshot | The menu closes, and the message **Copied** shows |
 | KEY-S2.5 | 3 | Agent | any | Click a word in the editor, so that nothing is selected. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>. Press <kbd>↓</kbd> to a greyed-out item, then <kbd>Enter</kbd> | The greyed-out item had focus, and the text did not change |

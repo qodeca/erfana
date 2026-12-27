@@ -2,7 +2,7 @@
 
 - **Source code tabs.** Every text file that has no preview opens as source, with colours for its language. The tab
   saves by itself and has a **Wrap lines** button. **Open as source** is in the toolbar of the Markdown, HTML and SVG
-  previews and in the project tree's menu for every text file; **Open preview** in the source tab goes back.
+  previews, at the same place in each, on the screen of a page or an SVG that cannot be shown, and in the project tree's menu for every text file; **Open preview** in the source tab goes back.
 - **Full width Markdown preview.** A button above the page fills the pane, for that tab only, and keeps your reading place. **Settings > Editor** has
   the default.
 - **Terminal font size.** **Settings > Terminal** sets it from 10 to 24 px; an open terminal changes at once.

@@ -113,10 +113,12 @@ describe('ImageViewerPanel toolbar at narrow widths', () => {
 
   it('tightens the empty space below the width the SVG row needs, and hides no control', () => {
     // 433px: the row of an SVG with Open as source, measured in the app. The
-    // editor area can be 400px wide, so the difference has to come from padding.
+    // editor area can be 400px wide, so the difference has to come from the empty
+    // space – but not after the last button, which keeps the place it has in every tab.
     expect(declaredValue(declarationsFor('.container'), 'container-type')).toBe('inline-size')
     const narrow = /@container \(width < 433px\) \{([\s\S]*?)\n\}/.exec(CLEAN_CSS)?.[1] ?? ''
-    expect(narrow).toMatch(/\.toolbar \{\s*padding-inline: var\(--space-3\);/)
+    expect(narrow).toMatch(/\.toolbar \{\s*padding-inline-start: var\(--space-3\);\s*\}/)
+    expect(narrow).toMatch(/\.toolbarSpacer \{\s*min-width: var\(--space-3\);/)
     expect(narrow).toMatch(/\.toolbarSeparator \{\s*margin-inline: var\(--space-2\);/)
     expect(narrow).not.toContain('display')
   })

@@ -104,7 +104,7 @@ describe('PreviewChromeBand – the compact chip text', () => {
 
   it('hides that part only inside a container query, by class', () => {
     const css = readFileSync(resolve(__dirname, 'PreviewNavControls.css'), 'utf8')
-    // Its own block (570px), later than the first tier: the count outlasts the wide gaps.
+    // Its own block (576px), later than the first tier: the count outlasts the wide gaps.
     const containers = /@container \(width < \d+px\) \{[\s\S]*?\n\}/g
     const rule = /\.erf-band \.erf-band__chip-allowed\s*\{\s*display: none;/
 

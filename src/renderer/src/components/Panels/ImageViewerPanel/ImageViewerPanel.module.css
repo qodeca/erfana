@@ -94,13 +94,18 @@
  * Narrow row: only the empty space gives way, every control stays.
  *
  * 433px is what the longest row (an SVG, with Open as source) needs once its
- * texts have given all their room; with this padding it needs 397px, and the
- * editor area can be 400px wide. Both measured in the app. A literal, because a
+ * texts have given all their room; with this space it needs 397px, and the
+ * editor area can be 400px wide. Both measured in the app. The space after the
+ * last button stays: Open as source stands at the same place in every tab. A literal, because a
  * container condition cannot read a custom property.
  */
 @container (width < 433px) {
   .toolbar {
-    padding-inline: var(--space-3);
+    padding-inline-start: var(--space-3);
+  }
+
+  .toolbarSpacer {
+    min-width: var(--space-3);
   }
 
   .toolbarSeparator {

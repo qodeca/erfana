@@ -29,7 +29,7 @@ Related issues: [#74](https://github.com/qodeca/erfana/issues/74), [#234](https:
 
 ## Toolbar and navigation
 
-**What it does:** **Back** returns to the previous page; **Open links in this tab** changes link behavior; **Find** searches the page; the permission chip shows remote-host status; **Open in default browser** opens the page outside Erfana; **Export to PDF** saves it; **Open as source**, always the last button, opens its text in the [source code tab](editor.md#source-code-tab). **How to reach it:** toolbar above the page. When the preview is narrower than 504 px, **Export to PDF** and the two buttons that open the page in a browser are hidden: use <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> to export, and the file's menu in the project tree to open the default browser. Make the panel wider to get the buttons back. Back and Forward are <kbd>⌘[</kbd> and <kbd>⌘]</kbd> / <kbd>Alt+←</kbd> and <kbd>Alt+→</kbd>. The tab keeps up to 50 history entries; external links ask before opening.
+**What it does:** **Back** returns to the previous page; **Open links in this tab** changes link behavior; **Find** searches the page; the permission chip shows remote-host status; **Open in default browser** opens the page outside Erfana; **Export to PDF** saves it; **Open as source**, always the last button, opens its text in the [source code tab](editor.md#source-code-tab). **How to reach it:** toolbar above the page. When the preview is narrower than 510 px, **Export to PDF** and the two buttons that open the page in a browser are hidden: use <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> to export, and the file's menu in the project tree to open the default browser. Make the panel wider to get the buttons back. Back and Forward are <kbd>⌘[</kbd> and <kbd>⌘]</kbd> / <kbd>Alt+←</kbd> and <kbd>Alt+→</kbd>. The tab keeps up to 50 history entries; external links ask before opening.
 
 ![Screenshot of the HTML preview toolbar.](../images/html-preview/toolbar.png)
 
@@ -56,7 +56,7 @@ Related issues: [#77](https://github.com/qodeca/erfana/issues/77), [#81](https:/
 
 ## Find, issues and stopped state
 
-**What they do:** **Find** searches the page; **Preview issues** reports script errors, blocked hosts, links and frames. A stopped preview offers **Reload**. **How to reach them:** **Find** is in the toolbar; the Preview issues count badge sits on the preview tab. Press <kbd>Enter</kbd> or <kbd>Space</kbd> on the focused page area to enter the page, and <kbd>Esc</kbd> to return to the toolbar; <kbd>Esc</kbd> closes an open find bar first.
+**What they do:** **Find** searches the page; **Preview issues** reports script errors, blocked hosts, links and frames. A stopped preview offers **Reload** and **Open as source**. **How to reach them:** **Find** is in the toolbar; the Preview issues count badge sits on the preview tab. Press <kbd>Enter</kbd> or <kbd>Space</kbd> on the focused page area to enter the page, and <kbd>Esc</kbd> to return to the toolbar; <kbd>Esc</kbd> closes an open find bar first.
 
 ## Zoom and PDF
 

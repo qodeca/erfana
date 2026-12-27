@@ -88,10 +88,11 @@
 /* Compact. Tighter padding and gaps; a little narrower the chip drops its tail
    (the last block of this section). Buttons keep their 32 x 28.
    604px is what the full row needs with the comment tools, Open in a browser
-   tab and Open as source, measured in the app. */
+   tab and Open as source, measured in the app. The space after the last button
+   stays: Open as source stands at the same place in every tab. */
 @container (width < 604px) {
   .erf-band .erf-band__bar {
-    padding-inline: var(--space-3);
+    padding-inline-start: var(--space-3);
   }
 
   .erf-band .erf-band__separator {
@@ -103,7 +104,7 @@
   }
 }
 
-/* Narrow, below what the compact row needs (504px). Export to PDF leaves first,
+/* Narrow, below what the compact row needs (510px). Export to PDF leaves first,
    as Cmd/Ctrl+S keeps exporting with focus in the page, and the two
    ways to open the page elsewhere (the file's menu in the project tree has the
    default browser too). The rule before those three leaves with them, so two
@@ -112,7 +113,7 @@
    tool leaves the Tab order too. Matched by accessible names because
    PreviewToolbarTools and CommentToolbarTools own those buttons; the names are
    pinned by their tests and by the UX spec. */
-@container (width < 504px) {
+@container (width < 510px) {
   .erf-band .erf-band__tool[aria-label='Export to PDF'],
   .erf-band .erf-band__tool[aria-label$='in a browser tab'],
   .erf-band .erf-band__tool[aria-label='Open in default browser'],
@@ -122,13 +123,13 @@
 }
 
 /* Minimal, below the editor area's own minimum (400px). The narrow row needs
-   356px, and 391px when a comment is damaged, so it fits there. Find leaves
+   362px, and 397px when a comment is damaged, so it fits there. Find leaves
    too, while
    Cmd/Ctrl+F keeps working with focus in the page, which is reachable by
    keyboard, so a keyboard reader loses the button but not the action. Comment
    mode and the list stay - the feature's front door and the keyboard route to
    every thread (the list has no shortcut, Find does). The minimal row itself
-   needs 357px; below that it scrolls sideways. */
+   needs 363px; below that it scrolls sideways. */
 @container (width < 400px) {
   .erf-band .erf-band__tool[aria-label='Find'] {
     display: none;
@@ -138,10 +139,10 @@
 /* The chip's "· 34 allowed" tail leaves later than the gaps shrink, so the row
    still says both numbers at the default window size, where the panel is about
    580px wide. What stays visible is the START of the chip's accessible name, so
-   label-in-name (SC 2.5.3) still holds. 570px is what the compact row needs
+   label-in-name (SC 2.5.3) still holds. 576px is what the compact row needs
    with the tail. Kept after the three tiers: the design card reads those in
    order. */
-@container (width < 570px) {
+@container (width < 576px) {
   .erf-band .erf-band__chip-allowed {
     display: none;
   }

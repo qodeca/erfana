@@ -64,7 +64,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | PV-S2.1 | 2 | Agent | any | Click **Jump to the end** | The page scrolls to the heading **The end**. No new tab opens |
 | PV-S2.2 | 2 | Agent | any | Click **Second file** | `second.md` opens in a tab of Erfana |
 | PV-S2.3 | 2 | Agent | any | Click **Second file, a heading** | `second.md` opens and the heading **Target heading** is on the screen |
-| PV-S2.4 | 2 | Agent | any | Click **HTML page** | `index.html` opens in Erfana as a page with the heading **Home page** |
+| PV-S2.4 | 2 | Agent | any | Click **HTML page** | `index.html` opens in Erfana as source: its HTML text, not the page |
 | PV-S2.5 | 2 | Agent | any | Open `md/links.md` and click **Local web page** | The default browser of the system opens `127.0.0.1:8124` with the heading **Browser test**. No browser tab opens in Erfana |
 | PV-S2.6 | 1 | Agent | any | Point at **Bad link** and read the tooltip. Then click it | The tooltip contains "This link has been blocked for security reasons". After the click no alert, tab or browser opens |
 | PV-S2.7 | 2 | Agent | any | **Batch.** Click **Missing file** | A message **File Not Found** says "Cannot find: missing.md". `guide.md` stays the open tab |

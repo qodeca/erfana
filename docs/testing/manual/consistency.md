@@ -60,7 +60,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | UX-S3.10 | 2 | Agent | any | Open `md/second.md` as source and right-click the text | One menu of Erfana. It starts with **Cut**, **Copy**, **Paste**, **Delete** |
 | UX-S3.11 | 2 | Agent | any | Right-click the terminal | One menu of Erfana with **Copy** and **Paste** |
 | UX-S3.12 | 2 | Agent | any | Press <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd> in `md/comments.md` and right-click the find field | One menu of Erfana with **Cut**, **Copy**, **Paste**, **Delete** |
-| UX-S3.13 | 2 | Agent | any | Right-click the file `notes.md`, then the folder `pages` in the tree | One menu of Erfana in each. Both start with **Cut**, **Copy** |
+| UX-S3.13 | 2 | Agent | any | Right-click the file `notes.md`, then the folder `pages` in the tree | One menu of Erfana in each. The menu of the file starts with **Open as source**, **Cut**, **Copy**, the menu of the folder with **Cut**, **Copy** |
 | UX-S3.14 | 2 | Agent | any | Right-click the tabs `comments.md`, `comments.html`, `picture.png` and the browser tab | One menu of Erfana in each, with the same three items **Close**, **Close Others**, **Close All** |
 | UX-S3.2 | 2 | Agent | any | In the menus of the editor, the find field, the terminal and the file `notes.md`, compare **Cut**, **Copy**, **Paste** and **Delete**, as far as they are there | One icon for each word: scissors, two sheets, a clipboard, a bin. One order: **Cut**, **Copy**, **Paste**. The editor and the find field show the same keys |
 | UX-S3.3 | 2 | Agent | any | Look at the menus of the Markdown preview, the browser page, the editor, the terminal, `notes.md`, the folder `pages`, a tab, and the Select menu | In each menu all items have an icon, or none has |

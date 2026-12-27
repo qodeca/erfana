@@ -516,7 +516,7 @@ Runs an `.html` / `.htm` file as a live page in a native view. Registered in `Do
 - **Export to PDF** – saves the page as a PDF
 - **Open as source** – opens the file in the source code tab; always the last button
 
-In a toolbar narrower than 504 px, Open in a browser tab, Open in default browser and Export to PDF are hidden; Open as source stays (`PreviewNavControls.css`).
+In a toolbar narrower than 510 px, Open in a browser tab, Open in default browser and Export to PDF are hidden; Open as source stays (`PreviewNavControls.css`).
 
 **Full docs**: [HTML preview](./html-preview/README.md) · **Keyboard shortcuts**: [Keyboard Shortcuts § HTML preview](./keyboard-shortcuts.md#html-preview)
 

@@ -5051,11 +5051,11 @@
       "id": "docs-ui-components/126",
       "audience": "developer",
       "doc": "docs/ui-components.md",
-      "quote": "In a toolbar narrower than 504 px, Open in a browser tab, Open in default browser and Export to PDF are hidden",
+      "quote": "In a toolbar narrower than 510 px, Open in a browser tab, Open in default browser and Export to PDF are hidden",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css:115",
-      "match": "@container (width < 504px) {"
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css:116",
+      "match": "@container (width < 510px) {"
     },
     {
       "id": "docs-design-system-README/01",
@@ -5470,7 +5470,7 @@
       "quote": "`ImageViewerPanel.module.css` sets it on four (`:117`, `:307`, `:409`, `:499`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:521",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:526",
       "match": "user-select: text;",
       "note": "Fourth rule moved from :518 to :499 after the screen-reader removal; quote line number updated."
     },
@@ -18043,11 +18043,11 @@
       "id": "docs-html-preview-README/23",
       "audience": "developer",
       "doc": "docs/html-preview/README.md",
-      "quote": "in a narrow panel (below 504px) Export to PDF and the two browser buttons leave the row, while Find and Open as source stay",
+      "quote": "in a narrow panel (below 510px) Export to PDF and the two browser buttons leave the row, while Find and Open as source stay",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css:115",
-      "match": "@container (width < 504px) {",
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css:116",
+      "match": "@container (width < 510px) {",
       "note": "Said Export to PDF and Show comment icons leave below 446px and Find below 378px."
     },
     {
@@ -35743,7 +35743,7 @@
       "id": "user-guide-reference-html-preview/25",
       "audience": "user",
       "doc": "docs/user-guide/reference/html-preview.md",
-      "quote": "A stopped preview offers **Reload**.",
+      "quote": "A stopped preview offers **Reload** and **Open as source**.",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:50",
@@ -41670,7 +41670,7 @@
       "id": "user-guide-reference-troubleshooting/28",
       "audience": "user",
       "doc": "docs/user-guide/reference/troubleshooting.md",
-      "quote": "A stopped preview offers **Reload**.",
+      "quote": "A stopped preview offers **Reload** and **Open as source**.",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts:50",
@@ -52941,7 +52941,7 @@
       "quote": "lists `.controlButton[aria-disabled='true']` (and its `:hover`) alongside `.spinner`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:576",
+      "source": "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.module.css:581",
       "match": ".controlButton[aria-disabled='true']:hover {"
     },
     {
@@ -57201,11 +57201,11 @@
       "id": "user-guide-reference-html-preview/49",
       "audience": "user",
       "doc": "docs/user-guide/reference/html-preview.md",
-      "quote": "When the preview is narrower than 504 px, **Export to PDF** and the two buttons that open the page in a browser are hidden",
+      "quote": "When the preview is narrower than 510 px, **Export to PDF** and the two buttons that open the page in a browser are hidden",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css:115",
-      "match": "@container (width < 504px) {"
+      "source": "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewNavControls.css:116",
+      "match": "@container (width < 510px) {"
     },
     {
       "id": "user-guide-reference-markdown-preview/s01",

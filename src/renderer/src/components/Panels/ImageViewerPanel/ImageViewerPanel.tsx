@@ -398,6 +398,12 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
           >
             {VIEWER_RELOAD_BUTTON_COPY.label}
           </button>
+          {/* A picture made of text is repaired in its text, and no toolbar shows here */}
+          {isSvgFile(filePath) && (
+            <button type="button" className={styles.bannerButton} onClick={showSource}>
+              Open as source
+            </button>
+          )}
         </div>
       </div>
     )
