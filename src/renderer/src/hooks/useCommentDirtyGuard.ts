@@ -28,8 +28,9 @@
  *
  * @module hooks/useCommentDirtyGuard
  */
-import { useCallback, useMemo, useReducer, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useProjectStore } from '../stores/useProjectStore'
+import { saveSourceTabOf } from '../services/editorSaveByFile'
 import { editorSaveRegistry } from '../services/editorSaveRegistry'
 import { findEditorTabsShowing } from '../utils/openFileInPanel'
 
@@ -38,7 +39,7 @@ const MONACO_INPUT = '.monaco-editor .native-edit-context, .monaco-editor textar
 
 /** What the guard knows about the file's editor tabs. */
 export interface CommentDirtyGuard {
-  /** `'dirty'` – unsaved edits; `'conflict'` – unsaved AND changed on disk; else `'clean'`. */
+  /** `'dirty'` – unsaved edits; `'conflict'` – unsaved AND changed or deleted on disk; else `'clean'`. */
   readonly state: 'clean' | 'dirty' | 'conflict'
   /** The tab was dirty while the window was open and is clean now. */
   readonly justSaved: boolean
@@ -57,8 +58,8 @@ export interface CommentDirtyGuard {
   readonly goToTab: () => void
   /**
    * Save the dirty tab; `false` when it did not save. Never offered in the
-   * conflict state, and never over a file that is newer than the tab knew: the
-   * tab then goes into that state.
+   * conflict state, and never over a file that is newer than the tab knew or
+   * that was deleted: the guard then goes into that state.
    */
   readonly save: () => Promise<boolean>
   /**
@@ -93,8 +94,11 @@ export function useCommentDirtyGuard(filePath: string | null): CommentDirtyGuard
   }, [dockviewApi, filePath, dirtyIds]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirtyId = tabIds.find(id => dirtyIds.has(id)) ?? null
+  // The tab whose save was refused: its file changed or is gone, and only the tab can ask what to do
+  const [refusedId, setRefusedId] = useState<string | null>(null)
+  if (refusedId !== null && refusedId !== dirtyId) setRefusedId(null)
   const state: CommentDirtyGuard['state'] =
-    dirtyId === null ? 'clean' : editorSaveRegistry.hasConflict(dirtyId) ? 'conflict' : 'dirty'
+    dirtyId === null ? 'clean' : refusedId === dirtyId || editorSaveRegistry.hasConflict(dirtyId) ? 'conflict' : 'dirty'
 
   // "Was dirty, is clean now": the banner turns into its success line.
   // Recorded while rendering (React's "adjust state on a change" pattern),
@@ -105,8 +109,6 @@ export function useCommentDirtyGuard(filePath: string | null): CommentDirtyGuard
   // Set before our own save starts – the tab can turn clean before the
   // promise settles – and cleared again when that save did not land.
   const [savedByUs, setSavedByUs] = useState(false)
-  // The conflict state above has no store to follow, so a refused save looks at it again
-  const [, lookAgain] = useReducer((count: number) => count + 1, 0)
   const cleared = justSaved ? (savedByUs ? 'saved' : 'clean') : null
 
   const goToTab = useCallback(() => {
@@ -130,16 +132,15 @@ export function useCommentDirtyGuard(filePath: string | null): CommentDirtyGuard
   }, [dockviewApi, dirtyId])
 
   const save = useCallback(async () => {
-    if (dirtyId === null || editorSaveRegistry.hasConflict(dirtyId)) return false
+    if (filePath === null || dirtyId === null || editorSaveRegistry.hasConflict(dirtyId)) return false
     setSavedByUs(true)
     // Under the rules of an autosave: an agent may have written the file a moment ago, before the tab heard of it
-    const ok = (await editorSaveRegistry.saveIfUnchanged(dirtyId)) === 'saved'
-    if (!ok) {
-      setSavedByUs(false)
-      lookAgain()
-    }
-    return ok
-  }, [dirtyId])
+    const outcome = await saveSourceTabOf(filePath)
+    if (outcome === 'saved') return true
+    setSavedByUs(false)
+    if (outcome === 'blocked' || outcome === 'several') setRefusedId(dirtyId)
+    return false
+  }, [filePath, dirtyId, setRefusedId])
 
   const holdForWrite = useCallback(() => {
     const releases = tabIds.map(id => editorSaveRegistry.holdAutosave(id))

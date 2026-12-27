@@ -121,6 +121,8 @@
   /* A block of text, not a flex box: only then does the ellipsis show where the details are cut. */
   display: block;
   white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
   /* UX-8: the metadata group is what gives way in a narrow split layout, so the
      status slot never shifts the zoom controls sideways mid-click.
 
@@ -139,8 +141,6 @@
 }
 
 .metadataItem {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
   white-space: nowrap;
   /* Override dockview's inherited user-select: none (issue #211). */
   user-select: text;

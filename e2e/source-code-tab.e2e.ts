@@ -199,6 +199,30 @@ test.describe('Source code tab', () => {
     }
   })
 
+  test('Save above a preview does not bring a deleted file back: it leads to the source tab', async ({
+    windowWithTestProject: page,
+    testProject
+  }) => {
+    const file = path.join(testProject.path, 'notes.md')
+    const tree = new ProjectTreePage(page)
+    const monaco = new MonacoPage(page, new KeyboardHelper(page))
+    await tree.fileRow('notes.md').click()
+    await button(page, 'Open as source').click()
+    await monaco.waitForReady()
+    await fsp.rm(file)
+    await expect(page.getByText('deleted').filter({ visible: true }).first()).toBeVisible()
+    await monaco.placeCursorAfter('Second words.')
+    await page.keyboard.insertText(' unsaved')
+    await button(page, 'Open preview').click()
+
+    await byTestId(page, TEST_IDS.COMMENT_HOST_PAUSED).getByRole('button', { name: 'Save notes.md' }).click()
+    await byTestId(page, TEST_IDS.COMMENT_HOST_PAUSED).getByRole('button', { name: 'Go to source code' }).click()
+
+    await monaco.waitForReady()
+    expect(await monaco.getContent()).toContain('Second words. unsaved')
+    await expect(fsp.access(file)).rejects.toThrow()
+  })
+
   test('an SVG picture that cannot be drawn still has the way to its source', async ({
     windowWithTestProject: page,
     testProject

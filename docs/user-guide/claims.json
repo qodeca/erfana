@@ -21687,7 +21687,7 @@
       "quote": "check the frontmatter (`frontmatterParser.ts`, uses `JSON_SCHEMA`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/utils/frontmatterParser.ts:97",
+      "source": "src/renderer/src/utils/frontmatterParser.ts:103",
       "match": "schema: yaml.JSON_SCHEMA"
     },
     {

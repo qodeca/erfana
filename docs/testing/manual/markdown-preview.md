@@ -31,12 +31,14 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | PV-S1.2 | 2 | Agent | any | Look at the top of the page | A box **Frontmatter** with **2 fields** and the rows `title` and `tags`. No `---` is shown |
 | PV-S1.3 | 3 | Agent | any | Open `md/many-fields.md`. Click **Show 20 more fields**, then **Show less** | 10 fields show at first, 30 after the first click, 10 after the second |
 | PV-S1.4 | 3 | Agent | any | Open `md/bad-yaml.md` | A box **Invalid frontmatter** shows `title: "not closed`. Below it is "The text under the bad fields." |
+| PV-S1.14 | 2 | Agent | any | Open `md/repeated-yaml.md`. Click another file and come back | It opens at once and Erfana answers every click. A box **Invalid frontmatter** ends with "... (truncated, too many values)". Below it is "The text under the repeated fields." |
 | PV-S1.5 | 1 | Agent | any | Go to **Raw HTML** | "Bold by HTML" is bold. The name of the tab and the title of the window do not say "bad" |
 | PV-S1.6 | 1 | Agent | any | Click the word **Button** under **Raw HTML** | It is plain text, not a button. No alert opens |
 | PV-S1.7 | 2 | Agent | any | Read the first paragraph | "This line follows a single line break." goes on in the same line as "deleted words." |
 | PV-S1.8 | 2 | Agent | any | Turn **Settings > Editor > Preserve line breaks** on, close the settings and read the first paragraph | "This line follows a single line break." starts on a new line. **Undo:** turn the setting off |
 | PV-S1.9 | 1 | Agent | any | Click **Open as source**. In the new tab click the end of the line `# Test guide` and type ` typed-word`. Wait 4 seconds and click the tab of the preview | The heading in the preview says "Test guide typed-word" |
 | PV-S1.13 | 1 | Agent | any | Read the tooltips of the toolbar from left to right | **Select mode**, **Find**, **Comments**, **Full width**, **Export to PDF**, **Export to Word**, **Open as source**. No tooltip names an editor or a split view |
+| PV-S1.15 | 3 | Agent | any | In the source tab of `md/guide.md`, make the editor area narrow until one more step would show **…**. Type `x`, look at **Open preview** for 4 seconds, then undo the `x` with <kbd>⌘Z</kbd> / <kbd>Ctrl+Z</kbd> | **Open preview** stays at its place while "Auto-saving..." shows or is cut |
 | PV-S1.10 | 2 | Agent | any | Go to the end of the page. Shell: `cd .local/erfana-manual/preview-test && echo "Added on the disk." >> md/guide.md`. Wait 3 seconds | "Added on the disk." is on the page without a click |
 | PV-S1.11 | 2 | Agent | any | Click the page and press <kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> | Only the document is highlighted, not the tree, the tabs or the toolbar |
 | PV-S1.12 | 2 | Agent | any | Scroll until **Pictures** is at the top. Open `md/second.md`, then click the tab `guide.md` | **Pictures** is at the top again |

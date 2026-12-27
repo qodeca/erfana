@@ -38,7 +38,11 @@ describe('useCommentDirtyGuard', () => {
   } as unknown as DockviewApi
   let conflict = false
   const save = vi.fn(async () => true)
-  const saveIfUnchanged = vi.fn(async (): Promise<SaveIfUnchangedResult> => 'saved')
+  // As the tab does it: the write ends with a clean tab
+  const saveIfUnchanged = vi.fn(async (): Promise<SaveIfUnchangedResult> => {
+    useProjectStore.setState({ dirtyPanelIds: new Set() })
+    return 'saved'
+  })
   const release = vi.fn()
   const holdAutosave = vi.fn(() => release)
   let unregister: () => void
@@ -142,6 +146,34 @@ describe('useCommentDirtyGuard', () => {
     })
     expect(result.current.state).toBe('conflict')
     expect(save).not.toHaveBeenCalled()
+  })
+
+  it('a deleted file is not written again: the refused save sends the user to the tab, until the tab is clean', async () => {
+    saveIfUnchanged.mockResolvedValueOnce('blocked') // no conflict: the tab shows its deleted notice
+    useProjectStore.setState({ dirtyPanelIds: new Set([editor.id]) })
+    const { result } = renderHook(() => useCommentDirtyGuard(FILE))
+    await act(async () => {
+      await expect(result.current.save()).resolves.toBe(false)
+    })
+    expect(result.current.state).toBe('conflict')
+    act(() => useProjectStore.setState({ dirtyPanelIds: new Set() }))
+    act(() => useProjectStore.setState({ dirtyPanelIds: new Set([editor.id]) }))
+    expect(result.current.state).toBe('dirty')
+  })
+
+  it('holds the autosave of the tab while it saves, so the two writes cannot meet', async () => {
+    useProjectStore.setState({ dirtyPanelIds: new Set([editor.id]) })
+    const { result } = renderHook(() => useCommentDirtyGuard(FILE))
+    saveIfUnchanged.mockImplementationOnce(async () => {
+      expect(holdAutosave).toHaveBeenCalledOnce()
+      expect(release).not.toHaveBeenCalled()
+      useProjectStore.setState({ dirtyPanelIds: new Set() })
+      return 'saved'
+    })
+    await act(async () => {
+      await expect(result.current.save()).resolves.toBe(true)
+    })
+    expect(release).toHaveBeenCalledOnce()
   })
 
   it('R-024 a tab in the changed-on-disk conflict is "conflict" and is never saved from here', async () => {

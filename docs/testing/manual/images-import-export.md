@@ -53,7 +53,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | IMG-S1.6 | 2 | Agent | any | Click `multi.ico` | A small square with the four colours shows, and the format is `ICO` |
 | IMG-S1.7 | 2 | Agent | any | Click `broken.png` | An error text and **Reload** show, in place of the picture |
 | IMG-S1.22 | 2 | Agent | any | Click `broken.svg`. Click **Open as source** under **Reload** | A second tab `broken.svg` shows the text of the file, which starts with `<svg` |
-| IMG-S1.8 | 3 | Agent | any | Click `photo.png`. Make the editor area narrow until the details at the left are cut | All buttons at the right are still whole, and nothing covers the picture |
+| IMG-S1.8 | 3 | Agent | any | Click `photo.png`. Make the editor area narrow until the details at the left are cut | The cut details end with "…". All buttons at the right are still whole, and nothing covers the picture |
 
 ## IMG-S2 – Zoom, move and full screen
 

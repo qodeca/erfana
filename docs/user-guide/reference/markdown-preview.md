@@ -18,7 +18,7 @@ A Markdown file opens as a preview, which renders GitHub-style Markdown, frontma
 
 ## Markdown and frontmatter
 
-**What it does:** Headings, tables, lists, code and other GitHub-style Markdown are rendered. YAML frontmatter at the top becomes a table rather than document prose. **How to reach it:** Select a Markdown file in the project tree. **Preserve line breaks** in [Settings](settings.md#editor) is off by default and can show single newlines as breaks.
+**What it does:** Headings, tables, lists, code and other GitHub-style Markdown are rendered. YAML frontmatter at the top becomes a table rather than document prose. A block that is broken, larger than 100 KB or holds more than 10,000 values shows as plain text instead. **How to reach it:** Select a Markdown file in the project tree. **Preserve line breaks** in [Settings](settings.md#editor) is off by default and can show single newlines as breaks.
 
 ![Screenshot of the Markdown preview showing YAML frontmatter rendered as a table.](../images/edit-and-preview/frontmatter.png)
 

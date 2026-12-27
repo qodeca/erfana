@@ -128,6 +128,8 @@ describe('SourceCodeToolbar', () => {
       const dot = screen.getByTestId(TEST_IDS.MODIFIED_INDICATOR)
       expect(status).not.toContainElement(dot)
       expect(dot).toHaveAttribute('aria-hidden', 'true')
+      // Both take only free room, so no button moves when they show
+      for (const shown of [dot, status]) expect(shown.parentElement).toHaveClass('erf-toolbar-overflow__pinned--yields')
     })
   })
 })

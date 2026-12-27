@@ -128,6 +128,9 @@ describe('ImageViewerPanel toolbar at narrow widths', () => {
     expect(declaredValue(declarationsFor('.toolbarMetadata'), 'display')).toBe('block')
     expect(declaredValue(declarationsFor('.toolbarMetadata'), 'white-space')).toBe('nowrap')
     expect(declaredValue(declarationsFor('.toolbarMetadata'), 'text-overflow')).toBe('ellipsis')
+    // The ellipsis takes the look of this box, not of the item it cuts
+    expect(declaredValue(declarationsFor('.toolbarMetadata'), 'color')).toBe('var(--color-text-secondary)')
+    expect(declaredValue(declarationsFor('.toolbarMetadata'), 'font-size')).toBe('var(--text-sm)')
     expect(declaredValue(declarationsFor('.statusSlot:empty'), 'flex-basis')).toBe('0')
     // UX-8: a margin that came and went would move the zoom controls
     expect(declarationsFor('.statusSlot:empty')).not.toContain('margin')

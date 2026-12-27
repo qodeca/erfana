@@ -32,7 +32,7 @@
 - **Export to PDF or Word saves the open source code tab first**, so your last words are in the document.
 - **The log no longer holds text from a broken front matter block or the address of a link.**
 - **A Markdown file whose front matter repeats itself many times no longer freezes the window.** Its start shows as plain text.
-- **Save above a preview never replaces a newer text on disk.** The source tab asks what to do instead.
+- **Save above a preview never replaces a newer text on disk and never brings a deleted file back.** It leads you to the source tab, which asks what to do.
 - **"Auto-saving..." no longer moves the toolbar buttons**, and cut picture details end with "…".
 - **A recent project on a drive that is offline stays in the list**, and it no longer holds up opening another project.
 - **Two windows that open the same project at the same moment no longer disturb each other** while they set up the browser folder.

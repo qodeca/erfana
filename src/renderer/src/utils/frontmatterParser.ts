@@ -48,6 +48,12 @@ const MAX_FRONTMATTER_SIZE = 100_000
  */
 const MAX_FRONTMATTER_VALUES = 10_000
 
+/** Most letters and values one block may hold once its aliases are written out: twice what the size limit lets in without any. */
+const MAX_FRONTMATTER_TEXT = 200_000
+
+/** The block grows past a limit once its aliases are written out. */
+class FrontmatterTooLargeError extends Error {}
+
 /**
  * Extracts YAML frontmatter from markdown content.
  *
@@ -94,7 +100,8 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
 
   try {
     const data = yaml.load(frontmatterYaml, {
-      schema: yaml.JSON_SCHEMA
+      schema: yaml.JSON_SCHEMA,
+      listener: textBudget()
     }) as FrontmatterData | null
 
     // Handle empty frontmatter (just ---)
@@ -108,16 +115,7 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       }
     }
 
-    if (holdsTooManyValues(data)) {
-      logger.warn('[frontmatterParser] Frontmatter holds too many values')
-      return {
-        frontmatter: null,
-        body,
-        frontmatterLineCount,
-        parseError: true,
-        rawFrontmatter: frontmatterYaml.slice(0, 1000) + '\n... (truncated, too many values)'
-      }
-    }
+    if (holdsTooManyValues(data)) throw new FrontmatterTooLargeError()
 
     return {
       frontmatter: data,
@@ -127,6 +125,16 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       rawFrontmatter: frontmatterYaml
     }
   } catch (error) {
+    if (error instanceof FrontmatterTooLargeError) {
+      logger.warn('[frontmatterParser] Frontmatter holds too many values')
+      return {
+        frontmatter: null,
+        body,
+        frontmatterLineCount,
+        parseError: true,
+        rawFrontmatter: frontmatterYaml.slice(0, 1000) + '\n... (truncated, too many values)'
+      }
+    }
     // Invalid YAML - log where it is and return raw for fallback rendering
     logger.warn('[frontmatterParser] Failed to parse YAML', yamlErrorPlace(error))
     return {
@@ -136,6 +144,34 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       parseError: true,
       rawFrontmatter: frontmatterYaml
     }
+  }
+}
+
+/**
+ * A js-yaml listener that stops the parse once the block passes {@link MAX_FRONTMATTER_TEXT}.
+ * It must count during the parse: js-yaml joins a list that is used as a key
+ * into one text, which can take gigabytes before the parse ends.
+ */
+function textBudget(): NonNullable<yaml.LoadOptions['listener']> {
+  let total = 0
+  /** `total` at the start of each value that is still being read */
+  const starts: number[] = []
+  /** What a list or an object cost where it stands, charged again each time it is named */
+  const costs = new Map<unknown, number>()
+  return (event, state) => {
+    if (event === 'open') {
+      starts.push(total)
+      return
+    }
+    const start = starts.pop() ?? 0
+    const value: unknown = state.result
+    if (value !== null && typeof value === 'object') {
+      total += costs.get(value) ?? 1
+      if (!costs.has(value)) costs.set(value, total - start)
+    } else {
+      total += typeof value === 'string' ? value.length + 1 : 1
+    }
+    if (total > MAX_FRONTMATTER_TEXT) throw new FrontmatterTooLargeError()
   }
 }
 

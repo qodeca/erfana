@@ -292,6 +292,23 @@ Content`
       expect(result.body).toBe('Content')
     })
 
+    it.each([
+      // 70,000 letters, named 9,900 times: 693 million letters to draw
+      ['a long text', `a: &a "${'x'.repeat(70_000)}"\nb: [${Array(9_900).fill('*a').join(',')}]`],
+      // A list as a key becomes one joined text while the block is read, so a count after that is too late
+      ['a list of long texts that is a key', `s: &s "${'x'.repeat(60_000)}"\nk: &k [${Array(20).fill('*s').join(',')}]\nb: [{*k : 1}]`],
+      ['a long name inside a list', `a: &a {${'x'.repeat(50_000)}: 1}\nb: [${Array(50).fill('*a').join(',')}]`]
+    ])('stops reading at %s that is named many times', (_name, yamlText) => {
+      const result = extractFrontmatter(`---\n${yamlText}\n---\nContent`)
+      expect(result.frontmatter).toBeNull()
+      expect(result.rawFrontmatter).toContain('too many values')
+    })
+
+    it('still draws one long text just under the size limit', () => {
+      const text = 'x'.repeat(99_000)
+      expect(extractFrontmatter(`---\na: "${text}"\n---\n`).frontmatter).toEqual({ a: text })
+    })
+
     it('does not draw a block that holds itself', () => {
       expect(extractFrontmatter('---\na: &a [1, *a]\n---\nContent').frontmatter).toBeNull()
     })
