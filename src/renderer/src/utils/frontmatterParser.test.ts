@@ -297,11 +297,21 @@ Content`
       ['a long text', `a: &a "${'x'.repeat(70_000)}"\nb: [${Array(9_900).fill('*a').join(',')}]`],
       // A list as a key becomes one joined text while the block is read, so a count after that is too late
       ['a list of long texts that is a key', `s: &s "${'x'.repeat(60_000)}"\nk: &k [${Array(20).fill('*s').join(',')}]\nb: [{*k : 1}]`],
+      // The list is still being read while it is named, and each name is all of the list so far
+      ['a list that is a key inside itself', `s: &s "${'x'.repeat(1_800)}"\nk: &k [${Array(20).fill('*s').join(',')},${Array(40).fill('*k : 1').join(',')}]`],
+      // js-yaml reads an empty item without a word to its listener
+      ['a list of empty items that is a key', `? &k\n${'-\n'.repeat(20_000)}: 1\nb: [${Array(60).fill('*k : 1').join(',')}]`],
       ['a long name inside a list', `a: &a {${'x'.repeat(50_000)}: 1}\nb: [${Array(50).fill('*a').join(',')}]`]
     ])('stops reading at %s that is named many times', (_name, yamlText) => {
       const result = extractFrontmatter(`---\n${yamlText}\n---\nContent`)
       expect(result.frontmatter).toBeNull()
       expect(result.rawFrontmatter).toContain('too many values')
+    })
+
+    it('still draws a text that is named a few times in a block list', () => {
+      const text = 'x'.repeat(5_000)
+      const result = extractFrontmatter(`---\na: &a ${text}\nb:\n${'  - *a\n'.repeat(20)}---\n`)
+      expect(result.frontmatter).toEqual({ a: text, b: Array(20).fill(text) })
     })
 
     it('still draws one long text just under the size limit', () => {

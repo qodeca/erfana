@@ -48,8 +48,14 @@ const MAX_FRONTMATTER_SIZE = 100_000
  */
 const MAX_FRONTMATTER_VALUES = 10_000
 
-/** Most letters and values one block may hold once its aliases are written out: twice what the size limit lets in without any. */
+/** Most letters one block may show once its aliases are written out: twice what the size limit lets in without any. */
 const MAX_FRONTMATTER_TEXT = 200_000
+
+/** Most letters js-yaml may put together while it reads one block: a rough count that is never too low, so it stands well above the limit for what is shown. */
+const MAX_PARSE_TEXT = 1_000_000
+
+/** Longer than any number, `true` or `[object Object]` in a key, with its comma. */
+const SHORT_VALUE_TEXT = 32
 
 /** The block grows past a limit once its aliases are written out. */
 class FrontmatterTooLargeError extends Error {}
@@ -101,7 +107,7 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
   try {
     const data = yaml.load(frontmatterYaml, {
       schema: yaml.JSON_SCHEMA,
-      listener: textBudget()
+      listener: parseBudget()
     }) as FrontmatterData | null
 
     // Handle empty frontmatter (just ---)
@@ -115,7 +121,7 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       }
     }
 
-    if (holdsTooManyValues(data)) throw new FrontmatterTooLargeError()
+    if (isTooLargeToDraw(data)) throw new FrontmatterTooLargeError()
 
     return {
       frontmatter: data,
@@ -148,15 +154,15 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
 }
 
 /**
- * A js-yaml listener that stops the parse once the block passes {@link MAX_FRONTMATTER_TEXT}.
- * It must count during the parse: js-yaml joins a list that is used as a key
- * into one text, which can take gigabytes before the parse ends.
+ * A js-yaml listener that stops the parse once the block passes {@link MAX_PARSE_TEXT}.
+ * js-yaml joins a list that is used as a key into one text while it reads, which
+ * could take gigabytes before {@link isTooLargeToDraw} sees the result. Every
+ * list is therefore charged at least the length of that text, each time it is named.
  */
-function textBudget(): NonNullable<yaml.LoadOptions['listener']> {
+function parseBudget(): NonNullable<yaml.LoadOptions['listener']> {
   let total = 0
   /** `total` at the start of each value that is still being read */
   const starts: number[] = []
-  /** What a list or an object cost where it stands, charged again each time it is named */
   const costs = new Map<unknown, number>()
   return (event, state) => {
     if (event === 'open') {
@@ -165,25 +171,34 @@ function textBudget(): NonNullable<yaml.LoadOptions['listener']> {
     }
     const start = starts.pop() ?? 0
     const value: unknown = state.result
-    if (value !== null && typeof value === 'object') {
-      total += costs.get(value) ?? 1
-      if (!costs.has(value)) costs.set(value, total - start)
+    if (value === null || typeof value !== 'object') {
+      total += typeof value === 'string' ? value.length + 1 : SHORT_VALUE_TEXT
+    } else if (state.kind === null) {
+      // An alias. One without a cost names a list that is still being read, so it holds itself
+      total += costs.get(value) ?? Infinity
     } else {
-      total += typeof value === 'string' ? value.length + 1 : 1
+      // Its items too: js-yaml does not report an empty one
+      total += SHORT_VALUE_TEXT * (Array.isArray(value) ? value.length + 1 : 1)
+      costs.set(value, total - start)
     }
-    if (total > MAX_FRONTMATTER_TEXT) throw new FrontmatterTooLargeError()
+    if (total > MAX_PARSE_TEXT) throw new FrontmatterTooLargeError()
   }
 }
 
-/** Whether drawing `data` would take more than {@link MAX_FRONTMATTER_VALUES} values; also true for a value that holds itself. */
-function holdsTooManyValues(data: FrontmatterData): boolean {
+/** Whether `data` is past {@link MAX_FRONTMATTER_VALUES} or {@link MAX_FRONTMATTER_TEXT} when it is drawn; also true for a value that holds itself. */
+function isTooLargeToDraw(data: FrontmatterData): boolean {
+  let letters = 0
   const waiting: FrontmatterValue[] = [data]
   // A list that grows while it is walked: every value counts each time it is named
   for (const value of waiting) {
-    if (value === null || typeof value !== 'object') continue
-    const held = Array.isArray(value) ? value : Object.values(value)
-    if (waiting.length + held.length > MAX_FRONTMATTER_VALUES) return true
-    waiting.push(...held)
+    if (typeof value === 'string') letters += value.length
+    if (value !== null && typeof value === 'object') {
+      const held = Array.isArray(value) ? value : Object.values(value)
+      if (waiting.length + held.length > MAX_FRONTMATTER_VALUES) return true
+      waiting.push(...held)
+      if (!Array.isArray(value)) for (const key of Object.keys(value)) letters += key.length
+    }
+    if (letters > MAX_FRONTMATTER_TEXT) return true
   }
   return false
 }

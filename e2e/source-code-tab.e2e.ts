@@ -216,6 +216,7 @@ test.describe('Source code tab', () => {
     await button(page, 'Open preview').click()
 
     await byTestId(page, TEST_IDS.COMMENT_HOST_PAUSED).getByRole('button', { name: 'Save notes.md' }).click()
+    await expect(byTestId(page, TEST_IDS.COMMENT_HOST_PAUSED)).toContainText('notes.md was changed or deleted outside Erfana')
     await byTestId(page, TEST_IDS.COMMENT_HOST_PAUSED).getByRole('button', { name: 'Go to source code' }).click()
 
     await monaco.waitForReady()
