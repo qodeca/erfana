@@ -3,11 +3,12 @@
 /**
  * What changes under the guards at a moment a real run cannot hold still:
  * another set-up makes `.gitignore` between two looks at it (025-FR-053), or a
- * script swaps a file between its check and its open. Kept apart from `browserProfileGuards.test.ts`
+ * script swaps a file between its check and its open, or the folder during the wait for an empty file. Kept apart from `browserProfileGuards.test.ts`
  * because its module mock hoists.
  */
 import { execFileSync } from 'node:child_process'
-import { appendFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { renameSync } from 'node:fs'
+import { appendFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -45,6 +46,20 @@ vi.mock('node:fs/promises', async (original) => {
         }
         throw error
       }
+    }
+  }
+})
+
+const wait = vi.hoisted(() => ({ during: undefined as (() => Promise<void>) | undefined }))
+vi.mock('node:timers/promises', async (original) => {
+  const real = await original<typeof import('node:timers/promises')>()
+  return {
+    ...real,
+    setTimeout: async (ms: number) => {
+      const swap = wait.during
+      wait.during = undefined
+      await swap?.()
+      await real.setTimeout(ms)
     }
   }
 })
@@ -90,4 +105,20 @@ it('refuses a file that grows past the limit between its size check and the read
   expect(await readFileNoFollow(project, ['notes'], 16)).toBe('x'.repeat(16))
   disk.afterSize = () => appendFile(file, 'x')
   expect(await readFileNoFollow(project, ['notes'], 16)).toBeNull()
+})
+
+it('refuses a browser folder swapped for a link while it waits, and writes nothing where the link leads', async () => {
+  const browserDir = join(project, '.erfana', 'browser')
+  const outside = join(project, 'outside')
+  await mkdir(browserDir, { recursive: true })
+  await mkdir(outside)
+  await writeFile(join(browserDir, '.gitignore'), '')
+  // In the wait between two reads, never inside one: a swap there is refused too, under the name of the read
+  wait.during = async () => {
+    renameSync(browserDir, join(project, 'moved'))
+    await symlink(outside, browserDir, 'junction') // a plain folder link outside Windows
+  }
+  await expect(ensureBrowserFolder(project)).rejects.toMatchObject({ code: 'link', relPath: '.erfana/browser' })
+  expect(wait.during, 'the swap ran').toBeUndefined()
+  expect(await readdir(outside)).toEqual([])
 })
