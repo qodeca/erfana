@@ -71,6 +71,7 @@ describe('useKeyboardShortcuts', () => {
   }
 
   const defaultOptions = () => ({
+    panelId: 'editor-test',
     onSave: mockOnSave,
     onClose: mockOnClose,
     isModified: false,

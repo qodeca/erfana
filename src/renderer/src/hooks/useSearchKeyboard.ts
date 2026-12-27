@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { useEffect } from 'react'
 import { useSearchStore } from '../stores/useSearchStore'
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 import { getSelectedText } from '../utils/selectionHelpers'
 import { isMacOS } from '../utils/platform'
 import { useLatestRef } from './useLatestRef'
@@ -44,7 +44,7 @@ interface UseSearchKeyboardOptions {
  * function EditorPanel() {
  *   const editorRef = useRef<MonacoEditorHandle>(null)
  *   useSearchKeyboard({ editorRef })
- *   return <MonacoMarkdownEditor ref={editorRef} />
+ *   return <CodeEditor ref={editorRef} />
  * }
  * ```
  */

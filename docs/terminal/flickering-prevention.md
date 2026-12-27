@@ -111,7 +111,7 @@ webglAddon.onContextLoss(() => {
 
 ### 3. Integer Dimension Enforcement
 
-**File**: `TerminalPanel.tsx` – the `ResizeObserver` resize path, which inlines the check with literal `2` / `1`. The same rule exists as `shouldApplyResize` plus `RESIZE_COL_THRESHOLD` / `RESIZE_ROW_THRESHOLD` in `TerminalPanel/terminalPanel.logic.ts`, used only by the unwired `useTerminalResize` hook
+**File**: `TerminalPanel/hooks/useTerminalResize.ts` – the `ResizeObserver` resize path, called from `TerminalPanel.tsx`. The check is `shouldApplyResize` with `RESIZE_COL_THRESHOLD` / `RESIZE_ROW_THRESHOLD` in `TerminalPanel/terminalPanel.logic.ts`
 
 **Strategy**: Force integer dimensions to prevent fractional oscillation
 
@@ -145,7 +145,7 @@ if ((colsDiff >= RESIZE_COL_THRESHOLD || rowsDiff >= RESIZE_ROW_THRESHOLD) && co
 
 ### 4. Dimension Change Threshold
 
-**File**: `TerminalPanel.tsx` (inline `colsDiff >= 2 || rowsDiff >= 1`; mirrored by `RESIZE_COL_THRESHOLD = 2`, `RESIZE_ROW_THRESHOLD = 1` in `TerminalPanel/terminalPanel.logic.ts`)
+**File**: `TerminalPanel/terminalPanel.logic.ts` (`shouldApplyResize`, `RESIZE_COL_THRESHOLD = 2`, `RESIZE_ROW_THRESHOLD = 1`)
 
 **Strategy**: Filter out tiny dimension changes caused by rounding noise
 

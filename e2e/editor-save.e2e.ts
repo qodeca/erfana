@@ -6,7 +6,7 @@
  * "Autosave must never lose keystrokes" is a standing project rule (#124), and
  * every part of it was verified only by unit tests before this file existed:
  * `useAutoSave` with fake timers, `useFileWatcher` with a mocked bridge,
- * `MarkdownEditorPanel` with a mocked Monaco. None of those can prove that a
+ * `SourceCodePanel` with a mocked Monaco. None of those can prove that a
  * keystroke reaches the real file on the real disk.
  *
  * So the assertions here are all about bytes. What is on disk after a save,
@@ -71,7 +71,7 @@ async function openForEditing(
   await tree.fileRow(fileName).click()
   await tabs.waitForTab(fileName)
   await panel.waitForReady()
-  await panel.setViewMode('editor')
+  await panel.openAsSource()
   await monaco.waitForReady()
 
   return { monaco, panel }

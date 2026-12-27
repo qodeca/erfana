@@ -285,7 +285,8 @@ describe('HtmlPreviewPanel – the failed banner after a move', () => {
     )
     expect(within(alert).getAllByRole('button').map((b) => b.textContent)).toEqual([
       'Back to overview.html',
-      'Reload'
+      'Reload',
+      'Open as source'
     ])
     expect(within(alert).getByRole('button', { name: 'Back to overview.html' })).toHaveFocus()
   })
@@ -299,7 +300,8 @@ describe('HtmlPreviewPanel – the failed banner after a move', () => {
     expect(alert).toHaveTextContent('The preview stopped running.')
     expect(within(alert).getAllByRole('button').map((b) => b.textContent)).toEqual([
       'Reload',
-      'Back to overview.html'
+      'Back to overview.html',
+      'Open as source'
     ])
     expect(within(alert).getByRole('button', { name: 'Reload' })).toHaveFocus()
   })

@@ -212,6 +212,30 @@ describe('useTerminalResize', () => {
     expect(mockResizePty).toHaveBeenCalledWith('terminal-1', 100, 30)
   })
 
+  it('fits again and tells the PTY for another text size and for a new PTY, even at the same size', () => {
+    const refs = createMockRefs()
+    const { rerender } = renderHook(
+      ({ terminalId, fontSize }) => useTerminalResize({ ...refs, terminalId, fontSize }),
+      { initialProps: { terminalId: 'terminal-1', fontSize: 12 } }
+    )
+    const settle = (): void => act(() => void vi.advanceTimersByTime(100))
+    settle()
+    expect(mockResizePty).toHaveBeenCalledTimes(1)
+
+    rerender({ terminalId: 'terminal-1', fontSize: 18 })
+    settle()
+    expect(mockResizePty).toHaveBeenCalledTimes(2)
+
+    rerender({ terminalId: 'terminal-2', fontSize: 18 })
+    settle()
+    expect(mockResizePty).toHaveBeenLastCalledWith('terminal-2', 80, 24)
+
+    // Nothing changed: no resize
+    rerender({ terminalId: 'terminal-2', fontSize: 18 })
+    settle()
+    expect(mockResizePty).toHaveBeenCalledTimes(3)
+  })
+
   it('clears pending timeouts on unmount', () => {
     const clearTimeoutSpy = vi.spyOn(global, 'clearTimeout')
     const refs = createMockRefs('terminal-1')

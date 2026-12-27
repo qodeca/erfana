@@ -25,7 +25,7 @@ export interface ExtractedFrontmatter {
   frontmatter: FrontmatterData | null
   /** The markdown body without frontmatter */
   body: string
-  /** Number of lines the frontmatter occupies (for scroll sync) */
+  /** Number of lines the frontmatter occupies (the body's line numbers start after it) */
   frontmatterLineCount: number
   /** Whether parsing failed (for fallback rendering) */
   parseError: boolean
@@ -40,6 +40,25 @@ export interface ExtractedFrontmatter {
 
 /** Maximum frontmatter size in bytes (100KB) to prevent DoS via large YAML */
 const MAX_FRONTMATTER_SIZE = 100_000
+
+/**
+ * Most values one block may hold once its aliases (`*name`) are written out. A
+ * few KB of text can name one list many times and grow to millions of table
+ * cells, which would freeze the window.
+ */
+const MAX_FRONTMATTER_VALUES = 10_000
+
+/** Most letters one block may show once its aliases are written out: twice what the size limit lets in without any. */
+const MAX_FRONTMATTER_TEXT = 200_000
+
+/** Most letters js-yaml may put together while it reads one block: a rough count that is never too low, so it stands well above the limit for what is shown. */
+const MAX_PARSE_TEXT = 1_000_000
+
+/** Longer than any number, `true` or `[object Object]` in a key, with its comma. */
+const SHORT_VALUE_TEXT = 32
+
+/** The block grows past a limit once its aliases are written out. */
+class FrontmatterTooLargeError extends Error {}
 
 /**
  * Extracts YAML frontmatter from markdown content.
@@ -87,7 +106,8 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
 
   try {
     const data = yaml.load(frontmatterYaml, {
-      schema: yaml.JSON_SCHEMA
+      schema: yaml.JSON_SCHEMA,
+      listener: parseBudget()
     }) as FrontmatterData | null
 
     // Handle empty frontmatter (just ---)
@@ -101,6 +121,8 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       }
     }
 
+    if (isTooLargeToDraw(data)) throw new FrontmatterTooLargeError()
+
     return {
       frontmatter: data,
       body,
@@ -109,8 +131,18 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       rawFrontmatter: frontmatterYaml
     }
   } catch (error) {
-    // Invalid YAML - log for debugging and return raw for fallback rendering
-    logger.warn('[frontmatterParser] Failed to parse YAML', { error })
+    if (error instanceof FrontmatterTooLargeError) {
+      logger.warn('[frontmatterParser] Frontmatter holds too many values')
+      return {
+        frontmatter: null,
+        body,
+        frontmatterLineCount,
+        parseError: true,
+        rawFrontmatter: frontmatterYaml.slice(0, 1000) + '\n... (truncated, too many values)'
+      }
+    }
+    // Invalid YAML - log where it is and return raw for fallback rendering
+    logger.warn('[frontmatterParser] Failed to parse YAML', yamlErrorPlace(error))
     return {
       frontmatter: null,
       body,
@@ -119,6 +151,69 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
       rawFrontmatter: frontmatterYaml
     }
   }
+}
+
+/**
+ * A js-yaml listener that stops the parse once the block passes {@link MAX_PARSE_TEXT}.
+ * js-yaml joins a list that is used as a key into one text while it reads, which
+ * could take gigabytes before {@link isTooLargeToDraw} sees the result. Every
+ * list is therefore charged at least the length of that text, each time it is named.
+ */
+function parseBudget(): NonNullable<yaml.LoadOptions['listener']> {
+  let total = 0
+  /** `total` at the start of each value that is still being read */
+  const starts: number[] = []
+  const costs = new Map<unknown, number>()
+  return (event, state) => {
+    if (event === 'open') {
+      starts.push(total)
+      return
+    }
+    const start = starts.pop() ?? 0
+    const value: unknown = state.result
+    if (value === null || typeof value !== 'object') {
+      total += typeof value === 'string' ? value.length + 1 : SHORT_VALUE_TEXT
+    } else if (state.kind === null) {
+      // An alias. One without a cost names a list that is still being read, so it holds itself
+      total += costs.get(value) ?? Infinity
+    } else {
+      // Its items too: js-yaml does not report an empty one
+      total += SHORT_VALUE_TEXT * (Array.isArray(value) ? value.length + 1 : 1)
+      costs.set(value, total - start)
+    }
+    if (total > MAX_PARSE_TEXT) throw new FrontmatterTooLargeError()
+  }
+}
+
+/** Whether `data` is past {@link MAX_FRONTMATTER_VALUES} or {@link MAX_FRONTMATTER_TEXT} when it is drawn; also true for a value that holds itself. */
+function isTooLargeToDraw(data: FrontmatterData): boolean {
+  let letters = 0
+  const waiting: FrontmatterValue[] = [data]
+  // A list that grows while it is walked: every value counts each time it is named
+  for (const value of waiting) {
+    if (typeof value === 'string') letters += value.length
+    if (value !== null && typeof value === 'object') {
+      const held = Array.isArray(value) ? value : Object.values(value)
+      if (waiting.length + held.length > MAX_FRONTMATTER_VALUES) return true
+      waiting.push(...held)
+      if (!Array.isArray(value)) for (const key of Object.keys(value)) letters += key.length
+    }
+    if (letters > MAX_FRONTMATTER_TEXT) return true
+  }
+  return false
+}
+
+/**
+ * What the log may hold of a YAML error: its name and its place in the file
+ * (both from 1). Never the error itself: js-yaml puts the document's text in
+ * `message`, `mark.buffer` and `mark.snippet`.
+ */
+function yamlErrorPlace(error: unknown): { name: string; line?: number; column?: number } {
+  if (!(error instanceof yaml.YAMLException)) return { name: error instanceof Error ? error.name : 'unknown' }
+  // An error can come without a mark, whatever its type says
+  const mark: yaml.Mark | undefined = error.mark
+  // js-yaml counts from 0, and from the line after the opening ---
+  return { name: error.name, ...(mark && { line: mark.line + 2, column: mark.column + 1 }) }
 }
 
 /**

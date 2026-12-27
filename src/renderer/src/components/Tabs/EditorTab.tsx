@@ -3,8 +3,9 @@
 /**
  * EditorTab Component
  *
- * Chrome-style tab component for editor panels with:
- * - Dynamic sizing (min 50px, max 240px)
+ * Chrome-style tab component for the tabs that show a file as a page or as
+ * text, with:
+ * - Dynamic sizing (as wide as its name, min 80px, max 300px)
  * - Filename display with text truncation
  * - Dirty indicator (filled circle) for unsaved changes
  * - Close button with confirmation for dirty files
@@ -13,8 +14,8 @@
  * - Native tooltip showing filename and relative path
  */
 
-import { useState, useCallback, useRef, MouseEvent } from 'react'
-import { X } from 'lucide-react'
+import { useState, useCallback, useRef, MouseEvent, type ReactNode } from 'react'
+import { FileCode, X } from 'lucide-react'
 import { IDockviewPanelHeaderProps } from 'dockview'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useDialog } from '../Dialog'
@@ -28,6 +29,7 @@ import { TEST_IDS, getDynamicTestId } from '../../constants/testids'
 import { closeUnsavedTab } from '../../utils/closeUnsavedTab'
 import { getBasename, getDisplayRelativePath } from '../../utils/fileUtils'
 import { DELETED_TAB_MARKER } from '../../utils/tabTitle'
+import { EDITOR_TAB_COPY, SOURCE_CODE_VIEW } from './editorTabCopy'
 import './EditorTab.css'
 
 interface EditorTabParams {
@@ -35,8 +37,14 @@ interface EditorTabParams {
   panelId?: string
 }
 
-export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
-  const { api, params } = props
+/** Tells a tab from the other tab of the same file: an icon for the eye, words for a screen reader. */
+interface EditorTabView {
+  readonly icon: ReactNode
+  readonly name: string
+}
+
+export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams> & { view?: EditorTabView }) {
+  const { api, params, view } = props
   const filePath = params?.filePath || ''
   const panelId = params?.panelId || api.id
 
@@ -66,9 +74,8 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
   const fileName = getBasename(filePath) || 'Untitled'
   const { label, isDeleted } = useTabTitle(api, fileName)
   const relativePath = getDisplayRelativePath(filePath, projectPath)
-  const tooltipContent = isDeleted
-    ? `${fileName} ${DELETED_TAB_MARKER}\n${relativePath}`
-    : `${fileName}\n${relativePath}`
+  const viewText = view === undefined ? '' : EDITOR_TAB_COPY.view(view.name)
+  const tooltipContent = `${fileName}${isDeleted ? ` ${DELETED_TAB_MARKER}` : ''}${viewText}\n${relativePath}`
 
   /**
    * Handle close with dirty file confirmation
@@ -78,6 +85,7 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
       e?.stopPropagation()
 
       await closeUnsavedTab({
+        panelId,
         isUnsaved: isDirty,
         fileName,
         showConfirm,
@@ -145,17 +153,23 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
               data-testid={getDynamicTestId(TEST_IDS.TAB_DIRTY, filePath)}
             />
           )}
+          {view !== undefined && (
+            <span className="editor-tab-icon" aria-hidden="true">
+              {view.icon}
+            </span>
+          )}
           <span className="editor-tab-filename">
             {label}
             {isDeleted && <span className="editor-tab-deleted"> {DELETED_TAB_MARKER}</span>}
           </span>
+          {view !== undefined && <span className="editor-tab-view-name">{viewText}</span>}
         </span>
 
         <button
           className="editor-tab-close"
           onClick={handleClose}
           title="Close"
-          aria-label={`Close ${fileName}`}
+          aria-label={EDITOR_TAB_COPY.close(fileName, view?.name)}
           data-testid={getDynamicTestId(TEST_IDS.TAB_CLOSE, filePath)}
         >
           <X size={14} strokeWidth={2} />
@@ -173,4 +187,11 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
       )}
     </>
   )
+}
+
+const SOURCE_CODE: EditorTabView = { icon: <FileCode size={14} strokeWidth={2} />, name: SOURCE_CODE_VIEW }
+
+/** The tab of the source code panel: its icon and its name tell it from the preview of the same file. */
+export function SourceCodeTab(props: IDockviewPanelHeaderProps<EditorTabParams>) {
+  return <EditorTab {...props} view={SOURCE_CODE} />
 }

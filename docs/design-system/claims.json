@@ -625,6 +625,19 @@
     "group": 1,
     "index": 2
   },
+  "nav-chip-tail": {
+    "kind": "capture",
+    "card": "system/components/permission-band/index.html",
+    "label": "width below which the chip drops its allowed count, px",
+    "dir": "src/renderer",
+    "ext": [
+      ".css"
+    ],
+    "includePath": "PreviewNavControls\\.css$",
+    "match": "@container\\s*\\(width\\s*<\\s*([0-9]+)px\\)",
+    "group": 1,
+    "index": 3
+  },
   "scrollbar-webkit-copies": {
     "kind": "count",
     "card": "system/foundations/surfaces.html",
@@ -1017,6 +1030,78 @@
     ],
     "includePath": "ipc/preview-settings-schema\\.ts$",
     "match": "export const MAX_ALLOWLIST_HOSTS = ([0-9]+)",
+    "group": 1
+  },
+  "terminal-font-size-default": {
+    "kind": "capture",
+    "card": "system/foundations/terminal.html",
+    "label": "DEFAULT_TERMINAL_FONT_SIZE in global-settings-schema.ts, px",
+    "dir": "src/shared",
+    "ext": [
+      ".ts"
+    ],
+    "includePath": "global-settings-schema\\.ts$",
+    "match": "DEFAULT_TERMINAL_FONT_SIZE\\s*=\\s*(\\d+)",
+    "group": 1
+  },
+  "terminal-font-size-min": {
+    "kind": "capture",
+    "card": "system/foundations/terminal.html",
+    "label": "smallest of TERMINAL_FONT_SIZES in global-settings-schema.ts, px",
+    "dir": "src/shared",
+    "ext": [
+      ".ts"
+    ],
+    "includePath": "global-settings-schema\\.ts$",
+    "match": "TERMINAL_FONT_SIZES[^=]*=\\s*\\[\\s*(\\d+)",
+    "group": 1
+  },
+  "terminal-font-size-max": {
+    "kind": "capture",
+    "card": "system/foundations/terminal.html",
+    "label": "largest of TERMINAL_FONT_SIZES in global-settings-schema.ts, px",
+    "dir": "src/shared",
+    "ext": [
+      ".ts"
+    ],
+    "includePath": "global-settings-schema\\.ts$",
+    "match": "TERMINAL_FONT_SIZES[^=]*=\\s*\\[[^\\]]*?(\\d+)\\s*\\]",
+    "group": 1
+  },
+  "recent-projects-max": {
+    "kind": "capture",
+    "card": "../designs/file-tabs/index.html",
+    "label": "MAX_RECENT_PROJECTS in src/shared/constants.ts",
+    "dir": "src/shared",
+    "ext": [
+      ".ts"
+    ],
+    "includePath": "^src/shared/constants\\.ts$",
+    "match": "MAX_RECENT_PROJECTS\\s*=\\s*(\\d+)",
+    "group": 1
+  },
+  "markdown-page-max-width": {
+    "kind": "capture",
+    "card": "../designs/file-tabs/index.html",
+    "label": "max-width of .markdown-preview-content in MarkdownPreview.css, px",
+    "dir": "src/renderer/src/components/Editor",
+    "ext": [
+      ".css"
+    ],
+    "includePath": "MarkdownPreview\\.css$",
+    "match": "\\.markdown-preview-content\\s*\\{\\s*max-width:\\s*(\\d+)px",
+    "group": 1
+  },
+  "file-loading-delay-ms": {
+    "kind": "capture",
+    "card": "../designs/file-tabs/index.html",
+    "label": "FILE_LOADING_DELAY_MS in fileLoadingCopy.ts, ms",
+    "dir": "src/renderer/src/components/Panels",
+    "ext": [
+      ".ts"
+    ],
+    "includePath": "fileLoadingCopy\\.ts$",
+    "match": "FILE_LOADING_DELAY_MS\\s*=\\s*(\\d+)",
     "group": 1
   }
 }

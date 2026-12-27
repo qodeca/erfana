@@ -161,7 +161,7 @@ Renderer (React, trusted)                         Main
 
 - The overlay is a sibling of `.markdown-preview-content`, inside the scrolling `.markdown-preview`. It is never inside the exported element (M7).
 - The underline uses the **CSS Custom Highlight API** (`CSS.highlights`, name `erf-comment`), which the preview's Find already uses (`PreviewSearchProvider.ts`). It adds no DOM nodes, so React re-renders, export and copy never see it.
-- Positions come from the blocks' `data-line-start` / `data-line-end` attributes (`withLineRange`, `MarkdownPreview.tsx:198`) and are re-measured on every `onRendered` (`content`, `diagram`, `image`).
+- Positions come from the blocks' `data-line-start` / `data-line-end` attributes (`withLineRange`, `MarkdownPreview.tsx:198`) and are re-measured when the page or its size changes (`onRendered` did this until it was removed on 2026-12-26).
 
 ### 7.2 Module map
 
@@ -321,8 +321,8 @@ The page is Erfana's own sanitised DOM, so the HTML threat model's page-side hal
 | Copy selection | Copies text only; highlights are not text. |
 | Find | Comment blocks are not rendered, so Find in the preview never matches comment text. Find in the editor does (raw text) – expected. |
 | Editor (Monaco) | Shows the raw blocks. Folding or dimming them is M10, later. |
-| Mermaid, images | Pins re-measured on `mermaid:rendered` and `MARKDOWN_IMAGE_SETTLED_EVENT`. |
-| Live typing | Preview re-renders on keystrokes; the layer re-measures after each commit (`onRendered`), throttled to one animation frame. |
+| Mermaid, images | Pins re-measured when the size of the page changes. |
+| Live typing | Preview re-renders on keystrokes; the layer re-measures after each commit, throttled to one animation frame. |
 | Other tabs | dockview keeps tabs mounted; the shortcut and global listeners act only for the active panel (`src/renderer/CLAUDE.md`). |
 | `remark-breaks` setting | The render check uses the same setting as the preview. |
 

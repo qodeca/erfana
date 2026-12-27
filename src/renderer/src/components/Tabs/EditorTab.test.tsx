@@ -14,7 +14,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { EditorTab } from './EditorTab'
+import { EditorTab, SourceCodeTab } from './EditorTab'
 import { TEST_IDS, getDynamicTestId } from '../../constants/testids'
 import type { IDockviewPanelHeaderProps } from 'dockview'
 import { resetKeyboardMenuEcho } from '../ContextMenu/contextMenuKey'
@@ -612,5 +612,43 @@ describe('EditorTab', () => {
 
       expect(closeButton).toHaveAttribute('title', 'Close')
     })
+  })
+
+  it('the source code tab has its own icon, so two tabs of one file can be told apart', () => {
+    const props = createMockProps({ filePath: '/project/notes.md' })
+    const preview = render(<EditorTab {...props} />)
+    expect(preview.container.querySelector('.lucide-file-code')).toBeNull()
+    preview.unmount()
+    const source = render(<SourceCodeTab {...props} />)
+    expect(source.container.querySelectorAll('.lucide-file-code')).toHaveLength(1)
+    expect(screen.getByText('notes.md')).toBeInTheDocument()
+  })
+
+  it('the source code tab says so in words: its text, its tooltip and its close button', () => {
+    const filePath = '/Users/test/Projects/myproject/docs/notes.md'
+    const label = (): HTMLElement => screen.getByTestId(getDynamicTestId(TEST_IDS.TAB_LABEL, filePath))
+    const preview = render(<EditorTab {...createMockProps({ filePath })} />)
+    expect(label().textContent).toBe('notes.md')
+    preview.unmount()
+
+    render(<SourceCodeTab {...createMockProps({ filePath })} />)
+    expect(label().textContent).toBe('notes.md – source code')
+    expect(screen.getByTestId(getDynamicTestId(TEST_IDS.TAB_ITEM, filePath))).toHaveAttribute(
+      'title',
+      'notes.md – source code\ndocs/notes.md'
+    )
+    expect(screen.getByRole('button', { name: 'Close notes.md source code' })).toBeInTheDocument()
+  })
+
+  it('the source code tab of a deleted file says both', () => {
+    const filePath = '/Users/test/Projects/myproject/notes.md'
+    render(<SourceCodeTab {...createMockProps({ filePath, title: 'notes.md (deleted)' })} />)
+    expect(screen.getByTestId(getDynamicTestId(TEST_IDS.TAB_LABEL, filePath)).textContent).toBe(
+      'notes.md (deleted) – source code'
+    )
+    expect(screen.getByTestId(getDynamicTestId(TEST_IDS.TAB_ITEM, filePath))).toHaveAttribute(
+      'title',
+      'notes.md (deleted) – source code\nnotes.md'
+    )
   })
 })

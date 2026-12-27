@@ -35,7 +35,7 @@ import { useLatestRef } from '../../../../hooks/useLatestRef'
 import { isMacOS } from '../../../../utils/platform'
 import { commentModeKeyFromDomEvent, matchCommentModeKey } from '../../../../../../shared/commentModeKey'
 import { commentStepFromDomEvent } from '../../../../../../shared/commentStepKey'
-import { openFileInPanel } from '../../../../utils/openFileInPanel'
+import { openAsSource } from '../../../../utils/openFileInPanel'
 import { getBasename } from '../../../../utils/fileUtils'
 import { DRAWER_COPY } from '../../../Comments/commentCopy'
 import type { CommentDrawerProps } from '../../../Comments/CommentDrawer'
@@ -263,7 +263,7 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
 
   const openInSource = useCallback(
     (path: string, line: number) => {
-      openFileInPanel(containerApi, path, { kind: 'editor', params: { initialLine: line } })
+      openAsSource(containerApi, path, line)
     },
     [containerApi]
   )

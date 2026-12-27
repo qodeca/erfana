@@ -35,7 +35,7 @@ Each box is one key combination, written the way the system shows it: on macOS w
 | Move through recent projects on the Welcome tab; open one | <kbd>↑</kbd>; <kbd>↓</kbd>; <kbd>Home</kbd>; <kbd>End</kbd>; <kbd>Enter</kbd> or <kbd>Space</kbd> | Same |
 | Close a message (toast) that has focus | <kbd>Esc</kbd> | Same |
 
-The terminal shortcuts do nothing until a project is open. While the editor has focus, <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> makes text bold instead of toggling the sidebar. The View zoom commands zoom a focused HTML page first; otherwise they zoom the Erfana window. **Settings** has no opening shortcut: select the gear. <kbd>Esc</kbd> closes it. <kbd>Tab</kbd> reaches the recent-projects list as one stop. Closing a message puts focus back where it was.
+The terminal shortcuts do nothing until a project is open. While you edit a Markdown file as source, <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> makes text bold instead of toggling the sidebar. The View zoom commands zoom a focused HTML page first; otherwise they zoom the Erfana window. **Settings** has no opening shortcut: select the gear. <kbd>Esc</kbd> closes it. <kbd>Tab</kbd> reaches the recent-projects list as one stop. Closing a message puts focus back where it was.
 
 ## Project tree
 
@@ -60,7 +60,7 @@ Cut, copy and paste act on the tree only while the tree has focus, so they never
 | --- | --- | --- |
 | Save active document; close active tab | <kbd>⌘S</kbd>; <kbd>⌘W</kbd> | <kbd>Ctrl+S</kbd>; <kbd>Ctrl+W</kbd> |
 | Find; next; previous | <kbd>⌘F</kbd>; <kbd>⌘G</kbd>; <kbd>⇧⌘G</kbd> | <kbd>Ctrl+F</kbd>; <kbd>Ctrl+G</kbd>; <kbd>Ctrl+Shift+G</kbd> |
-| Bold; italic; insert link | <kbd>⌘B</kbd>; <kbd>⌘I</kbd>; <kbd>⌘K</kbd> | <kbd>Ctrl+B</kbd>; <kbd>Ctrl+I</kbd>; <kbd>Ctrl+K</kbd> |
+| Bold; italic; insert link (source of a Markdown file only) | <kbd>⌘B</kbd>; <kbd>⌘I</kbd>; <kbd>⌘K</kbd> | <kbd>Ctrl+B</kbd>; <kbd>Ctrl+I</kbd>; <kbd>Ctrl+K</kbd> |
 | Copy; cut; paste text | <kbd>⌘C</kbd>; <kbd>⌘X</kbd>; <kbd>⌘V</kbd> | <kbd>Ctrl+C</kbd>; <kbd>Ctrl+X</kbd>; <kbd>Ctrl+V</kbd> |
 | Delete selected text | <kbd>⌫</kbd> | <kbd>Delete</kbd> |
 | Undo; redo; toggle comment | <kbd>⌘Z</kbd>; <kbd>⇧⌘Z</kbd>; <kbd>⌘/</kbd> | <kbd>Ctrl+Z</kbd>; <kbd>Ctrl+Shift+Z</kbd>; <kbd>Ctrl+/</kbd> |
@@ -69,7 +69,7 @@ Cut, copy and paste act on the tree only while the tree has focus, so they never
 
 Undo, redo, toggle comment, move line, select next match, add cursor and the command palette are built into the Monaco editor component, not defined by Erfana.
 
-<kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> makes text bold while the editor has focus. Anywhere else it shows or hides the Project sidebar. Find next and previous with <kbd>⌘G</kbd> and <kbd>⇧⌘G</kbd> also work only while the editor has focus; in the find bar, use the keys below.
+<kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> makes text bold while you edit a Markdown file in the [source code tab](editor.md#source-code-tab). Anywhere else it shows or hides the Project sidebar. Find next and previous with <kbd>⌘G</kbd> and <kbd>⇧⌘G</kbd> also work only while the editor has focus; in the find bar, use the keys below.
 
 In the find bar, <kbd>Enter</kbd> moves to the next match, <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd> to the previous match, and <kbd>Esc</kbd> closes it. These option keys work while the find bar has focus:
 
@@ -82,7 +82,7 @@ In the find bar, <kbd>Enter</kbd> moves to the next match, <kbd>⇧Enter</kbd> /
 
 ## Comments
 
-These keys work the same in the [HTML preview](html-preview.md#comments) and in the **Preview Only** view of the [Markdown preview](markdown-preview.md#comments). Select mode in the [built-in browser](built-in-browser.md#select-mode-and-send) uses <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>, the arrow keys, <kbd>Enter</kbd>, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> and <kbd>Esc</kbd> the same way. In the Markdown preview, <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> works while focus is in the preview, never while you type in the editor of a split view.
+These keys work the same in the [HTML preview](html-preview.md#comments) and in the [Markdown preview](markdown-preview.md#comments). Select mode in the [built-in browser](built-in-browser.md#select-mode-and-send) uses <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>, the arrow keys, <kbd>Enter</kbd>, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> and <kbd>Esc</kbd> the same way. The source code tab has no Select mode and no comment keys.
 
 | Action | macOS | Windows |
 | --- | --- | --- |

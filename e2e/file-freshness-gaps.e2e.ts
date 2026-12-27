@@ -310,7 +310,7 @@ test.describe('#478 gaps: an open tab stops following its file', () => {
     await fresh.waitForContent('g2-control', SHOW_BUDGET_MS)
 
     // Type, so autosave writes – and hold that write in main
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
     await monaco.focus()
     await fresh.holdNextWrite()

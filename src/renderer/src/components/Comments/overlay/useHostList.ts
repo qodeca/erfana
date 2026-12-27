@@ -47,7 +47,7 @@ export interface HostList {
  * @returns {@link HostList}
  */
 export function useHostList(options: CommentOverlayHostOptions, live: boolean): HostList {
-  const { panelId, filePath, enabled, source, bufferText } = options
+  const { panelId, filePath, enabled, source } = options
   const store = usePreviewCommentStore
   const [placements, setPlacements] = useState<readonly ThreadPlacement[]>([])
   const [off, setOff] = useState(false)
@@ -56,7 +56,7 @@ export function useHostList(options: CommentOverlayHostOptions, live: boolean): 
 
   const refreshList = useCallback(async () => {
     const generation = store.getState().beginList(panelId)
-    const result = await optionsRef.current.source.list(optionsRef.current.bufferText)
+    const result = await optionsRef.current.source.list()
     const turnedOff = !result.ok && result.reason === 'comments-off'
     const stored = store
       .getState()
@@ -73,7 +73,7 @@ export function useHostList(options: CommentOverlayHostOptions, live: boolean): 
 
   useEffect(() => {
     if (live) void refreshList()
-  }, [live, filePath, bufferText, refreshList])
+  }, [live, filePath, refreshList])
 
   useEffect(() => {
     if (!enabled) return undefined

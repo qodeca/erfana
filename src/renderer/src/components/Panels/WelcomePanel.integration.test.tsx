@@ -75,10 +75,6 @@ const mockApi = {
       simulatedProjects = simulatedProjects.filter(p => p.path !== path)
       // Add at front with new timestamp
       simulatedProjects.unshift({ path, name, lastOpened: nextTimestamp++ })
-      // Limit to 5
-      if (simulatedProjects.length > 5) {
-        simulatedProjects = simulatedProjects.slice(0, 5)
-      }
       return { success: true }
     })
   },
@@ -88,9 +84,6 @@ const mockApi = {
       const name = getBasename(path) || path
       simulatedProjects = simulatedProjects.filter(p => p.path !== path)
       simulatedProjects.unshift({ path, name, lastOpened: nextTimestamp++ })
-      if (simulatedProjects.length > 5) {
-        simulatedProjects = simulatedProjects.slice(0, 5)
-      }
       return path
     }),
     onProjectChanged: vi.fn(() => vi.fn()) // Returns unsubscribe function
@@ -120,9 +113,6 @@ describe('Recent Projects Integration', () => {
       const name = getBasename(path) || path
       simulatedProjects = simulatedProjects.filter(p => p.path !== path)
       simulatedProjects.unshift({ path, name, lastOpened: nextTimestamp++ })
-      if (simulatedProjects.length > 5) {
-        simulatedProjects = simulatedProjects.slice(0, 5)
-      }
       return true
     })
   })
@@ -201,38 +191,6 @@ describe('Recent Projects Integration', () => {
         expect(simulatedProjects).toHaveLength(1)
         expect(simulatedProjects[0].path).toBe('/path/project-a')
       })
-    })
-  })
-
-  describe('Max Projects Limit', () => {
-    it('should maintain max 5 projects after adding to full list', async () => {
-      // Start with 5 projects (oldest first in array, but sorted by lastOpened)
-      simulatedProjects = [
-        { path: '/path/project-4', name: 'project-4', lastOpened: 400 }, // newest
-        { path: '/path/project-3', name: 'project-3', lastOpened: 300 },
-        { path: '/path/project-2', name: 'project-2', lastOpened: 200 },
-        { path: '/path/project-1', name: 'project-1', lastOpened: 100 },
-        { path: '/path/project-0', name: 'project-0', lastOpened: 50 }  // oldest
-      ]
-
-      render(<WelcomePanel {...mockDockviewProps} />)
-
-      await waitFor(() => {
-        expect(screen.getByText('project-4')).toBeInTheDocument()
-      })
-
-      // Simulate opening a new project via API (outside component)
-      await mockApi.settings.addRecentProject('/path/new-project', 'new-project')
-
-      // Should still have 5 projects
-      expect(simulatedProjects.length).toBe(5)
-
-      // New project should be first
-      expect(simulatedProjects[0].path).toBe('/path/new-project')
-
-      // All original projects should still exist except possibly the oldest
-      // The addRecentProject mock adds to front and slices to 5
-      expect(simulatedProjects.length).toBeLessThanOrEqual(5)
     })
   })
 

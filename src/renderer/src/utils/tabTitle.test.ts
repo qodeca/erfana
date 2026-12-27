@@ -3,7 +3,7 @@
 /**
  * Tests for {@link formatTabTitle} and {@link parseTabTitle}.
  *
- * Moved verbatim from `markdownEditorPanel.logic.test.ts` when the helper
+ * Moved verbatim from `fileTabPanel.logic.test.ts` when the helper
  * became shared between the editor and the image viewer (QG-6 finding M7).
  *
  * @module tabTitle.test

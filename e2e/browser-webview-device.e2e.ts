@@ -16,6 +16,8 @@
  *   cropped (no element equivalent of the native "hold out"), so a pick capture on this engine keeps the
  *   view-size image (`BrowserPicks`). What the element showed meanwhile is recorded as an annotation.
  *
+ * - **Close**: a tab closed at Phone or Tablet does not take the app down (it did, once: SIGSEGV on the detach).
+ *
  * Condition-based waits only.
  */
 import type { ElectronApplication, Page } from '@playwright/test'
@@ -25,6 +27,7 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { testHook, type BrowserPagePage } from './pages/browser-page.page'
 import { deviceState, type DevicePreset } from './pages/browser-device.page'
 import type { BrowserTabPage } from './pages/browser-tab.page'
+import { BrowserTabUiPage } from './pages/browser-tab-ui.page'
 
 const WAIT_MS = 15_000
 
@@ -225,4 +228,14 @@ test.describe('A5 device mode on the <webview> engine', () => {
       .toBeLessThan(0.001)
     expect(await deviceState(app, page.tabId)).toMatchObject({ applied: 'phone', mechanism: 'device' })
   })
+
+  for (const preset of ['phone', 'tablet'] as const) {
+    test(`closing a tab at ${preset} leaves the app running`, async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+      const page = await openCorners(window, browserTabs, browserServers.sites.static.url('/device/corners.html'))
+      await choose(app, browserTabs, page, preset)
+      await new BrowserTabUiPage(app, window).closeAll()
+      await expect(window.locator('#erf-page-host [data-tab-id]')).toHaveCount(0)
+      expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBeGreaterThan(0)
+    })
+  }
 })

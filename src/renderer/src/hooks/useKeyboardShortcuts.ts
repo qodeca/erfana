@@ -39,6 +39,8 @@ export interface ConfirmOptions {
  * Configuration options for useKeyboardShortcuts hook.
  */
 export interface UseKeyboardShortcutsOptions {
+  /** The tab's dockview panel id */
+  panelId: string
   /** Callback to save the current file */
   onSave: () => void
   /** Callback to close the current tab/panel */
@@ -73,7 +75,7 @@ export interface UseKeyboardShortcutsOptions {
  *
  * @example Basic usage in editor panel
  * ```tsx
- * function MarkdownEditorPanel() {
+ * function SourceCodePanel() {
  *   const { showConfirm } = useDialog()
  *   const [currentFile, setCurrentFile] = useState<EditorFile | null>(null)
  *
@@ -142,6 +144,7 @@ export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions): void
             : currentOptions.isModified
 
         await closeUnsavedTab({
+          panelId: currentOptions.panelId,
           isUnsaved: isModified,
           fileName: currentOptions.fileName || 'Untitled',
           showConfirm: currentOptions.showConfirm,

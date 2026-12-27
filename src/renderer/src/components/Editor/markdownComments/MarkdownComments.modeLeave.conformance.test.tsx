@@ -23,7 +23,7 @@ import type { UseMarkdownCommentsOptions } from './useMarkdownComments'
 const DOC = ['# Plan', '', 'Ship the first slice.', ''].join('\n')
 
 /** Everything the panel needs around {@link Harness} for one test. */
-function mountPanel(): { group: HTMLElement; elsewhere: HTMLElement; api: FileCommentsMock; rerender: (shown: boolean, viewMode?: 'preview' | 'editor') => void } {
+function mountPanel(): { group: HTMLElement; elsewhere: HTMLElement; api: FileCommentsMock; rerender: (shown: boolean) => void } {
   Element.prototype.scrollIntoView ??= vi.fn()
   resetStores()
   const comments = installApi(fileView())
@@ -37,11 +37,11 @@ function mountPanel(): { group: HTMLElement; elsewhere: HTMLElement; api: FileCo
   document.body.append(portalRoot, group, elsewhere)
   onTestFinished(() => portalRoot.remove())
   const api = { isActive: true, group: { element: group }, onDidGroupChange: vi.fn(() => ({ dispose: vi.fn() })) } as unknown as UseMarkdownCommentsOptions['panelApi']
-  const element = (shown: boolean, viewMode: 'preview' | 'editor'): React.JSX.Element => (
-    <Harness content={DOC} isVisible={shown} viewMode={viewMode} panelApi={api} withFind />
+  const element = (shown: boolean): React.JSX.Element => (
+    <Harness content={DOC} isVisible={shown} panelApi={api} withFind />
   )
-  const view = render(element(true, 'preview'))
-  return { group, elsewhere, api: comments, rerender: (shown, viewMode = 'preview') => view.rerender(element(shown, viewMode)) }
+  const view = render(element(true))
+  return { group, elsewhere, api: comments, rerender: shown => view.rerender(element(shown)) }
 }
 
 const scroller = (): HTMLElement | null => document.querySelector<HTMLElement>('.preview-pane > .markdown-preview')
@@ -136,26 +136,13 @@ describe('leaving comment mode – what only the Markdown Preview has', () => {
     document.body.replaceChildren()
   })
 
-  it('024-FR-005 a switch to the editor view leaves comment mode; a hidden tab does not', async () => {
+  it('024-FR-005 a hidden tab keeps comment mode', async () => {
     const { rerender } = mountPanel()
     await screen.findByTestId(TEST_IDS.COMMENT_TOOL_MODE)
     await modeOn()
     rerender(false)
     await act(async () => {})
     expect(storedMode()).toBe(true)
-    rerender(true, 'editor')
-    await act(async () => {})
-    expect(storedMode()).toBe(false)
-  })
-
-  it('024-FR-005 a view switch while the tab is hidden leaves comment mode too', async () => {
-    const { rerender } = mountPanel()
-    await screen.findByTestId(TEST_IDS.COMMENT_TOOL_MODE)
-    await modeOn()
-    rerender(false)
-    rerender(false, 'editor')
-    await act(async () => {})
-    expect(storedMode()).toBe(false)
   })
 
   it('D-01 the Esc order holds from the toolbar: an open window closes first, then the mode goes', async () => {

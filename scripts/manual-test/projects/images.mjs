@@ -173,6 +173,7 @@ export default [
       'images/multi.ico': ico([16, 64]),
       'images/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="green"/><circle cx="50" cy="50" r="30" fill="white"/></svg>\n',
       'images/broken.png': 'not a picture\n',
+      'images/broken.svg': '<svg xmlns="http://www.w3.org/2000/svg"><rect></svg\n',
       ...many,
       'docs/export.md': '# Export page\n\nThe first words of the export page.\n\n- Alpha item\n- Beta item\n\n| Name | Boxes |\n|---|---|\n| Blue boat | 17 |\n| Green lamp | 42 |\n\n![photo](../images/photo.png)\n\n```mermaid\nflowchart LR\n  A[Harbour] --> B[Market]\n```\n\nThe last words of the export page.\n',
       'docs/export-broken.md': '# Two diagrams\n\nText before.\n\n```mermaid\nflowchart LR\n  A[Good one] --> B[Works]\n```\n\nText between.\n\n```mermaid\nflowchart LR\n  A[Broken one --> ]]\n```\n\nText after.\n',

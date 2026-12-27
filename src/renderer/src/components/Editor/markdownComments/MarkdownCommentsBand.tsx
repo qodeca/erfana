@@ -4,11 +4,12 @@
  * The Markdown Preview's words for the shared paused band (024-FR-015,
  * 024-AC-016; state table F-02, F-03; comments-v2 C-09; differences D-24).
  *
- * While an editor holds unsaved edits to the file, the preview draws that
- * unsaved text, so a comment would land on the wrong block: comments pause.
- * The band says so and offers the way on – **Save {file}**, or, when the
- * file also changed on disk, **Go to editor** (saving then would overwrite
- * the outside edit). It sits above the preview, never over its content.
+ * The preview draws the file on disk, not the unsaved text of its source code
+ * tab. A comment is written into that file, and the tab's next save would
+ * overwrite it: comments pause while the tab holds unsaved edits. The band says
+ * so and offers the way on – **Save {file}**, or, when the file also changed on
+ * disk, **Go to source code** (saving then would overwrite the outside edit).
+ * It sits above the preview, never over its content.
  *
  * @module Editor/markdownComments/MarkdownCommentsBand
  */

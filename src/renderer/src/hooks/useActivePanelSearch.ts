@@ -7,11 +7,11 @@
  * only the active tab opens Find, and Find closes when the user leaves that
  * tab: the next tab never shows the words and the count of the one before.
  */
-import { useCallback, useEffect } from 'react'
+import { useCallback, useLayoutEffect } from 'react'
 import { useSearchStore } from '../stores/useSearchStore'
 import { useLatestRef } from './useLatestRef'
 import { useSearchKeyboard } from './useSearchKeyboard'
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 
 /** Options for {@link useActivePanelSearch}. */
 export interface ActivePanelSearchOptions {
@@ -37,5 +37,7 @@ export function useActivePanelSearch(options: ActivePanelSearchOptions): void {
     // The user chose where to go: focus must not come back to this tab
     search.savePreviousFocus(null)
   }, [latest])
-  useEffect(() => (active ? leave : undefined), [active, leave])
+  // React runs this clean-up before any new layout effect, so a tab that opens in the same
+  // commit cannot reset Find before this tab has taken its marks away
+  useLayoutEffect(() => (active ? leave : undefined), [active, leave])
 }

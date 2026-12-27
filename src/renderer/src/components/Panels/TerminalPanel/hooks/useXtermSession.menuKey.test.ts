@@ -55,6 +55,7 @@ vi.mock('@xterm/xterm', () => ({
       attachCustomKeyEventHandler: vi.fn((handler: KeyHandler) => {
         keyHandler = handler
       }),
+      options: {},
       attachCustomWheelEventHandler: vi.fn()
     }
   })

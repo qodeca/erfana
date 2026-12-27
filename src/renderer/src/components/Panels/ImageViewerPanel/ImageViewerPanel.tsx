@@ -34,9 +34,13 @@ import { createPortal } from 'react-dom'
 import { IDockviewPanelProps } from 'dockview'
 import { Loader2, AlertCircle, ImageIcon } from 'lucide-react'
 
+import { useProjectStore } from '../../../stores/useProjectStore'
+import { isSvgFile } from '../../../utils/fileKinds'
 import { getImageFormat } from '../../../utils/imageUtils'
+import { openAsSource } from '../../../utils/openFileInPanel'
 import { getBasename, sanitizeFileName } from '../../../utils/fileUtils'
 import { formatTabTitle } from '../../../utils/tabTitle'
+import { OPEN_AS_SOURCE_LABEL } from '../../Editor/fileTab/components/markdownToolbarCopy'
 import { TEST_IDS } from '../../../constants/testids'
 import { useFileChangeSubscription } from '../../../hooks/useFileChangeSubscription'
 import { DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../../hooks/useDockviewValue'
@@ -268,6 +272,8 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
   // Render helpers
   // ========================================
 
+  const showSource = (): void => void openAsSource(useProjectStore.getState().dockviewApi ?? undefined, filePath)
+
   const renderToolbar = (inFullScreen: boolean) => (
     <ImageViewerToolbar
       imageSize={imageSize}
@@ -288,6 +294,8 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
       onExportPng={imageExport.onExportPng}
       onExportPdf={imageExport.onExportPdf}
       onCopyImage={imageExport.onCopyImage}
+      // Not in full screen: the new tab would open behind it
+      onOpenAsSource={isSvgFile(filePath) && !inFullScreen ? showSource : undefined}
       onZoomIn={transform.zoomIn}
       onZoomOut={transform.zoomOut}
       onReset={transform.reset}
@@ -391,6 +399,12 @@ export function ImageViewerPanel(props: IDockviewPanelProps<ImageViewerPanelPara
           >
             {VIEWER_RELOAD_BUTTON_COPY.label}
           </button>
+          {/* A picture made of text is repaired in its text, and no toolbar shows here */}
+          {isSvgFile(filePath) && (
+            <button type="button" className={styles.bannerButton} onClick={showSource}>
+              {OPEN_AS_SOURCE_LABEL}
+            </button>
+          )}
         </div>
       </div>
     )

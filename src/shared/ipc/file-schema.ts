@@ -332,6 +332,8 @@ export interface FileBridge {
   selectExternalFiles(): Promise<{ paths: string[] } | null>
   /** Subscribe to project open/close; returns the unsubscribe function. */
   onProjectChanged(callback: (data: ProjectChanged) => void): () => void
+  /** Subscribe to File > Open project / Change project; returns the unsubscribe function. */
+  onOpenProjectCommand(callback: () => void): () => void
   /** `expectedGeneration`: close only if the project session is still at it */
   closeProject(request?: CloseProjectRequest): Promise<boolean>
 }

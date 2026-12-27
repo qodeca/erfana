@@ -60,7 +60,9 @@ describe('ContextMenuFactory', () => {
       // Different strategies produce different menus
       expect(fileItems.length).toBeGreaterThan(0)
       expect(dirItems.length).toBeGreaterThan(0)
-      expect(dirItems.length).toBeGreaterThan(fileItems.length)
+      expect(fileItems.some((item) => item.label === 'Open as source')).toBe(true)
+      expect(dirItems.some((item) => item.label === 'Open as source')).toBe(false)
+      expect(dirItems.some((item) => item.label === 'New File')).toBe(true)
     })
 
     it('should pass node and context to strategy', () => {
@@ -92,9 +94,8 @@ describe('ContextMenuFactory', () => {
 
       const items = factory.build(node as FileNodeFile, ctx)
 
-      // FileStrategy order: Cut, Copy, Sep, Rename, Sep, Delete
-      expect(items[0].label).toBe('Cut')
-      expect(items[1].label).toBe('Copy')
+      // FileStrategy order: Open as source, Sep, Cut, Copy, Sep, Rename, Sep, Delete
+      expect(items.slice(0, 4).map((item) => (item.separator ? '|' : item.label))).toEqual(['Open as source', '|', 'Cut', 'Copy'])
     })
   })
 })

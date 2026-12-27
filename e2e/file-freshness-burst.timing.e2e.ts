@@ -166,7 +166,7 @@ test.describe('#478 P2: a burst of outside writes reaching a visible tab', () =>
   }) => {
     test.setTimeout(CASE_TIMEOUT_MS)
     const panel = await openMarkdown(page, 'burst.md')
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     const monaco = new MonacoPage(page, new KeyboardHelper(page))
     await monaco.waitForReady()
     await monaco.focus()
@@ -196,7 +196,6 @@ test.describe('#478 P2: a burst of outside writes reaching a visible tab', () =>
   }) => {
     test.setTimeout(CASE_TIMEOUT_MS)
     const panel = await openMarkdown(page, 'burst.md')
-    await panel.setViewMode('preview')
     await expect(panel.previewPane()).toContainText('END-start')
     const top = await panel.scrollPreviewTo(2_000)
     expect(top, 'setup: the preview scrolls').toBeGreaterThan(500)
@@ -247,7 +246,7 @@ test.describe('#478 P3: a tab never shows a partial file', () => {
   }) => {
     test.setTimeout(CASE_TIMEOUT_MS)
     const panel = await openMarkdown(page, 'big.md')
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await new MonacoPage(page, new KeyboardHelper(page)).waitForReady()
     const sampler = new VersionSamplerPage(page)
     const file = join(testProject.path, 'big.md')

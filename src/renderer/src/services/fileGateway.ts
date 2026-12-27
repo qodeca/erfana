@@ -113,5 +113,6 @@ export const fileGateway: FileBridge = {
   moveBatchFromExternal: forwardStructural('moveBatchFromExternal'),
   selectExternalFiles: forward('selectExternalFiles'),
   onProjectChanged: (...args) => bridge().onProjectChanged(...args),
+  onOpenProjectCommand: (...args) => bridge().onOpenProjectCommand(...args),
   closeProject: forward('closeProject')
 }

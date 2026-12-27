@@ -48,6 +48,8 @@ import {
 } from '../Dialog'
 import { useScreenshotCapture } from './TerminalPanel/hooks/useScreenshotCapture'
 import { useTerminalFileDrop } from './TerminalPanel/hooks/useTerminalFileDrop'
+import { useTerminalFontSize } from './TerminalPanel/hooks/useTerminalFontSize'
+import { useTerminalResize } from './TerminalPanel/hooks/useTerminalResize'
 import { useXtermSession } from './TerminalPanel/hooks/useXtermSession'
 import { getBasename } from '../../utils/fileUtils'
 import { formatShortcut } from '../../utils/shortcutLabel'
@@ -415,59 +417,9 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
     }
   }, [terminalId, wrapOnDataHandler, nudgeClaudeStatus, warmupUntilRef, onDataListenerAttached, onDataListenerDetached, setError])
 
-  // Handle resize (panel drag, window resize, show/hide)
-  useEffect(() => {
-    if (!fitAddonRef.current || !terminalId || !terminalRef.current) return
-
-    // Track last dimensions to prevent flickering from tiny changes
-    let lastCols = 0
-    let lastRows = 0
-
-    // Track pending timeouts for cleanup (issue #55: prevents stale resize calls
-    // when terminal is killed during project switching for auto-open feature)
-    const pendingTimeouts: ReturnType<typeof setTimeout>[] = []
-
-    const handleResize = () => {
-      try {
-        // Skipped while the panel is collapsed or tiny, so the scrollback and
-        // the program keep the last good size (#465); integer size, see terminalFit
-        const size = fitTerminalIfUsable(fitAddonRef.current, xtermRef.current)
-        if (size) {
-          const { cols, rows } = size
-          // THRESHOLD: Only resize PTY if change is >= 2 columns or >= 1 row
-          // Prevents flickering from devicePixelRatio rounding oscillation
-          const colsDiff = Math.abs(cols - lastCols)
-          const rowsDiff = Math.abs(rows - lastRows)
-
-          if (colsDiff >= 2 || rowsDiff >= 1) {
-            terminalGateway.resize(terminalId, cols, rows)
-            lastCols = cols
-            lastRows = rows
-          }
-        }
-      } catch (error) {
-        logger.error('Failed to resize terminal', error instanceof Error ? error : undefined)
-      }
-    }
-
-    // Fit on mount
-    pendingTimeouts.push(setTimeout(handleResize, 100))
-
-    // Use ResizeObserver to detect container size changes
-    // This handles panel drag, window resize, and show/hide
-    const resizeObserver = new ResizeObserver(() => {
-      // Debounce slightly to avoid excessive resize calls
-      pendingTimeouts.push(setTimeout(handleResize, 50))
-    })
-
-    resizeObserver.observe(terminalRef.current)
-
-    return () => {
-      // Clear all pending timeouts to prevent stale resize calls after terminal is killed
-      pendingTimeouts.forEach(clearTimeout)
-      resizeObserver.disconnect()
-    }
-  }, [terminalId, fitAddonRef])
+  // Fit on panel drag, window resize, show/hide and another text size
+  const fontSize = useTerminalFontSize(xtermRef, terminalId)
+  useTerminalResize({ terminalRef, fitAddonRef, xtermRef, terminalId, resizePty: terminalGateway.resize, fontSize })
 
   // Issue #22 Enhanced: Reset scroll recovery state on terminal change (project switch)
   useEffect(() => {

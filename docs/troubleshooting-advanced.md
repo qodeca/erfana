@@ -13,7 +13,7 @@ This guide covers advanced troubleshooting topics. For basic troubleshooting (In
 **Symptom:** Monaco editor freezes when opening large files
 
 **Workaround:**
-1. Use preview-only mode for very large files
+1. Read a very large file in its preview tab, and open the source code tab only to edit it
 2. Consider splitting large files into smaller chunks
 
 ---

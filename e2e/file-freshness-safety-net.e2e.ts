@@ -116,7 +116,7 @@ test.describe('#478 safety net', () => {
     const { tabs, panel, monaco, fresh } = poms(page, app)
     await openFile(page, app, 'b.md', 'start-b')
     await openFile(page, app, 'long.md', 'Line 1')
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
     await monaco.focus()
     for (let i = 0; i < 3; i++) await page.keyboard.press('PageDown')
@@ -178,7 +178,7 @@ test.describe('#478 one notice per panel (F13)', () => {
     await expect(fresh.watchQueuedNotice()).toBeVisible({ timeout: SHOW_BUDGET_MS })
 
     // b.md waits for a slot; the user types in it and the file changes outside
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
     await monaco.focus()
     await monaco.typeWithoutWaiting('typed-b ')

@@ -8,7 +8,7 @@
  * and working buttons in the window. A modal HTML window covers the band, so
  * the band cannot be the only way on. The guard is asked about the file the
  * window shows, which for HTML may be a frame's own file. The Markdown host
- * passes its own wording, which knows the preview draws the unsaved text.
+ * passes its own wording, which names the source code tab.
  *
  * @module components/Comments/useWindowPause
  */
@@ -34,7 +34,7 @@ export interface WindowPause {
  * @param hostText - The host's own sentence (Markdown), else `null`.
  * @param firstFocusRef - Takes focus when the pause ends with focus on a control that went away.
  * @param leave - Close the window without handing focus back, before focus moves to the editor.
- * @param goToUnsaved - The host's way to the edits; the editor tab by default.
+ * @param goToUnsaved - The host's way to the edits; the source code tab by default.
  * @returns {@link WindowPause}
  */
 export function useWindowPause(

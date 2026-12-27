@@ -64,6 +64,7 @@ also `inert`.
 | [`comments/`](comments/README.md) | Comments in the HTML and Markdown previews, including comments on selected text, with their screens |
 | [`context-meter/`](context-meter/README.md) | The Claude Code context-window meter and status bar |
 | [`editor-toolbar-overflow/`](editor-toolbar-overflow/README.md) | The Markdown and Mermaid toolbars' “More actions” (…) menu when narrow (#461) |
+| [`file-tabs/`](file-tabs/README.md) | The source code tab, previews without source, Open as source and Open preview, and the settings, Home list and File menu item shaped with them |
 | [`github-presentation/`](github-presentation/README.md) | The README banner, wordmark and social preview |
 | [`html-approval/`](html-approval/README.md) | Approving a remote host in the HTML preview |
 | [`html-preview/`](html-preview/README.md) | The HTML preview: running pages, navigation, preview tabs, `http://` and IPv6; `multi-page/` holds the multi-page preview (#124) |

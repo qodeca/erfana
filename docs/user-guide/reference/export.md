@@ -15,7 +15,7 @@ Erfana exports Markdown as PDF or Word, an HTML preview as PDF, and viewed image
 
 ## Markdown to PDF or Word
 
-**What it does:** Renders the current Markdown document into a PDF or Word file. **How to reach it:** open a Markdown file in a preview or split view mode. Select **Export to PDF** or **Export to Word** in the toolbar, then choose a destination in the save dialog. **Limits:** both buttons are disabled in the **Editor only** view mode.
+**What it does:** Renders the current Markdown document into a PDF or Word file. **How to reach it:** open a Markdown file, select **Export to PDF** or **Export to Word** in the preview toolbar, then choose a destination in the save dialog. **Limits:** the source code tab has no export buttons. If that tab has unsaved changes, Erfana saves them first; if they cannot be saved, nothing is exported and a message says why.
 
 ![Screenshot of the Markdown toolbar with the Export to PDF and Export to Word buttons.](../images/export/toolbar-export-buttons.png)
 

@@ -96,6 +96,17 @@ describe('commentCopyWords', () => {
     expect(bannedWords('H2 heading · line 3')).toEqual([])
   })
 
+  it('024-AC-016 F-03: the changed-on-disk band fits a changed and a deleted file, and names the source code tab', () => {
+    expect(MD_SURFACE_COPY.paused(FILE)).toBe('notes.md has unsaved changes. Save the file to change comments.')
+    expect(MD_SURFACE_COPY.pausedConflict(FILE)).toBe(
+      'notes.md was changed or deleted outside Erfana, and its source code tab has unsaved changes. Go to the source code tab and choose what to keep.'
+    )
+    expect(MD_SURFACE_COPY.pausedConflictReason(FILE)).toBe(
+      'notes.md was changed or deleted outside Erfana. Go to the source code tab and choose what to keep.'
+    )
+    expect(MD_SURFACE_COPY.goToEditor).toBe('Go to source code')
+  })
+
   it('024-AC-008: names each kind with its C-03 noun, and anything raw as an HTML section', () => {
     expect(TAGS.map(markdownKindNoun)).toEqual([
       'paragraph',

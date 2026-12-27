@@ -87,7 +87,7 @@ Hierarchical file tree with filtering, visual indicators, context menu operation
 - File filtering (All files | Markdown only) with recursive logic
 - Sensitive file detection (credentials, keys, certificates, dotfile secrets)
 - Hidden file styling (dotfiles, 70% opacity)
-- Context menu (Open as source, Open in default browser (both HTML files only), Cut, Copy, Paste, New File, New Folder, Rename, Import..., Delete, Reveal in Finder / Reveal in Explorer / Reveal in File Manager – built per node type by `context-menu/strategies.tsx`)
+- Context menu (Open as source (text files), Open in default browser (HTML files only), Cut, Copy, Paste, New File, New Folder, Rename, Import..., Delete, Reveal in Finder / Reveal in Explorer / Reveal in File Manager – built per node type by `context-menu/strategies.tsx`)
 - Auto-refresh via directory watching
 
 📚 **Full docs**: [Project Panel](./project-panel.md)
@@ -126,6 +126,7 @@ The three capture buttons appear only on platforms where screenshot capture is s
 - WebGL rendering (canvas fallback)
 - Auto-resize, bold fonts
 - High contrast theme (white on black)
+- Text size from Settings (`terminalPanel.fontSize`, default 12); an open terminal changes at once
 - Cross-platform screenshot capture (screen / window / area) and webcam photo capture, inserted as a path into the terminal
 - Maximize over the editor (Cmd/Ctrl+Shift+M)
 - Per-terminal Claude Code context status bar (`ClaudeStatusBar`) – Claude Code only; other CLI agents run in the terminal without it
@@ -137,8 +138,8 @@ The three capture buttons appear only on platforms where screenshot capture is s
 **Tech**: xterm.js v6.0.0, node-pty v1.0.0, WebglAddon, FitAddon, WebLinksAddon
 
 **Modular architecture** (started v0.6.5, **not finished**):
-- Extraction is partial. `TerminalPanel.tsx` consumes the extracted session hooks `useXtermSession` (start-up, the single `teardownTerminal`, the start-up guard) and `useTerminalFileDrop`, plus `useScreenshotCapture`, `restartGuard.ts`, `outputAck.ts` (flow-control acks) and the `TerminalStatusContent.tsx` and `ClaudeStatusBar.tsx` components; its header toolbar is still inlined in `TerminalPanel.tsx`.
-- `useTerminalDragDrop`, `useTerminalResize` and `useTerminalPortal` exist and are re-exported from `TerminalPanel/index.ts`, but nothing outside their own tests imports them yet. The unrendered `TerminalToolbar.tsx` was removed in #530.
+- Extraction is partial. `TerminalPanel.tsx` consumes the extracted session hooks `useXtermSession` (start-up, the single `teardownTerminal`, the start-up guard), `useTerminalFontSize`, `useTerminalResize` (fits the terminal and resizes the shell) and `useTerminalFileDrop`, plus `useScreenshotCapture`, `restartGuard.ts`, `outputAck.ts` (flow-control acks) and the `TerminalStatusContent.tsx` and `ClaudeStatusBar.tsx` components; its header toolbar is still inlined in `TerminalPanel.tsx`.
+- `useTerminalDragDrop` and `useTerminalPortal` exist and are re-exported from `TerminalPanel/index.ts`, but nothing outside their own tests imports them yet. The unrendered `TerminalToolbar.tsx` was removed in #530.
 - `TerminalPanel/index.ts` still re-exports the component from its old location with a `// Will be moved here in Phase 6` comment, so the module boundary is not yet real.
 - `TerminalStatusContent.tsx` – Status state display (checking, unavailable, error, ready). In use.
 - `activityBarConfig.ts` owns panel `testId` values (no more parallel mapping in `ActivityBarItem`).
@@ -207,7 +208,7 @@ Work **anywhere** in app:
 | `Cmd/Ctrl+Shift+M` | Maximize terminal over the editor |
 
 **Implementation**: `AppDockLayout.tsx` bubble-phase `window` keydown listener
-**Note**: `Cmd/Ctrl+B` is also registered inside Monaco as Bold. Which one wins while the editor is focused is unverified – see [Keyboard Shortcuts § Conflicts](./keyboard-shortcuts.md#conflicts)
+**Note**: `Cmd/Ctrl+B` is also Bold in the source code tab of a Markdown file, and Bold wins while that editor has focus – see [Keyboard Shortcuts § Conflicts](./keyboard-shortcuts.md#conflicts)
 
 ## Panel Toggle System
 
@@ -253,15 +254,15 @@ leftPanel.api.onDidSizeChange(() => {
 
 **Location**: `AppDockLayout.css`, `src/renderer/src/components/Tabs/`
 
-VS Code-style hover and active indicators with Chrome-style dynamic sizing.
+VS Code-style hover and active indicators. A tab is as wide as its name; names are cut only once the strip is full.
 
 ### EditorTab Component (v0.4.2)
 
 **Location**: `src/renderer/src/components/Tabs/EditorTab.tsx`
 
-Custom tab component for editor panels with:
-- **Dynamic sizing**: Flex 1 1 0, min 80px, max 300px (Chrome-style)
-- **Dirty indicator**: Filled circle when file has unsaved changes
+Tab component of the source code tab (`SourceCodeTab`, with a `<>` icon) and the Markdown preview tab (`EditorTab`):
+- **Sizing**: As wide as its name (flex 1 1 auto), min 80px, max 300px
+- **Dirty indicator**: Filled circle when file has unsaved changes; it takes no width, so a tab does not move when it shows
 - **Close button**: X icon, confirmation dialog for dirty files
 - **Middle-click close**: Standard browser tab behavior
 - **Context menu**: Close, Close Others, Close All
@@ -297,7 +298,7 @@ Auto-focus on tab change ensures the active indicator shows immediately, so a pa
 Home-icon tab (41px square, non-draggable). The welcome screen is the central **home view** shown when no file is open:
 
 - **Background image** – `src/renderer/src/assets/home-background.jpg`, cover-scaled and anchored top-left. Painted via the `.home-bg` modifier on the welcome panel's `panel-content` root, **never** on the shared `.panel-content` class (that class also backs document/preview panels, so styling it would paint the image behind open documents).
-- **Controls** – heading (`Welcome to ERFANA v{__APP_VERSION__}`, no Home icon in the panel), Import button, and Recent Projects sit in a dimmed, blurred container pinned to the bottom-right corner; the Recent Projects label is left-aligned.
+- **Controls** – heading (`Welcome to ERFANA v{__APP_VERSION__}`, no Home icon in the panel), Import button, and Recent Projects sit in a dimmed, blurred container pinned to the bottom-right corner; the Recent Projects label is left-aligned. Up to 50 recent projects are kept (`MAX_RECENT_PROJECTS`); the panel grows to the full height and shows as many as fit, leaving out the oldest.
 - **Styles** – `AppDockLayout.css`: `.panel-content.home-bg`, `.welcome-panel`, `.welcome-content`.
 
 ### `WELCOME_PANEL_ID` – never hard-code the literal
@@ -321,7 +322,7 @@ matches on it has no business importing a React component. Current call sites:
 
 The string was copied into three files before the constant existed. Import the
 constant – do not retype `'_center-placeholder'`. The leading underscore keeps
-it out of the `editor-…` / `image-…` namespace that real file panels use; every
+it out of the `editor-…` / `markdown-…` / `image-…` / `preview-…` namespace that real file panels use; every
 other panel id is derived, see `utils/openFileInPanel.ts`.
 
 ## Development Patterns
@@ -395,7 +396,7 @@ Added by [#60](https://github.com/qodeca/erfana/issues/60), where a `RangeError`
 
 ### Two-tier boundary contract
 
-**Tier 1 – `PanelErrorBoundary`** wraps one panel or tab. It has three mount sites: `ProjectPanel.tsx` (the project tree), and in `DockLayout/components/EditorAreaSplitPanel.tsx` the image viewer (keyed by file path) and the HTML preview (keyed by panel id, with `resetKey={params.filePath}`). In the project tree case a tree defect degrades to *"Project tree unavailable. The rest of Erfana still works."* inside the sidebar while editor buffers and the live terminal keep running. It logs at `error`, not `fatal` – the window is still usable, so this is not the crash of last resort. A failed Reload reads *"Project tree is still unavailable."*
+**Tier 1 – `PanelErrorBoundary`** wraps one panel or tab. It has six mount sites: `ProjectPanel.tsx` (the project tree), and in `DockLayout/components/EditorAreaSplitPanel.tsx` the source code tab, the Markdown preview and the image viewer (each keyed by file path), the HTML preview (keyed by panel id, with `resetKey={params.filePath}`) and the browser tab (keyed by project and panel id). In the project tree case a tree defect degrades to *"Project tree unavailable. The rest of Erfana still works."* inside the sidebar while editor buffers and the live terminal keep running. It logs at `error`, not `fatal` – the window is still usable, so this is not the crash of last resort. A failed Reload reads *"Project tree is still unavailable."*
 
 **Focus contract**: swapping the subtree drops focus to `<body>`, so the boundary moves it deliberately – but only when the user was standing in this panel. Focus returns to the Reload button after a failed retry **or** any panel death with focus inside the panel (including an async re-throw after a reload succeeded, where no attempt counter changes); after a successful Reload it lands on the recovered panel container. A panel that throws while the user is in the editor never steals focus.
 
@@ -409,7 +410,7 @@ Added by [#60](https://github.com/qodeca/erfana/issues/60), where a `RangeError`
 
 | Failure class | Caught by | User sees | Record |
 |---|---|---|---|
-| Throw during render/lifecycle inside the project tree, an image viewer or an HTML preview | `PanelErrorBoundary` (panel-scoped) | "… unavailable" inside that panel or tab; the rest of the window keeps running | `logger.error` |
+| Throw during render/lifecycle inside the project tree or any file or browser tab | `PanelErrorBoundary` (panel-scoped) | "… unavailable" inside that panel or tab; the rest of the window keeps running | `logger.error` |
 | Throw during render/lifecycle anywhere else under `<App/>` | `RootErrorBoundary` | Full-window recovery screen | `logger.fatal` |
 | Throw inside the recovery screen itself | `FallbackGuard` (distinct inner boundary) | Dependency-free static text | best-effort `logger.fatal`, then an inline-styled `document.body` sibling |
 | Async throw, event-handler throw, unhandled rejection | `installGlobalErrorTrail()` | Nothing – the UI stays as it is | `logger.fatal`, boundary payload shape |
@@ -470,7 +471,7 @@ Opens when clicking image files (PNG, JPG, GIF, WebP, SVG, BMP, ICO) in the proj
 - Full-screen mode with portal overlay and focus trap
 - Metadata display: dimensions, file size, format, `Updated hh:mm:ss` stamp
 - **Live refresh on external change** (#70): decode-first, so the old image stays painted until the new one is ready — no blank frame, no unmount, one React commit for `src` + `transform`. Zoom and pan are preserved unless the image's intrinsic dimensions changed; the view resets to fit only then
-- **Degraded states** (#70): a permanently mounted `role="status"` slot (`idle` / `reloading` / `unavailable`) carrying `Reloaded from disk` or `Auto-refresh unavailable`, and a `role="alert"` banner with a single **Reload** action for the deleted and watch-unavailable cases. The tab is renamed `icon.svg (deleted)` via the shared `formatTabTitle` helper (`src/renderer/src/utils/tabTitle.ts`), the same one the Markdown editor uses
+- **Degraded states** (#70): a permanently mounted `role="status"` slot (`idle` / `reloading` / `unavailable`) carrying `Reloaded from disk` or `Auto-refresh unavailable`, and a `role="alert"` banner with a single **Reload** action for the deleted and watch-unavailable cases. The tab is renamed `icon.svg (deleted)` via the shared `formatTabTitle` helper (`src/renderer/src/utils/tabTitle.ts`), the same one the source code tab and the Markdown preview use
 - **Export controls** (#73): Export as PNG, Export as PDF and Copy image, as a `role="group"` between the zoom cluster and the actions group — three semantic regions (*how I look at it* · *what I take away* · *where I look at it*), one `.toolbarSeparator` between each, and the far-right corner still the full-screen / close affordance. Rendered by **both** toolbar instances. The work happens entirely in the main process (see [API services – features § ImageExportService](./api-services-features.md#imageexportservice)); the panel sends a path and a target and gets back a small structured result, never image bytes
 - Accessibility: ARIA labels, keyboard navigation, prefers-reduced-motion
 
@@ -491,7 +492,7 @@ Opens when clicking image files (PNG, JPG, GIF, WebP, SVG, BMP, ICO) in the proj
 - `imageUtils.ts` (in `utils/`) - Image format detection, MIME types
 - Watch subscription comes from `src/renderer/src/hooks/useFileChangeSubscription.ts` — see [File Watching](./file-watching/README.md#single-file-watch-internals-70)
 
-**Toolbar**, left to right: metadata · status slot · Zoom out, Zoom level % (click to reset), Zoom in, Fit · separator · Export as PNG, Export as PDF, Copy image · separator · Full screen (or Close, in the overlay). There is no separate Reset button — the zoom-level indicator *is* the reset control.
+**Toolbar**, left to right: metadata · status slot · Zoom out, Zoom level % (click to reset), Zoom in, Fit · separator · Export as PNG, Export as PDF, Copy image · separator · Full screen (or Close, in the overlay) · for an SVG, and not in the overlay, separator · Open as source. There is no separate Reset button — the zoom-level indicator *is* the reset control.
 
 **Busy state uses `aria-disabled`, never the `disabled` attribute.** Chromium blurs a control the instant it becomes `disabled`, and the native save dialog then returns focus to a blurred element, dropping the keyboard user on `<body>` on every export. All three buttons mark themselves busy together (there is one main-side lock), the click handler early-returns, and only the invoked action shows a spinner. Same rule and same reason as the recovery screen's Restart button (§ Error containment).
 
@@ -507,10 +508,15 @@ Opens when clicking image files (PNG, JPG, GIF, WebP, SVG, BMP, ICO) in the proj
 
 Runs an `.html` / `.htm` file as a live page in a native view. Registered in `DockLayout/components/EditorAreaSplitPanel.tsx` as the `htmlPreview` component (tab component `htmlPreviewTab`), inside a `PanelErrorBoundary` keyed by panel id (see § Error containment above).
 
-**Toolbar controls from #124** (`components/PreviewNavControls.tsx`, `components/PreviewToolbarTools.tsx`):
+**Toolbar controls** (`components/PreviewNavControls.tsx`, `components/PreviewToolbarTools.tsx`), without Find, the comment tools and the permission chip:
 - **Back** – the tab's previous page. There is no Forward button; Back's tooltip names the Forward key
 - **Open links in this tab** – a toggle (`aria-pressed`). Off, the default, opens a link in a new tab; on, a plain link to another previewed page in the project replaces the page in this tab. Per tab, in memory only
+- **Open in a browser tab** – opens the file in Erfana's built-in browser
 - **Open in default browser** – hands the file to the system browser, the same action as the project tree's context-menu item
+- **Export to PDF** – saves the page as a PDF
+- **Open as source** – opens the file in the source code tab; always the last button
+
+In a toolbar narrower than 510 px, Open in a browser tab, Open in default browser and Export to PDF are hidden; Open as source stays (`PreviewNavControls.css`).
 
 **Full docs**: [HTML preview](./html-preview/README.md) · **Keyboard shortcuts**: [Keyboard Shortcuts § HTML preview](./keyboard-shortcuts.md#html-preview)
 

@@ -452,24 +452,6 @@ describe('comments-v2 owner decisions and the Markdown focus model', () => {
     expect(item).toHaveAttribute('tabindex', '-1')
   })
 
-  it('OD-03 nothing at all in the Markdown editor and split views: no tools, icons, marks, count or menu items', () => {
-    const set = vi.fn()
-    vi.stubGlobal('Highlight', class {
-      priority = 0
-    })
-    vi.stubGlobal('CSS', { highlights: { set, delete: vi.fn() } })
-    const view = render(<Harness content={DOC} viewMode="editor" />)
-    for (const mode of ['editor', 'split'] as const) {
-      view.rerender(<Harness content={DOC} viewMode={mode} />)
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_TOOL_MODE)).toBeNull()
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_TOOL_LIST)).toBeNull()
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_OVERLAY)).toBeNull()
-      expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_ICON)).toBeNull()
-    }
-    expect(set).not.toHaveBeenCalled()
-    expect(api.list).not.toHaveBeenCalled()
-  })
-
   it('OD-02 no comment surface hands comments to an agent: no Ask agent item, button or string in the window, the drawer or the comment words of either preview', async () => {
     const user = userEvent.setup()
     render(<Harness content={DOC} />)

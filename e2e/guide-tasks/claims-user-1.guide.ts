@@ -39,7 +39,8 @@ const PROJECT_ROOT = path.join(__dirname, '..', '..')
 async function openInEditor(window: Page, fileName: string): Promise<MonacoPage> {
   const monaco = new MonacoPage(window, new KeyboardHelper(window))
   await window.getByText(fileName, { exact: true }).first().click()
-  await window.getByTitle('Editor Only', { exact: true }).click()
+  // A click opens the preview; the text is in the source code tab
+  await window.getByRole('button', { name: 'Open as source', exact: true }).click()
   await monaco.waitForReady()
   await monaco.focus()
   return monaco
@@ -281,7 +282,6 @@ base.describe('Claims: export does not open the file', () => {
       await waitForAppReady(window)
       await openProject(window, projectPath)
       await window.getByText('report.md', { exact: true }).first().click()
-      await window.getByTitle('Preview Only', { exact: true }).click()
 
       // Record every way the main process could hand a file to the OS.
       await electronApp.evaluate(({ shell }) => {

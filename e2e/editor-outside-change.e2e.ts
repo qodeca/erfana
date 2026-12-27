@@ -14,7 +14,7 @@
  *   user editing it.
  *
  * @see src/renderer/src/utils/monacoValueSync.ts
- * @see src/renderer/src/components/Editor/MonacoMarkdownEditor.tsx
+ * @see src/renderer/src/components/Editor/CodeEditor.tsx
  */
 
 import { writeFile } from 'fs/promises'
@@ -58,7 +58,7 @@ async function openAtStart(page: Page): Promise<Opened> {
   await tree.fileRow('notes.md').click()
   await tabs.waitForTab('notes.md')
   await panel.waitForReady()
-  await panel.setViewMode('editor')
+  await panel.openAsSource()
   await monaco.waitForReady()
   await monaco.focus()
   // Document start: Cmd+Up on macOS (Cmd+Home is unbound there), Ctrl+Home elsewhere

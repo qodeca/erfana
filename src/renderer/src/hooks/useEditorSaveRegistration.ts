@@ -7,8 +7,7 @@
  * {@link editorSaveRegistry} under its panel id, for as long as the panel is
  * mounted, so the preview move coordinator can save the tab by id.
  *
- * The registry entry forwards to the LATEST `save`, `hasConflict` and
- * `holdAutosave` the panel rendered with, through a ref: `handleSave` is
+ * The registry entry forwards to the LATEST functions and flag the panel rendered with, through a ref: `handleSave` is
  * rebuilt whenever the file changes, and re-registering on every rebuild would
  * open a window with no entry at all.
  *
@@ -16,7 +15,7 @@
  */
 import { useEffect } from 'react'
 
-import { editorSaveRegistry } from '../services/editorSaveRegistry'
+import { editorSaveRegistry, type SaveIfUnchangedResult } from '../services/editorSaveRegistry'
 import { useLatestRef } from './useLatestRef'
 
 /**
@@ -30,6 +29,10 @@ import { useLatestRef } from './useLatestRef'
  *   release that re-arms it (see `EditorSaveEntry.holdAutosave`)
  * @param whenSaveSettled - Resolves once a save in flight has finished (see
  *   `EditorSaveEntry.whenSaveSettled`); optional
+ * @param checkDisk - Compares the tab with its file on disk now (see
+ *   `EditorSaveEntry.checkDisk`); optional
+ * @param saveIfUnchanged - Writes the buffer under the rules of an autosave
+ *   (see `EditorSaveEntry.saveIfUnchanged`); optional
  *
  * @example
  * ```tsx
@@ -44,9 +47,11 @@ export function useEditorSaveRegistration(
   save: () => Promise<boolean>,
   hasConflict: boolean,
   holdAutosave: () => () => void,
-  whenSaveSettled?: () => Promise<void>
+  whenSaveSettled?: () => Promise<void>,
+  checkDisk?: () => void,
+  saveIfUnchanged?: () => Promise<SaveIfUnchangedResult>
 ): void {
-  const latest = useLatestRef({ save, hasConflict, holdAutosave, whenSaveSettled })
+  const latest = useLatestRef({ save, hasConflict, holdAutosave, whenSaveSettled, checkDisk, saveIfUnchanged })
 
   useEffect(() => {
     if (!panelId) return undefined
@@ -54,7 +59,9 @@ export function useEditorSaveRegistration(
       save: () => latest.current.save(),
       hasConflict: () => latest.current.hasConflict,
       holdAutosave: () => latest.current.holdAutosave(),
-      whenSaveSettled: () => latest.current.whenSaveSettled?.() ?? Promise.resolve()
+      whenSaveSettled: () => latest.current.whenSaveSettled?.() ?? Promise.resolve(),
+      checkDisk: () => latest.current.checkDisk?.(),
+      saveIfUnchanged: async () => (await latest.current.saveIfUnchanged?.()) ?? 'failed'
     })
   }, [panelId, latest])
 }

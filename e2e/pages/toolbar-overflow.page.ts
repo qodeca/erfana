@@ -43,10 +43,10 @@ export const MENU_LABEL_BY_TEST_ID: Readonly<Record<string, string>> = {
   [TEST_IDS.TOOLBAR_BTN_LIST]: 'Bullet list',
   [TEST_IDS.TOOLBAR_BTN_LIST_ORDERED]: 'Numbered list',
   [TEST_IDS.TOOLBAR_BTN_SEARCH]: 'Find',
-  [TEST_IDS.VIEW_MODE_BTN_EDITOR]: 'Editor only',
-  [TEST_IDS.VIEW_MODE_BTN_SPLIT_HORIZONTAL]: 'Split horizontal',
-  [TEST_IDS.VIEW_MODE_BTN_SPLIT]: 'Split vertical',
-  [TEST_IDS.VIEW_MODE_BTN_PREVIEW]: 'Preview only',
+  [TEST_IDS.TOOLBAR_BTN_WRAP_LINES]: 'Wrap lines',
+  [TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW]: 'Open preview',
+  [TEST_IDS.TOOLBAR_BTN_FULL_WIDTH]: 'Full width',
+  [TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE]: 'Open as source',
   [TEST_IDS.TOOLBAR_BTN_EXPORT_PDF]: 'Export to PDF',
   [TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX]: 'Export to Word',
   // The Mermaid toolbar (#461): a direction's label is its tooltip.
@@ -98,7 +98,12 @@ export class ToolbarOverflowPage {
     return this.page.locator(`[data-testid="${TEST_IDS.PROJECT_TREE}"] .project-tree-path`)
   }
 
-  /** The Markdown editor panel's toolbar (#461). */
+  /** The toolbar of the source code tab. */
+  sourceToolbar(): Locator {
+    return this.page.locator(`[data-testid="${TEST_IDS.SOURCE_CODE_TOOLBAR}"]`)
+  }
+
+  /** The toolbar of the Markdown preview. */
   markdownToolbar(): Locator {
     return this.page.locator(`[data-testid="${TEST_IDS.MARKDOWN_TOOLBAR}"]`)
   }

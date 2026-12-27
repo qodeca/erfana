@@ -56,11 +56,17 @@ async function openFile(
   await tabs.waitForTab(fileName)
 }
 
+/** The same for the source code tab, the only tab that can go dirty. */
+async function openSource(tree: ProjectTreePage, tabs: TabBarPage, fileName: string): Promise<void> {
+  await tree.runContextMenuAction(tree.fileRow(fileName), 'Open as source')
+  await tabs.waitForTab(fileName)
+}
+
 /**
  * Type into the active editor so its tab goes dirty, and wait for the dot.
  *
- * A file opens in preview mode, so the view has to be switched before Monaco
- * exists at all. Monaco's own `insertText` command is used rather than
+ * The tab is a source code tab ({@link openSource}): a preview has no Monaco
+ * at all. Monaco's own `insertText` command is used rather than
  * `keyboard.type` — `e2e-lessons-learned.md` records that keystroke replay
  * into Monaco is the flakiest thing in this suite.
  */
@@ -73,7 +79,6 @@ async function makeDirty(
   const monaco = new MonacoPage(page, new KeyboardHelper(page))
 
   await panel.waitForReady()
-  await panel.setViewMode('editor')
   await monaco.waitForReady()
   await monaco.appendContent('\nedited\n')
   await expect(tabs.dirtyDot(fileName)).toBeVisible({ timeout: 10_000 })
@@ -147,7 +152,7 @@ test.describe('Editor tabs – dirty state', () => {
     const tree = new ProjectTreePage(windowWithTestProject)
     const tabs = new TabBarPage(windowWithTestProject)
     await openFile(tree, tabs, 'alpha.md')
-    await openFile(tree, tabs, 'beta.md')
+    await openSource(tree, tabs, 'beta.md')
     await makeDirty(windowWithTestProject, tabs, 'beta.md')
 
     // Dirty state is per panel; the untouched tab must stay clean.
@@ -176,7 +181,7 @@ test.describe('Editor tabs – closing', () => {
     const tree = new ProjectTreePage(windowWithTestProject)
     const tabs = new TabBarPage(windowWithTestProject)
     const dialog = new DialogPage(windowWithTestProject)
-    await openFile(tree, tabs, 'alpha.md')
+    await openSource(tree, tabs, 'alpha.md')
     await makeDirty(windowWithTestProject, tabs, 'alpha.md')
 
     await tabs.closeButton('alpha.md').click()
@@ -196,7 +201,7 @@ test.describe('Editor tabs – closing', () => {
     const tree = new ProjectTreePage(windowWithTestProject)
     const tabs = new TabBarPage(windowWithTestProject)
     const dialog = new DialogPage(windowWithTestProject)
-    await openFile(tree, tabs, 'alpha.md')
+    await openSource(tree, tabs, 'alpha.md')
     await makeDirty(windowWithTestProject, tabs, 'alpha.md')
 
     await tabs.closeButton('alpha.md').click()
@@ -258,7 +263,7 @@ test.describe('Editor tabs – closing', () => {
     const dialog = new DialogPage(windowWithTestProject)
 
     // beta is left dirty in the background; alpha is active and clean.
-    await openFile(tree, tabs, 'beta.md')
+    await openSource(tree, tabs, 'beta.md')
     await makeDirty(windowWithTestProject, tabs, 'beta.md')
     await openFile(tree, tabs, 'alpha.md')
     await tabs.expectActive('alpha.md')
@@ -280,7 +285,7 @@ test.describe('Editor tabs – closing', () => {
     const tree = new ProjectTreePage(windowWithTestProject)
     const tabs = new TabBarPage(windowWithTestProject)
     const dialog = new DialogPage(windowWithTestProject)
-    await openFile(tree, tabs, 'alpha.md')
+    await openSource(tree, tabs, 'alpha.md')
     await makeDirty(windowWithTestProject, tabs, 'alpha.md')
 
     await windowWithTestProject.keyboard.press(`${await keyboardHelper.getModifier()}+w`)
@@ -333,7 +338,7 @@ test.describe('Editor tabs – bulk close from the tab menu', () => {
     const tabs = new TabBarPage(windowWithTestProject)
     const dialog = new DialogPage(windowWithTestProject)
     await openFile(tree, tabs, 'alpha.md')
-    await openFile(tree, tabs, 'beta.md')
+    await openSource(tree, tabs, 'beta.md')
     await makeDirty(windowWithTestProject, tabs, 'beta.md')
 
     await tabs.runContextMenuAction('alpha.md', 'Close All')
@@ -353,7 +358,7 @@ test.describe('Editor tabs – bulk close from the tab menu', () => {
     const tabs = new TabBarPage(windowWithTestProject)
     const dialog = new DialogPage(windowWithTestProject)
     await openFile(tree, tabs, 'alpha.md')
-    await openFile(tree, tabs, 'beta.md')
+    await openSource(tree, tabs, 'beta.md')
     await makeDirty(windowWithTestProject, tabs, 'beta.md')
 
     await tabs.runContextMenuAction('alpha.md', 'Close All')

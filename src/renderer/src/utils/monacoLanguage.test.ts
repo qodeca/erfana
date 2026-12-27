@@ -31,18 +31,32 @@ describe('getMonacoLanguage', () => {
     expect(getMonacoLanguage(path)).toBe(expected)
   })
 
-  it('defaults an unknown extension to markdown', () => {
-    expect(getMonacoLanguage('archive.zip')).toBe('markdown')
-    expect(getMonacoLanguage('binary.exe')).toBe('markdown')
+  it('shows an unknown extension as plain text', () => {
+    expect(getMonacoLanguage('archive.zip')).toBe('plaintext')
+    expect(getMonacoLanguage('binary.exe')).toBe('plaintext')
   })
 
-  it('defaults a path with no extension to markdown', () => {
-    expect(getMonacoLanguage('Makefile')).toBe('markdown')
-    expect(getMonacoLanguage('/Users/name/notes')).toBe('markdown')
+  it('shows a path with no extension as plain text', () => {
+    expect(getMonacoLanguage('Makefile')).toBe('plaintext')
+    expect(getMonacoLanguage('/Users/name/notes')).toBe('plaintext')
   })
 
   it('treats a leading-dot dotfile as having no extension', () => {
-    expect(getMonacoLanguage('.gitignore')).toBe('markdown')
+    expect(getMonacoLanguage('.gitignore')).toBe('plaintext')
+  })
+
+  it.each([
+    ['/p/main.py', 'python'],
+    ['/p/main.go', 'go'],
+    ['/p/lib.rs', 'rust'],
+    ['/p/run.sh', 'shell'],
+    ['/p/logo.svg', 'xml'],
+    ['/p/Cargo.toml', 'ini'],
+    ['/p/Dockerfile', 'dockerfile'],
+    ['/p/Gemfile', 'ruby'],
+    ['/home/me/.zshrc', 'shell']
+  ])('%s is %s', (path, language) => {
+    expect(getMonacoLanguage(path)).toBe(language)
   })
 
   it('is case-insensitive on the extension', () => {

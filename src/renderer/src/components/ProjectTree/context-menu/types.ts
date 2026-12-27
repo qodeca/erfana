@@ -114,10 +114,9 @@ export interface MenuContext {
   // For file import command
   importFile?: () => Promise<string | null>
   /**
-   * Opens a file as source in the Monaco editor, bypassing the running HTML
-   * preview (issue #74). Present only when the tree can reach the editor-area
-   * dockview API; the "Open as source" menu item is offered on `.html`/`.htm`
-   * nodes only when this is wired.
+   * Opens a file in the source code tab, not in its preview. Present only when
+   * the tree can reach the editor-area dockview API; the "Open as source" menu
+   * item is offered on text files only when this is wired.
    */
   openAsSource?: (filePath: string) => void
   /**

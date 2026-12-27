@@ -86,6 +86,7 @@ const FILE_METHODS: Record<keyof FileBridge, true> = {
   moveBatchFromExternal: true,
   selectExternalFiles: true,
   onProjectChanged: true,
+  onOpenProjectCommand: true,
   closeProject: true
 }
 
@@ -445,7 +446,7 @@ describe('fileGateway – file structure signal', () => {
     'moveFromExternal',
     'moveBatchFromExternal'
   ]
-  const names = Object.keys(FILE_METHODS).filter((name) => name !== 'onProjectChanged')
+  const names = Object.keys(FILE_METHODS).filter((name) => name !== 'onProjectChanged' && name !== 'onOpenProjectCommand')
 
   it.each(names)('%s raises the signal only if it can change the structure', async (method) => {
     window.api = { file: fakeBridge(names) } as unknown as typeof window.api

@@ -13,7 +13,7 @@
  * the edit stays in the editor, marked unsaved, and nothing recreates the
  * folder; and the banner's "Save to restore it" (a manual save) recreates
  * `docs/` and writes the buffer back to the original path. The autosave hold
- * itself is timed with fake clocks in MarkdownEditorPanel.deletedRecover.test.tsx.
+ * itself is timed with fake clocks in SourceCodePanel.deletedRecover.test.tsx.
  *
  * Waits are condition-based only (Playwright auto-waiting and `expect.poll`).
  */
@@ -54,7 +54,7 @@ test.describe('Save after the parent folder is renamed outside the app', () => {
     await tree.fileRow('docs/open.md').click()
     await tabs.waitForTab('open.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
 
     // Rename the folder behind the app's back

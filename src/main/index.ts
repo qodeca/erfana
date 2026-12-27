@@ -37,7 +37,7 @@ import { registerClaudeStatusHandlers } from './ipc/claude-status-handlers'
 import { registerPreviewHandlers, type PreviewHandlerBundle } from './ipc/preview-handlers'
 import { closeBrowserWindow, disposeBrowserForQuit, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
 import { importToolStatusService, killActiveLibreOfficeProbes } from './services/import'
-import { createApplicationMenu, setPreviewReloadHandler, setPreviewZoomHandler, watchPackagedShortcuts } from './menu'
+import { installApplicationMenu, setPreviewReloadHandler, setPreviewZoomHandler, watchPackagedShortcuts } from './menu'
 import { fileService } from './services/FileService'
 import { redactedLogError } from './utils/redactUserInput'
 import { fileWatcherService } from './services/FileWatcherService'
@@ -425,7 +425,7 @@ app.whenReady().then(async () => {
   installMainWindowHardening(app) // only the main window attaches a <webview>; it has one frame (engine plan S2, G-12)
 
   // Application menu with Edit roles: native clipboard, so Cmd+C/V work in textarea and input elements
-  Menu.setApplicationMenu(createApplicationMenu())
+  installApplicationMenu(projectService.session)
 
   // Set app user model id for windows. Must equal the installer's appId so the running window
   // groups with its pinned shortcut (and any future toast notifications resolve the app name/icon).

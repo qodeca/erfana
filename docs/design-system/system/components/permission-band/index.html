@@ -49,9 +49,10 @@
   .band-frames .ds-frame > figcaption { max-width: 640px; }
 
   /* Issue #124 sections: documentation chrome, not shipped. */
-  /* 400px, not narrower: below the minimal tier (nav.css) Find and Export to PDF leave the row,
-     and a frame drawing one of them would show an empty band. */
-  .tool-frames { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+  /* 540px, not narrower: the frame's padding comes off it, and below the narrow tier (nav.css) Export to
+     PDF, Open in a browser tab and Open in default browser leave the row. Below the minimal tier, the
+     editor area's own minimum, Find does too. A frame drawing one of them would show an empty band. */
+  .tool-frames { grid-template-columns: repeat(auto-fill, minmax(min(540px, 100%), 1fr)); }
   /* The tooltip a tool shows on hover AND on keyboard focus, drawn open. */
   .tip-demo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
   .tip-demo > .erf-band { align-self: stretch; }
@@ -144,6 +145,7 @@ contract is the table below.</p>
           <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -151,6 +153,8 @@ contract is the table below.</p>
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
       <div class="erf-band__paused" hidden="">
@@ -200,6 +204,7 @@ contract is the table below.</p>
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -207,6 +212,8 @@ contract is the table below.</p>
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
       <div class="erf-band__paused" hidden="">
@@ -256,6 +263,7 @@ contract is the table below.</p>
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -263,6 +271,8 @@ contract is the table below.</p>
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
       <div class="erf-band__paused" hidden="">
@@ -312,6 +322,7 @@ contract is the table below.</p>
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -319,6 +330,8 @@ contract is the table below.</p>
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
       <div class="erf-band__paused" hidden="">
@@ -368,6 +381,7 @@ contract is the table below.</p>
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -375,6 +389,8 @@ contract is the table below.</p>
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
       <div class="erf-band__paused" hidden="">
@@ -424,6 +440,7 @@ contract is the table below.</p>
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -431,6 +448,8 @@ contract is the table below.</p>
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
       <div class="erf-band__paused">
@@ -480,6 +499,7 @@ contract is the table below.</p>
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -487,6 +507,8 @@ contract is the table below.</p>
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
       <div class="erf-band__paused">
@@ -546,6 +568,7 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -553,6 +576,8 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
 
@@ -601,6 +626,7 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -608,6 +634,8 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
 
@@ -656,6 +684,7 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -663,6 +692,8 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
 
@@ -711,6 +742,7 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -718,6 +750,8 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
 
@@ -766,6 +800,7 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <span class="erf-band__chip-caret" aria-hidden="true">▾</span>
         </button>
         <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
         <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
         </button>
@@ -773,6 +808,8 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
           <!-- lucide `file-down`, 16px – the same button the markdown toolbar has. -->
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg>
         </button>
+        <span class="erf-band__separator" aria-hidden="true"></span>
+        <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
       </div>
 
 
@@ -809,7 +846,7 @@ narrower – and the captions write ⟨em dash⟩. See <a href="#open-defects">O
     <tr><td><kbd>Enter</kbd> / <kbd>Space</kbd> on Confirm</td><td>Saves the grant and reloads the preview, or reports Not saved.</td><td>The chip.</td></tr>
     <tr><td><kbd>Esc</kbd> in the open list</td><td>Closes the list.</td><td>The chip.</td></tr>
     <tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd> (macOS), <kbd>Alt+←</kbd> / <kbd>Alt+→</kbd> (Windows, Linux), focus anywhere in the panel</td><td>Steps this tab back or forward; matched on the physical key.</td><td>Unchanged; with no earlier page, Back stays focused and <code>aria-disabled</code>.</td></tr>
-    <tr><td><kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>, <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd></td><td>Find in the page; export it to PDF. Both keep working when their buttons leave the row (Export to PDF at the narrow width, Find at the minimal width).</td><td>The find field; unchanged for export.</td></tr>
+    <tr><td><kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd>, <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd></td><td>Find in the page; export it to PDF. Both keep working when their buttons leave the row (Export to PDF at the narrow width, Find at the minimal width). Open in a browser tab and Open in default browser leave at the narrow width too; they have no shortcut, and the other route of the second one is the file's menu in the project tree.</td><td>The find field; unchanged for export.</td></tr>
     <tr><td><kbd>Tab</kbd> to Reload (the load status slot, stopped)</td><td>Reload is an ordinary Tab stop between the status line and the chip, and only while the load is stopped. It is <strong>never</strong> focused automatically – a slow page does not take focus from the editor.</td><td>Reload.</td></tr>
     <tr><td><kbd>Enter</kbd> / <kbd>Space</kbd> on Reload</td><td>Reloads the preview. The stopped line and Reload leave the bar.</td><td>The chip – the band's destination when a control it owned goes away, as after Cancel.</td></tr>
   </tbody>
@@ -827,7 +864,10 @@ remote host</a> screen.</p>
   does in every browser, in Finder and in Explorer; the link-mode toggle follows it; an 8px gap, not a second
   rule, separates the pair from Find. The spacer still pushes the chip to the trailing edge, so the rule this
   card used to state as "Find leads, chip trails" is now <strong>"Back leads, chip trails"</strong>. Open in
-  default browser sits behind the separator with Export to PDF: both act outside the page. There is no Forward
+  default browser sits behind the separator with Open in a browser tab (spec 025) and Export to PDF: all three act
+  outside the page. <strong>Open as source is
+  the last tool, behind a separator of its own</strong> (2026-12-26): it opens the page's file in the source code tab, and
+  it has the same corner in every preview's toolbar, so a reader finds it without looking. There is no Forward
   button – Back's tooltip names the Forward key.
   <br><br>
   <strong>Back, in the frames below.</strong> With an earlier page, its tooltip names that page. With none, it is
@@ -926,6 +966,12 @@ remote host</a> screen.</p>
       <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
     </div></div>
     <figcaption><strong>Export to PDF</strong> – exporting: <code>disabled</code> (see Exceptions)</figcaption>
+  </figure>
+  <figure class="ds-frame">
+    <div class="erf-band" inert aria-hidden="true"><div class="erf-band__bar">
+      <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
+    </div></div>
+    <figcaption><strong>Open as source</strong> – always the last tool, at every width; it has no busy or disabled state</figcaption>
   </figure>
 </div>
 
@@ -1038,11 +1084,14 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
-<figcaption><span class="ds-frame__step">L1</span><strong>Still loading, 640px</strong> – the slot sits between the spacer and the chip and takes only the room it needs. No Reload yet: the page is still arriving.</figcaption>
+<figcaption><span class="ds-frame__step">L1</span><strong>Still loading, 640px</strong> – the slot sits between the spacer and the chip and takes only the room that is left: with every tool in the row the line already ends in an ellipsis. No Reload yet: the page is still arriving.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="width-demo" style="width: 640px"><div class="width-row" inert aria-hidden="true">
@@ -1059,11 +1108,14 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
-<figcaption><span class="ds-frame__step">L2</span><strong>Stopped, with Reload, 640px</strong> – the warning colour plus the warning icon, then Reload as an ordinary band tool. With Reload beside it the line already loses its last word at 640px; “Stopped” is what must survive, and it does.</figcaption>
+<figcaption><span class="ds-frame__step">L2</span><strong>Stopped, with Reload, 640px</strong> – the warning colour plus the warning icon, then Reload as an ordinary band tool. With Reload beside it the line loses its last words at 640px; “Stopped” is what must survive, and it does.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="width-demo" style="width: 480px"><div class="width-row" inert aria-hidden="true">
@@ -1080,11 +1132,14 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
-<figcaption><span class="ds-frame__step">L3</span><strong>Stopped, 480px</strong> – the compact tier: the chip drops “· 6 allowed”, and the line shrinks to an ellipsis before any control gives way.</figcaption>
+<figcaption><span class="ds-frame__step">L3</span><strong>Stopped, 480px</strong> – the narrow tier: Export to PDF, Open in a browser tab and Open in default browser have left the row, the chip drops “· 6 allowed”, and the line shrinks to an ellipsis before any control gives way.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="width-demo" style="width: 400px"><div class="width-row" inert aria-hidden="true">
@@ -1101,11 +1156,14 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
-<figcaption><span class="ds-frame__step">L4</span><strong>Narrow bar without the slot, 400px</strong> – under about 420px the line is not drawn at all; Reload stays.</figcaption>
+<figcaption><span class="ds-frame__step">L4</span><strong>Narrow bar without the slot, 400px</strong> – under about 420px the line is not drawn at all; Reload stays. The bar is in its narrow tier, so Export to PDF, Open in a browser tab and Open in default browser have left it.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="width-demo ds-resize"><div class="width-row" inert aria-hidden="true">
@@ -1121,8 +1179,11 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
 <figcaption><strong>Any width</strong> – drag the corner of this frame to watch the line shrink, then leave.</figcaption>
@@ -1146,21 +1207,32 @@ remote host</a> screen.</p>
 <div class="ds-note">
   A taller band pushes the native page down – a bounds push and the <span data-claim="band-ack-timeout-ms" title="time the previewed page has to confirm it moved, ms (src/shared/constants.ts)">300</span> ms proof cycle – so the row never wraps
   and never changes height. It steps down instead, by a container query on <code>.erf-band</code>.
-  <strong>Compact</strong>, below the width the full row needs: tighter padding and gaps, and the chip keeps
+  <strong>Compact</strong>, below the width the full row needs: tighter padding and gaps, and a little narrower (below
+  <span data-claim="nav-chip-tail" title="width below which the chip drops its allowed count, px">576</span>px) the chip keeps
   "12 blocked" but drops "· 34 allowed", so what stays visible is still the start of its accessible name
   (SC 2.5.3). <strong>Narrow</strong>, below the width the compact row needs: Export to PDF leaves the row and
-  the Tab order, and Find stays. <strong>Minimal</strong>, below the width the narrow row needs: Find leaves too. Both shortcuts keep working with focus in the page, which is reachable by keyboard;
-  Open in default browser stays, because it has none.
+  the Tab order, and so do Open in a browser tab and Open in default browser; Find and Open as source stay. <strong>Minimal</strong>, below the
+  smallest width the editor area can have: Find leaves too, and Open as source is the trailing tool that is left.
+  The shortcuts for Find and Export to PDF keep working with focus in the page, which is reachable by keyboard. Open in
+  default browser has no shortcut; the file's menu in the project tree has the same command.
+  <br><br>
+  <strong>Owner decision, 2026-12-26: Open as source stays, Open in default browser leaves.</strong> Until then this card
+  kept Open in default browser at every width, because it has no shortcut. The row now has one more tool, and the way to
+  the source must sit in the same corner of every preview at every width; opening the page in another browser has a
+  second route. The same day the owner added Open in a browser tab to the tools that leave: with it, a full narrow row
+  pushed Open as source out of sight.
+  <br><br>
   Anything that still does not fit scrolls sideways with no visible scrollbar, and focus brings a control into
   view (SC 2.4.11).
   <br><br>
   <strong>The thresholds in <code>nav.css</code> are literal px, and they are measured here</strong> – a custom
   property cannot be used in a container condition. Every band below carries a two-digit chip and prints what its
-  row at a width inside each tier; a tier's threshold is the need of the tier above it. Change a tool, a gap or the
+  row at a width inside each tier; a tier's threshold is the need of the tier above it, measured in the app with 12 comments, one of them damaged. The
+  minimal tier is the exception: it starts at the editor area's own minimum, so Find is there at every width the app can have. Change a tool, a gap or the
   chip, and read these numbers again before touching the CSS.
   <br><br>
-  Today the tiers switch below <strong><span data-claim="nav-tier-1" title="first band tier breakpoint in PreviewNavControls.css, px">534</span>px</strong>,
-  <strong><span data-claim="nav-tier-2" title="second band tier breakpoint in PreviewNavControls.css, px">446</span>px</strong> and <strong><span data-claim="nav-tier-3" title="third band tier breakpoint in PreviewNavControls.css, px">378</span>px</strong>
+  Today the tiers switch below <strong><span data-claim="nav-tier-1" title="first band tier breakpoint in PreviewNavControls.css, px">604</span>px</strong>,
+  <strong><span data-claim="nav-tier-2" title="second band tier breakpoint in PreviewNavControls.css, px">510</span>px</strong> and <strong><span data-claim="nav-tier-3" title="third band tier breakpoint in PreviewNavControls.css, px">400</span>px</strong>
   (read from <code>nav.css</code>). Measure a row's need in the browser's inspector before changing them.
 </div>
 
@@ -1178,14 +1250,17 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
 <figcaption><strong>640px wide</strong> – the full row.</figcaption>
 </figure>
 <figure class="ds-frame">
-<div class="width-demo" style="width: 400px"><div class="width-row" inert aria-hidden="true">
+<div class="width-demo" style="width: 460px"><div class="width-row" inert aria-hidden="true">
 <div class="erf-band"><div class="erf-band__bar" aria-label="Preview at this width">
     <button class="erf-band__tool" type="button" aria-label="Back" title="Back to overview.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg></button>
     <button class="erf-band__tool erf-band__tool--toggle" type="button" aria-label="Open links in this tab" aria-pressed="false" title="Open links in this tab – off: links open a new tab"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4.1 12 6"></path><path d="m5.1 8-2.9-.8"></path><path d="m6 12-1.9 2"></path><path d="M7.2 2.2 8 5.1"></path><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"></path></svg></button>
@@ -1197,11 +1272,14 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
-<figcaption><strong>400px wide</strong> – compact: tighter gaps, the chip drops “· 34 allowed”.</figcaption>
+<figcaption><strong>460px wide</strong> – narrow: tighter gaps, the chip drops “· 34 allowed”, and Export to PDF, Open in a browser tab and Open in default browser leave the row. Find and Open as source stay.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="width-demo" style="width: 300px"><div class="width-row" inert aria-hidden="true">
@@ -1216,11 +1294,14 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
-<figcaption><strong>300px wide</strong> – minimal: Find and Export to PDF leave the row.</figcaption>
+<figcaption><strong>300px wide</strong> – minimal: Find leaves too. Open as source stays, last.</figcaption>
 </figure>
 <figure class="ds-frame">
 <div class="width-demo ds-resize"><div class="width-row" inert aria-hidden="true">
@@ -1235,8 +1316,11 @@ remote host</a> screen.</p>
       <span class="erf-band__chip-caret" aria-hidden="true">▸</span>
     </button>
     <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open pricing.html in a browser tab"><svg width="16" height="16" data-icon="app-window" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Open in default browser" title="Open in default browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button>
     <button class="erf-band__tool" type="button" aria-label="Export to PDF" title="Export to PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M12 18v-6"></path><path d="m9 15 3 3 3-3"></path></svg></button>
+    <span class="erf-band__separator" aria-hidden="true"></span>
+    <button class="erf-band__tool" type="button" aria-label="Open as source" title="Open as source"><svg width="16" height="16" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg></button>
   </div></div>
 </div></div>
 <figcaption><strong>Any width</strong> – drag the corner of this frame through the tiers.</figcaption>
@@ -1456,11 +1540,13 @@ is needed for it.</p>
         follow-up work.</td>
     </tr>
     <tr>
-      <td>Find and Export to PDF, narrow panels</td>
+      <td>Find, Export to PDF, Open in a browser tab and Open in default browser, narrow panels</td>
       <td>Every control keeps its place in the row.</td>
-      <td>Below the compact row's width both leave the row with <code>display: none</code> – out of the Tab order
-        rather than clipped while still focusable. Their shortcuts, ⌘F / Ctrl+F and ⌘S / Ctrl+S, keep working with focus in the page, which is
-        reachable by keyboard.</td>
+      <td>Below the compact row's width Export to PDF, Open in a browser tab and Open in default browser leave the row, and
+        below the editor area's minimum width Find does, each with <code>display: none</code> – out of the Tab order rather than clipped while still
+        focusable. The shortcuts, ⌘F / Ctrl+F and ⌘S / Ctrl+S, keep working with focus in the page, which is reachable by
+        keyboard. The two browser tools have none; the file's menu in the project tree is the other route to the default
+        browser (owner decisions, 2026-12-26). Open as source never leaves.</td>
     </tr>
     <tr>
       <td>Host-list clamp and the row's middle track</td>
@@ -1488,6 +1574,11 @@ is needed for it.</p>
   2026-10-29 – the owner approved the changes comments-v2 makes to this card (spec 024, 024-FR-025), before the
   first UI commit of spec 024. The owner gave full sign-off for every approval spec 024 requires in the Claude Code
   session that started the build; the record is <code>specs/spec-t3-024-unified-comments/design/approvals.md</code>.
+</p>
+<p class="ds-muted">
+  2026-12-26 – asked about the narrow row, the owner picked “Change the rule”: Open as source stays and Open in default
+  browser leaves with Export to PDF. Asked again after a measurement, the owner picked “Hide Open in a browser tab” for the same row. The text and the frames on this card were changed to match; the screen is
+  <a href="../../../../designs/file-tabs/index.html">File tabs</a>. The owner re-dates the card after reading it.
 </p>
 </section>
 </body>

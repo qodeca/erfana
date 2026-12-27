@@ -34,6 +34,8 @@ export interface UseTerminalResizeOptions {
   terminalId: string | null
   /** Function to resize PTY on backend */
   resizePty: (id: string, cols: number, rows: number) => void
+  /** The terminal's text size in px: another size fits the terminal again */
+  fontSize?: number
 }
 
 /**
@@ -71,7 +73,7 @@ export interface UseTerminalResizeReturn {
  * ```
  */
 export function useTerminalResize(options: UseTerminalResizeOptions): UseTerminalResizeReturn {
-  const { terminalRef, fitAddonRef, xtermRef, terminalId, resizePty } = options
+  const { terminalRef, fitAddonRef, xtermRef, terminalId, resizePty, fontSize } = options
 
   // Track last dimensions to prevent flickering from tiny changes
   const lastColsRef = useRef(0)
@@ -109,6 +111,10 @@ export function useTerminalResize(options: UseTerminalResizeOptions): UseTermina
   useEffect(() => {
     if (!fitAddonRef.current || !terminalId || !terminalRef.current) return
 
+    // A new PTY, or another text size: whatever is fitted next must reach the PTY
+    lastColsRef.current = 0
+    lastRowsRef.current = 0
+
     // Track pending timeouts for cleanup (prevents stale resize calls
     // when terminal is killed during project switching)
     const pendingTimeouts: ReturnType<typeof setTimeout>[] = []
@@ -129,7 +135,7 @@ export function useTerminalResize(options: UseTerminalResizeOptions): UseTermina
       pendingTimeouts.forEach(clearTimeout)
       resizeObserver.disconnect()
     }
-  }, [terminalId, fitAddonRef, terminalRef, handleResize])
+  }, [terminalId, fitAddonRef, terminalRef, handleResize, fontSize])
 
   return { triggerResize }
 }

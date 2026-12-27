@@ -12,12 +12,12 @@
  * - **024-AC-029** – keyboard only: the mode shortcut, Tab and Alt+Down to a
  *   list item, Enter, Add comment, Ctrl/Cmd+Enter to save, Esc to leave.
  * - **Select mode (#507)** – Cmd/Ctrl+E toggles, a second press opens the
- *   Select menu for the hovered block (D16); typed in Monaco in a split view it
+ *   Select menu for the hovered block (D16); typed in the source code tab it
  *   does nothing (M29); a tab switch ends the mode (D23); the mode tab follows
  *   focus into the menu and the prompt dialog, and Cancel hands focus back
  *   to the block (D20, F9).
  * - **024-AC-006** – the comment tools and the overlay live in the
- *   preview-only view only; the editor and split views show none, and turning
+ *   preview only; the source code tab shows none, and turning
  *   "Comments in Markdown preview" off removes them. This is E-020's
  *   successor ("has a comment entry when the setting is on, none when off").
  * - **024-AC-016** – an unsaved edit pauses comments: the band offers Save
@@ -356,15 +356,15 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.modeTab()).toHaveText('Select mode · Paragraph, line 3 · Esc to leave')
   })
 
-  test('#507 M29 Cmd/Ctrl+E typed in the editor of a split view leaves Select mode off', async ({ windowWithTestProject }) => {
+  test('#507 M29 Cmd/Ctrl+E typed in the source code tab leaves Select mode off', async ({ windowWithTestProject }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
     const monaco = new MonacoPage(page, new KeyboardHelper(page))
-    await md.editor.setViewMode('split')
+    await md.editor.openAsSource()
     await monaco.waitForReady()
     await monaco.focus()
     await page.keyboard.press(SELECT_KEY)
-    await md.editor.setViewMode('preview')
+    await md.editor.openPreview()
     await md.waitForComments()
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'false')
     await expect(md.modeTab()).toHaveCount(0)
@@ -387,21 +387,19 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.modeTab()).toHaveCount(0)
   })
 
-  test('024-AC-006 comment tools show in the preview-only view only, and not at all with the setting off', async ({
+  test('024-AC-006 comment tools show in the preview only, and not at all with the setting off', async ({
     windowWithTestProject
   }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
     await md.modeOn()
 
-    await md.editor.setViewMode('split')
+    await md.editor.openAsSource()
     await expect(md.modeButton()).toHaveCount(0)
     await expect(md.overlay()).toHaveCount(0)
-    await md.editor.setViewMode('editor')
-    await expect(md.modeButton()).toHaveCount(0)
-    await md.editor.setViewMode('preview')
+    await md.editor.openPreview()
     await md.waitForComments()
-    // Select mode does not survive leaving the view.
+    // Select mode does not survive leaving the tab.
     await expect(md.modeButton()).toHaveAttribute('aria-pressed', 'false')
 
     await setGlobalSetting(page, 'markdownPreview', { comments: { enabled: false } })
@@ -426,14 +424,14 @@ test.describe('Markdown Preview comments', () => {
 
     // Autosave may write the edit first: retry with a fresh edit until the band is caught up.
     await expect(async () => {
-      await md.editor.setViewMode('editor')
+      await md.editor.openAsSource()
       await monaco.waitForReady()
       await monaco.focus()
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End')
       // `insertText`: Monaco drops single keystrokes during re-layout (monaco.page.ts).
       await page.keyboard.insertText(`\nUnsaved line ${++attempt}.\n`)
       await expect(tabs.dirtyDot(FILE)).toBeVisible()
-      await md.editor.setViewMode('preview')
+      await md.editor.openPreview()
       await expect(band).toBeVisible({ timeout: 1000 })
       await expect(band).toHaveAttribute('data-state', 'paused')
       await expect(band).toContainText(`${FILE} has unsaved changes. Save the file to change comments.`)

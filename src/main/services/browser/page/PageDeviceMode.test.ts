@@ -56,7 +56,7 @@ function fakePort() {
   const held: (() => void)[] = []
   let facts: DeviceFacts | null = PHONE_FACTS
   let metricsCleared = false
-  let detached: (() => void) | null = null
+  let detached: ((targetClosed: boolean) => void) | null = null
   let startPayload: ((t: never) => { touch: boolean }) | null = null
   const op = (name: string, answered?: () => void) => (): Promise<void> => {
     calls.push(name)
@@ -93,7 +93,7 @@ function fakePort() {
       detached = listener
       return () => (detached = null)
     },
-    detachForTest: () => detached?.()
+    detachForTest: () => detached?.(false)
   }
   return {
     port,
@@ -104,7 +104,7 @@ function fakePort() {
     /** Answer the first `count` held operations (all when omitted). */
     release: (count = held.length) => held.splice(0, count).forEach((answer) => answer()),
     setFacts: (f: DeviceFacts | null) => (facts = f),
-    detach: () => detached?.(),
+    detach: (targetClosed = false) => detached?.(targetClosed),
     startTouch: () => startPayload?.({} as never).touch
   }
 }
@@ -633,6 +633,18 @@ describe('PageDeviceMode – reliability', () => {
     h.mode.placement({ kind: 'device', scale: 0.35 })
     await vi.advanceTimersByTimeAsync(SCALE_THROTTLE_MS)
     expect(h.mode.deviceNote).toBeUndefined()
+  })
+
+  it('a closing page gets no native fit while it is half torn down: that call crashes the whole app', async () => {
+    const h = setup()
+    await applyByReload(h, 'phone')
+    h.contents.enableDeviceEmulation.mockClear()
+    // Electron detaches with "target closed" before isDestroyed() turns true.
+    h.fake.detach(true)
+    expect(h.contents.enableDeviceEmulation).not.toHaveBeenCalled()
+    h.mode.dispose()
+    await vi.runAllTimersAsync()
+    expect(h.contents.enableDeviceEmulation).not.toHaveBeenCalled()
   })
 
   it('a debugger detach falls back for the tab\'s life; a tab without a session is width only at Phone', async () => {

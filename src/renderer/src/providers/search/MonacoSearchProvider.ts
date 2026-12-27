@@ -18,7 +18,7 @@ import type {
   SearchMatch,
   SearchCapabilities
 } from './SearchProvider'
-import type { MonacoEditorHandle } from '../../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../../components/Editor/CodeEditor'
 import { logger } from '../../utils/logger'
 
 /**

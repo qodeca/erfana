@@ -16,7 +16,8 @@ vi.mock('dockview', () => ({
     return null
   }
 }))
-vi.mock('../../Panels/MarkdownEditorPanel', () => ({ MarkdownEditorPanel: () => null }))
+vi.mock('../../Panels/SourceCodePanel', () => ({ SourceCodePanel: () => null }))
+vi.mock('../../Panels/MarkdownPreviewPanel', () => ({ MarkdownPreviewPanel: () => null }))
 vi.mock('../../../utils/logger', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   logger: { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }

@@ -150,6 +150,7 @@ export function PreviewChromeBand({
   onOpenInBrowser,
   openingInBrowser = false,
   onOpenInBrowserTab,
+  onOpenAsSource,
   previewFileName,
   // A default applies to `undefined` only, so a caller can pass `null` to empty a slot.
   leadingTools = <PreviewFindTool onFind={onFind} />,
@@ -160,6 +161,7 @@ export function PreviewChromeBand({
       onOpenInBrowser={onOpenInBrowser}
       openingInBrowser={openingInBrowser}
       onOpenInBrowserTab={onOpenInBrowserTab}
+      onOpenAsSource={onOpenAsSource}
       previewFileName={previewFileName}
     />
   ),

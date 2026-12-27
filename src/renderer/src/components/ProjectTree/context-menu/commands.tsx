@@ -187,11 +187,11 @@ export class PasteIntoDirectoryCommand extends CommandBase {
 /* ========== Open Commands ========== */
 
 /**
- * Open-as-source command – opens an `.html`/`.htm` file in the Monaco editor
- * instead of the running HTML preview (issue #74).
+ * Open-as-source command – opens a text file in the source code tab (issue #74,
+ * then every text type).
  *
- * A plain click on a `.html` node opens the running preview when the file is
- * eligible; this menu item is the explicit escape hatch to see the raw source.
+ * A plain click opens a file in its preview when its type has one; this menu
+ * item is the way to its source.
  * It routes through the injected {@link MenuContext.openAsSource} callback so
  * the command stays free of any dockview/store dependency and remains testable
  * via the same DI seam as every other command.

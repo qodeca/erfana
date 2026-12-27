@@ -19,6 +19,9 @@ const { focused, kind, FakeBrowserWindow } = vi.hoisted(() => {
     static getFocusedWindow(): FakeWindow | null {
       return focused.current
     }
+    static getAllWindows(): FakeWindow[] {
+      return []
+    }
   }
   return { focused, kind: { current: 'main' as string | null }, FakeBrowserWindow }
 })

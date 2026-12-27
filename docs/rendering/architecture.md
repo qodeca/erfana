@@ -120,7 +120,6 @@ not meant to be read – `<style>`, and likewise `<title>`, `<textarea>`, `<xmp>
 ## Line Tracking
 
 The block elements `MarkdownPreview.tsx` overrides (paragraphs, lists, headings, tables, `div`, `details`, …) carry line-range attributes for:
-- Scroll synchronization
 - Context menu operations
 - Source mapping
 

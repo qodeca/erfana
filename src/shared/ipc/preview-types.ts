@@ -25,8 +25,11 @@ export interface PreviewBounds {
   height: number
 }
 
-/** How a file path resolves to a dockview panel. */
-export type FilePanelKind = 'image' | 'preview' | 'editor'
+/**
+ * How a file path resolves to a dockview panel: `image`, `markdown` and `preview`
+ * (a running HTML page) only show a file; `editor` is the source code tab.
+ */
+export type FilePanelKind = 'image' | 'markdown' | 'preview' | 'editor'
 
 /** The closed set of preview failure classes surfaced to the renderer (AC20). */
 export type PreviewFailureType =

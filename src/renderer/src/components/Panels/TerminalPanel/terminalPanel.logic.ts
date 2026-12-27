@@ -160,7 +160,7 @@ export const RESIZE_ROW_THRESHOLD = 1
  * Debounce delays in milliseconds.
  */
 export const RESIZE_INITIAL_DELAY_MS = 100
-export const RESIZE_DEBOUNCE_MS = 10
+export const RESIZE_DEBOUNCE_MS = 50
 export const FIT_DELAY_MS = 50
 export const RESTART_CLEANUP_DELAY_MS = 100
 

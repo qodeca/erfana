@@ -11,9 +11,9 @@ import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
 import { useSettingsStore } from '../../../stores/useSettingsStore'
 import type { HtmlPreviewPanelParams } from './HtmlPreviewPanel'
 
-const { openFileInPanel, opened, closed, reportActiveTab } = vi.hoisted(() => ({ openFileInPanel: vi.fn(), opened: vi.fn(), closed: vi.fn(), reportActiveTab: vi.fn() }))
+const { openAsSource, opened, closed, reportActiveTab } = vi.hoisted(() => ({ openAsSource: vi.fn(), opened: vi.fn(), closed: vi.fn(), reportActiveTab: vi.fn() }))
 vi.mock('../../../services/previewGateway', () => ({ previewGateway: { reportActiveTab } }))
-vi.mock('../../../utils/openFileInPanel', () => ({ openFileInPanel }))
+vi.mock('../../../utils/openFileInPanel', () => ({ openAsSource }))
 // The panel opens its page on mount and closes it on unmount; that is all this file needs of it.
 vi.mock('./HtmlPreviewPanel', () => ({
   HtmlPreviewPanel: () => {
@@ -109,13 +109,13 @@ describe('SwitchableHtmlPreviewPanel', () => {
     expect(useSettingsStore.getState().isOpen).toBe(false)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Open settings' }))
     expect(useSettingsStore.getState()).toMatchObject({ isOpen: true, focusSection: 'html-preview' })
-    expect(openFileInPanel).not.toHaveBeenCalled()
+    expect(openAsSource).not.toHaveBeenCalled()
   })
 
   it('offers the source while it is off', async () => {
     setSwitch(false)
     render(<SwitchableHtmlPreviewPanel {...props} />)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Open as source' }))
-    expect(openFileInPanel).toHaveBeenCalledExactlyOnceWith(containerApi, FILE, { kind: 'editor' })
+    expect(openAsSource).toHaveBeenCalledExactlyOnceWith(containerApi, FILE)
   })
 })

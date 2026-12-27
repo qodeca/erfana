@@ -22,7 +22,7 @@ You test Erfana on a real screen, with screenshots, the mouse and the keyboard. 
 **Never:**
 
 - use a real project, a real key, a real password or a real account;
-- write or delete outside the base folder `~/erfana-manual`, except where a case names the path;
+- write or delete outside the base folder `.local/erfana-manual`, except where a case names the path;
 - answer a password box, a keychain question or a system permission question;
 - close, quit or stop a program that you did not start. Stop your own Erfana only by the process number that you wrote down, never by name;
 - start a real AI agent such as `claude` in a case for an **Agent**. Use the [echo agent](#words);
@@ -68,8 +68,10 @@ A **scenario** (`TREE-S3`) is one job of a user. A **case** (`TREE-S3.2`) is one
 | **Click** | One left click. In a menu or list, choose that item |
 | **Highlight** | Select text, by a double-click, a drag, or <kbd>Shift</kbd> and the arrow keys |
 | **Mark** | Turn Select mode on (<kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd>), then click that part of the page. An outline and the button **…** show |
-| **Type in** a file | A Markdown file opens in **Preview Only**, where you cannot type. If you see no line numbers, click **Editor Only** in the toolbar first. The same is true for "click the end of the text" and for a highlight that a case makes in the editor |
-| **Shell:** | Your own command tool. Never the screen. Start each command with the full folder: `cd ~/erfana-manual/tree-test && …` |
+| **Type in** a file | A click on a Markdown file opens its **preview**, where you cannot type. If you see no line numbers, click **Open as source** in the toolbar first and work in the new tab. The same is true for "click the end of the text" and for a highlight that a case makes in the editor |
+| Open a file **as source** | Right-click it in the tree and click **Open as source**. The tab has the icon `<>` before the name. "In the preview" means the tab that a click on the file opens |
+| **Shell:** | Your own command tool. Never the screen. Run each command from the root of the Erfana repository, also after a command with `cd`: `cd .local/erfana-manual/tree-test && …` |
+| **`.local/erfana-manual/…`** | A path from the root of the Erfana repository. In a system dialog type the full path; `npm run manual -- setup` prints its start. `.local` is a hidden folder: in a macOS dialog or Finder window <kbd>⇧⌘.</kbd> shows it, and Shell: `open .local/erfana-manual` opens it in Finder |
 | **Terminal:** | Type it in the terminal panel inside Erfana |
 | **Echo agent** | A stand-in for an AI agent. Terminal: `tee ../prompt.log`. It is a running program, so Erfana sends prompts to it, and you read them in the file `prompt.log` beside the project. The screen shows each prompt two times; count only in the file. <kbd>Ctrl+C</kbd> stops it |
 | **Restart Erfana** | Quit the Erfana that you started, check with its process number that it ended, start it again and open the same project. "Once in a session" warnings come again |

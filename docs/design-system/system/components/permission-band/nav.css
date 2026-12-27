@@ -59,13 +59,14 @@
  *
  *   full     everything (UX spec §1.1)
  *   compact  below the width the full row needs
- *   narrow   below the width the compact row needs: Show comment icons and
- *            Export to PDF leave, Find stays
+ *   narrow   below the width the compact row needs: Export to PDF, Open in a
+ *            browser tab and Open in default browser leave, Find and Open as
+ *            source stay
  *   minimal  below the width the narrow row needs: Find leaves too
  *
- * Each threshold is the width the next-wider row NEEDS, measured on the
- * permission-band card with a two-digit chip ("12 blocked · 34 allowed"); the
- * card prints that measurement beside every demo width, so a drift shows there.
+ * Each threshold is the width the next-wider row NEEDS, measured with
+ * a two-digit chip ("12 blocked · 34 allowed") and "12" comments with one
+ * damaged; the permission-band card prints that measurement beside every demo width, so a drift shows there.
  * They are literal px because a custom property cannot be used in a container
  * condition. Change a tool, a gap or the chip and re-measure on the card; do
  * not adjust by guesswork.
@@ -84,15 +85,14 @@
   scrollbar-width: none;
 }
 
-/* Compact. Tighter padding and gaps, and the chip drops its "· 34 allowed"
-   tail. What stays visible is the START of the chip's accessible name, so
-   label-in-name (SC 2.5.3) still holds. Buttons keep their 32 x 28.
-   534px is what the full row needs with the three comment tools, measured on
-   docs/designs/comments/html-comments/toolbar.html (was 385px before
-   them). */
-@container (width < 534px) {
+/* Compact. Tighter padding and gaps; a little narrower the chip drops its tail
+   (the last block of this section). Buttons keep their 32 x 28.
+   604px is what the full row needs with the comment tools, Open in a browser
+   tab and Open as source, measured in the app. The space after the last button
+   stays: Open as source stands at the same place in every tab. */
+@container (width < 604px) {
   .erf-band .erf-band__bar {
-    padding-inline: var(--space-3);
+    padding-inline-start: var(--space-3);
   }
 
   .erf-band .erf-band__separator {
@@ -102,36 +102,48 @@
   .erf-band .erf-band__tool--toggle {
     margin-inline-end: var(--space-1);
   }
-
-  .erf-band .erf-band__chip-allowed {
-    display: none;
-  }
 }
 
-/* Narrow, below what the compact row needs (446px with the comment tools).
-   Export to PDF leaves first, as Cmd/Ctrl+S keeps exporting with focus in the
-   page (Show comment icons is the drawer's checkbox now, C-20). Find STAYS, so it
-   is on the row at every width the editor area can have (its minimum is
-   400px; the narrow row needs 378px). `display: none`, so a hidden tool
-   leaves the Tab order too. Matched by accessible names because
+/* Narrow, below what the compact row needs (510px). Export to PDF leaves first,
+   as Cmd/Ctrl+S keeps exporting with focus in the page, and the two
+   ways to open the page elsewhere (the file's menu in the project tree has the
+   default browser too). The rule before those three leaves with them, so two
+   rules never stand side by side. Find STAYS, so it is on the row at every width
+   the editor area can have (its minimum is 400px). `display: none`, so a hidden
+   tool leaves the Tab order too. Matched by accessible names because
    PreviewToolbarTools and CommentToolbarTools own those buttons; the names are
    pinned by their tests and by the UX spec. */
-@container (width < 446px) {
-  .erf-band .erf-band__tool[aria-label='Export to PDF'] {
+@container (width < 510px) {
+  .erf-band .erf-band__tool[aria-label='Export to PDF'],
+  .erf-band .erf-band__tool[aria-label$='in a browser tab'],
+  .erf-band .erf-band__tool[aria-label='Open in default browser'],
+  .erf-band .erf-band__separator--outside {
     display: none;
   }
 }
 
-/* Minimal, below what the narrow row needs (378px; was 293px before the
-   comment tools). Find leaves too, while Cmd/Ctrl+F keeps working with focus
-   in the page, which is reachable by keyboard, so a keyboard reader loses the
-   button but not the action. Open in default browser stays: it has no
-   shortcut, and it is the natural way out of a panel too small to use.
-   Comment mode and the list stay - the feature's front door and the keyboard
-   route to every thread (the list has no shortcut, Find does). The minimal
-   row itself needs 351px; below that it scrolls sideways. */
-@container (width < 378px) {
+/* Minimal, below the editor area's own minimum (400px). The narrow row needs
+   362px, and 397px when a comment is damaged, so it fits there. Find leaves
+   too, while
+   Cmd/Ctrl+F keeps working with focus in the page, which is reachable by
+   keyboard, so a keyboard reader loses the button but not the action. Comment
+   mode and the list stay - the feature's front door and the keyboard route to
+   every thread (the list has no shortcut, Find does). The minimal row itself
+   needs 363px; below that it scrolls sideways. */
+@container (width < 400px) {
   .erf-band .erf-band__tool[aria-label='Find'] {
+    display: none;
+  }
+}
+
+/* The chip's "· 34 allowed" tail leaves later than the gaps shrink, so the row
+   still says both numbers at the default window size, where the panel is about
+   580px wide. What stays visible is the START of the chip's accessible name, so
+   label-in-name (SC 2.5.3) still holds. 576px is what the compact row needs
+   with the tail. Kept after the three tiers: the design card reads those in
+   order. */
+@container (width < 576px) {
+  .erf-band .erf-band__chip-allowed {
     display: none;
   }
 }

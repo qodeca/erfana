@@ -5,8 +5,8 @@
  *
  * {@link PreviewChromeBand} lays its bar out as three parts: a LEADING slot,
  * the spacer and permission chip it owns, and a TRAILING slot. This file holds
- * what goes in those slots by default – Find leading; Open in browser tab,
- * Open in default browser and Export to PDF trailing –
+ * what goes in those slots by default – Find leading; Open in browser tab, Open in
+ * default browser, Export to PDF and Open as source trailing –
  * so the band can take other content in either slot without restating these
  * buttons, and so a toolbar control can grow its own states without growing
  * the file that asks the reader to approve hosts.
@@ -19,8 +19,9 @@
  * @module HtmlPreviewPanel/components/PreviewToolbarTools
  * @see docs/design-system/system/components/permission-band/index.html - status="decided"
  */
-import { AppWindow, ExternalLink, FileDown, Search } from 'lucide-react'
+import { AppWindow, ExternalLink, FileCode, FileDown, Search } from 'lucide-react'
 import { formatShortcut } from '../../../../utils/shortcutLabel'
+import { OPEN_AS_SOURCE_LABEL } from '../../../Editor/fileTab/components/markdownToolbarCopy'
 import { tooltipProps } from '../../../Tooltip/tooltipProps'
 
 /** Props for {@link PreviewFindTool}. */
@@ -94,6 +95,8 @@ export interface PreviewToolbarToolsProps {
    * 025-FR-010). Optional for the same reason as {@link PreviewFindToolProps.onFind}.
    */
   readonly onOpenInBrowserTab?: () => void
+  /** Open the page's file in the source code tab. Optional for the same reason as {@link PreviewFindToolProps.onFind}. */
+  readonly onOpenAsSource?: () => void
   /** The previewed file's name, for that button's name and tooltip ("Open {file name} in a browser tab"). */
   readonly previewFileName?: string
 }
@@ -174,14 +177,14 @@ function PreviewOpenInBrowserTabTool({
 }
 
 /**
- * The band's default trailing tools: a rule, then Open in browser tab, then
- * Open in default browser, then Export to PDF.
+ * The band's default trailing tools: a rule, then Open in browser tab, Open in
+ * default browser and Export to PDF, then a second rule and Open as source.
  *
- * LAST and behind a rule – the same position, separator and button
- * `MarkdownToolbar` gives it, so the two previews in this app put the same
- * control in the same corner.
+ * Open as source is LAST and behind its own rule – the same position,
+ * separator and button every preview toolbar gives it, so the same control is
+ * always in the same corner.
  *
- * It lived on the TAB's context menu because the panel surface is painted over
+ * The export lived on the TAB's context menu because the panel surface is painted over
  * by the native view and the tab was the only chrome that survived. The band is
  * that chrome now, so an export nobody could find behind a right-click is an
  * ordinary button again.
@@ -189,8 +192,7 @@ function PreviewOpenInBrowserTabTool({
  * The rule is not decoration: everything to its left is about THIS PAGE – find
  * inside it, what it was blocked from reaching – and the two behind it act
  * outside the page: the export writes a file somewhere else, and the browser
- * runs the page somewhere else. Grouping is what the separator is for. Export to
- * PDF stays last, in the corner it shares with `MarkdownToolbar`.
+ * runs the page somewhere else. Grouping is what the separator is for.
  *
  * @param props - {@link PreviewToolbarToolsProps}
  * @returns The rule and whichever of the two buttons has a callback, or `null`
@@ -212,12 +214,15 @@ export function PreviewToolbarTools({
   onOpenInBrowser,
   openingInBrowser = false,
   onOpenInBrowserTab,
+  onOpenAsSource,
   previewFileName = 'this page'
 }: PreviewToolbarToolsProps): React.JSX.Element | null {
-  if (onExportPdf === undefined && onOpenInBrowser === undefined && onOpenInBrowserTab === undefined) return null
+  const hasOthers = [onExportPdf, onOpenInBrowser, onOpenInBrowserTab].some((action) => action !== undefined)
+  if (!hasOthers && onOpenAsSource === undefined) return null
   return (
     <>
-      <span className="erf-band__separator" aria-hidden="true" />
+      {/* The narrow tier hides the three tools after this rule, so the rule leaves with them */}
+      <span className={hasOthers ? 'erf-band__separator erf-band__separator--outside' : 'erf-band__separator'} aria-hidden="true" />
       {onOpenInBrowserTab !== undefined && (
         <PreviewOpenInBrowserTabTool onOpen={onOpenInBrowserTab} fileName={previewFileName} />
       )}
@@ -240,6 +245,22 @@ export function PreviewToolbarTools({
         >
           <FileDown size={16} strokeWidth={2} aria-hidden="true" />
         </button>
+      )}
+      {/* Last in every preview's toolbar, so it is always in the same corner */}
+      {onOpenAsSource !== undefined && (
+        <>
+          {hasOthers && <span className="erf-band__separator" aria-hidden="true" />}
+          <button
+            type="button"
+            className="erf-band__tool"
+            aria-label={OPEN_AS_SOURCE_LABEL}
+            {...tooltipProps(OPEN_AS_SOURCE_LABEL)}
+            data-testid="preview-band-open-as-source"
+            onClick={onOpenAsSource}
+          >
+            <FileCode size={16} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </>
       )}
     </>
   )

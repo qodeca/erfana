@@ -140,7 +140,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     // (Ctrl/Cmd+P has no binding in Erfana and Ctrl/Cmd+Shift+N is a menu accelerator Playwright cannot press:
     // their controls are the manual pass.)
     await new ProjectTreePage(windowWithTestProject).clickFileByName('test.md')
-    await new EditorPanelPage(windowWithTestProject).setViewMode('editor')
+    await new EditorPanelPage(windowWithTestProject).openAsSource()
     const editor = new MonacoPage(windowWithTestProject, new KeyboardHelper(windowWithTestProject))
     await editor.setContent('word')
     await editor.selectAll()

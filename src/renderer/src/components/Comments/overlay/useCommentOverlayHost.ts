@@ -10,7 +10,7 @@
  * plugs in with its own adapter and nothing here changes. It owns:
  *
  * - **comment mode** – `useHostCommentMode.ts`: it belongs to the tab, and goes
- *   with the preview view or when no new comment can be written; Esc leaves it
+ *   with its comments or when no new comment can be written; Esc leaves it
  *   from anywhere in the panel (`onPanelKey`, `commentModeEscape.ts`);
  * - **the list** – `useHostList.ts`: read through the source on show, on a
  *   file change and after a write, newest answer wins;
@@ -90,7 +90,7 @@ const NO_THREADS: readonly string[] = []
  * @returns {@link CommentOverlayHost}
  */
 export function useCommentOverlayHost(options: CommentOverlayHostOptions): CommentOverlayHost {
-  const { panelId, filePath, enabled, shown, previewView, activePanel, adapter, scroller, area, paused } = options
+  const { panelId, filePath, enabled, shown, activePanel, adapter, scroller, area, paused } = options
   const words = adapter.words
   const live = enabled && shown
   const identity = useGlobalSettingsStore(s => s.settings?.comments ?? null)
@@ -121,7 +121,7 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const blocked = (off ? MARKDOWN_COPY.off : null) ?? readOnly ?? paused
   const mode = live && blocked === null && state.mode
 
-  const setMode = useHostCommentMode({ panelId, inPreview: enabled && previewView, blocked, activePanel })
+  const setMode = useHostCommentMode({ panelId, enabled, blocked, activePanel })
   const selection = useSelectionComments({ adapter, scroller, area })
   const reveal = useHostReveal(adapter, placements)
   const { openedOn } = reveal

@@ -104,9 +104,12 @@ describe('PreviewChromeBand – the compact chip text', () => {
 
   it('hides that part only inside a container query, by class', () => {
     const css = readFileSync(resolve(__dirname, 'PreviewNavControls.css'), 'utf8')
-    const compact = css.slice(css.indexOf('@container'), css.indexOf('@container', css.indexOf('@container') + 1))
+    // Its own block (576px), later than the first tier: the count outlasts the wide gaps.
+    const containers = /@container \(width < \d+px\) \{[\s\S]*?\n\}/g
+    const rule = /\.erf-band \.erf-band__chip-allowed\s*\{\s*display: none;/
 
-    expect(compact).toMatch(/\.erf-band \.erf-band__chip-allowed\s*\{\s*display: none;/)
+    expect((css.match(containers) ?? []).filter((block) => rule.test(block))).toHaveLength(1)
+    expect(css.replace(containers, '')).not.toContain('erf-band__chip-allowed')
     expect(css).toMatch(/\.erf-band\s*\{\s*container-type: inline-size;/)
   })
 })

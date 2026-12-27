@@ -211,8 +211,8 @@ visualTest.describe('Visual regression – with project', () => {
     await clickFileByName(page, 'README.md')
     await byTestId(page, TEST_IDS.EDITOR_CONTENT).waitFor({ state: 'visible', timeout: 10000 })
 
-    // Switch to source/editor mode (markdown defaults to preview mode)
-    await byTestId(page, TEST_IDS.VIEW_MODE_BTN_EDITOR).click()
+    // A Markdown file opens as a preview: open its source code tab
+    await byTestId(page, TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE).click()
 
     // Focus and type in Monaco to create dirty (unsaved) state
     const monacoEditor = page.locator('.monaco-editor .view-lines')

@@ -27,7 +27,7 @@
   .tb-panel { height: var(--space-20); background: var(--color-bg-preview); border-top: var(--border-width) solid var(--color-border-default); }
   .tb-narrow { width: 340px; max-width: 100%; }
   /* The path tooltip, placed under the second of two equal tabs. */
-  .tb-tip-host { position: relative; }
+  .tb-tip-host { position: relative; inline-size: fit-content; }
   .tb-tip-at { position: absolute; inset-block-start: var(--tab-height); inset-inline-start: 50%; }
   .tb-frames-two { grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); }
 </style>
@@ -40,19 +40,20 @@
 <p class="ds-lede" id="decision">
   One tab, <code>.erf-tab</code>, for every document a panel group shows. The selected tab has a lime underline in
   every group; the focused group sits on the panel surface. Unsaved and deleted are said in a shape and in words,
-  never in colour alone, and both are part of the tab's name. Close is a 24 × 24 pointer target that is hidden from
+  never in colour alone. A tab is as wide as its name, from 80 to 300 pixels, and the unsaved dot takes no width, so an
+  edit or a save never moves the other tabs. Unsaved and deleted are part of the tab's name. Close is a 24 × 24 pointer target that is hidden from
   assistive technology; the keyboard closes a tab with <kbd>Delete</kbd> or the tab menu's Close.
 </p>
 
 <div class="ds-note">
-  <strong>Why a card: three copies already drift.</strong> <code>EditorTab.css</code>,
+  <strong>Why a card: the copies already drift.</strong> <code>EditorTab.css</code>,
   <code>HtmlPreviewTab.css</code> and <code>ImageTab.css</code> each carry the same tab under its own class name.
   <code>EditorTab.css</code> and <code>ImageTab.css</code> type <code>height: 41px</code>
-  (<span data-claim="tab-height-literal" title="tab stylesheets that type height: 41px instead of reading --tab-height">2</span> of the three files) where <code>HtmlPreviewTab.css</code> reads
+  (<span data-claim="tab-height-literal" title="tab stylesheets that type height: 41px instead of reading --tab-height">2</span> of the tab stylesheets) where <code>HtmlPreviewTab.css</code> reads
   <code>--tab-height</code> (<code data-token="--tab-height">41px</code>); the same two give the close button
   <code>border-radius: 0</code> (<span data-claim="tab-radius-literal" title="tab stylesheets whose close button types border-radius: 0">2</span> files) where
   <code>HtmlPreviewTab.css</code> reads the token; the width floor and ceiling are typed in
-  <span data-claim="tab-floor-literal" title="tab stylesheets that type the 80px floor">4</span> of the three, and again as <code>!important</code> dockview
+  <span data-claim="tab-floor-literal" title="tab stylesheets that type the 80px floor">4</span> of them (<code>BrowserTab.css</code> is the newest), and again as <code>!important</code> dockview
   overrides. <code>tabs.css</code> is the one file they become.
 </div>
 
@@ -113,7 +114,7 @@
   </div>
   <div class="tb-panel"></div>
 </div>
-<figcaption><strong>Dirty</strong> – a dot before the name, in the text colour. Close stays visible on a dirty tab; pressing it asks first (the <a href="../../patterns/dialog/index.html">Dialog</a> card's confirm).</figcaption>
+<figcaption><strong>Dirty</strong> – a dot at the tab's start edge, in the text colour. It sits in the tab's own padding and takes no width: compare the first frame, where README.md is as wide without it. Close stays visible on a dirty tab; pressing it asks first (the <a href="../../patterns/dialog/index.html">Dialog</a> card's confirm).</figcaption>
 </figure>
 
 <figure class="ds-frame">
@@ -159,7 +160,7 @@
   </div>
   <div class="tb-panel tb-narrow"></div>
 </div>
-<figcaption><strong>Overflow and truncation</strong> – every tab shrinks equally to the width floor (<code>--erf-tab-min-width</code> in <code>tabs.css</code>), the name truncates with an ellipsis (the full path is the tab's description, shown in a tooltip), then the strip scrolls sideways. Selecting a tab scrolls it into view.</figcaption>
+<figcaption><strong>Overflow and truncation</strong> – while there is room, a tab is as wide as its name. Once the strip is full the tabs shrink together, down to the width floor (<code>--erf-tab-min-width</code> in <code>tabs.css</code>), the name truncates with an ellipsis (the full path is the tab's description, shown in a tooltip), then the strip scrolls sideways. Selecting a tab scrolls it into view.</figcaption>
 </figure>
 
 <figure class="ds-frame">
@@ -186,10 +187,21 @@
 <figcaption><strong>Pinned, no close</strong> – the Home tab: a fixed square, an icon, <code>aria-label="Home"</code>, and no close button. It does not grow or shrink with the others.</figcaption>
 </figure>
 
+<figure class="ds-frame">
+<div aria-hidden="true">
+  <div class="erf-tablist erf-tablist--active-group">
+    <span class="erf-tab"><span class="erf-tab__label">notes.md</span></span>
+    <span class="erf-tab" aria-selected="true"><svg class="erf-tab__icon" data-icon="file-code" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/></svg><span class="erf-tab__label">notes.md</span><span class="erf-tab__close"><svg data-icon="x" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span>
+  </div>
+  <div class="tb-panel"></div>
+</div>
+<figcaption><strong>One file, two tabs</strong> – the Markdown preview of notes.md, then its source code tab. The names are equal, so the <code>file-code</code> icon tells them apart, and for a screen reader and in the tooltip the words “source code”; the preview ships with no icon. The screen is <a href="../../../../designs/file-tabs/index.html">File tabs</a>.</figcaption>
+</figure>
+
 </div>
 
 <h3 id="resize">Drag the corner</h3>
-<p class="ds-muted">The same strip in a frame you can resize by its bottom-right corner – the tabs shrink to the floor, then the strip scrolls.</p>
+<p class="ds-muted">The same strip in a frame you can resize by its bottom-right corner – each tab keeps the width of its name until the strip is full, then the tabs shrink to the floor, then the strip scrolls.</p>
 <div class="ds-frame ds-resize" aria-hidden="true">
   <div class="erf-tablist erf-tablist--active-group">
     <span class="erf-tab erf-tab--pinned"><svg class="erf-tab__icon" data-icon="house" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>

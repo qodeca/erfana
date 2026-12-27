@@ -23,11 +23,12 @@
  * @see temp/design-70.md § 6 commit 1
  */
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 import { ImageViewerPanel } from './ImageViewerPanel'
 import { TEST_IDS } from '../../../constants/testids'
+import { useProjectStore } from '../../../stores/useProjectStore'
 import { VIEWER_STATUS_COPY } from './imageViewerStatus.logic'
 import { installImageViewerHarness } from './__test__/testUtils'
 
@@ -307,5 +308,46 @@ describe('ImageViewerPanel – zoom across full screen (H-2)', () => {
     fireEvent.load(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_IMAGE))
 
     expect(await screen.findByText('400 x 300')).toBeInTheDocument()
+  })
+})
+
+describe('ImageViewerPanel – Open as source', () => {
+  it.each([
+    ['/proj/logo.svg', 1],
+    ['/proj/icon.png', 0]
+  ])('%s has %i button for it', async (path, count) => {
+    render(<ImageViewerPanel {...h.makeProps(path)} />)
+    await screen.findByTestId(TEST_IDS.IMAGE_VIEWER_IMAGE)
+    expect(screen.queryAllByRole('button', { name: 'Open as source' })).toHaveLength(count)
+  })
+
+  it.each([
+    ['/proj/logo.svg', 1],
+    ['/proj/icon.png', 0]
+  ])('%s that cannot be drawn has %i button for it beside Reload', async (path, count) => {
+    const addPanel = vi.fn(() => ({ api: { setActive: vi.fn() }, group: { focus: vi.fn() } }))
+    useProjectStore.setState({ dockviewApi: { getPanel: () => undefined, panels: [], addPanel } as never })
+    h.readBytes.mockRejectedValueOnce(new Error('cannot be decoded'))
+    render(<ImageViewerPanel {...h.makeProps(path)} />)
+    await screen.findByRole('alert')
+    expect(screen.getByTestId(TEST_IDS.IMAGE_VIEWER_BTN_RELOAD)).toBeInTheDocument()
+
+    const buttons = screen.queryAllByRole('button', { name: 'Open as source' })
+    expect(buttons).toHaveLength(count)
+    buttons.forEach((button) => fireEvent.click(button))
+    expect(addPanel).toHaveBeenCalledTimes(count)
+    if (count) expect(addPanel).toHaveBeenCalledWith(expect.objectContaining({ component: 'editor' }))
+    useProjectStore.setState({ dockviewApi: null })
+  })
+
+  it('opens the source code tab of the picture', async () => {
+    const addPanel = vi.fn(() => ({ api: { setActive: vi.fn() }, group: { focus: vi.fn() } }))
+    useProjectStore.setState({ dockviewApi: { getPanel: () => undefined, panels: [], addPanel } as never })
+    render(<ImageViewerPanel {...h.makeProps('/proj/logo.svg')} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Open as source' }))
+    expect(addPanel).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ component: 'editor', params: expect.objectContaining({ filePath: '/proj/logo.svg' }) })
+    )
+    useProjectStore.setState({ dockviewApi: null })
   })
 })

@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 Where each control is, for an agent that tests on a real screen. It was read from the source in December 2026 (after v0.24.1), not from the screen: a difference that you see is a finding for this page or for the app. How to run the cases: [Manual test scenarios](./README.md).
 
-**On this page:** [Window](#window-and-side-bars) · [Project tree](#project-tree) · [Tabs and editor](#file-tab-and-editor-toolbar) · [Markdown preview](#markdown-preview-toolbar) · [HTML preview](#html-preview-toolbar) · [Browser tab](#browser-tab) · [Select mode](#select-mode) · [Comments](#comments) · [Terminal, agent status bar](#terminal-panel-and-agent-status-bar) · [Messages](#messages) · [Dialogs](#dialogs) · [Settings](#settings) · [Mermaid](#mermaid-diagram-and-viewer) · [Image viewer](#image-viewer-toolbar)
+**On this page:** [Window](#window-and-side-bars) · [Project tree](#project-tree) · [Tabs and editor](#file-tab-and-its-toolbar) · [Markdown preview](#markdown-preview-toolbar) · [HTML preview](#html-preview-toolbar) · [Browser tab](#browser-tab) · [Select mode](#select-mode) · [Comments](#comments) · [Terminal, agent status bar](#terminal-panel-and-agent-status-bar) · [Messages](#messages) · [Dialogs](#dialogs) · [Settings](#settings) · [Mermaid](#mermaid-diagram-and-viewer) · [Image viewer](#image-viewer-toolbar)
 
 "–" means none. Shortcuts are macOS / Windows. Numbers such as "3rd" count from the left with all buttons in the row. In a narrow panel, buttons move into **More actions** (three dots), so zoom in and read the tooltip before you click.
 
@@ -40,31 +40,34 @@ Where each control is, for an agent that tests on a real screen. It was read fro
 | Git badge | Right after the name | Folder: small coloured dot. File: letter in a coloured square: `M` peach, `U` pale yellow, `D` pink, `A` lavender, `R` purple, `!` rose | – | – |
 | Row marks | Whole row | Lime line at the left edge: selected folder. Lime underline: file of the active tab. Dimmed: cut item | – | – |
 
-## File tab and editor toolbar
+## File tab and its toolbar
 
 | Name | Where | Look | Tooltip or text | Shortcut |
 |---|---|---|---|---|
-| Tab | Strip at the top of the middle area | File: name only. HTML preview and browser: globe first. Image: picture icon first | Name and path | – |
-| Dirty mark, "unsaved mark" | In a file tab, before the name; also in the toolbar, left of the view modes | Round light dot (toolbar: ●) | – | – |
+| Tab | Strip at the top of the middle area | Markdown preview: name only. Source code: `<>` first. HTML preview and browser: globe first. Image: picture icon first | Name and path | – |
+| Dirty mark, "unsaved mark" | In a file tab, before the name; also in the toolbar of a source code tab, left of **Wrap lines** | Round light dot (toolbar: ●) | – | – |
 | Close cross of a tab | Right end of the tab. Hidden until you point at the tab; always there on an unsaved file tab and on the active browser tab | Cross | **Close**; browser tab **Close (⌘W)** / **Close (Ctrl+W)** | <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd> |
 | Preview issues | HTML preview tab, between name and cross; only with issues | Triangle and a number | List **Preview issues** after a click | – |
-| Format buttons | Toolbar 1st–9th; only in **Editor Only** and **Split Vertical** | **B**; *I*; S with a line; `<>`; chain link; picture; H1; dots with lines; numbers with lines | **Bold (⌘B)** / **(Ctrl+B)**; **Italic (⌘I)** / **(Ctrl+I)**; **Strikethrough**; **Inline Code**; **Insert Link (⌘K)** / **(Ctrl+K)**; **Insert Image**; **Heading 1**; **Bullet List**; **Numbered List** | As in the tooltip |
-| Find | After the format buttons; first when they are hidden (after Select mode in **Preview Only**) | Magnifying glass | **Find (⌘F)** / **Find (Ctrl+F)** | <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd> |
-| Save state | Toolbar, after the empty gap, left of the view modes | Text | **Auto-saving...**, **Reloaded from disk** | <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> saves |
-| View modes | Right part of the toolbar, four in a row | Sheet with a pencil; box cut top and bottom; box cut left and right; eye | **Editor Only**; **Split Horizontal (Preview Top)**; **Split Vertical (Side by Side)**; **Preview Only** | – |
-| Exports | Last two, after a separator; off in **Editor Only** | Sheet with an arrow down; sheet with lines | **Export to PDF**; **Export to Word** | – |
+| Format buttons | Source code tab of a Markdown file, 1st–9th | **B**; *I*; S with a line; `<>`; chain link; picture; H1; dots with lines; numbers with lines | **Bold (⌘B)** / **(Ctrl+B)**; **Italic (⌘I)** / **(Ctrl+I)**; **Strikethrough**; **Inline Code**; **Insert Link (⌘K)** / **(Ctrl+K)**; **Insert Image**; **Heading 1**; **Bullet List**; **Numbered List** | As in the tooltip |
+| Find | Source code tab: after the format buttons, else first. Preview: after Select mode | Magnifying glass | **Find (⌘F)** / **Find (Ctrl+F)** | <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd> |
+| Save state | Toolbar, after the empty gap | Text | **Auto-saving...**, **Reloaded from disk** | <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> saves |
+| Open preview | Source code tab of a Markdown, HTML or SVG file: last button, right corner, after a separator | Eye | **Open preview** | – |
+| Wrap lines | Source code tab, right part, before **Open preview** | Arrow that turns back under a line; highlighted when on | **Wrap lines** | – |
+| Full width | Markdown preview, left of the exports | Arrow with two heads ↔; highlighted when on | **Full width** | – |
+| Open as source | Last button, right corner, after a separator: Markdown preview, HTML preview, and image viewer for an SVG only | Sheet with `<>` | **Open as source** | – |
+| Exports | Markdown preview, before **Open as source** | Sheet with an arrow down; sheet with lines | **Export to PDF**; **Export to Word** | – |
 | Find bar | Top right corner over the text or page | Field, **Aa**, **ab**, count, up, down, cross. Browser tab: no **Aa** and **ab** | **Case sensitive (⌥⌘C)** / **(Alt+C)**, **Whole word (⌥⌘W)** / **(Alt+W)** | <kbd>Enter</kbd>, <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd>, <kbd>Esc</kbd> |
 | Notices | Strip under the toolbar | Triangle or (i), text, buttons at the right | File changed on disk: **Reload from Disk**, **Keep My Version**, cross (**Dismiss – keeps your version, like Keep My Version**). Others: **Restore file**, **Close tab**, **Reload** or a cross (**Dismiss**) | – |
 
 ## Markdown preview toolbar
 
-It is the same toolbar as the editor. These are only in **Preview Only**.
+**Find**, **Full width**, **Open as source** and the exports are in the table above. These are only here.
 
 | Name | Where | Look | Tooltip or text | Shortcut |
 |---|---|---|---|---|
 | Select mode | 1st | Pointer in a square | **Select mode (⌘E or ⌥⌘M)** / **Select mode (Ctrl+E or Ctrl+Alt+M)** | <kbd>⌘E</kbd> / <kbd>Ctrl+E</kbd> |
 | Comment count, "the comment list button" | 3rd, after **Find** | Two speech bubbles, a number when more than 0, ▲ and a number for damaged ones | **Comments** with none, else such as **3 comments** | – |
-| Unsaved band | Strip under the toolbar | Text and one button | **Save {file}** or **Go to editor** | – |
+| Unsaved band | Strip under the toolbar | Text and one button | **Save {file}** or **Go to source code** | – |
 
 ## HTML preview toolbar
 

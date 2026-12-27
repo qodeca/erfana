@@ -3,21 +3,19 @@
 /**
  * Monaco language resolution
  *
- * Maps a file path to the Monaco language id used to open it in the editor.
- * Unknown or extension-less paths default to `'markdown'`, so the editor's
- * existing behaviour is unchanged for anything the map does not recognise.
+ * Maps a file path to the Monaco language id used to open it in the source
+ * code tab. Unknown or extension-less paths are plain text.
  */
 
 import { getBasename } from './fileUtils'
 
 /** Language id used when an extension is unknown or absent. */
-const DEFAULT_LANGUAGE = 'markdown'
+const DEFAULT_LANGUAGE = 'plaintext'
 
 /**
  * Lowercase file extension (without the leading dot) → Monaco language id.
  *
- * Only extensions Erfana intends to open with rich (non-markdown) tokenization
- * are listed; everything else falls through to {@link DEFAULT_LANGUAGE}.
+ * Only extensions with a tokenizer in the bundled Monaco are listed; everything else falls through to {@link DEFAULT_LANGUAGE}.
  */
 const EXTENSION_TO_LANGUAGE: Readonly<Record<string, string>> = {
   html: 'html',
@@ -41,7 +39,79 @@ const EXTENSION_TO_LANGUAGE: Readonly<Record<string, string>> = {
   yaml: 'yaml',
   yml: 'yaml',
   md: 'markdown',
-  markdown: 'markdown'
+  markdown: 'markdown',
+  mdx: 'mdx',
+  bash: 'shell',
+  sh: 'shell',
+  zsh: 'shell',
+  bat: 'bat',
+  cmd: 'bat',
+  ps1: 'powershell',
+  psm1: 'powershell',
+  py: 'python',
+  pyi: 'python',
+  rb: 'ruby',
+  php: 'php',
+  pl: 'perl',
+  pm: 'perl',
+  lua: 'lua',
+  r: 'r',
+  jl: 'julia',
+  go: 'go',
+  rs: 'rust',
+  c: 'c',
+  h: 'c',
+  cc: 'cpp',
+  cpp: 'cpp',
+  cxx: 'cpp',
+  hh: 'cpp',
+  hpp: 'cpp',
+  m: 'objective-c',
+  cs: 'csharp',
+  fs: 'fsharp',
+  vb: 'vb',
+  java: 'java',
+  kt: 'kotlin',
+  kts: 'kotlin',
+  scala: 'scala',
+  swift: 'swift',
+  dart: 'dart',
+  ex: 'elixir',
+  exs: 'elixir',
+  clj: 'clojure',
+  sql: 'sql',
+  graphql: 'graphql',
+  gql: 'graphql',
+  proto: 'proto',
+  tf: 'hcl',
+  hcl: 'hcl',
+  sol: 'sol',
+  hbs: 'handlebars',
+  pug: 'pug',
+  cfg: 'ini',
+  conf: 'ini',
+  ini: 'ini',
+  properties: 'ini',
+  toml: 'ini',
+  plist: 'xml',
+  xsd: 'xml',
+  xsl: 'xml',
+  dockerfile: 'dockerfile'
+}
+
+/** Whole file names (lowercase) that say the language without an extension. */
+const NAME_TO_LANGUAGE: Readonly<Record<string, string>> = {
+  dockerfile: 'dockerfile',
+  gemfile: 'ruby',
+  rakefile: 'ruby',
+  '.bashrc': 'shell',
+  '.bash_profile': 'shell',
+  '.profile': 'shell',
+  '.zshrc': 'shell',
+  '.zprofile': 'shell',
+  '.editorconfig': 'ini',
+  '.gitconfig': 'ini',
+  '.npmrc': 'ini'
 }
 
 /**
@@ -59,13 +129,21 @@ function getExtension(filePath: string): string {
   return name.slice(dot + 1).toLowerCase()
 }
 
+/** The table's own entry: a file may be called `constructor`, a name every object inherits. */
+function ownEntry(table: Readonly<Record<string, string>>, key: string): string | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined
+}
+
 /**
  * Resolve the Monaco language id for a file path.
  *
  * @param filePath - The file path (native separators are accepted).
- * @returns The Monaco language id, or `'markdown'` for unknown/absent extensions.
+ * @returns The Monaco language id, or `'plaintext'` for unknown/absent extensions.
  */
 export function getMonacoLanguage(filePath: string): string {
-  const ext = getExtension(filePath)
-  return EXTENSION_TO_LANGUAGE[ext] ?? DEFAULT_LANGUAGE
+  return (
+    ownEntry(NAME_TO_LANGUAGE, getBasename(filePath).toLowerCase()) ??
+    ownEntry(EXTENSION_TO_LANGUAGE, getExtension(filePath)) ??
+    DEFAULT_LANGUAGE
+  )
 }

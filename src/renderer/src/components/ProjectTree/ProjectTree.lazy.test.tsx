@@ -59,6 +59,7 @@ const fileApi = {
   readDirectory: vi.fn(async ({ dirPath }: { dirPath: string }) =>
     dirPath === PROJECT ? (rootListing ?? baseTree()) : (listing[dirPath] ?? [])
   ),
+  onOpenProjectCommand: () => () => {},
   onProjectChanged: vi.fn(),
   closeProject: vi.fn(async () => undefined),
   moveItem: vi.fn(async () => ({ path: '/moved' })),

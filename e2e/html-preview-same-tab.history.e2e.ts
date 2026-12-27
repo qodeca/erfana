@@ -366,9 +366,8 @@ test.describe('HTML preview same tab – Back and Forward (P3-AC4)', () => {
     await click(h, CONTACT, 'jump-form')
     await expect(backButton(h.preview, 'contact.html')).not.toHaveAttribute('aria-disabled', 'true')
 
-    await h.tree.fileRow('notes.md').click()
-    // Markdown can open rendered; the key has to land in Monaco itself.
-    await h.page.getByTestId('view-mode-btn-editor').click()
+    // A click opens the preview; the key has to land in Monaco itself.
+    await h.tree.runContextMenuAction(h.tree.fileRow('notes.md'), 'Open as source')
     const monaco = new MonacoPage(h.page, new KeyboardHelper(h.page))
     await monaco.waitForReady()
     await monaco.setContent('    - item')

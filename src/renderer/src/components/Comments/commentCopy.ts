@@ -179,7 +179,7 @@ export function unsavedSourceText(file: string): string {
  * overwrite the outside edit – so the sentence sends the reader to the tab.
  */
 export function unsavedConflictText(file: string): string {
-  return `${file} has unsaved changes in another tab, and the file also changed outside Erfana. Go to the tab, choose which version to keep, then add your comment.`
+  return `${file} has unsaved changes in another tab, and the file was also changed or deleted outside Erfana. Go to the tab, choose what to keep, then add your comment.`
 }
 
 /** §10.10 field and window strings. */

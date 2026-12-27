@@ -182,7 +182,7 @@ function scanScript(source: Source): ScriptTokens {
  */
 const KNOWN_TOKEN_READERS = [
   'src/renderer/src/components/Dialog/CameraDialog.tsx',
-  'src/renderer/src/components/Editor/MarkdownEditorPanel/components/EditorErrorBoundary.tsx',
+  'src/renderer/src/components/Editor/fileTab/components/EditorErrorBoundary.tsx',
   'src/renderer/src/providers/search/MonacoSearchProvider.ts',
   'src/renderer/src/utils/gitStatus.logic.ts',
   // These two hand the overlay stack a z-index token name as a string (the menu's DOM host since #530 slice 12).

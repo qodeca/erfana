@@ -18,7 +18,7 @@ The integrated terminal runs your shell and any CLI agent you start. Erfana host
 
 ## Opening and session state
 
-**What it does:** A terminal opens when a project loads. If you close it yourself, it stays closed during that project; loading another project opens it again. **How to reach it:** the **Terminal** button on the right activity bar, or <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>. A shell starts in the project context. If unavailable, the panel offers [recovery controls](troubleshooting.md#terminal-not-available).
+**What it does:** A terminal opens when a project loads. If you close it yourself, it stays closed during that project; loading another project opens it again. **How to reach it:** the **Terminal** button on the right activity bar, or <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>. A shell starts in the project context. To make the text larger or smaller, change **Font size** in [Settings > Terminal](settings.md#terminal). If unavailable, the panel offers [recovery controls](troubleshooting.md#terminal-not-available).
 
 ## Header controls
 
@@ -32,7 +32,7 @@ The integrated terminal runs your shell and any CLI agent you start. Erfana host
 
 ## File links and dropped files
 
-**What they do:** Select a printed file path, including `@path`, `~/path`, a `file://` address or a line range such as `:10-20`, to open its file; if several files match, choose in the picker. A path that is broken over rows or inside a table cell works too. A file outside the project opens like a project file, and your changes are saved to it; the first time in a session Erfana asks **Open a file outside this project?**. Erfana does not open folders, or files in system folders outside the project. Right-click a path for **Open** and **Reveal in Finder** (Windows: **Reveal in Explorer**). Dropping a file into the terminal inserts an escaped path. **How to reach them:** terminal output link or drag from the file manager. Image paths open in the image viewer. A path inserted at the prompt is text; submit it only when ready.
+**What they do:** Select a printed file path, including `@path`, `~/path`, a `file://` address or a line range such as `:10-20`, to open its file; if several files match, choose in the picker. A path that is broken over rows or inside a table cell works too. A path with a line number, such as `src/app.ts:42`, opens the source at that line; if the source is already open, its tab comes to the front but does not move to the line. A Markdown file opens as a preview, where the line number has no effect. A file outside the project opens like a project file, and your changes are saved to it; the first time in a session Erfana asks **Open a file outside this project?**. Erfana does not open folders, or files in system folders outside the project. Right-click a path for **Open** and **Reveal in Finder** (Windows: **Reveal in Explorer**). Dropping a file into the terminal inserts an escaped path. **How to reach them:** terminal output link or drag from the file manager. Image paths open in the image viewer. A path inserted at the prompt is text; submit it only when ready.
 
 ## Web links
 

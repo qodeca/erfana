@@ -10,10 +10,8 @@
  *   `comments-off`: no parse, no watch), records that the sender's panel shows it
  *   (`fileCommentPanels.ts`), watches it, and answers its comments with
  *   main-minted keys and where each attached thread's target is. The parse
- *   runs in the comment parse worker, in the file's kind's `list` job. The
- *   editor's unsaved text, when sent and different from the file, is parsed
- *   instead – for display only: nothing here writes it, and every write
- *   re-reads the disk.
+ *   runs in the comment parse worker, in the file's kind's `list` job, on the
+ *   bytes on disk; every write re-reads them.
  * - **openDraft** mints a single-use token tied to the window, the panel and
  *   the file (C17) – none for a file already at 500 comments (F-04). Sent
  *   with the pick, it also says whether the pick sits in a generated region
@@ -57,7 +55,7 @@ import { sharedCommentParseClient } from './CommentParseWorkerAdapter'
 import type { CommentFileJob, CommentFileJobRunner } from './commentFileJobs'
 import type { CommentFileKindLookup } from './commentFileKinds'
 import type { CommentKeyStoreDeps } from './commentKeyStore'
-import { displayBytes, displayPathOf, fileView, refusedView, type ListedFile } from './commentListBuilder'
+import { displayPathOf, fileView, refusedView, type ListedFile } from './commentListBuilder'
 import type { ListSummary } from './commentListCore'
 import { refusalCode, type CommentRefusal } from './commentRefusals'
 import { boundedWrite, changeOf, SAVE_TIMEOUT_MS } from './commentSaveFlow'
@@ -174,7 +172,7 @@ export class FileCommentService {
   }
 
   /** `file-comment:list`. */
-  async list(caller: FileCommentCaller, request: { panelId: string; filePath: string; bufferText?: string }): Promise<FileCommentListResult> {
+  async list(caller: FileCommentCaller, request: { panelId: string; filePath: string }): Promise<FileCommentListResult> {
     const opened = await this.openPanel(caller, request.panelId, request.filePath)
     if (!opened.ok) return opened
     const { panel } = opened
@@ -184,8 +182,7 @@ export class FileCommentService {
     }
     const read = await readConfinedCommentBytes(panel.realPath)
     if (!read.ok) return this.refusedList(panel, listed, read.reason)
-    const bytes = displayBytes(read.bytes, request.bufferText)
-    const answer = await this.jobsFor(panel.kind).runJob(bytes, { kind: 'list', placements: true })
+    const answer = await this.jobsFor(panel.kind).runJob(read.bytes, { kind: 'list', placements: true })
     if (answer.kind === 'failed') {
       logger.warn('File comments: a file could not be parsed for its list', { failure: answer.failure, file: stablePathDigest(panel.realPath) })
       return refusal('parse-failed')

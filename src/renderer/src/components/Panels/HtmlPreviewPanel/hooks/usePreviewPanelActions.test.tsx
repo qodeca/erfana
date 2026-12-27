@@ -18,8 +18,8 @@ import { usePreviewPanelActions } from './usePreviewPanelActions'
 const mockExportPreviewPdf = vi.hoisted(() => vi.fn<(panelId: string) => Promise<void>>())
 vi.mock('../previewPdfExport', () => ({ exportPreviewPdf: mockExportPreviewPdf }))
 vi.mock('../previewOpenInBrowser', () => ({ openInDefaultBrowser: vi.fn(async () => {}) }))
-const mockOpenFileInPanel = vi.hoisted(() => vi.fn())
-vi.mock('../../../../utils/openFileInPanel', () => ({ openFileInPanel: mockOpenFileInPanel }))
+const mockOpenAsSource = vi.hoisted(() => vi.fn())
+vi.mock('../../../../utils/openFileInPanel', () => ({ openAsSource: mockOpenAsSource }))
 
 const strict = ({ children }: { children: ReactNode }): React.JSX.Element => (
   <StrictMode>{children}</StrictMode>
@@ -121,7 +121,7 @@ describe('usePreviewPanelActions – exportPdf under StrictMode', () => {
 
 describe('usePreviewPanelActions – open as source after a same-tab move', () => {
   beforeEach(() => {
-    mockOpenFileInPanel.mockReset()
+    mockOpenAsSource.mockReset()
     ;(window as unknown as { api: unknown }).api = {
       preview: { onForwardedShortcut: vi.fn(() => () => {}) }
     }
@@ -145,10 +145,11 @@ describe('usePreviewPanelActions – open as source after a same-tab move', () =
     rerender({ filePath: '/proj/sub/b.html' })
     act(() => result.current.limitReachedBanner.onAction())
 
-    expect(mockOpenFileInPanel).toHaveBeenCalledTimes(1)
-    expect(mockOpenFileInPanel).toHaveBeenCalledWith(containerApi, '/proj/sub/b.html', {
-      kind: 'editor'
-    })
+    act(() => result.current.openAsSource())
+    // A page that stopped or could not open: its code is where the fault is
+    expect(result.current.failedBanner.secondaryAction?.label).toBe('Open as source')
+    act(() => result.current.failedBanner.secondaryAction?.onAction())
+    expect(mockOpenAsSource.mock.calls).toEqual(Array(3).fill([containerApi, '/proj/sub/b.html']))
   })
 })
 

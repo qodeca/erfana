@@ -4,7 +4,7 @@
  * Tests for `npm run manual`: the data, servers and case lists of docs/testing/manual/.
  *
  * Each test names the break it catches. Everything is written in a throw-away folder; the
- * `~/.erfana` and `~/erfana-manual` of the person who runs the tests are never touched.
+ * `~/.erfana` and `.local/erfana-manual` of the person who runs the tests are never touched.
  */
 
 /* global fetch -- Node 24+ global */
@@ -107,8 +107,9 @@ describe('the folder guard', () => {
     expect(startedPid(base, 'pages')).toBeNull()
   })
 
-  it('uses ~/erfana-manual, or the folder of ERFANA_MANUAL_DIR', () => {
-    expect(baseDir({}, sandbox)).toBe(path.join(sandbox, 'erfana-manual'))
+  it('uses .local/erfana-manual of this checkout, or the folder of ERFANA_MANUAL_DIR', () => {
+    expect(baseDir({}, sandbox)).toBe(path.join(sandbox, '.local/erfana-manual'))
+    expect(baseDir({})).toBe(path.join(ROOT, '.local/erfana-manual'))
     expect(baseDir({ ERFANA_MANUAL_DIR: base }, sandbox)).toBe(base)
   })
 })

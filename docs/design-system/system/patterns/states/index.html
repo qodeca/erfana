@@ -222,7 +222,9 @@ it is a task with its own progress and a way to cancel, and it does not belong o
 <h3 id="loading-time">Loading over time: delay, words, escalation</h3>
 <p>A wait has a life: most end before anyone notices, some run long, and a few never end on their own. Inline progress
 follows that life in four steps, and each step is a frame below. <strong>The two thresholds are proposed placeholders</strong>
-this card is deciding, not values measured from the app – no component implements either yet.</p>
+this card is deciding, not values measured from the app. The file tabs ship the show delay, words only
+(<code>FileLoadingState.tsx</code>, 2026-12-26; drawn on <a href="../../../../designs/file-tabs/index.html#states">File
+tabs</a>); no component implements the escalation yet.</p>
 <table class="st-timeline">
   <thead><tr><th>Step</th><th>When</th><th>What shows</th></tr></thead>
   <tbody>
@@ -399,7 +401,7 @@ single token.</p>
 <table>
   <thead><tr><th>Class</th><th>File</th><th>Shows</th><th>Text on its surface</th></tr></thead>
   <tbody>
-    <tr><td><code>.editor-empty</code></td><td><code>Panels/MarkdownEditorPanel.css</code></td><td>“No file open” and a hint – and, reused by <code>EditorLoadError</code>, a load failure</td><td><span data-contrast="--color-text-secondary on --color-bg-primary" data-min="4.5" data-result="pass">5.00:1 · pass</span></td></tr>
+    <tr><td><code>.editor-empty</code></td><td><code>Panels/fileTabPanel.css</code></td><td>“Loading &lt;file&gt;…” while a file is read (<code>FileLoadingState</code>), and a load failure with a hint and Try again (<code>EditorLoadError</code>). Nothing says “No file open” since 2026-12-26</td><td><span data-contrast="--color-text-secondary on --color-bg-primary" data-min="4.5" data-result="pass">5.00:1 · pass</span></td></tr>
     <tr><td><code>.emptyState</code></td><td><code>ImageViewerPanel/ImageViewerPanel.module.css</code></td><td>“No image to display” under a 32px icon</td><td><span data-contrast="--color-text-secondary on --color-bg-primary" data-min="4.5" data-result="pass">5.00:1 · pass</span></td></tr>
     <tr><td><code>.project-tree-empty</code></td><td><code>ProjectTree/ProjectTree.css</code></td><td>“No markdown files found”, “No files found”, “Open a project to get started”</td><td><span data-contrast="--color-text-secondary on --color-bg-tertiary" data-min="4.5" data-result="fail">4.15:1 · fail</span></td></tr>
     <tr><td><code>.erf-comment-drawer__empty</code></td><td><code>components/Comments/CommentDrawer.css</code></td><td>No comments, and each filter's empty sentence – today “No resolved comments.” alone, with no hint naming where the other comments are (frame 4 adds it)</td><td>–</td></tr>
@@ -409,7 +411,7 @@ single token.</p>
     <tr><td><code>.html-preview-placeholder</code></td><td><code>HtmlPreviewPanel/HtmlPreviewPanel.css</code></td><td>The page area before and between native page paints – a placeholder, not an empty state, but named and busy like one</td><td>–</td></tr>
   </tbody>
 </table>
-<p class="ds-muted">Every row but the last is an empty state in the sense of this card; the placeholder is listed because it
+<p class="ds-muted">Every row but the first and the last is an empty state in the sense of this card; the first is a loading and an error state, and the placeholder is listed because it
 is what a reader sees while the preview loads. The frontmatter markers are the one copy that should stay as it is:
 an empty value inside a table is data, not an empty region, so it does not take this shape.</p>
 
@@ -429,7 +431,7 @@ an empty value inside a table is data, not an empty region, so it does not take 
   <tbody>
     <tr><td><code>RootErrorBoundary</code> → <code>RootErrorFallback</code></td><td><code>RootErrorBoundary/</code></td><td>Frames 11–13. The reference implementation of this card.</td></tr>
     <tr><td><code>PanelErrorBoundary</code></td><td><code>Panels/PanelErrorBoundary.tsx</code></td><td>Frames 8–9, unless a caller passes its own fallback. Today the title and hint are one sentence.</td></tr>
-    <tr><td><code>EditorErrorBoundary</code></td><td><code>Editor/MarkdownEditorPanel/components/EditorErrorBoundary.tsx</code></td><td>“Component failed to render” in inline styles, as <code>role="alert"</code>, with no way to retry – or <code>null</code> where the caller passes it.</td></tr>
+    <tr><td><code>EditorErrorBoundary</code></td><td><code>Editor/fileTab/components/EditorErrorBoundary.tsx</code></td><td>“Component failed to render” in inline styles, as <code>role="alert"</code>, with no way to retry – or <code>null</code> where the caller passes it.</td></tr>
     <tr><td><code>GitErrorBoundary</code></td><td><code>ProjectTree/GitErrorBoundary.tsx</code></td><td>Its fallback or nothing: git decoration disappears silently. Defensible – the tree still works – but nothing says git status is missing.</td></tr>
     <tr><td><code>EditorLoadError</code></td><td><code>Panels/EditorLoadError.tsx</code></td><td>Not a boundary: a failed load, drawn with <code>.editor-empty</code> and a primary Try again.</td></tr>
   </tbody>

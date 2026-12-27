@@ -74,6 +74,7 @@ function setupMockApi() {
   ;(window as any).api = {
     file: {
       readDirectory,
+      onOpenProjectCommand: () => () => {},
       onProjectChanged: (cb: any) => {
         onProjectChangedCallback = cb
         return () => {}

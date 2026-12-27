@@ -51,7 +51,7 @@ Create each state, then check its drawer tag, icon, window banner, main button a
 | 3.8 | Damaged by a merge (S-08) | Put conflict markers inside a comment | ☐ | ☐ |
 | 3.9 | Precedence – a resolved comment on a deleted target is Resolved with a "Not found" tag; a changed hidden target shows Changed | Combine 3.2 with 3.3, and 3.5 with 3.6 | ☐ | ☐ |
 | 3.10 | Removed outside (OD-06) – drawer note, Show, Dismiss | Delete a comment block in the source with the drawer open | ☐ | ☐ |
-| 3.11 | Paused (F-02, F-03) – band, Save {file}, Go to editor | Type in the Markdown editor without saving; then change the file on disk too | – | ☐ |
+| 3.11 | Paused (F-02, F-03) – band, Save {file}, Go to source code | Type in the Markdown editor without saving; then change the file on disk too | – | ☐ |
 | 3.12 | Toolbar number and name: "{n} comments ▲{d}", name "…, {c} changed, {d} damaged" | After 3.1 to 3.8 | ☐ | ☐ |
 
 ## 4. Steps and keys

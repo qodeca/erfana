@@ -20,15 +20,15 @@ Project-specific terminology used in Erfana documentation and code.
 | **Sidebar** | Left panel containing the Project Tree; Settings is a full-window overlay (`SettingsOverlay`), not a sidebar panel |
 | **Project Tree** | File explorer showing project directory structure |
 | **Terminal Panel** | xterm.js terminal in the right-hand panel (`activityBarConfig.ts`, `side: 'right'`) |
-| **Editor Tabs** | DockviewReact tabs for any open file: Markdown editor, image viewer or HTML preview |
-| **Split View** | Editor and preview shown together with scroll sync. Two variants: `split` (side by side) and `split-horizontal` (preview on top) |
+| **Editor Tabs** | DockviewReact tabs for any open file: source code tab, Markdown preview, image viewer or HTML preview |
+| **Source code tab** | The one tab that edits a file (`SourceCodePanel`, panel kind `editor`). Text files without a preview open in it; Markdown, HTML and SVG open in it through **Open as source** |
+| **Markdown preview** | The tab a Markdown file opens in (`MarkdownPreviewPanel`, panel kind `markdown`). It shows the page and never edits the text |
 
 ## Features
 
 | Term | Definition |
 |------|------------|
 | **Bootstrap pattern** | Clean terminal initialization without visible artifacts |
-| **Scroll sync** | Bidirectional scrolling between editor and preview |
 | **Design tokens** | CSS custom properties defining colors, spacing, typography |
 | **Prompt templates** | Context-menu templates that send a selection to the CLI agent running in the terminal (Erfana has no built-in AI) |
 | **AutoExecute** | Automatically run prompt in terminal after generation |

@@ -196,8 +196,6 @@ which is drawn by a separate Electron view and is not in a normal page screensho
 | 12 | `turn-a-selection/modify-dialog.png` | turn-a-selection-into-a-prompt | Modify prompt dialog with an instruction typed, not sent | dialog | | |
 | 13 | `turn-a-selection/visualize-dialog.png` | turn-a-selection-into-a-prompt | Visualize dialog, diagram-type list open | dialog | | |
 | 14 | `turn-a-selection/prompt-in-terminal.png` | turn-a-selection-into-a-prompt | Modify sent; terminal shows the prompt arriving and the agent working | window | yes | |
-| 15 | `edit-and-preview/view-modes.png` | edit-and-preview-markdown | Toolbar view-mode buttons, Split vertical active | toolbar | | |
-| 16 | `edit-and-preview/split-horizontal.png` | edit-and-preview-markdown | `README.md` in Split horizontal | editor panel | | |
 | 17 | `edit-and-preview/formatting-toolbar.png` | edit-and-preview-markdown, reference/editor | Formatting toolbar, tooltip on Bold | toolbar | | |
 | 18 | `edit-and-preview/find-bar.png` | edit-and-preview-markdown | Find bar open, "compost" typed, 3 matches highlighted | editor panel | | |
 | 19 | `edit-and-preview/stats-bar.png` | reference/editor | Statistics bar with a selection ("Selected: N chars") | stats bar | | |
@@ -235,7 +233,8 @@ which is drawn by a separate Electron view and is not in a normal page screensho
 | 51 | `settings/logging-and-html-preview.png` | reference/settings | Settings scrolled to Logging and HTML preview; logs folder path shows the sandbox home | settings section | | |
 | 52 | `troubleshooting/crash-screen.png` | reference/troubleshooting | Crash screen forced with the existing `ERFANA_E2E_FORCE_CRASH` hook (unpackaged builds only) | window | | |
 
-52 images. Not captured, and described in text only: native file dialogs, the native menu bar,
+50 images; numbers 15 and 16 are free, because they showed view modes the app no longer has.
+Not captured, and described in text only: native file dialogs, the native menu bar,
 the macOS Screen Recording permission flow, the Windows window picker and area overlay (macOS-only
 capture), the LibreOffice/ImageMagick "required" dialogs (they depend on what the capture machine
 has installed), and the drop-from-Finder dialog (a native drag cannot be scripted reliably; the
@@ -586,7 +585,7 @@ States of the capture script itself (what an operator sees):
 
 | State | Exit | What the operator reads |
 |---|---|---|
-| Success | 0 | Report: 52 guide images and the 4 README demo files, sizes, totals, demo duration, Claude Code version. |
+| Success | 0 | Report: 50 guide images and the 4 README demo files, sizes, totals, demo duration, Claude Code version. |
 | Not macOS | 2 | "docs:screenshots runs on macOS only." |
 | No agent login | 3 | "No Claude Code login for the capture sandbox: set ANTHROPIC_API_KEY or ERFANA_CAPTURE_CLAUDE_TOKEN_FILE. Screenshots were not changed." |
 | Sandbox path unsafe | 4 | "/Users/Shared/erfana-capture is a symlink or not yours; remove it and retry." |

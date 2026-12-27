@@ -332,4 +332,24 @@ describe('useAppTooltip (#530 slice 2; ported from ToolbarTooltip)', () => {
     focus(button('Restart terminal'))
     expect(screen.getByTestId(APP_TOOLTIP_TEST_ID)).toHaveTextContent('Restart terminal')
   })
+
+  it('goes when its control leaves the screen, as after a press that shows another tab', () => {
+    const resized: Array<() => void> = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resized.push(callback) }
+      observe(): void {}
+      disconnect(): void {}
+    })
+    const fire = (): void => act(() => resized.forEach((callback) => callback()))
+    render(<Harness />)
+    const reload = button('Reload')
+    const rects = vi.spyOn(reload, 'getClientRects').mockReturnValue([domRect(0, 0, 10, 10)] as unknown as DOMRectList)
+    focus(reload)
+    fire()
+    expect(tip(), 'a control that is still there keeps it').not.toBeNull()
+    rects.mockReturnValue([] as unknown as DOMRectList)
+    fire()
+    expect(tip()).toBeNull()
+    vi.unstubAllGlobals()
+  })
 })

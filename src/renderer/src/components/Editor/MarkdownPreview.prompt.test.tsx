@@ -186,7 +186,7 @@ describe('MarkdownPreview Prompt Integration', () => {
   // from the frontmatter-stripped string, so their react-markdown positions are
   // body-relative. They must be shifted by frontmatterLineCount to become real file
   // lines, otherwise context-menu Modify/Ask reads the wrong source lines (the bug)
-  // and scroll-sync drifts. See docs plan: preview-frontmatter-line-offset.
+  // and line numbers in prompts drift. See docs plan: preview-frontmatter-line-offset.
   describe('Line Tracking Attributes – frontmatter offset', () => {
     it('offsets body heading/paragraph line numbers by frontmatterLineCount', () => {
       // Lines: 1 ---, 2 title, 3 author, 4 ---, 5 # Heading, 6 blank, 7 Paragraph

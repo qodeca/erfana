@@ -107,7 +107,6 @@ const customSchema = {
 - [ ] Basic HTML renders
 - [ ] Nested HTML works
 - [ ] Line tracking visible
-- [ ] Scroll sync functional
 - [ ] Context menu works
 - [ ] Scripts blocked
 - [ ] Events blocked

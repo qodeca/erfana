@@ -38,7 +38,7 @@ test('agent', async () => {
   const { page, sandbox: sb } = cap
   try {
     await openProject(cap)
-    await openFile(cap, 'handbook/planting-calendar.md', 'split')
+    await openFile(cap, 'handbook/planting-calendar.md')
     const terminal = page.getByTestId(TEST_IDS.TERMINAL_PANEL)
 
     await focusTerminal(page)
