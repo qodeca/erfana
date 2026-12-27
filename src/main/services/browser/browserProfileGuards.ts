@@ -83,7 +83,8 @@ const FILE_MODE = 0o600
 /** `O_NOFOLLOW` is undefined on Windows; the real-path re-check covers it there. */
 const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0
 const CREATE_EXCLUSIVE = fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_WRONLY | O_NOFOLLOW
-const READ_NO_FOLLOW = fsConstants.O_RDONLY | O_NOFOLLOW
+/** Non-blocking, so a named pipe swapped in after the check is opened and refused, not waited on (undefined on Windows). */
+const READ_NO_FOLLOW = fsConstants.O_RDONLY | O_NOFOLLOW | (fsConstants.O_NONBLOCK ?? 0)
 /** Case rule for the real-path comparison: realpath spells case as on disk where it folds. */
 const CASE_SENSITIVE_FS = process.platform === 'linux'
 
@@ -213,6 +214,18 @@ export async function createFileExclusive(
   await assertRealPathAt(canonical, segments)
 }
 
+/** The text of `handle`, or null past `maxBytes`: the file may grow after its size was read. */
+async function readAtMost(handle: FileHandle, maxBytes: number): Promise<string | null> {
+  const buffer = Buffer.alloc(maxBytes + 1)
+  let length = 0
+  while (length <= maxBytes) {
+    const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length)
+    if (bytesRead === 0) return buffer.toString('utf8', 0, length)
+    length += bytesRead
+  }
+  return null
+}
+
 /**
  * Read a small file under the project without following a link at its name.
  * Returns null when it does not exist.
@@ -231,24 +244,31 @@ export async function readFileNoFollow(
     const stats = await handle.stat()
     if (!stats.isFile()) throw new BrowserProfileError('wrong-type', relOf(segments), 'Expected a file')
     if (stats.size > maxBytes) return null
-    return await handle.readFile('utf8')
+    return await readAtMost(handle, maxBytes)
   } finally {
     await handle.close()
   }
 }
 
-/** {@link readFileNoFollow}, giving an empty file up to {@link UNFILLED_WAIT_MS} to be filled. */
-async function readFilled(canonical: string, segments: readonly string[]): Promise<string | null> {
+/** {@link readFileNoFollow}, reading an empty file again until it is filled or `deadline` (`performance.now()`) is over. */
+async function readFilled(canonical: string, segments: readonly string[], deadline: number): Promise<string | null> {
   const read = (): Promise<string | null> =>
     readFileNoFollow(canonical, segments, 64 * 1024).catch((error: unknown) => {
       throw asWriteFailure(error, segments, 'Reading the file')
     })
   let current = await read()
-  for (let waited = 0; current === '' && waited < UNFILLED_WAIT_MS; waited += UNFILLED_POLL_MS) {
+  while (current === '' && performance.now() < deadline) {
     await delay(UNFILLED_POLL_MS)
     current = await read()
   }
   return current
+}
+
+/** `.erfana` and `.erfana/browser`, each made when missing and checked. */
+async function ensureBrowserLevels(canonical: string): Promise<void> {
+  for (let depth = 1; depth <= BROWSER_DIR_SEGMENTS.length; depth++) {
+    await ensureFolderLevel(canonical, BROWSER_DIR_SEGMENTS.slice(0, depth))
+  }
 }
 
 /**
@@ -260,20 +280,22 @@ async function readFilled(canonical: string, segments: readonly string[]): Promi
  * the folder levels do. An empty file may be one another set-up is about to
  * fill: it is replaced only when it stays empty ({@link UNFILLED_WAIT_MS}).
  */
-async function ensureGitignore(canonical: string, afterLostRace = false): Promise<void> {
+async function ensureGitignore(canonical: string, deadline: number, afterLostRace = false): Promise<void> {
   const segments = [...BROWSER_DIR_SEGMENTS, BROWSER_GITIGNORE_NAME]
-  let current = await readFilled(canonical, segments)
+  let current = await readFilled(canonical, segments, deadline)
   const exists = current !== null || (await checkExistingLevel(canonical, segments, 'file'))
   // Not there for the read and there now: another set-up has just made it. Still null after this read: too large.
-  if (current === null && exists) current = await readFilled(canonical, segments)
+  if (current === null && exists) current = await readFilled(canonical, segments, deadline)
   if (current === BROWSER_GITIGNORE_CONTENT) return
+  // The wait gave time to swap a folder above for a link, which a create would follow: both are checked again
+  await ensureBrowserLevels(canonical)
   if (!exists) {
     try {
       await createFileExclusive(canonical, segments, BROWSER_GITIGNORE_CONTENT)
     } catch (error) {
       const code = errnoCode(error instanceof BrowserProfileError ? error.cause : error)
       if (code !== 'EEXIST' || afterLostRace) throw error
-      await ensureGitignore(canonical, true)
+      await ensureGitignore(canonical, deadline, true)
     }
     return
   }
@@ -297,10 +319,8 @@ async function ensureGitignore(canonical: string, afterLostRace = false): Promis
  * @throws BrowserProfileError naming the level that failed
  */
 export async function ensureBrowserFolder(canonical: string): Promise<void> {
-  for (let depth = 1; depth <= BROWSER_DIR_SEGMENTS.length; depth++) {
-    await ensureFolderLevel(canonical, BROWSER_DIR_SEGMENTS.slice(0, depth))
-  }
-  await ensureGitignore(canonical)
+  await ensureBrowserLevels(canonical)
+  await ensureGitignore(canonical, performance.now() + UNFILLED_WAIT_MS)
 }
 
 /** `profile`, `profile/Erfana` and `captures` below `.erfana/browser`, in order. */

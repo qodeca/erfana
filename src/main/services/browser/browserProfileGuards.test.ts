@@ -6,7 +6,7 @@
  * symlink needs a privilege the CI user may not have.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { open, chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile, stat } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -105,6 +105,18 @@ describe('ensureBrowserFolder (025-FR-016)', () => {
     await ensureBrowserFolder(project)
     expect(await readFile(file, 'utf8')).toBe('*')
     expect(await readdir(join(project, '.erfana', 'browser'))).toEqual(['.gitignore'])
+  })
+
+  itPosix('refuses a browser folder swapped for a link while it waits, and writes nothing where the link leads', async () => {
+    const browserDir = join(project, '.erfana', 'browser')
+    await mkdir(browserDir, { recursive: true })
+    await writeFile(join(browserDir, '.gitignore'), '')
+    const refused = expectRefusal(ensureBrowserFolder(project), 'link', '.erfana/browser')
+    await new Promise((done) => setTimeout(done, 60))
+    await rename(browserDir, join(project, 'moved'))
+    await symlink(outside, browserDir, 'dir')
+    await refused
+    expect(await readdir(outside)).not.toContain('.gitignore')
   })
 
   itPosix('a .gitignore name taken by a link after the check is still refused, not followed', async () => {
