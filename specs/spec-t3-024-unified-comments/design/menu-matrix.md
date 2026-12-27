@@ -77,7 +77,7 @@ Comment mode is unavailable while no new comment can be written: the toggle is `
 | Read-only on disk | {file} is read-only. | both |
 | Outside the project | {file} is not in this project, so you can't comment on it here. | both |
 | Paused – unsaved edits | {file} has unsaved changes. Save the file to change comments. | Markdown |
-| Paused – changed on disk too | {file} changed outside Erfana. Go to the source code tab and choose which version to keep. | Markdown |
+| Paused – changed on disk too | {file} was changed or deleted outside Erfana. Go to the source code tab and choose what to keep. | Markdown |
 | Frontmatter | You can't comment on the settings at the top of this file. | Markdown |
 | Element cannot hold a comment, or a right-click on no target | You can't add a comment here. Try a nearby section. | HTML |
 | A right-click on no target (a gap, the margin) | You can't add a comment here. Try a nearby paragraph. | Markdown |

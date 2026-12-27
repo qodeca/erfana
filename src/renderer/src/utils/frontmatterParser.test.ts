@@ -303,7 +303,15 @@ Content`
       ['a list of empty items that is a key', `? &k\n${'-\n'.repeat(20_000)}: 1\nb: [${Array(60).fill('*k : 1').join(',')}]`],
       ['a long name inside a list', `a: &a {${'x'.repeat(50_000)}: 1}\nb: [${Array(50).fill('*a').join(',')}]`]
     ])('stops reading at %s that is named many times', (_name, yamlText) => {
-      const result = extractFrontmatter(`---\n${yamlText}\n---\nContent`)
+      // The fault at the end shows that the parse stopped before it: a count after the parse would be too late
+      const result = extractFrontmatter(`---\n${yamlText}\n"not closed\n---\nContent`)
+      expect(result.frontmatter).toBeNull()
+      expect(result.rawFrontmatter).toContain('too many values')
+    })
+
+    it('does not draw more letters than the limit, also when the parse may go on', () => {
+      // 300,000 letters: under the rough limit of the parse, over the limit of what is shown
+      const result = extractFrontmatter(`---\na: &a "${'x'.repeat(30_000)}"\nb: [${Array(9).fill('*a').join(',')}]\n---\nContent`)
       expect(result.frontmatter).toBeNull()
       expect(result.rawFrontmatter).toContain('too many values')
     })
