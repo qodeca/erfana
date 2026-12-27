@@ -30,6 +30,7 @@ import { constants as fsConstants } from 'node:fs'
 import { lstat, mkdir, open, realpath, rename, unlink, type FileHandle } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join, sep } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import type { Stats } from 'node:fs'
 import { normaliseResolved, isSamePath } from '../../utils/pathCompare'
 import { realPathWithin } from '../preview/previewPathResolve'
@@ -87,6 +88,13 @@ const READ_NO_FOLLOW = fsConstants.O_RDONLY | O_NOFOLLOW
 const CASE_SENSITIVE_FS = process.platform === 'linux'
 
 const errnoCode = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | null)?.code
+
+/**
+ * How long an empty self-ignore file is left alone: another set-up creates it and fills it a moment later. Replacing
+ * it in between can be refused on Windows, where the other one still has it open.
+ */
+const UNFILLED_WAIT_MS = 1_000
+const UNFILLED_POLL_MS = 20
 
 const relOf = (segments: readonly string[]): string => segments.join('/')
 
@@ -229,21 +237,37 @@ export async function readFileNoFollow(
   }
 }
 
+/** {@link readFileNoFollow}, giving an empty file up to {@link UNFILLED_WAIT_MS} to be filled. */
+async function readFilled(canonical: string, segments: readonly string[]): Promise<string | null> {
+  const read = (): Promise<string | null> =>
+    readFileNoFollow(canonical, segments, 64 * 1024).catch((error: unknown) => {
+      throw asWriteFailure(error, segments, 'Reading the file')
+    })
+  let current = await read()
+  for (let waited = 0; current === '' && waited < UNFILLED_WAIT_MS; waited += UNFILLED_POLL_MS) {
+    await delay(UNFILLED_POLL_MS)
+    current = await read()
+  }
+  return current
+}
+
 /**
  * `.erfana/browser/.gitignore` holds exactly `*` (spec change S-20): created
  * exclusively when missing; any other content is replaced whole by a fresh
  * file renamed over it (a rename replaces a link planted in between, it never
  * writes through one). A create that loses a race (two first writes at once,
  * 025-FR-053) checks whatever is there now, once, like an existing file – as
- * the folder levels do.
+ * the folder levels do. An empty file may be one another set-up is about to
+ * fill: it is replaced only when it stays empty ({@link UNFILLED_WAIT_MS}).
  */
 async function ensureGitignore(canonical: string, afterLostRace = false): Promise<void> {
   const segments = [...BROWSER_DIR_SEGMENTS, BROWSER_GITIGNORE_NAME]
-  const current = await readFileNoFollow(canonical, segments, 64 * 1024).catch((error: unknown) => {
-    throw asWriteFailure(error, segments, 'Reading the file')
-  })
+  let current = await readFilled(canonical, segments)
+  const exists = current !== null || (await checkExistingLevel(canonical, segments, 'file'))
+  // Not there for the read and there now: another set-up has just made it. Still null after this read: too large.
+  if (current === null && exists) current = await readFilled(canonical, segments)
   if (current === BROWSER_GITIGNORE_CONTENT) return
-  if (current === null && !(await checkExistingLevel(canonical, segments, 'file'))) {
+  if (!exists) {
     try {
       await createFileExclusive(canonical, segments, BROWSER_GITIGNORE_CONTENT)
     } catch (error) {

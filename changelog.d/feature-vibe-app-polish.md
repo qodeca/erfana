@@ -32,6 +32,7 @@
 - **Export to PDF or Word saves the open source code tab first**, so your last words are in the document.
 - **The log no longer holds text from a broken front matter block or the address of a link.**
 - **A recent project on a drive that is offline stays in the list**, and it no longer holds up opening another project.
+- **Two windows that open the same project at the same moment no longer disturb each other** while they set up the browser folder.
 
 ### Internal
 

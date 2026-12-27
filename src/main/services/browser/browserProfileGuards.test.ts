@@ -6,7 +6,7 @@
  * symlink needs a privilege the CI user may not have.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { open, chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -75,10 +75,36 @@ describe('ensureBrowserFolder (025-FR-016)', () => {
 
   it('two first set-ups at once both succeed: the one that loses the create checks what the other wrote (025-FR-053)', async () => {
     const runs = await Promise.allSettled([ensureBrowserFolder(project), ensureBrowserFolder(project), ensureBrowserFolder(project)])
-    expect(runs.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled', 'fulfilled'])
+    // The reason, not only the status, so a refusal names its cause
+    expect(runs.map((r) => (r.status === 'rejected' ? String(r.reason) : r.status))).toEqual(['fulfilled', 'fulfilled', 'fulfilled'])
     const browserDir = join(project, '.erfana', 'browser')
     expect(await readdir(browserDir)).toEqual(['.gitignore'])
     expect(await readFile(join(browserDir, '.gitignore'), 'utf8')).toBe('*')
+  })
+
+  it('waits for a .gitignore another set-up has created and not yet filled, and does not replace it (025-FR-053)', async () => {
+    const file = join(project, '.erfana', 'browser', '.gitignore')
+    await mkdir(join(project, '.erfana', 'browser'), { recursive: true })
+    const other = await open(file, 'wx')
+    try {
+      const before = (await other.stat({ bigint: true })).ino
+      const setUp = ensureBrowserFolder(project)
+      await new Promise((done) => setTimeout(done, 60))
+      await other.writeFile('*')
+      await setUp
+      expect((await stat(file, { bigint: true })).ino).toBe(before)
+    } finally {
+      await other.close()
+    }
+  })
+
+  it('fills a .gitignore that stays empty, as a set-up that was cut off leaves it', async () => {
+    const file = join(project, '.erfana', 'browser', '.gitignore')
+    await mkdir(join(project, '.erfana', 'browser'), { recursive: true })
+    await writeFile(file, '')
+    await ensureBrowserFolder(project)
+    expect(await readFile(file, 'utf8')).toBe('*')
+    expect(await readdir(join(project, '.erfana', 'browser'))).toEqual(['.gitignore'])
   })
 
   itPosix('a .gitignore name taken by a link after the check is still refused, not followed', async () => {
