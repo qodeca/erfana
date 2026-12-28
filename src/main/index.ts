@@ -24,18 +24,17 @@ import { registerSystemHandlers } from './ipc/system-handlers'
 import { registerCameraHandlers } from './ipc/camera-handlers'
 import { registerGlobalSettingsHandlers } from './ipc/global-settings-handlers'
 import { registerLoggingHandlers } from './ipc/logging-handlers'
-import { registerQuitHandlers } from './ipc/quit-handlers'
+import { registerQuitHandlers, registerQuitListeningHandler } from './ipc/quit-handlers'
 import { registerProjectLockHandlers } from './ipc/project-lock-handlers'
 import { registerBeyondProjectHandlers } from './ipc/beyond-project-handlers'
 import { registerTranscriptionHandlers } from './ipc/transcription-handlers'
-import { whisperModelManager } from './services/WhisperModelManager'
 import { registerClipboardHandlers } from './ipc/clipboard-handlers'
 import { registerImageExportHandlers } from './ipc/image-export-handlers'
 import { registerBrowserHandlers } from './ipc/browser-handlers'
 import { registerMarkdownImageHandlers } from './ipc/markdown-image-handlers'
 import { registerClaudeStatusHandlers } from './ipc/claude-status-handlers'
 import { registerPreviewHandlers, type PreviewHandlerBundle } from './ipc/preview-handlers'
-import { closeBrowserWindow, disposeBrowserForQuit, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
+import { closeBrowserWindow, installBrowserAfterReady, installBrowserBeforeReady } from './services/browser/browserAppSetup'
 import { importToolStatusService, killActiveLibreOfficeProbes } from './services/import'
 import { installApplicationMenu, setPreviewReloadHandler, setPreviewZoomHandler, watchPackagedShortcuts } from './menu'
 import { fileService } from './services/FileService'
@@ -49,21 +48,18 @@ import { loggingService, logger } from './services/LoggingService'
 import { logNodePtyBinding } from './utils/logNodePtyBinding'
 import { announceEngineIdentity } from './services/engine/engineIdentity'
 import { browserEngineArgs, webviewTagEnabled, webviewWindowPreferences } from './services/browser/webview/webviewMode'
+import { runAppShutdown } from './appShutdown'
+import { createQuitQuestion } from './quitQuestion'
 import { createQuitGuard } from './utils/quitGuard'
-import { cancelRelaunch, relaunchIfRequested } from './utils/relaunchRequest'
+import { relaunchIfRequested } from './utils/relaunchRequest'
 import { MIN_WINDOW_SIZE } from './utils/mainWindowSize'
-import { disposeWithin } from './utils/disposeWithin'
-import { armLastResortExit, LAUNCHER_WAIT_MS, runQuitSequence, waitBounded } from './utils/quitSequence'
-import { QUIT_TRACE_FILE, startConptyHostReaper } from './services/conptyHostReaper'
 import { gitWatcherService } from './services/GitWatcherService'
 import { gitPollingService } from './services/GitPollingService'
 import { projectLockService } from './services/ProjectLockService'
-import { gitStatusService } from './services/GitStatusService'
 import { installSafeConsole } from './utils/safeConsole'
 import { openExternalSafeDetached } from './utils/openExternalSafe'
 import { registerProcessCrashLogging } from './utils/processCrashLogging'
 import { writeCrashFallbackLine } from './utils/crashFallbackLog'
-import { isBenignShutdownTimerError } from './utils/isBenignShutdownTimerError'
 import { installDefaultSessionPermissions } from './services/session/defaultSessionPermissions'
 import { loadTestHooks } from './testHooks/loadTestHooks'
 import { registerAppWebContents } from './ipc/appWebContents'
@@ -103,65 +99,8 @@ if (newWindowArgIndex !== -1) {
   process.argv.splice(newWindowArgIndex, 1)
 }
 
-// Quit confirmation state
-let isQuitting = false
-let mainWindowRef: BrowserWindow | null = null
-/** True while the main window reports that it does not answer: it cannot show the quit question then. */
-let mainWindowHung = false
-
-/**
- * How long the close flow waits for the renderer's `quit:confirmResponse`
- * before deciding on its own (#60).
- *
- * The confirmation is a renderer round-trip, so a dead renderer never answers.
- * Without a bound the `isQuitting` latch stays set with the window still open:
- * the first close click appears to do nothing and only the second one — which
- * short-circuits on the latch — actually closes.
- *
- * The deadline only *forces* the close when the renderer is provably gone
- * ({@link isRendererGone}). Silence from a live renderer means the user is
- * reading the unsaved-changes dialog, and closing under them would destroy
- * their work; that case is logged and keeps waiting. Two seconds is long
- * enough for a healthy renderer to answer the handshake.
- */
-const QUIT_CONFIRM_TIMEOUT_MS = 2_000
-
-/**
- * Pending confirmation deadline, cleared as soon as the renderer answers.
- *
- * ONE timer for the process, because this app opens ONE main window
- * (`createWindow` is called once at startup and once from macOS `activate` when
- * none is open, and `mainWindowRef` is likewise a single slot). Were a second
- * window ever added, a second close would overwrite this handle and the first
- * window's deadline would be cancelled instead of its own — at which point this
- * belongs in per-window state, not a module variable.
- */
-let quitConfirmTimer: ReturnType<typeof setTimeout> | null = null
-
-/** Cancels the pending confirmation deadline, if any. */
-function cancelQuitConfirmTimeout(): void {
-  if (quitConfirmTimer === null) return
-  clearTimeout(quitConfirmTimer)
-  quitConfirmTimer = null
-}
-
-/**
- * Whether the window's renderer can no longer run JavaScript, and therefore
- * can never answer an IPC round trip.
- *
- * `isCrashed()` is the discriminator that keeps the close timeout safe: a live
- * renderer that stays silent is deliberating over the confirm dialog, a gone
- * one will never reply.
- *
- * @param win - The window whose renderer is being checked
- */
-function isRendererGone(win: BrowserWindow): boolean {
-  // Reading `win.webContents` off a destroyed window throws, so test the
-  // window first.
-  if (win.isDestroyed()) return true
-  const { webContents } = win
-  return webContents.isDestroyed() || webContents.isCrashed()
-}
+/** The question about unsaved text and a busy terminal, before the window closes or the app quits. */
+const quitQuestion = createQuitQuestion(() => app.quit())
 
 /** Claude status handler bundle (#216); disposed on app shutdown. */
 let claudeStatusHandlers: { dispose: () => Promise<void> } | null = null
@@ -239,58 +178,7 @@ function createWindow(): BrowserWindow {
     mainWindow.show()
   })
 
-  mainWindow.on('unresponsive', () => {
-    mainWindowHung = true
-  })
-  mainWindow.on('responsive', () => {
-    mainWindowHung = false
-  })
-
-  // Handle window close with confirmation
-  mainWindow.on('close', (event) => {
-    if (isQuitting) return
-    // Nobody can answer a confirmation when the renderer is gone: destroyed
-    // (E2E teardown) or crashed (#60). Let the close proceed instead of
-    // latching the quit state and swallowing the click.
-    if (isRendererGone(mainWindow)) return
-    event.preventDefault()
-    isQuitting = true
-    mainWindow.webContents.send('quit:requested', { reason: 'close' })
-
-    // Bound the wait on the renderer's answer (#60) — see QUIT_CONFIRM_TIMEOUT_MS.
-    cancelQuitConfirmTimeout()
-    quitConfirmTimer = setTimeout(() => {
-      quitConfirmTimer = null
-      // The renderer answered "cancel" in the meantime — nothing to force.
-      if (!isQuitting) return
-
-      // A throw here would be an uncaught exception inside a timer callback,
-      // i.e. a main-process crash on the quit path.
-      try {
-        if (!isRendererGone(mainWindow)) {
-          // The renderer is alive, so the silence is a decision in progress:
-          // the confirm dialog is up and the user is reading it. Forcing the
-          // close here would discard unsaved work, so leave a trail and keep
-          // waiting — the answer still arrives through registerQuitHandlers.
-          logger.warn('Quit confirmation still pending after timeout; renderer is alive', {
-            timeoutMs: QUIT_CONFIRM_TIMEOUT_MS
-          })
-          return
-        }
-
-        logger.warn('No quit confirmation from renderer (renderer gone), closing anyway', {
-          timeoutMs: QUIT_CONFIRM_TIMEOUT_MS
-        })
-        if (!mainWindow.isDestroyed()) mainWindow.destroy()
-        app.quit()
-      } catch (error) {
-        logger.error(
-          'Error closing window after quit-confirmation timeout',
-          error instanceof Error ? error : undefined
-        )
-      }
-    }, QUIT_CONFIRM_TIMEOUT_MS)
-  })
+  quitQuestion.attach(mainWindow)
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
     openExternalSafeDetached(details.url)
@@ -315,7 +203,7 @@ function createWindow(): BrowserWindow {
 
   // Previews and browser tabs belong to a WINDOW, so they are reaped when the window
   // goes — as watchers, terminals and git are below. Left to the `before-quit`
-  // disposer, which runs AFTER `mainWindowRef.destroy()`, every view was detached
+  // disposer, which runs AFTER the window was destroyed, every view was detached
   // from a dead window, and a second window's views would have leaked.
   const previewWindowId = mainWindow.id
   mainWindow.on('closed', () => {
@@ -379,9 +267,6 @@ function createWindow(): BrowserWindow {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
-
-  // Store reference for quit handling
-  mainWindowRef = mainWindow
 
   return mainWindow
 }
@@ -599,23 +484,9 @@ app.whenReady().then(async () => {
     logger.error('Failed to detect document import dependencies', error instanceof Error ? error : undefined)
   })
 
-  // Register quit confirmation handler
-  registerQuitHandlers((proceed) => {
-    // The renderer answered — the close-timeout fallback is no longer needed.
-    cancelQuitConfirmTimeout()
-    try {
-      if (proceed && mainWindowRef && !mainWindowRef.isDestroyed()) {
-        mainWindowRef.destroy()
-        app.quit()
-      } else {
-        isQuitting = false
-        cancelRelaunch() // the user stays: a later quit must not start the app again
-      }
-    } catch (error) {
-      logger.error('Error during quit', error instanceof Error ? error : undefined)
-      isQuitting = false // Reset flag to allow retry
-    }
-  })
+  // The page's side of the quit question
+  registerQuitHandlers(quitQuestion.answer)
+  registerQuitListeningHandler(quitQuestion.setListening)
 
   // macOS dock menu with "New Window" option
   if (process.platform === 'darwin') {
@@ -671,69 +542,13 @@ app.on('window-all-closed', () => {
 // A LibreOffice detection probe still running at quit must not outlive the app.
 app.on('will-quit', killActiveLibreOfficeProbes)
 
-// Cleanup file watchers, directory watchers, terminals, git watchers, and project locks before app quits.
-// Pattern B (F11): preventDefault + sequenced shutdown guarantees lock release before exit.
+// Pattern B (F11): preventDefault + sequenced shutdown (appShutdown.ts) guarantees lock release before exit.
 // quitGuard (utils/quitGuard.ts) prevents the second before-quit Electron emits and keeps
 // window-all-closed from calling app.quit() while the shutdown runs.
-const SHUTDOWN_TIMEOUT_MS = 2_000
-
-/**
- * Bound on the priority lock release (#60).
- *
- * The release still runs first — the next launch must not wait out heartbeat
- * staleness — but a disposer that never settles (an unreachable network share,
- * a wedged fsync) used to keep `before-quit` awaiting forever, so `app.exit(0)`
- * was never reached and the app stayed alive with no window. Short, because it
- * is a local file unlink on the happy path.
- */
-const LOCK_DISPOSE_TIMEOUT_MS = 1_000
 const quitGuard = createQuitGuard()
 
-/**
- * Shutdown-scoped uncaught-exception guard.
- *
- * During teardown a chokidar `awaitWriteFinish` throttle timer (FileWatcherService)
- * can call `setTimeout` just as Node's timer subsystem is being dismantled, throwing
- * a synchronous "reading 'expiry'" TypeError from `node:internal/timers`. We're
- * already exiting, so it's benign – but as an uncaught exception it crashes the main
- * process and leaves file handles locked (the e2e `EBUSY` teardown timeout on Windows).
- *
- * Registering ANY `uncaughtException` listener also suppresses Electron's native crash
- * dialog (Electron only shows it when it is the sole listener), so this handler is
- * installed only for the shutdown window – normal-operation crashes keep the dialog.
- */
-function handleShutdownException(err: unknown): void {
-  const message = err instanceof Error ? err.message : String(err)
-  if (isBenignShutdownTimerError(err)) {
-    logger.warn('Suppressed benign timer race during shutdown (chokidar awaitWriteFinish throttle)', {
-      error: message
-    })
-    return
-  }
-  logger.error(
-    'Uncaught exception during shutdown',
-    err instanceof Error ? err : undefined,
-    { error: message }
-  )
-}
-
-/**
- * Sends a quit from the menu, the keyboard, the Dock or a restart through the window's close handler, so it asks
- * about unsaved text and a busy terminal like the close button does (DT-002). The confirmed answer destroys the
- * window before it quits, so that second `before-quit` finds no window and goes on.
- *
- * @returns true when the window was asked, or its question is still open; false when nobody can answer: no window,
- * a dead page, or a second quit while the window hangs
- */
-function askBeforeQuit(): boolean {
-  if (mainWindowRef === null || isRendererGone(mainWindowRef)) return false
-  if (isQuitting) return !mainWindowHung
-  mainWindowRef.close()
-  return true
-}
-
 app.on('before-quit', (event): Promise<void> | undefined => {
-  if (!quitGuard.isShuttingDown() && askBeforeQuit()) {
+  if (!quitGuard.isShuttingDown() && quitQuestion.askBeforeQuit()) {
     event.preventDefault()
     return
   }
@@ -743,92 +558,7 @@ app.on('before-quit', (event): Promise<void> | undefined => {
   // only way out is app.exit(0), which runQuitSequence always reaches.
   if (!quitGuard.handleBeforeQuit(event)) return
   relaunchIfRequested()
-  // app.exit(0) below skips `will-quit`, so a running LibreOffice probe is killed here.
-  killActiveLibreOfficeProbes()
-
-  // Install the guard synchronously, before the first await, so an already-queued
-  // chokidar read callback can't crash the process before the handler is registered.
-  process.on('uncaughtException', handleShutdownException)
-
-  // Last resort: a step that never settles must not leave the app un-quittable (the
-  // guard blocks every later quit). Not unref'd.
-  armLastResortExit(() => app.exit(0))
-  let launcherDone: Promise<void> = Promise.resolve()
-
-  return runQuitSequence(
-    [
-      () => {
-        // Windows (#305): a hidden helper (started by a short launcher, so it outlives us)
-        // that force-ends us if teardown hangs and then
-        // ends every console host, terminal shell and process they started that is still
-        // running. Started FIRST so a main thread that blocks in a disposer is still
-        // force-ended, and outside the dispose race so it always runs. The quit moment it
-        // records is the start of the shutdown; no terminal is created after it. What it
-        // saw and ended is written to QUIT_TRACE_FILE in the log folder.
-        terminalService.beginShutdown()
-        const quitHelper = startConptyHostReaper({
-          shells: terminalService.getLiveShells(),
-          tracePath: join(loggingService.getLogsDir(), QUIT_TRACE_FILE),
-          treeKillSkipped: terminalService.treeKillSkipped()
-        })
-        launcherDone = quitHelper.launcherDone
-        logger.info('App quitting, cleaning up services', {
-          quitHelperStarted: quitHelper.started,
-          quitTrace: QUIT_TRACE_FILE
-        })
-      },
-      // Priority: lock release runs first and alone, so the next launch can open
-      // the project without waiting for heartbeat staleness — but bounded, so a
-      // disposer that never settles cannot strand the process short of app.exit(0).
-      () =>
-        disposeWithin(
-          'projectLockService.dispose()',
-          () => projectLockService.dispose(),
-          LOCK_DISPOSE_TIMEOUT_MS
-        ),
-      // Best-effort: the remaining disposers run together, bounded by the same helper the
-      // lock release uses — so the timer is cleared on both branches and a timeout leaves a
-      // log line instead of passing silently. `Promise.allSettled` swallows individual
-      // failures so one bad disposer can't cancel the others.
-      () =>
-        disposeWithin(
-          'best-effort disposers',
-          async () => {
-            await Promise.allSettled([
-              globalSettingsService.flush(), // a setting changed just before the quit reaches disk (#694)
-              fileWatcherService.dispose(),
-              directoryWatcherService.dispose(),
-              terminalService.dispose(),
-              claudeStatusHandlers ? claudeStatusHandlers.dispose() : Promise.resolve(),
-              previewHandlers ? previewHandlers.dispose() : Promise.resolve(),
-              gitWatcherService.dispose(),
-              gitStatusService.dispose(),
-              disposeBrowserForQuit(), // spec 025: cookies reach disk, local-file servers close
-              whisperModelManager.dispose() // aborts an in-flight download; its temp file goes now
-            ])
-          },
-          SHUTDOWN_TIMEOUT_MS
-        ),
-      // Sync disposer — always runs after the race
-      () => {
-        gitPollingService.dispose()
-        // electron-log writes synchronously, so this line is on disk before the process exits
-        logger.info('App quit: disposers done, exiting')
-      },
-      // Last: the quit helper's launcher is inside libuv's kill-on-close job until it has
-      // started the helper, so wait for it (bounded; it is usually long done by now). Only
-      // the launcher is waited for, never the helper (#305)
-      async () => {
-        const { settled, waitedMs } = await waitBounded(launcherDone, LAUNCHER_WAIT_MS)
-        logger.info('App quit: quit helper launcher wait', { settled, waitedMs })
-      }
-    ],
-    () => app.exit(0),
-    (error) =>
-      logger.error('App quit: a shutdown step threw', error instanceof Error ? error : undefined, {
-        error: error instanceof Error ? error.message : String(error)
-      })
-  )
+  return runAppShutdown({ claudeStatus: claudeStatusHandlers, previews: previewHandlers })
 })
 
 // In this file you can include the rest of your app's specific main process

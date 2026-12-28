@@ -140,6 +140,9 @@ export class MonacoSearchProvider implements SearchProvider {
         text: model.getValueInRange(m.range)
       }))
 
+      // Nothing to highlight, so updateCurrentMatch never replaces the last search's marks
+      if (matches.length === 0) this.clearHighlights()
+
       logger.debug('MonacoSearchProvider: Search complete', {
         query,
         matchCount: matches.length
@@ -160,7 +163,7 @@ export class MonacoSearchProvider implements SearchProvider {
         query,
         options
       })
-      this.cachedMatches = []
+      this.clearHighlights()
       return []
     }
   }

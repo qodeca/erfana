@@ -231,8 +231,8 @@ function frameRefusalType(reason: PreviewFailureType): PreviewFrameRefusalType |
 /**
  * Record why the resolver refused a request. The ENTRY document failing to
  * resolve used to leave no trace (a blank preview, no badge); a frame's
- * document is listed once per address. A missing image, stylesheet or script
- * is not recorded, and nothing else badges it either: the console classifier
+ * document is listed once per address, and so is a secret file, whatever asked
+ * for it. A missing image, stylesheet or script is not recorded, and nothing else badges it either: the console classifier
  * (`previewConsoleClassify.ts`) takes only uncaught errors and unresolved module
  * specifiers, so a broken `<img>` leaves no badge entry – by design (#124).
  */
@@ -251,6 +251,12 @@ function recordRefusal(
           ? ErrorCode.PREVIEW_LOCAL_FILE_MISSING
           : ErrorCode.PREVIEW_LINK_BLOCKED
     })
+    return
+  }
+  // Every refused secret is listed (026-FR-003), whatever asked for it. Through
+  // the per-address set, so a page that asks in a loop cannot flood the badge.
+  if (reason === 'secret-file') {
+    ctx.recordFrameRefusal('secret-file', pathname)
     return
   }
   const frameType = kind === 'iframe' ? frameRefusalType(reason) : null
@@ -346,6 +352,8 @@ async function handleRequestInner(
   try {
     segments = rawSegments.map((segment) => decodeURIComponent(segment))
   } catch {
+    // A path that cannot be decoded cannot be checked against the block list (026-FR-004)
+    recordRefusal(kind, ctx, url.pathname, 'secret-file')
     return errorResponse(400)
   }
 

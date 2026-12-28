@@ -142,7 +142,7 @@ function attachExtras(tab: BrowserTab, entry: TabEntry, deps: Deps, hooks: TabSe
     setup
   )
   entry.extras = extras
-  entry.features.add({ name: 'extras', answerStrip: (id, answer) => extras.answerStrip(id, answer), detach: () => extras.detach() })
+  entry.features.add({ name: 'extras', answerStrip: (id, answer, fields) => extras.answerStrip(id, answer, fields), detach: () => extras.detach() })
 }
 
 /** The attach order (see the module header). */

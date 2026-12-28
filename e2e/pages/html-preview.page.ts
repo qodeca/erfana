@@ -26,6 +26,9 @@
 import { expect } from '@playwright/test'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { ProjectTreePage } from './project-tree.page'
+import { TEST_IDS } from '../../src/renderer/src/constants/testids'
+import { byTestId } from '../utils/locators'
+import { dismissToastsOver } from '../utils/toast'
 import { withLastReadError } from '../utils/bounded-exec'
 import {
   clickInPreview,
@@ -105,6 +108,10 @@ export class HtmlPreviewPage {
         }
       }
     }
+    // "Project Opened" is raised with the project's files and names its folder: with a long name it reaches over the
+    // page, which then stays hidden, without a size and without a still picture, until the toast goes.
+    await tree.fileRow(relPath).waitFor({ state: 'visible' })
+    await dismissToastsOver(this.page, byTestId(this.page, TEST_IDS.EDITOR_AREA))
     await tree.fileRow(relPath).click()
     // Actual page readiness (title sentinel, script effects) is asserted by each
     // test through `snapshot()` / `eval()`; this only waits for the view to exist.

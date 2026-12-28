@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
-/** Open tabs follow a rename made in the project tree, in a real dockview; unsaved text is never lost. */
+/** Open tabs follow a rename or a move made in the project tree, in a real dockview; unsaved text is never lost. */
 import { createDockview, type DockviewApi } from 'dockview'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,11 +11,15 @@ vi.mock('../../services/browser/browserTabLifecycle', () => ({ requestBrowserPan
 
 import { editorSaveRegistry } from '../../services/editorSaveRegistry'
 import { useProjectStore } from '../../stores/useProjectStore'
-import { openAsSource, openFileInPanel } from '../../utils/openFileInPanel'
-import { renameWithOpenTabs } from './renameWithOpenTabs'
+import { getSourcePanelId, openAsSource, openFileInPanel } from '../../utils/openFileInPanel'
+import { offerTabView, takeTabView } from '../../services/tabViewHandover'
+import { promptDraftKey, usePromptDraftStore } from '../../stores/usePromptDraftStore'
+import { moveWithOpenTabs } from './renameWithOpenTabs'
 
 const paths = (api: DockviewApi): unknown[] => api.panels.map((panel) => panel.params?.filePath)
 const store = useProjectStore.getState
+const renameWithOpenTabs = (api: DockviewApi, oldPath: string, rename: () => Promise<string>): Promise<string> =>
+  moveWithOpenTabs(api, oldPath, rename, (newPath) => newPath)
 
 describe('renameWithOpenTabs', () => {
   let api: DockviewApi
@@ -72,6 +76,56 @@ describe('renameWithOpenTabs', () => {
     expect(paths(api)).toEqual(['/p/new.html', '/p/two.md'])
     expect(api.panels[0].view.contentComponent).toBe('htmlPreview')
     expect(api.activePanel?.params?.filePath).toBe('/p/two.md')
+  })
+
+  it('leaves the tabs alone when the answer says that nothing was moved', async () => {
+    openFileInPanel(api, '/p/a.md')
+    await moveWithOpenTabs(api, '/p/a.md', async () => ({ success: false }), () => undefined)
+    expect(paths(api)).toEqual(['/p/a.md'])
+  })
+
+  it('shows one tab when the moved file replaces a file that is open too', async () => {
+    openFileInPanel(api, '/p/docs/a.md')
+    openFileInPanel(api, '/p/a.md')
+    await renameWithOpenTabs(api, '/p/a.md', async () => '/p/docs/a.md')
+    expect(paths(api)).toEqual(['/p/docs/a.md'])
+  })
+
+  it('takes along a tab opened during the move, and brings back none that was closed', async () => {
+    const closed = openFileInPanel(api, '/p/docs/page.html', { kind: 'preview' })!
+    await renameWithOpenTabs(api, '/p/docs', async () => {
+      closed.api.close()
+      openFileInPanel(api, '/p/docs/late.md')
+      return '/p/papers'
+    })
+    expect(paths(api)).toEqual(['/p/papers/late.md'])
+  })
+
+  it('hands the cursor over and does not go back to the line the tab was opened at', async () => {
+    const panel = openAsSource(api, '/p/a.md', 12)!
+    expect(panel.params).toHaveProperty('initialLine', 12)
+    const view = { cursorState: [] } as never
+    const stop = offerTabView('editor', '/p/a.md', () => view)
+
+    await renameWithOpenTabs(api, '/p/a.md', async () => '/p/b.md')
+    stop()
+
+    expect(takeTabView('editor', '/p/b.md')).toBe(view)
+    expect(panel.params).not.toHaveProperty('initialLine')
+    expect(panel.params).not.toHaveProperty('jump')
+  })
+
+  it('keeps the typed prompt drafts under the new name, and leaves none under the old one', async () => {
+    const draftOf = (path: string): string => promptDraftKey(getSourcePanelId(path), '3-5', 'ask')
+    openAsSource(api, '/p/a.md')
+    usePromptDraftStore.getState().set(draftOf('/p/a.md'), 'my words')
+    usePromptDraftStore.getState().set(draftOf('/p/a.mdx'), 'of a neighbour')
+
+    await renameWithOpenTabs(api, '/p/a.md', async () => '/p/b.md')
+
+    expect(usePromptDraftStore.getState().get(draftOf('/p/b.md'))).toBe('my words')
+    expect(usePromptDraftStore.getState().get(draftOf('/p/a.md'))).toBe('')
+    expect(usePromptDraftStore.getState().get(draftOf('/p/a.mdx'))).toBe('of a neighbour')
   })
 
   describe('with unsaved text', () => {

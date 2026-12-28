@@ -5,12 +5,11 @@
  * page dialogs, Erfana's own zoom against the page's, page full screen (fix 6, G-18), downloads,
  * permissions, drag types (G-27) and registered-view identity of a guest.
  *
- * - **Dialogs**: `alert` and `confirm` open Electron's message box and the page waits until it is
- *   answered (the spike saw them return at once – RG-10); `prompt` opens no box. The box is answered
- *   by a stub here, so no real one opens; whether a person sees it is the manual half (M8). Playwright
- *   dismisses every page dialog over CDP when no `dialog` listener is registered (measured: `confirm`
- *   then returns `false` within a few ms on both engines, in any window), so the test registers one
- *   that never answers – the answer comes from Electron's box alone.
+ * - **Dialogs**: `alert` and `confirm` are a row above the page (025-FR-058, owner decision G-09), never a box
+ *   over Erfana, and the page waits until the row is answered; `prompt` shows nothing. From the third one of a
+ *   load the row offers to stop them (OD-8). Playwright dismisses every page dialog over CDP when no `dialog`
+ *   listener is registered (measured: `confirm` then returns `false` within a few ms, in any window), so the
+ *   test registers one that never answers – the answer comes from the row alone.
  * - **Zoom**: the View menu's zoom (Erfana's own UI) never moves a page, and a load after it keeps the
  *   site level. Electron's `WebViewGuestDelegate::OnZoomChanged` reads as if a guest followed its
  *   window's zoom; on the own build it does not (measured: window level 1, guest level 0), so Erfana
@@ -116,36 +115,32 @@ async function windowMenuZoom(app: ElectronApplication, label: 'Zoom In' | 'Zoom
   }, label)
 }
 
-interface DialogStub {
-  __a9Boxes: Array<{ message: string; type: string | null; parentIsWindow: boolean }>
-  __a9Answers: Array<(response: number) => void>
+interface DialogFacts {
+  __a9Boxes: number
   __a9Result?: unknown
 }
 
-/** Replace `dialog.showMessageBox` with a stub that records each box and holds it until the test answers. */
-async function stubMessageBoxes(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ dialog, BrowserWindow }) => {
-    const g = globalThis as unknown as DialogStub
-    g.__a9Boxes = []
-    g.__a9Answers = []
-    ;(dialog as unknown as { showMessageBox: (...args: unknown[]) => Promise<unknown> }).showMessageBox = (...args: unknown[]) => {
-      const options = args.find((a) => typeof a === 'object' && a !== null && 'message' in a) as { message: string; type?: string }
-      const main = BrowserWindow.getAllWindows()[0]
-      g.__a9Boxes.push({ message: options.message, type: options.type ?? null, parentIsWindow: main !== undefined && args[0] === main })
-      return new Promise((resolve) => g.__a9Answers.push((response) => resolve({ response, checkboxChecked: false })))
+/** Count the native boxes main opens; none may, so each is answered at once. */
+async function countMessageBoxes(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ dialog }) => {
+    const g = globalThis as unknown as DialogFacts
+    g.__a9Boxes = 0
+    ;(dialog as unknown as { showMessageBox: () => Promise<unknown> }).showMessageBox = async () => {
+      g.__a9Boxes += 1
+      return { response: 0, checkboxChecked: false }
     }
   })
 }
 
 /**
  * Run `code` in the guest without waiting: its value lands in `__a9Result` once the page returns. Bounded
- * (`bounded-exec.ts`) with a cap past the test's own waits, so a call left open by a box never answered
+ * (`bounded-exec.ts`) with a cap past the test's own waits, so a call left open by a row never answered
  * ends as a rejection instead of hanging the app.
  */
 async function startInPage(app: ElectronApplication, code: string): Promise<void> {
   await installBoundedExec(app)
   await app.evaluate(({ webContents }, { source, capMs }) => {
-    const g = globalThis as unknown as DialogStub & BoundedExecGlobal
+    const g = globalThis as unknown as DialogFacts & BoundedExecGlobal
     delete g.__a9Result
     const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')
     if (wc === undefined) throw new Error('no guest')
@@ -156,10 +151,10 @@ async function startInPage(app: ElectronApplication, code: string): Promise<void
   }, { source: code, capMs: EXEC_ACTION_CAP_MS + 4 * WAIT_MS })
 }
 
-const stubState = (app: ElectronApplication): Promise<{ boxes: DialogStub['__a9Boxes']; result: unknown; pending: number }> =>
+const dialogFacts = (app: ElectronApplication): Promise<{ boxes: number; result: unknown }> =>
   app.evaluate(() => {
-    const g = globalThis as unknown as DialogStub
-    return { boxes: g.__a9Boxes, result: g.__a9Result ?? null, pending: g.__a9Answers.length }
+    const g = globalThis as unknown as DialogFacts
+    return { boxes: g.__a9Boxes, result: g.__a9Result ?? null }
   })
 
 /**
@@ -176,7 +171,7 @@ const windowFullscreen = (window: Page): Promise<{ element: string | null; fills
     return { element: el.tagName.toLowerCase(), fillsWindow: r.x === 0 && r.y === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight }
   })
 
-/** Playwright dismisses a page dialog over CDP unless someone listens; listen and never answer (Electron's box answers). */
+/** Playwright dismisses a page dialog over CDP unless someone listens; listen and never answer (the row answers). */
 function keepPageDialogsOpen(app: ElectronApplication): void {
   app.context().on('dialog', () => undefined)
 }
@@ -190,42 +185,46 @@ const topmostAt = (target: Locator): Promise<boolean> =>
   })
 
 test.describe('A9 <webview> page behaviour', () => {
-  test('dialogs: alert and confirm wait for the answer of a box on the window; confirm returns it; prompt opens no box', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+  test('dialogs: alert and confirm wait in a row above the page and return its answer; the third offers to stop them; prompt shows nothing', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
-    await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    const { panel } = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
     keepPageDialogsOpen(app)
-    await stubMessageBoxes(app)
+    await countMessageBoxes(app)
+    const row = panel.stripRow('pageDialog')
+    const stop = row.getByRole('checkbox', { name: "Don't let this page show more dialogs" })
+    const result = async (): Promise<unknown> => (await dialogFacts(app)).result
 
-    const answer = async (code: string, response: number): Promise<{ result: unknown; box: DialogStub['__a9Boxes'][number] | undefined }> => {
-      const before = (await stubState(app)).boxes.length
+    /** Run `code`, prove that the page waits while the row shows `message`, press `button`; what the page got. */
+    const answer = async (code: string, message: string, button: 'Close' | 'Confirm' | 'Decline', stops = false): Promise<unknown> => {
       await startInPage(app, code)
-      await expect.poll(async () => (await stubState(app)).boxes.length, { timeout: WAIT_MS, message: `a box for ${code}` }).toBe(before + 1)
-      // The box is open: the page is still waiting in its call (RG-10 – the spike saw it return at once).
-      expect((await stubState(app)).result, `${code} returned before its box was answered`).toBeNull()
-      await app.evaluate(() => new Promise<void>((resolve) => setImmediate(resolve)))
-      expect((await stubState(app)).result, `${code} returned before its box was answered`).toBeNull()
-      await app.evaluate((_electron, r) => (globalThis as unknown as DialogStub).__a9Answers.shift()?.(r), response)
-      await expect.poll(async () => (await stubState(app)).result, { timeout: WAIT_MS, message: `${code} returned` }).not.toBeNull()
-      const state = await stubState(app)
-      return { result: state.result, box: state.boxes.at(-1) }
+      await expect(row).toContainText(message, { timeout: WAIT_MS })
+      await expect(stop).toHaveCount(stops ? 1 : 0)
+      if (stops) await stop.check()
+      // The page is still waiting in its call (RG-10 – the spike saw it return at once), and Erfana is not locked.
+      expect(await result(), `${code} returned before its row was answered`).toBeNull()
+      expect(await topmostAt(window.getByRole('combobox', { name: 'Address and search' })), 'the address bar can be used').toBe(true)
+      await panel.answerRow('pageDialog', button)
+      await expect.poll(result, { timeout: WAIT_MS, message: `${code} returned` }).not.toBeNull()
+      await expect(row).toHaveCount(0)
+      return result()
     }
 
-    const alerted = await answer(`alert('A9 alert'); 'alert returned'`, 0)
-    expect(alerted.result).toBe('alert returned')
-    expect(alerted.box?.message).toBe('A9 alert')
-    expect(await answer(`String(confirm('A9 confirm OK'))`, 0).then((a) => a.result)).toBe('true')
-    expect(await answer(`String(confirm('A9 confirm Cancel'))`, 1).then((a) => a.result)).toBe('false')
-    const parents = (await stubState(app)).boxes.map((b) => b.parentIsWindow)
-    test.info().annotations.push({ type: 'A9 dialog parent', description: `box parented to Erfana's window: ${JSON.stringify(parents)}` })
+    expect(await answer(`alert('A9 alert'); 'alert returned'`, 'A9 alert', 'Close')).toBe('alert returned')
+    expect(await answer(`String(confirm('A9 confirm yes'))`, 'A9 confirm yes', 'Confirm')).toBe('true')
+    expect(await answer(`String(confirm('A9 confirm no'))`, 'A9 confirm no', 'Decline', true)).toBe('false')
+    // Stopped: the next one returns at once and shows nothing.
+    await startInPage(app, `String(confirm('A9 stopped'))`)
+    await expect.poll(result, { timeout: WAIT_MS, message: 'a stopped confirm returned' }).toBe('false')
+    await expect(row).toHaveCount(0)
 
     // prompt: Electron answers it without a box (it throws in the page or returns null).
-    const boxes = (await stubState(app)).boxes.length
     await startInPage(app, `(() => { try { return 'returned ' + String(prompt('A9 prompt', 'd')) } catch (e) { return 'threw ' + e.message } })()`)
-    await expect.poll(async () => (await stubState(app)).result, { timeout: WAIT_MS, message: 'prompt returned' }).not.toBeNull()
-    const prompted = String((await stubState(app)).result)
+    await expect.poll(result, { timeout: WAIT_MS, message: 'prompt returned' }).not.toBeNull()
+    const prompted = String(await result())
     test.info().annotations.push({ type: 'A9 prompt', description: prompted })
     expect(prompted).toMatch(/^(threw .*not .*supported|returned null)/)
-    expect((await stubState(app)).boxes.length).toBe(boxes)
+    await expect(row).toHaveCount(0)
+    expect((await dialogFacts(app)).boxes, 'native boxes').toBe(0)
   })
 
   test('zoom: the View menu zooms Erfana, never the page; a load after it keeps the site level', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {

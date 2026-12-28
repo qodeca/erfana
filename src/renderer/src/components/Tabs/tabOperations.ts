@@ -37,14 +37,6 @@ export function isPanelDirty(panelId: string): boolean {
 }
 
 /**
- * Get dirty panels from a list of panel IDs
- */
-export function getDirtyPanels(panelIds: string[]): string[] {
-  const dirtyPanelIds = useProjectStore.getState().dirtyPanelIds
-  return panelIds.filter((id) => dirtyPanelIds.has(id))
-}
-
-/**
  * Close a single panel by ID
  * Does NOT handle dirty confirmation - caller should handle it
  */
@@ -104,20 +96,4 @@ export function getFilenameFromPanelId(panelId: string): string {
   }
 
   return 'Untitled'
-}
-
-/**
- * Build confirmation message for closing multiple dirty files
- */
-export function buildDirtyFilesMessage(dirtyPanelIds: string[]): string {
-  const count = dirtyPanelIds.length
-  if (count === 0) return ''
-
-  if (count === 1) {
-    const filename = getFilenameFromPanelId(dirtyPanelIds[0])
-    return `File "${filename}" has unsaved changes. Close anyway?`
-  }
-
-  const filenames = dirtyPanelIds.map(getFilenameFromPanelId).join(', ')
-  return `${count} files have unsaved changes: ${filenames}. Close anyway?`
 }

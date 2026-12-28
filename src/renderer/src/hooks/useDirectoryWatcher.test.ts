@@ -14,6 +14,9 @@ import { describe, it, expect, vi, beforeEach, afterEach, afterAll, type Mock } 
 import { renderHook, act, cleanup } from '@testing-library/react'
 import { useDirectoryWatcher } from './useDirectoryWatcher'
 import { DIRECTORY_WATCHER } from '../components/ProjectTree/constants'
+import { subscribeGlobalToasts, type GlobalToastPayload } from '../components/Toast/toastService'
+import { useProjectStore } from '../stores/useProjectStore'
+import { useTerminalStore } from '../stores/useTerminalStore'
 import { recordTreeReadMs } from '../utils/treeReadTiming'
 
 // Hoist logger mock so vi.mock can reference it
@@ -422,27 +425,88 @@ describe('useDirectoryWatcher hook', () => {
       })
     })
 
-    it('calls onProjectDeleted when project deletion event received', () => {
+    describe('when the project folder is gone', () => {
+      const GONE = 'It was moved, renamed or deleted, or its drive is not connected.'
       const onProjectDeleted = vi.fn()
+      let toasts: GlobalToastPayload[]
+      let unsubscribeToasts: () => void
 
-      renderHook(() =>
-        useDirectoryWatcher({
-          projectPath: '/proj',
-          initialLoadComplete: true,
-          isInternalOperationRef: { current: false },
-          onRefresh: vi.fn(),
-          onProjectDeleted,
-          onError: vi.fn()
-        })
-      )
-
-      const callback = mockOnProjectDeleted.mock.calls[0][0]
-
-      act(() => {
-        callback()
+      beforeEach(() => {
+        toasts = []
+        unsubscribeToasts = subscribeGlobalToasts((payload) => toasts.push(payload))
+      })
+      afterEach(() => {
+        unsubscribeToasts()
+        useProjectStore.getState().setEditorDirty('editor-a', false)
+        useTerminalStore.setState({ activeTerminalId: null, activityById: new Map(), userInputById: new Map() })
       })
 
-      expect(onProjectDeleted).toHaveBeenCalledTimes(1)
+      const watch = () =>
+        renderHook(() =>
+          useDirectoryWatcher({
+            projectPath: '/proj',
+            initialLoadComplete: true,
+            isInternalOperationRef: { current: false },
+            onRefresh: vi.fn(),
+            onProjectDeleted,
+            onError: vi.fn()
+          })
+        )
+      /** Main says that the folder is gone. */
+      const folderGone = (): Promise<void> => act(async () => mockOnProjectDeleted.mock.calls[0][0]())
+      const leaveUnsavedText = (): void => useProjectStore.getState().setEditorDirty('editor-a', true)
+      /** The user typed a command and it still writes: what a manual close asks about too. */
+      const runCommand = (): void => {
+        useTerminalStore.setState({ activeTerminalId: 'terminal-1' })
+        useTerminalStore.getState().markUserInput('terminal-1')
+        useTerminalStore.getState().markActivity('terminal-1')
+      }
+
+      it('calls onProjectDeleted when nothing would be lost', async () => {
+        watch()
+        await folderGone()
+        expect(onProjectDeleted).toHaveBeenCalledTimes(1)
+        expect(toasts).toEqual([])
+      })
+
+      it.each<[string, () => void, string]>([
+        [
+          'a tab has unsaved text (DT-006)',
+          leaveUnsavedText,
+          'Your unsaved changes are still in the editor: copy them, then close the project.'
+        ],
+        [
+          'a command runs in the terminal (CR-4)',
+          runCommand,
+          'A command still runs in the terminal: wait for it or stop it, then close the project.'
+        ],
+        [
+          'both are so',
+          () => {
+            leaveUnsavedText()
+            runCommand()
+          },
+          'Your unsaved changes are still in the editor, and a command still runs in the terminal: copy the changes, wait for the command or stop it, then close the project.'
+        ]
+      ])('keeps the project open with a message while %s', async (_what, arrange, reason) => {
+        watch()
+        arrange()
+        await folderGone()
+
+        expect(onProjectDeleted).not.toHaveBeenCalled()
+        // `duration: 0`: it stays until the user has read it
+        expect(toasts).toEqual([
+          { type: 'error', title: 'Project folder not found', message: `${GONE} ${reason}`, duration: 0 }
+        ])
+      })
+
+      it('does nothing when the project was changed while the terminal was asked', async () => {
+        const { unmount } = watch()
+        const answered = mockOnProjectDeleted.mock.calls[0][0]()
+        unmount()
+        await answered
+        expect(onProjectDeleted).not.toHaveBeenCalled()
+      })
     })
 
     it('calls onError when directory error event received', () => {

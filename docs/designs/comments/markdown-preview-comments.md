@@ -275,7 +275,7 @@ The look is the [Text highlights](../../design-system/system/foundations/highlig
 
 Same drawer at the inline end of the preview area, never over the editor. Under 640 px of preview pane it takes the whole width and "Show in preview" closes it first, as in HTML (owner decision, 2026-10-31). Rows show the kind noun and line (`List item · line 18`), the excerpt, the author line, and the selected phrase in quotes when there is one. Tags: "Not found", "Damaged", "Resolved", "Text changed". The rows are the HTML drawer's, recorded in the [Rows and lists](../../design-system/system/components/row/index.html#exceptions) card's Exceptions; the shell and filter move toward the [Drawer](../../design-system/system/patterns/drawer/index.html) pattern and the [Segmented control](../../design-system/system/components/segmented/index.html) (comments-v2).
 
-Empty: the [States](../../design-system/system/patterns/states/index.html) pattern's inline empty state (`.erf-state--inline`) where the first row would be – title "No comments in this file yet", hint "Select text and right-click, or turn on comment mode."
+Empty: the [States](../../design-system/system/patterns/states/index.html) pattern's inline empty state (`.erf-state--inline`) where the first row would be – "No comments yet. Turn on Select mode, then click a paragraph or select some text."
 
 ### 9.8 Microcopy (only what differs from HTML §10.10)
 
@@ -293,7 +293,7 @@ Empty: the [States](../../design-system/system/patterns/states/index.html) patte
 | Banner severity (spoken only) | "Warning: " · "Note: " |
 | Frontmatter | "You can't comment on the settings at the top of this file." |
 | Mode announce | "Comment mode on. Click a block, select text, or press Tab to pick one. Esc to leave." · "Showing {kind}, line {n}." |
-| Drawer empty | title "No comments in this file yet" · hint "Select text and right-click, or turn on comment mode." |
+| Drawer empty | "No comments yet. Turn on Select mode, then click a paragraph or select some text." |
 | Shortcut labels | from `formatShortcut`: "⌥⌘M" on macOS, "Ctrl+Alt+M" on Windows and Linux; Save "⌘Enter" / "Ctrl+Enter" |
 | Settings switch | "Comments in Markdown preview" – "Lets you add comments to text and blocks in the Markdown preview." |
 | Identity notice | Same text, with "file" for "HTML file" and without the sentence about page scripts (Markdown has none). |

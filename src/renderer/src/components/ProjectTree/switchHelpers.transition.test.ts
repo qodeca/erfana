@@ -239,7 +239,7 @@ describe('prepareProjectTransition', () => {
     const transition = await prepareProjectTransition('switch', confirm)
 
     expect(transition.terminalBusy).toBe(true)
-    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Active Terminal Session' }))
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Active terminal session' }))
   })
 
   it('unlocks, re-arms and rethrows when the flush itself throws', async () => {

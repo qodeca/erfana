@@ -3,14 +3,16 @@
 /**
  * Dialog Page Object Model.
  *
- * Covers the surfaces every modal shares (`BaseDialog`) plus the two shapes
- * the file-management journeys drive: the confirm dialog and the
+ * Covers the surfaces every modal shares (`BaseDialog`) plus the three shapes
+ * the journeys drive: the confirm dialog, the unsaved-changes dialog, and the
  * name-entry dialog behind New File / New Folder / Rename.
  *
  * Locator strategy, and why it differs per shape:
  *
  * - `ConfirmDialog` carries real testids (`DIALOG_CONFIRM`, `DIALOG_BTN_*`),
  *   so those are used directly.
+ * - `UnsavedChangesDialog` carries only the shared ones; its buttons are
+ *   addressed by their visible label.
  * - `FileSystemDialog` (new file / new folder / rename) carries none. Rather
  *   than reach for its CSS classes — which are styling, not a contract — this
  *   POM scopes to the shared `DIALOG_CONTAINER` and addresses the controls the
@@ -22,6 +24,7 @@
  *
  * @see src/renderer/src/components/Dialog/BaseDialog.tsx
  * @see src/renderer/src/components/Dialog/FileSystemDialog.tsx
+ * @see src/renderer/src/components/Dialog/UnsavedChangesDialog.tsx
  */
 
 import { Page, Locator, expect } from '@playwright/test'
@@ -30,6 +33,9 @@ import { byTestId } from '../utils/locators'
 
 /** The primary-button label `FileSystemDialog` renders per operation. */
 export type FileSystemDialogAction = 'Create' | 'Rename'
+
+/** The answers of the question about unsaved changes. A file that changed on disk has no Save. */
+export type UnsavedChangesAnswer = 'Save' | "Don't save" | 'Discard my changes' | 'Cancel'
 
 export class DialogPage {
   constructor(private readonly page: Page) {}
@@ -98,6 +104,25 @@ export class DialogPage {
   /** Decline a confirm dialog and wait for it to close. */
   async decline(): Promise<void> {
     await this.cancelButton().click()
+    await this.waitForClosed()
+  }
+
+  // ---------------------------------------------------------------------------
+  // UnsavedChangesDialog
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Wait for the question about unsaved changes.
+   *
+   * @param what - What the title names: a file, or for several `3 files`
+   */
+  async waitForUnsavedChanges(what: string): Promise<void> {
+    await expect(this.page.getByRole('dialog', { name: `Save changes to ${what}?`, exact: true })).toBeVisible({ timeout: 10_000 })
+  }
+
+  /** Answer the question about unsaved changes and wait for it to close. */
+  async answerUnsavedChanges(answer: UnsavedChangesAnswer): Promise<void> {
+    await this.container().getByRole('button', { name: answer, exact: true }).click()
     await this.waitForClosed()
   }
 

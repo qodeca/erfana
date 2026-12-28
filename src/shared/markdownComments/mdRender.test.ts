@@ -31,6 +31,7 @@ describe('the kind parses with the preview pipeline', () => {
       'remark-parse',
       'remark-gfm',
       'remark-breaks (when the setting is on)',
+      'remarkUntrustedMarkers (capture marker lines as text)',
       'remark-rehype (allowDangerousHtml)',
       'rehype-raw',
       'rehype-sanitize (PREVIEW_SANITIZE_SCHEMA)'

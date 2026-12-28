@@ -67,7 +67,9 @@ vi.mock('@dnd-kit/core', async () => {
  * mocked `useDialog` must read it at render time rather than close over it.
  */
 const dialog = vi.hoisted(() => ({
-  showConfirm: null as any
+  showConfirm: null as any,
+  showNewFile: vi.fn(),
+  showNewFolder: vi.fn()
 }))
 
 vi.mock('../Dialog', async () => {
@@ -77,8 +79,8 @@ vi.mock('../Dialog', async () => {
     useDialog: () => ({
       showConfirm: dialog.showConfirm,
       showRename: vi.fn(),
-      showNewFile: vi.fn(),
-      showNewFolder: vi.fn(),
+      showNewFile: dialog.showNewFile,
+      showNewFolder: dialog.showNewFolder,
       showDropMode: vi.fn(),
       showConflict: vi.fn(),
       showAlert: vi.fn(),
@@ -127,6 +129,8 @@ const fileApi = {
   onProjectChanged: vi.fn(),
   moveItem: vi.fn(async () => ({ path: '/moved' })),
   copyItem: vi.fn(async () => ({ path: '/copied' })),
+  createFile: vi.fn(async ({ dirPath, name }: { dirPath: string; name: string }) => `${dirPath}/${name}`),
+  createFolder: vi.fn(async ({ dirPath, name }: { dirPath: string; name: string }) => `${dirPath}/${name}`),
   checkConflict: vi.fn(async () => false),
   closeProject: vi.fn(async () => undefined),
   selectExternalFiles: vi.fn(async () => null),
@@ -134,6 +138,7 @@ const fileApi = {
 }
 
 let onProjectChangedCallback: ((data: { newPath: string | null; oldPath: string | null }) => void) | null = null
+let onProjectDeletedCallback: (() => unknown) | null = null
 let toasts: GlobalToastPayload[] = []
 let unsubscribeToasts: (() => void) | null = null
 
@@ -154,7 +159,10 @@ function setupMockApi() {
       pause: vi.fn(async () => ({ success: true })),
       resume: vi.fn(async () => ({ success: true })),
       onDirectoryChanged: () => () => {},
-      onProjectDeleted: () => () => {},
+      onProjectDeleted: (cb: () => unknown) => {
+        onProjectDeletedCallback = cb
+        return () => {}
+      },
       onDirectoryError: () => () => {}
     },
     gitWatcher: {
@@ -256,6 +264,8 @@ beforeEach(() => {
   onProjectChangedCallback = null
   dnd.onDragEnd = null
   dialog.showConfirm = vi.fn(async () => false)
+  dialog.showNewFile.mockResolvedValue('new.md')
+  dialog.showNewFolder.mockResolvedValue('new')
   toasts = []
   unsubscribeToasts = subscribeGlobalToasts((payload) => toasts.push(payload))
   setupMockApi()
@@ -520,5 +530,73 @@ describe('ProjectTree paste keyboard shortcut', () => {
       })
     })
     expect(dialog.showConfirm).not.toHaveBeenCalled()
+  })
+
+  it('says that the item moved after a cut, whose paste empties the clipboard', async () => {
+    await renderWithProject()
+
+    clickRow(`${PROJECT_PATH}/folder1`)
+    await act(async () => {
+      useClipboardStore.getState().cut(`${PROJECT_PATH}/other.md`, 'other.md', 'file')
+    })
+    await act(async () => {
+      pressKey('v')
+    })
+
+    await waitFor(() => {
+      expect(toasts).toContainEqual(expect.objectContaining({ type: 'success', message: 'Item moved' }))
+    })
+    expect(useClipboardStore.getState().hasClipboard()).toBe(false)
+  })
+})
+
+// --------------------------------------------------------------------------
+// Toolbar: new file and new folder
+// --------------------------------------------------------------------------
+
+describe('ProjectTree toolbar New file and New folder', () => {
+  /** Selects the folder `selected`, then presses both buttons. */
+  async function createBoth(selected: string | null): Promise<void> {
+    await renderWithProject()
+    if (selected !== null) clickRow(selected)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create new markdown file' }))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create new folder' }))
+    })
+  }
+
+  it.each([
+    ['the selected folder', `${PROJECT_PATH}/folder1`, `${PROJECT_PATH}/folder1`],
+    ['the project when no folder is selected', null, PROJECT_PATH]
+  ])('create in %s', async (_what, selected, dirPath) => {
+    await createBoth(selected)
+
+    expect(fileApi.createFile).toHaveBeenCalledExactlyOnceWith({ dirPath, name: 'new.md' })
+    expect(fileApi.createFolder).toHaveBeenCalledExactlyOnceWith({ dirPath, name: 'new' })
+  })
+})
+
+// --------------------------------------------------------------------------
+// The project folder is gone
+// --------------------------------------------------------------------------
+
+describe('ProjectTree when the project folder is gone', () => {
+  it('closes the project and says why', async () => {
+    await renderWithProject()
+
+    await act(async () => {
+      await onProjectDeletedCallback?.()
+    })
+
+    expect(fileApi.closeProject).toHaveBeenCalledOnce()
+    await waitFor(() => {
+      expect(toasts).toContainEqual({
+        type: 'error',
+        title: 'Project folder not found',
+        message: 'It was moved, renamed or deleted, or its drive is not connected.'
+      })
+    })
   })
 })

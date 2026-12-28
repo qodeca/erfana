@@ -129,10 +129,10 @@ describe('confinePath', () => {
    * `allowBuildDirs` is the link-routing relaxation (sd-074b §3.2). It skips the
    * build-directory rule ONLY.
    *
-   * An earlier revision spelled this `allowExcluded` and gated `hasDotSegment`
+   * An earlier revision spelled this `allowExcluded` and gated the dot rule
    * on the same flag, so an untrusted page could open `.env` in the editor by
    * clicking a link (lens review F2). These tests exist to keep the two rules
-   * apart — the dot-segment cases below FAIL against that revision.
+   * apart — the secret cases below FAIL against that revision.
    */
   describe('allowBuildDirs', () => {
     it('opens a file inside a build directory', async () => {
@@ -150,24 +150,24 @@ describe('confinePath', () => {
       })
     })
 
-    it('still refuses a dotfile at the root', async () => {
+    it('still refuses a secret file at the root', async () => {
       await writeFile(join(realRoot, '.env'), 'SECRET=1')
       const verdict = await confinePath(realRoot, join(realRoot, '.env'), {
         allowBuildDirs: true
       })
-      expect(verdict).toEqual({ ok: false, reason: 'excluded' })
+      expect(verdict).toEqual({ ok: false, reason: 'secret' })
     })
 
-    it('still refuses a file inside a dot-directory', async () => {
+    it('still refuses a file inside a secret folder', async () => {
       await mkdir(join(realRoot, '.git'))
       await writeFile(join(realRoot, '.git', 'config'), '[core]')
       const verdict = await confinePath(realRoot, join(realRoot, '.git', 'config'), {
         allowBuildDirs: true
       })
-      expect(verdict).toEqual({ ok: false, reason: 'excluded' })
+      expect(verdict).toEqual({ ok: false, reason: 'secret' })
     })
 
-    it('still refuses a dotfile nested inside an allowed build directory', async () => {
+    it('still refuses a secret file nested inside an allowed build directory', async () => {
       await mkdir(join(realRoot, 'node_modules', 'pkg'), { recursive: true })
       await writeFile(join(realRoot, 'node_modules', 'pkg', '.npmrc'), 'token=1')
       const verdict = await confinePath(
@@ -175,7 +175,7 @@ describe('confinePath', () => {
         join(realRoot, 'node_modules', 'pkg', '.npmrc'),
         { allowBuildDirs: true }
       )
-      expect(verdict).toEqual({ ok: false, reason: 'excluded' })
+      expect(verdict).toEqual({ ok: false, reason: 'secret' })
     })
 
     it('still refuses a symlink that resolves outside the root', async () => {
@@ -222,11 +222,11 @@ describe('resolveConfined', () => {
     expect(result).toEqual({ ok: false, status: 404, reason: 'missing-local-file' })
   })
 
-  it('returns 403 excluded-path for a file inside .git', async () => {
+  it('returns 403 secret-file for a file inside .git', async () => {
     await mkdir(join(realRoot, '.git'))
     await writeFile(join(realRoot, '.git', 'config'), '[core]')
     const result = await resolveConfined(realRoot, ['.git', 'config'])
-    expect(result).toEqual({ ok: false, status: 403, reason: 'excluded-path' })
+    expect(result).toEqual({ ok: false, status: 403, reason: 'secret-file' })
   })
 
   it('returns 403 path-escape when an intermediate directory symlinks outside', async () => {

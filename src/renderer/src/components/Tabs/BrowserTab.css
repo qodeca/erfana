@@ -9,6 +9,7 @@
  */
 
 .erf-brw-tab {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -49,6 +50,26 @@
 .dv-active-tab .erf-brw-tab__kind,
 .dv-active-tab .erf-brw-tab__icon {
   color: var(--color-text-primary);
+}
+
+/* A page box waits in this tab: the unsaved dot's place, size and colour (EditorTab.css), and like it no width. */
+.erf-brw-tab__waiting {
+  position: absolute;
+  left: var(--space-1);
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--border-radius-circle);
+  background-color: var(--color-text-primary);
+}
+
+/* What the dot says, in words: part of the tab's name, takes no room. */
+.erf-brw-tab__waiting-name {
+  position: absolute;
+  width: var(--border-width);
+  height: var(--border-width);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 img.erf-brw-tab__icon {

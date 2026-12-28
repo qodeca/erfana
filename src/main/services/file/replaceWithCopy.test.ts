@@ -44,14 +44,22 @@ describe('replaceWithCopy', () => {
 
   it.each([
     ['the copy fails', { sourcePath: '/no/such/file.md' }],
-    ['the folder changed meanwhile', { recheck: () => Promise.reject(new Error('changed')) }],
-    ['the trash refuses', { trash: () => Promise.reject(new Error('no trash')) }]
+    ['the folder changed meanwhile', { recheck: () => Promise.reject(new Error('changed')) }]
   ])('leaves the old file alone when %s', async (_why, change) => {
     await expect(replaceWithCopy({ sourcePath, targetPath, trash, recheck, ...change })).rejects.toThrow()
 
     expect(await readFile(targetPath, 'utf8')).toBe('old')
     expect(await readdir(folder)).toEqual(['note.md'])
     expect(trash).not.toHaveBeenCalled()
+  })
+
+  it('leaves the old file alone when the trash refuses', async () => {
+    const refusing = vi.fn(() => Promise.reject(new Error('no trash')))
+    await expect(replaceWithCopy({ sourcePath, targetPath, trash: refusing, recheck })).rejects.toThrow(/cannot go to the/)
+
+    expect(refusing).toHaveBeenCalledExactlyOnceWith(targetPath)
+    expect(await readFile(targetPath, 'utf8')).toBe('old')
+    expect(await readdir(folder)).toEqual(['note.md'])
   })
 
   it('never writes over a file that took the name meanwhile, and says where the old one is', async () => {

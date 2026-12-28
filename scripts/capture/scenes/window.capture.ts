@@ -10,7 +10,6 @@ import { expect, test } from '@playwright/test'
 import { TEST_IDS } from '../../../src/renderer/src/constants/testids'
 import { blurAll, launch, openFile, openProject, visible } from '../lib/app'
 import { anySelected, drawTitleTooltip, removeDrawnTooltips, shot } from '../lib/shots'
-import { ptyLength, typeLine, waitForShellPrompt } from '../lib/terminal'
 
 const ROWS = ['several-windows/quit-confirmation', 'the-window/tab-menu', 'the-window/activity-bars']
 
@@ -38,12 +37,8 @@ test('window', async () => {
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
 
-    // Quit with an unsaved file and a terminal typed into moments ago. The
-    // quit request is the one the main process sends on Cmd+Q; Cancel keeps
-    // the app running.
-    const from = await ptyLength(page)
-    await typeLine(page, 'ls handbook')
-    await waitForShellPrompt(page, { from })
+    // Quit with an unsaved file. The quit request is the one the main process
+    // sends on Cmd+Q; Cancel keeps the app running.
     await openFile(cap, 'handbook/getting-involved.md', 'source')
     await visible(page, TEST_IDS.EDITOR_MONACO).locator('.view-line').first().click({ position: { x: 1, y: 4 } })
     await page.keyboard.press('End')
@@ -51,9 +46,9 @@ test('window', async () => {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('quit:requested', { reason: 'close' }))
     const dialog = page.getByTestId(TEST_IDS.DIALOG_CONTAINER)
     await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('active terminal')
+    await expect(dialog).toContainText('getting-involved.md')
     await shot(cap, 'several-windows/quit-confirmation', { crop: dialog, pad: 16 })
-    await page.getByTestId(TEST_IDS.DIALOG_BTN_CANCEL).click()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
   } finally {
     await cap.close()
   }

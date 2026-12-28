@@ -11,7 +11,7 @@
  * @module DockLayout/hooks/useActiveTabInView
  */
 import { useEffect } from 'react'
-import { ACTIVE_TAB_CLASS, isTabInView, revealTab, TAB_STRIP, tabsOf } from '../tabStrip'
+import { ACTIVE_TAB_CLASS, isTabInView, revealTab, TAB_OVERFLOW_BUTTON, TAB_STRIP, tabsOf } from '../tabStrip'
 
 /** Dockview's own scrollbar, drawn under the tabs. */
 const TAB_SCROLLBAR = '.dv-scrollbar-horizontal'
@@ -25,15 +25,26 @@ const TAB_SCROLLBAR = '.dv-scrollbar-horizontal'
 export function useActiveTabInView(areaRef: React.RefObject<HTMLElement>): void {
   useEffect(() => {
     // Dockview makes its strip in its own effect; a child's effects run first, so it is here.
-    const strip = areaRef.current?.querySelector(TAB_STRIP)
+    const area = areaRef.current
+    const strip = area?.querySelector(TAB_STRIP)
     const scroller = strip?.parentElement
-    if (!strip || !scroller) return undefined
+    if (!area || !strip || !scroller) return undefined
 
     let follow = true
     const activeTab = (): Element | null => strip.querySelector(`:scope > .${ACTIVE_TAB_CLASS}`)
+    /**
+     * Dockview counts the hidden tabs when the strip scrolls or changes size, not when a tab does, so its number
+     * went stale. No loop: a tab that is a rounding error too wide must not bring the button to a strip that
+     * dockview itself says has room – dockview would take it away, and the strip would change size each time.
+     */
+    const recount = (): void => {
+      const hasButton = area.querySelector(TAB_OVERFLOW_BUTTON) !== null
+      if (hasButton || strip.scrollWidth > strip.clientWidth) strip.dispatchEvent(new Event('scroll'))
+    }
     const reveal = (): void => {
       const tab = follow ? activeTab() : null
       if (tab) revealTab(strip, tab)
+      recount()
     }
 
     const sizes = new ResizeObserver(reveal)

@@ -143,6 +143,41 @@ describe('GlobalSettingsService', () => {
       expect(settings.logging.level).toBe('info')
     })
 
+    /** `initialize()` with a settings file of this text on disk */
+    async function initializeWith(content: string): Promise<void> {
+      vi.mocked(mkdir).mockResolvedValue(undefined)
+      vi.mocked(access).mockResolvedValue(undefined)
+      vi.mocked(readFile).mockResolvedValue(content)
+      vi.mocked(writeFile).mockResolvedValue(undefined)
+      await service.initialize()
+    }
+
+    it.each(['{ broken', '{"logging":{"level":"invalid-level"}}'])(
+      'keeps a notice for the user about a damaged file (%s), and gives it once (DT-049)',
+      async (content) => {
+        vi.mocked(copyFile).mockResolvedValue(undefined)
+        await initializeWith(content)
+        expect(service.takeResetNotice()).toBe(
+          'Your settings file was damaged, so all settings are back to their defaults. ' +
+            'The old file is kept as settings.json.bak in the .erfana folder in your home folder.'
+        )
+        expect(service.takeResetNotice()).toBeNull()
+      }
+    )
+
+    it('does not promise a copy of the damaged file when none could be made', async () => {
+      vi.mocked(copyFile).mockRejectedValue(new Error('ENOSPC'))
+      await initializeWith('{ broken')
+      const notice = service.takeResetNotice()
+      expect(notice).toContain('The old file could not be kept.')
+      expect(notice).not.toContain('settings.json.bak')
+    })
+
+    it('has no notice after a healthy load', async () => {
+      await initializeWith('{"logging":{"level":"debug"}}')
+      expect(service.takeResetNotice()).toBeNull()
+    })
+
     it('recovers from Zod validation errors', async () => {
       const invalidSettings = JSON.stringify({
         logging: { level: 'invalid-level' }

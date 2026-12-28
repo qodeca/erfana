@@ -201,7 +201,7 @@ test.describe('Folder refused as a project (troubleshooting.md)', () => {
       await control(window, 'Open project').click()
       await expect(window.getByText('here.md', { exact: true }).first()).toBeVisible({ timeout: 15_000 })
       await control(window, 'Close project').click()
-      const closeAnyway = window.getByRole('button', { name: 'Close Anyway', exact: true })
+      const closeAnyway = window.getByRole('button', { name: 'Close anyway', exact: true })
       const openOnHome = control(window, 'Open project')
       await expect(openOnHome.or(closeAnyway).first()).toBeVisible({ timeout: 15_000 })
       if (await closeAnyway.isVisible()) await closeAnyway.click()

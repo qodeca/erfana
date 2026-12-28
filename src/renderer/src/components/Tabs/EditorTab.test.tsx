@@ -39,11 +39,14 @@ vi.mock('../../stores/useProjectStore', () => ({
 }))
 
 // Mock useDialog
-const mockShowConfirm = vi.fn().mockResolvedValue(true)
+const mockShowConfirm = vi.fn()
+/** The question with Save, Don't save and Cancel */
+const mockShowUnsavedChanges = vi.fn().mockResolvedValue('discard')
 
 vi.mock('../Dialog', () => ({
   useDialog: () => ({
-    showConfirm: mockShowConfirm
+    showConfirm: mockShowConfirm,
+    showUnsavedChanges: mockShowUnsavedChanges
   })
 }))
 
@@ -304,7 +307,7 @@ describe('EditorTab', () => {
 
       await user.click(closeButton)
 
-      expect(mockShowConfirm).not.toHaveBeenCalled()
+      expect(mockShowUnsavedChanges).not.toHaveBeenCalled()
       expect(props.api.close).toHaveBeenCalled()
     })
 
@@ -312,26 +315,23 @@ describe('EditorTab', () => {
       const user = userEvent.setup()
       const props = createMockProps({ panelId: 'dirty-panel', filePath: '/project/dirty.md' })
       mockDirtyPanelIds.add('dirty-panel')
-      mockShowConfirm.mockResolvedValue(true)
+      mockShowUnsavedChanges.mockResolvedValue('discard')
 
       render(<EditorTab {...props} />)
       const closeButton = screen.getByRole('button', { name: /Close/ })
 
       await user.click(closeButton)
 
-      expect(mockShowConfirm).toHaveBeenCalledWith({
-        title: 'Unsaved Changes',
-        message: 'File "dirty.md" has unsaved changes. Close anyway?',
-        confirmLabel: 'Close Without Saving',
-        danger: true
-      })
+      expect(mockShowUnsavedChanges).toHaveBeenCalledWith({ fileName: 'dirty.md', variant: 'save', closes: 'this' })
+      // The plain question has no Save button (DT-059)
+      expect(mockShowConfirm).not.toHaveBeenCalled()
     })
 
-    it('should close panel when user confirms in dialog', async () => {
+    it('should close panel when the answer is not to save', async () => {
       const user = userEvent.setup()
       const props = createMockProps({ panelId: 'dirty-panel' })
       mockDirtyPanelIds.add('dirty-panel')
-      mockShowConfirm.mockResolvedValue(true)
+      mockShowUnsavedChanges.mockResolvedValue('discard')
 
       render(<EditorTab {...props} />)
       const closeButton = screen.getByRole('button', { name: /Close/ })
@@ -346,7 +346,7 @@ describe('EditorTab', () => {
       const user = userEvent.setup()
       const props = createMockProps({ panelId: 'dirty-panel' })
       mockDirtyPanelIds.add('dirty-panel')
-      mockShowConfirm.mockResolvedValue(false)
+      mockShowUnsavedChanges.mockResolvedValue('cancel')
 
       render(<EditorTab {...props} />)
       const closeButton = screen.getByRole('button', { name: /Close/ })
@@ -398,7 +398,7 @@ describe('EditorTab', () => {
     it('should show confirmation on middle-click when dirty', async () => {
       const props = createMockProps({ panelId: 'dirty-panel' })
       mockDirtyPanelIds.add('dirty-panel')
-      mockShowConfirm.mockResolvedValue(false)
+      mockShowUnsavedChanges.mockResolvedValue('cancel')
 
       render(<EditorTab {...props} />)
       const tab = screen.getByTitle(/document\.md/)
@@ -412,7 +412,7 @@ describe('EditorTab', () => {
       tab.dispatchEvent(auxClickEvent)
 
       await vi.waitFor(() => {
-        expect(mockShowConfirm).toHaveBeenCalled()
+        expect(mockShowUnsavedChanges).toHaveBeenCalled()
       })
     })
 

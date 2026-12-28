@@ -6,6 +6,18 @@ import { z } from 'zod'
 export const EditCommandSchema = z.enum(['undo', 'redo', 'selectAll'])
 export type EditCommand = z.infer<typeof EditCommandSchema>
 
+/** What main tells the window when an Edit menu command was picked. */
+export const EditCommandEventSchema = z.object({
+  command: EditCommandSchema,
+  /**
+   * `true` when main could not run the engine's own command, because only the
+   * window knows whether its page or a `<webview>` in it has the focus. The
+   * window then runs it too.
+   */
+  runEngineCommand: z.boolean()
+})
+export type EditCommandEvent = z.infer<typeof EditCommandEventSchema>
+
 /**
  * Shared contract for the preload `appMenu` bridge.
  *
@@ -14,5 +26,5 @@ export type EditCommand = z.infer<typeof EditCommandSchema>
  */
 export interface AppMenuBridge {
   /** An Edit menu command was picked; returns the unsubscribe function. */
-  onEditCommand(callback: (command: EditCommand) => void): () => void
+  onEditCommand(callback: (event: EditCommandEvent) => void): () => void
 }

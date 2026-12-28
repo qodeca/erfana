@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { UnsavedChangesDialogResult } from '../components/Dialog/types'
 import { showGlobalToast } from '../components/Toast/toastService'
-import { editorSaveRegistry } from '../services/editorSaveRegistry'
+import { editorSaveRegistry, FLUSH_TAB_TIMEOUT_MS } from '../services/editorSaveRegistry'
 import { useProjectStore } from '../stores/useProjectStore'
 import { closeUnsavedTab } from './closeUnsavedTab'
 
@@ -14,10 +14,11 @@ const ID = 'editor-notes'
 const setDirty = (dirty: boolean): void => useProjectStore.getState().setEditorDirty(ID, dirty)
 
 /** A tab with unsaved words, and the user's answer about it. */
-function closeWith(answer: UnsavedChangesDialogResult, { saves = true, conflict = () => false }: { saves?: boolean; conflict?: () => boolean } = {}) {
+function closeWith(answer: UnsavedChangesDialogResult, { saves = true, never = false, conflict = () => false }: { saves?: boolean; never?: boolean; conflict?: () => boolean } = {}) {
   const events: string[] = []
   const save = vi.fn(async () => {
     events.push('save')
+    if (never) await new Promise(() => undefined)
     if (saves) setDirty(false)
     return saves
   })
@@ -78,4 +79,20 @@ it('a file that changed on disk is never offered Save, nor written when it chang
   const late = closeWith('save', { conflict: () => asked || !(asked = true) })
   expect(await late.closed).toBe(false)
   expect(late.events).toEqual(['hold', 'release'])
+  expect(showGlobalToast).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ title: 'Not saved', message: 'notes.md changed on disk. Open the tab and choose which version to keep.' })
+  )
+})
+
+it('a disk that never answers keeps the tab, says so and gives autosave back', async () => {
+  vi.useFakeTimers()
+  try {
+    const stuck = closeWith('save', { never: true })
+    await vi.advanceTimersByTimeAsync(FLUSH_TAB_TIMEOUT_MS)
+    expect(await stuck.closed).toBe(false)
+    expect(stuck.events).toEqual(['hold', 'save', 'release'])
+    expect(showGlobalToast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'Could not save notes.md' }))
+  } finally {
+    vi.useRealTimers()
+  }
 })

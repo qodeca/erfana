@@ -47,6 +47,31 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2017 Daniel Imms", "2018 Microsoft Corporation"]
 SPDX-License-Identifier = "MIT"
 
+# The Markdown parser patches carry upstream parser code (MIT) with a faster step: each keeps its package's licence.
+[[annotations]]
+path = "patches/micromark+4.0.3.patch"
+precedence = "override"
+SPDX-FileCopyrightText = "Titus Wormer"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "patches/mdast-util-from-markdown+2.0.3.patch"
+precedence = "override"
+SPDX-FileCopyrightText = "Titus Wormer"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "patches/vfile-location+5.0.3.patch"
+precedence = "override"
+SPDX-FileCopyrightText = "2016 Titus Wormer"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "patches/hast-util-raw++parse5+7.3.0.patch"
+precedence = "override"
+SPDX-FileCopyrightText = "2013-2019 Ivan Nikulin"
+SPDX-License-Identifier = "MIT"
+
 # HTML Preview comment fixtures (docs/designs/comments/html-preview-comments.md § 12.3):
 # golden blocks, compat pages, their .expected.json results, the SHA-256 lock
 # and the agent-review pages. Most are byte-exact text that cannot carry an

@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Page dialogs – `alert`, `confirm`, `prompt` – in v1 (spec 025, 025-FR-058;
- * ADR 0011 decision 7 and its commit-8 probe, ADR 0011 accepted 2026-11-03;
- * owner decision Q6 in solution design § 11).
+ * Page message boxes – `alert` and `confirm` – and the hang probe (spec 025,
+ * 025-FR-058, 025-FR-056; ADR 0011 decision 7).
  *
- * The commit-8 probe showed that Electron always opens its own box for a
- * page's `alert` and `confirm`, even when a CDP client answers the dialog,
- * and that `prompt()` throws. Erfana's own dialog in the strip cannot
- * replace them without patching Electron, so v1 ships the native dialogs
- * (owner decision Q6, accepted with ADR 0011 on 2026-11-03). What Erfana still
- * does is make the hang probe aware of them: with the `Page` domain on, the
- * top target reports `Page.javascriptDialogOpening` and `…Closed`, and the
- * tab's CDP session suspends the probe while a dialog waits
- * (`cdp/BrowserCdpSession.ts`), so a page blocked on a native dialog is never
- * reported as "not responding". `safeDialogs: true` (025-NFR-001) gives the
- * native box Electron's own "prevent more dialogs" checkbox.
+ * Erfana answers them itself, as a row of the tab (`pageDialogRow.ts`) or a box
+ * on the popup alone (`popups/popupDialogBox.ts`); both take the place of
+ * Electron's internal `-run-dialog` listener. A CDP client cannot do that: the
+ * commit-8 probe showed that Electron opens its own box even when the client
+ * answers. CDP only tells the hang probe: with the `Page` domain on, the top
+ * target reports `Page.javascriptDialogOpening` and `…Closed`, and the tab's
+ * CDP session suspends the probe while a box waits (`cdp/BrowserCdpSession.ts`),
+ * so a page that waits for the user is never reported as "not responding".
  */
 import { logger } from '../../LoggingService'
 

@@ -1,5 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. */
+/* The standard ring (docs/design-system/system/foundations/focus.html), inset as on the tabs beside it */
+.dv-tabs-overflow-dropdown-root:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-border-focus);
+  outline-offset: calc(var(--space-1) * -1);
+}
+
 /* The shared menu, bounded: there is no limit to the number of tabs or to the length of a page title. */
 .tab-overflow-menu {
   max-width: calc(var(--space-20) * 8);
@@ -11,5 +17,6 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  /* One line, with every space of the name, as on its tab */
+  white-space: pre;
 }

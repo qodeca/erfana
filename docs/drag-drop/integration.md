@@ -11,27 +11,19 @@
 **Solution**: Pause watcher → execute operation → refresh tree → resume watcher
 
 ```typescript
-// ProjectTree.tsx – handleDragEnd (shape; the pause/resume pair lives in withWatcherPause.ts)
-const handleDragEnd = async (event: DragEndEvent) => {
-  cancelAutoExpandTimer()
-  setActiveId(null)
-  setOverId(null)
-  // Drop on the terminal → insert the path; same-folder drop → end quietly;
-  // descendant / project-root drops → "Invalid Move" toast...
+// ProjectTree/moveByDrag.ts (shape). handleDragEnd in ProjectTree.tsx calls it after its own checks:
+// drop on the terminal → insert the path; same-folder drop → end quietly;
+// descendant / project-root drops → "Invalid Move" toast
+const answer = await askToReplace(ctx, targetFolder, item) // "Replace Item" when the name is taken
+if (answer === 'cancel') return
 
-  try {
-    const result = await withWatcherPause(projectPath, isInternalOperation, setFileOperationLoading, async () => {
-      const moveResult = await fileGateway.moveItem({ sourcePath, targetParentPath: targetParent })
-      await refreshProjectTree() // refresh inside the pause
-      return moveResult
-    })
-    refreshGitStatus()
-    showGlobalToast({ title: 'Success', message: 'Item moved successfully', type: 'success' })
-    // a symlink gets a 'Symlink Moved' warning toast instead
-  } catch (err) {
-    showGlobalToast({ title: 'Error', message: formatFileOperationError(err, 'move'), type: 'error' })
-  }
-}
+const result = await ctx.withWatcherPause(async () => {
+  // moveWithTabs: the open tabs of the item follow it to its new path
+  const moved = await ctx.moveWithTabs(item.path, move, ({ path }) => path)
+  await ctx.refreshProjectTree() // refresh inside the pause
+  return moved
+})
+// then the git refresh and a toast: 'Success', or 'Symlink Moved' for a symlink
 // withWatcherPause pauses the directory watcher before the operation, marks it as
 // internal, and resumes on both the success and the error path.
 ```
@@ -129,7 +121,7 @@ The menu is assembled by `ContextMenuFactory` (`context-menu/`) from these comma
 - **Location**: `src/main/services/FileService.ts`
 - **New Methods**: `moveItem()`, `copyItem()`, `checkNameConflict()`
 - **Validation**: circular move prevention, project-root guard, name check (`assertValidUserFilename`); project boundary checks are in the IPC layer
-- **Dependencies**: `services/file/` (`moveEntry`, `replaceEntry`), SymlinkDetector
+- **Dependencies**: `services/file/` (`moveEntry`, `replaceViaTrash`), SymlinkDetector
 
 ### IPC Layer
 - **Location**: `src/main/ipc/file-handlers.ts`
@@ -172,11 +164,12 @@ User drags file
   → Drop indicator shows target location
   → handleDragEnd executes:
       1. Clear drag state
-      2. Pause watcher
-      3. Call IPC moveItem handler
-      4. FileService.moveItem executes
-      5. Refresh tree from disk
-      6. Resume watcher
+      2. checkConflict → "Replace Item" dialog if needed
+      3. Pause watcher
+      4. Call IPC moveItem handler; the item's open tabs follow it
+      5. FileService.moveItem executes
+      6. Refresh tree from disk
+      7. Resume watcher
 ```
 
 ### Keyboard Cut/Paste Operation
@@ -213,7 +206,7 @@ Errors propagate through layers:
 3. **Renderer** receives error, shows toast notification
 4. **Watcher** always resumes in finally block
 
-**Errors thrown by `FileService.moveItem`** (after a drag, the renderer passes them through `formatFileOperationError` in `src/renderer/src/utils/errorUtils.ts` before the toast):
+**Errors thrown by `FileService.moveItem`** (after a drag, the renderer passes them through `formatFileOperationError` in `src/renderer/src/utils/errorUtils.ts` before the toast; a paste does the same through `formatPasteFailure`):
 - "Cannot move a folder into its own subfolder"
 - "An item named "<name>" already exists in the target location" – the toast reads "An item with this name already exists"
 - "Cannot move the project root directory"
@@ -221,7 +214,7 @@ Errors propagate through layers:
 - "Target must be a directory"
 - "Move failed: Could not delete source item. Operation rolled back." (cross-filesystem copy+delete, from `undoCopy`), "Could not move "<name>". The original is unchanged, but a copy may remain in the new folder.", or "Could not finish moving "<name>". A full copy is in the new folder…" when the original is no longer complete
 - `"<name>" changed while Erfana copied it, so it was not moved. Try again.` (cross-filesystem, from `moveEntry`), or `The other disk cannot hold everything in "<name>"…` when the copy misses an entry
-- After a drag, permission errors (`EACCES` / `EPERM`) become "Permission denied: cannot move item" and a missing item "Item not found"; a paste shows the error message as thrown (the clipboard store catches it and the toast shows `result.error`)
+- After a drag, permission errors (`EACCES` / `EPERM`) become "Permission denied: cannot move item" and a missing item "Item not found"; after a paste the first one reads "Permission denied: cannot paste item"
 - A path outside the project is refused by the IPC confinement layer before `FileService` runs
 
 ## Document import integration

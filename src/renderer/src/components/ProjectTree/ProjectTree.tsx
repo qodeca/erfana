@@ -28,7 +28,7 @@ import { useProjectStore } from '../../stores/useProjectStore'
 import type { FileNode as TreeNode, FileNodeDirectory, MenuContext } from './context-menu/types'
 import { ContextMenuFactory, toContextMenuItems } from './context-menu/factory'
 import { deleteCommandFor, pasteCommandFor } from './context-menu/fileRowCommands'
-import { NewFileInDirectoryCommand, NewFolderInDirectoryCommand, askToReplace } from './context-menu/commands'
+import { NewFileInDirectoryCommand, NewFolderInDirectoryCommand } from './context-menu/commands'
 import { withNameCheck } from './context-menu/nameCheck'
 import {
   DndContext,
@@ -47,13 +47,14 @@ import { useClipboardStore } from '../../stores/useClipboardStore'
 import { formatFileOperationError } from '../../utils/errorUtils'
 import { DRAG_DROP, AUTO_EXPAND, PROJECT_FILTER_PANEL_ID } from './constants'
 import { withWatcherPause } from './withWatcherPause'
-import { renameWithOpenTabs } from './renameWithOpenTabs'
+import { moveWithOpenTabs } from './renameWithOpenTabs'
+import { moveByDrag } from './moveByDrag'
 import { useLazyFolderChildren } from './useLazyFolderChildren'
 import { logger } from '../../utils/logger'
 import { getLastSeenProjectGeneration } from '../../services/projectGeneration'
 import { useTerminalStore } from '../../stores/useTerminalStore'
 import { TEST_IDS as TERMINAL_TEST_IDS } from '../../constants/testids'
-import { useDirectoryWatcher } from '../../hooks/useDirectoryWatcher'
+import { PROJECT_FOLDER_GONE, useDirectoryWatcher } from '../../hooks/useDirectoryWatcher'
 import { useProjectManagementContext, useProjectChangedEffect } from '../../context/ProjectManagementContext'
 import { useImport } from '../../hooks/useImport'
 import { runToolbarImport } from './toolbarImport.logic'
@@ -296,8 +297,8 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
         // After the close: the change of project takes away the toasts raised before it
         .then(() => showGlobalToast({
           type: 'error',
-          title: 'Project Deleted',
-          message: 'Project folder no longer exists'
+          title: PROJECT_FOLDER_GONE.title,
+          message: PROJECT_FOLDER_GONE.message
         }))
       setExpandedFolders(new Set())
     },
@@ -726,54 +727,7 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
       return
     }
 
-    // The name is taken: the same question as a pasted cut
-    const dragged = { name: getBasename(sourcePath), type: findNode(sourcePath)?.type ?? null }
-    const answer = await askToReplace({ api: fileGateway, dialogs: { showConfirm } }, targetParent, dragged)
-    if (answer === 'cancel') return
-    const replaces = answer === 'replace'
-
-    try {
-      const result = await withWatcherPause(projectPath, isInternalOperation, setFileOperationLoading, async () => {
-        // Execute move
-        const moveResult = await fileGateway.moveItem({
-          sourcePath,
-          targetParentPath: targetParent,
-          ...(replaces ? { replaceExisting: true } : {})
-        })
-        logger.info('Move completed', { path: moveResult.path })
-
-        // Refresh tree
-        await refreshProjectTree()
-
-        return moveResult
-      })
-
-      // Refresh git status after successful move (outside watcher pause)
-      refreshGitStatus()
-
-      // Show success message with symlink warning if applicable
-      if (result.isSymlink) {
-        showGlobalToast({
-          title: 'Symlink Moved',
-          message: 'Warning: You moved a symbolic link. The target file remains at its original location.',
-          type: 'warning'
-        })
-      } else {
-        showGlobalToast({
-          title: 'Success',
-          message: replaces ? 'Item moved and replaced existing item' : 'Item moved successfully',
-          type: 'success'
-        })
-      }
-    } catch (err) {
-      const errorMessage = formatFileOperationError(err, 'move')
-      showGlobalToast({
-        title: 'Error',
-        message: errorMessage,
-        type: 'error'
-      })
-      logger.error('Error moving item', err instanceof Error ? err : undefined)
-    }
+    await moveByDrag(buildMenuContext(), { path: sourcePath, type: findNode(sourcePath)?.type ?? null }, targetParent)
   }
 
   // The latest Paste for the key listener below, which outlives a render
@@ -975,8 +929,8 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
             successCount++
             if (result.isSymlink) {
               showGlobalToast({
-                title: 'Symlink copied',
-                message: 'Warning: You copied a symbolic link. The target file remains at its original location.',
+                title: 'Link copied as a file',
+                message: 'You copied a symbolic link. The copy is a normal file with the same content.',
                 type: 'warning'
               })
             }
@@ -1221,7 +1175,8 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
     api: fileGateway,
     withWatcherPause: <T,>(op: () => Promise<T>) =>
       withWatcherPause(projectPath, isInternalOperation, setFileOperationLoading, op),
-    renameWithTabs: (oldPath, rename) => renameWithOpenTabs(useProjectStore.getState().dockviewApi, oldPath, rename),
+    moveWithTabs: (oldPath, move, newPathOf) =>
+      moveWithOpenTabs(useProjectStore.getState().dockviewApi, oldPath, move, newPathOf),
     refreshProjectTree: refreshFiles,
     onGitRefresh: refreshGitStatus,
     formatFileOperationError,

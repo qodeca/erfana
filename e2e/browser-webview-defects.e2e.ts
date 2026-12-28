@@ -15,19 +15,11 @@
  * - **G-27 stuck tree drag**: the release of a project-tree drag let go over a page went to the page, so the
  *   tree's drag stayed open with its picture on screen. Main now hands a release the page saw no press for
  *   back to the window (`strayRelease.ts`): the drag ends and the page gets no press.
- * - **`alert`/`confirm` returning at once**: they open a real box over Erfana's window (an X window, mapped
- *   and viewable, transient for it), the page's call waits while it is shown, and real keys answer it:
- *   Return is OK (`true`), Escape is Cancel (`false`). The spike's "returned at once, `confirm` → `false`"
- *   is what Playwright does when nobody listens for page dialogs: it dismisses them over CDP (measured in
- *   A9), so this spec listens and never answers – only the box does.
- *
- * On macOS the box is a sheet on Erfana's window (`sheet-begin`, then `sheet-end` once answered), an on-screen
- * window of Erfana's process with an area; a box with one button takes no Escape there, so the alert's OK is Return.
- *
- * On Windows the box is a new visible top-level window of Erfana's main process, owned by its window (GW_OWNER),
- * with an area; a real click on its title bar brings it to the front (Windows gives the foreground to no background
- * process, so the input helper cannot), then Return is OK and Escape is Cancel – and Escape closes the one-button
- * alert too (measured).
+ * - **`alert`/`confirm` returning at once**: they are a row above the page (025-FR-058, owner decision G-09), the
+ *   page's call waits while it is shown, no window of its own opens, and real input answers it: a click on
+ *   **Confirm** is `true`, Escape declines (`false`), Return closes an alert. The spike's "returned at once,
+ *   `confirm` → `false`" is what Playwright does when nobody listens for page dialogs: it dismisses them over CDP
+ *   (measured in A9), so this spec listens and never answers – only the row does.
  *
  * Real OS input at screen points (window origin from `getContentBounds`), as in `browser-webview-overlays.e2e.ts` –
  * one per-OS switch (`real`): `xdotool` on the worker's own X display on Linux, HID-level `CGEvent`s on macOS
@@ -42,9 +34,10 @@ import { test, expect } from './fixtures/browserHarness'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 import { deviceState, type DevicePreset } from './pages/browser-device.page'
+import { BrowserPanelUi } from './pages/browser-tab-ui.page'
 import type { BrowserTabPage } from './pages/browser-tab.page'
 import { MacosRealInput } from './utils/macosRealInput'
-import { WindowsRealInput, type TopLevelWindow } from './utils/windowsRealInput'
+import { WindowsRealInput } from './utils/windowsRealInput'
 
 const WAIT_MS = 15_000
 /** The page menu's top-left may be this far from the real right-click (AC-14). */
@@ -67,7 +60,6 @@ interface Rect extends Point {
 
 let display = ''
 const xdo = (...args: string[]): string => execFileSync('xdotool', args, { env: { ...process.env, DISPLAY: display }, timeout: 30_000 }).toString()
-const x11 = (tool: 'xwininfo' | 'xprop', ...args: string[]): string => execFileSync(tool, args, { env: { ...process.env, DISPLAY: display }, timeout: 30_000 }).toString()
 
 /** macOS' input helper, built on first use (`swiftc`, once per source version). */
 let macosInput: MacosRealInput | null = null
@@ -262,51 +254,6 @@ async function waitForPageDrawn(app: ElectronApplication, window: Page): Promise
     .toEqual({ inside: true, left: false })
 }
 
-/**
- * The dialog check on Windows: the box is a new visible top-level window of Erfana's main process, owned by its
- * window (GW_OWNER) and with an area; the page waits while it is shown; real keys answer it once a real click on
- * its title bar has brought it to the front.
- */
-async function dialogsOnWindows(app: ElectronApplication): Promise<void> {
-  type Result = { result?: unknown }
-  const input = await onWindows()
-  const pid = await app.evaluate(() => process.pid)
-  const own = await app.evaluate(({ BrowserWindow }) => Number(BrowserWindow.getAllWindows()[0]!.getNativeWindowHandle().readBigUInt64LE(0)))
-  const before = (await input.windows(pid)).map((w) => w.hwnd)
-  expect(before, 'Erfana\'s window is shown').toContain(own)
-  const result = (): Promise<unknown> => app.evaluate(() => (globalThis as unknown as Result).result ?? null)
-  for (const [code, key, want] of [
-    [`String(confirm('A10 confirm OK'))`, 'Return', 'true'],
-    [`String(confirm('A10 confirm Cancel'))`, 'Escape', 'false'],
-    [`alert('A10 alert'); 'alert returned'`, 'Escape', 'alert returned']
-  ] as const) {
-    await app.evaluate(({ webContents }, { c, cap }) => {
-      const g = globalThis as unknown as BoundedExecGlobal & Result
-      delete g.result
-      const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')!
-      void g.__erfanaE2eExec(wc, c, cap, 'A10 dialog').then((v: unknown) => (g.result = v), (e: unknown) => (g.result = `rejected ${String(e)}`))
-    }, { c: code, cap: EXEC_ACTION_CAP_MS + 4 * WAIT_MS })
-    let box: TopLevelWindow | undefined
-    await expect.poll(async () => (box = (await input.windows(pid)).find((w) => !before.includes(w.hwnd)))?.hwnd ?? 0, { timeout: WAIT_MS, message: `a box for ${code}` }).not.toBe(0)
-    const shown = box!
-    expect(shown.owner, `${code}: the box belongs to Erfana's window`).toBe(own)
-    expect(shown.width * shown.height, `${code}: the box has an area`).toBeGreaterThan(0)
-    // The page still waits.
-    expect(await result(), `${code} returned while its box was shown`).toBeNull()
-    await app.evaluate(() => new Promise<void>((resolve) => setImmediate(resolve)))
-    expect(await result(), `${code} returned while its box was shown`).toBeNull()
-    console.log(`[A10 dialog] win32 ${code}: box ${shown.hwnd} ${shown.width}×${shown.height} owned by ${shown.owner}, waiting; ${key}`)
-    const inFront = async (): Promise<boolean> => (await input.windows(pid)).some((w) => w.hwnd === shown.hwnd && w.front)
-    await expect(async () => {
-      if (!(await inFront())) await input.click(shown.x + Math.round(shown.width / 2), shown.y + 12)
-      expect(await inFront()).toBe(true)
-    }, 'the box in front').toPass({ timeout: WAIT_MS })
-    await real.key(key)
-    await expect.poll(result, { timeout: WAIT_MS, message: `${code} answered by ${key}` }).toBe(want)
-    await expect.poll(async () => (await input.windows(pid)).some((w) => w.hwnd === shown.hwnd), { timeout: WAIT_MS, message: 'the box closed' }).toBe(false)
-  }
-}
-
 test.describe('A10 spike defects on the <webview> engine', () => {
   // The engine keeps a window's zoom in the worker's user-data folder, so the next test would start zoomed.
   test.afterEach(async ({ appWithTestProject: app }) => {
@@ -456,84 +403,48 @@ test.describe('A10 spike defects on the <webview> engine', () => {
     expect(await inPage(app, 'location.href')).toBe(url)
   })
 
-  test('alert and confirm: a real box over Erfana\'s window, the page waits while it is shown, and real keys answer it', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+  test('alert and confirm: a row above the page, no window of its own; the page waits while it is shown, and real input answers it', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await prepare(app, window)
-    await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    const tabId = await openPage(window, browserTabs, browserServers.sites.static.url('/blank.html'))
+    const panel = new BrowserPanelUi(window, window.locator(`[data-browser-tab-id="${tabId}"]`), browserTabs)
     // Playwright dismisses every page dialog over CDP unless someone listens (A9): listen, never answer.
     app.context().on('dialog', () => undefined)
-    if (process.platform === 'win32') return dialogsOnWindows(app)
     const pid = await app.evaluate(() => process.pid)
-    // The process's shown windows: X window ids on Linux, CG window numbers on macOS.
-    const visible = (): string[] => {
-      if (process.platform === 'darwin') return onMacos().windows(pid).filter((w) => w.width * w.height > 0).map((w) => String(w.number))
-      try {
-        return xdo('search', '--onlyvisible', '--pid', String(pid)).split('\n').filter(Boolean)
-      } catch {
-        return [] // xdotool search exits 1 when it finds nothing
-      }
+    /** How many windows of Erfana's process the OS shows. */
+    const shownWindows = async (): Promise<number> => {
+      if (process.platform === 'win32') return (await (await onWindows()).windows(pid)).length
+      if (process.platform === 'darwin') return onMacos().windows(pid).filter((w) => w.width * w.height > 0).length
+      return xdo('search', '--onlyvisible', '--pid', String(pid)).split('\n').filter(Boolean).length
     }
-    const before = visible()
-    let xid = 0
-    if (process.platform === 'linux') {
-      xid = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getNativeWindowHandle().readUInt32LE(0))
-      expect(before).toContain(String(xid))
-    } else {
-      // Erfana's window is one of them, at its own bounds; count the sheets the OS attaches to it.
-      const own = await app.evaluate(({ BrowserWindow }) => {
-        const win = BrowserWindow.getAllWindows()[0]!
-        const g = globalThis as unknown as { a10Sheets?: string[] }
-        g.a10Sheets = []
-        win.on('sheet-begin', () => g.a10Sheets!.push('begin'))
-        win.on('sheet-end', () => g.a10Sheets!.push('end'))
-        return win.getBounds()
-      })
-      expect(onMacos().windows(pid).some((w) => w.x === own.x && w.y === own.y && w.width === own.width && w.height === own.height), 'Erfana\'s window is on screen').toBe(true)
-    }
-    const sheets = (): Promise<string[]> => app.evaluate(() => [...((globalThis as unknown as { a10Sheets?: string[] }).a10Sheets ?? [])])
     type Result = { result?: unknown }
     const result = (): Promise<unknown> => app.evaluate(() => (globalThis as unknown as Result).result ?? null)
-    for (const [code, key, want] of [
-      [`String(confirm('A10 confirm OK'))`, 'Return', 'true'],
-      [`String(confirm('A10 confirm Cancel'))`, 'Escape', 'false'],
-      // macOS: a box with one button takes no Escape (measured: the alert stayed open 15 s), so OK is Return there.
-      [`alert('A10 alert'); 'alert returned'`, process.platform === 'darwin' ? 'Return' : 'Escape', 'alert returned']
+    const row = panel.stripRow('pageDialog')
+    await inPage(app, RECORD)
+    for (const [code, message, button, how, want] of [
+      [`String(confirm('A10 confirm yes'))`, 'A10 confirm yes', 'Confirm', 'click', 'true'],
+      [`String(confirm('A10 confirm no'))`, 'A10 confirm no', 'Decline', 'Escape', 'false'],
+      [`alert('A10 alert'); 'alert returned'`, 'A10 alert', 'Close', 'Return', 'alert returned']
     ] as const) {
+      // The keyboard is in the page, so the row takes it (ADR 0011 decision 10).
+      await clickPage(app, window)
+      const before = await shownWindows()
       await app.evaluate(({ webContents }, { c, cap }) => {
         const g = globalThis as unknown as BoundedExecGlobal & Result
         delete g.result
         const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')!
         void g.__erfanaE2eExec(wc, c, cap, 'A10 dialog').then((v: unknown) => (g.result = v), (e: unknown) => (g.result = `rejected ${String(e)}`))
       }, { c: code, cap: EXEC_ACTION_CAP_MS + 4 * WAIT_MS })
-      let box = ''
-      await expect.poll(() => (box = visible().find((w) => !before.includes(w)) ?? ''), { timeout: WAIT_MS, message: `a box for ${code}` }).not.toBe('')
-      let size = ''
-      if (process.platform === 'linux') {
-        // Shown: mapped and viewable, with an area, transient for Erfana's window.
-        const info = x11('xwininfo', '-id', box)
-        expect(info, `${code}: the box is viewable`).toMatch(/Map State: IsViewable/)
-        const m = /Width: (\d+)[\s\S]*Height: (\d+)/.exec(info)
-        expect(Number(m?.[1]) * Number(m?.[2]), `${code}: the box has an area`).toBeGreaterThan(0)
-        expect(x11('xprop', '-id', box, 'WM_TRANSIENT_FOR'), `${code}: the box belongs to Erfana's window`).toContain(`0x${xid.toString(16)}`)
-        size = `${m?.[1]}×${m?.[2]}`
-      } else {
-        // Shown: an on-screen window of Erfana's process with an area; what kind is measured (sheet or a window of its own).
-        const w = onMacos().windows(pid).find((v) => String(v.number) === box)
-        expect(w, `${code}: the box is on screen`).toBeDefined()
-        const own = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBounds())
-        // A sheet on Erfana's window (measured: it is one, not a window of its own).
-        expect((await sheets()).at(-1), `${code}: the box is a sheet on Erfana's window`).toBe('begin')
-        size = `${w!.width}×${w!.height} at ${w!.x},${w!.y} layer ${w!.layer}; Erfana's window ${own.width}×${own.height} at ${own.x},${own.y}; sheet events ${JSON.stringify(await sheets())}`
-      }
-      // The page still waits.
-      expect(await result(), `${code} returned while its box was shown`).toBeNull()
-      await app.evaluate(() => new Promise<void>((resolve) => setImmediate(resolve)))
-      expect(await result(), `${code} returned while its box was shown`).toBeNull()
-      console.log(`[A10 dialog] ${process.platform} ${code}: box ${box} ${size}, waiting; ${key}`)
-      if (process.platform === 'linux') xdo('windowactivate', '--sync', box)
-      await real.key(key)
-      await expect.poll(result, { timeout: WAIT_MS, message: `${code} answered by ${key}` }).toBe(want)
-      await expect.poll(() => visible().includes(box), { timeout: WAIT_MS, message: 'the box closed' }).toBe(false)
-      if (process.platform === 'darwin') await expect.poll(async () => (await sheets()).at(-1), { timeout: WAIT_MS, message: 'the sheet ended' }).toBe('end')
+      await expect(row).toContainText(message, { timeout: WAIT_MS })
+      const pressed = row.getByRole('button', { name: button, exact: true })
+      // The safe answer has the keyboard; the one that confirms never does.
+      if (how !== 'click') await expect(pressed).toBeFocused({ timeout: WAIT_MS })
+      await expect(pressed, 'the input guard ended').not.toHaveAttribute('aria-disabled', 'true', { timeout: WAIT_MS })
+      expect(await result(), `${code} returned while its row was shown`).toBeNull()
+      expect(await shownWindows(), `${code} opened a window`).toBe(before)
+      if (how === 'click') await click(app, centre(await rectOf(pressed)))
+      else await real.key(how)
+      await expect.poll(result, { timeout: WAIT_MS, message: `${code} answered by ${how}` }).toBe(want)
+      await expect(row, 'the row went').toHaveCount(0, { timeout: WAIT_MS })
     }
   })
 })

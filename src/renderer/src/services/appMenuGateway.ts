@@ -13,5 +13,5 @@ const bridge = (): AppMenuBridge | undefined =>
   (window as unknown as { api?: { appMenu?: AppMenuBridge } }).api?.appMenu
 
 export const appMenuGateway: AppMenuBridge = {
-  onEditCommand: (callback) => bridge()?.onEditCommand(callback) ?? (() => {})
+  onEditCommand: (...args) => bridge()?.onEditCommand(...args) ?? (() => {})
 }

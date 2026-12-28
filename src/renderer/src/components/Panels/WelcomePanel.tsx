@@ -243,7 +243,8 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
       logger.error('Failed to open project:', error instanceof Error ? error : undefined)
 
       // A refusal from main is a plain Error with the code marked on its message.
-      // PATH_NOT_ACCESSIBLE is not "gone": that folder exists, so its row stays.
+      // PATH_NOT_ACCESSIBLE is not "gone": the folder may be denied, or on a drive that is not
+      // connected, so its row stays.
       const code = error instanceof AppError ? error.code : errorCodeInMessage(error)
       const isNotFound = code === ErrorCode.PROJECT_NOT_FOUND
       const userMessage = getDisplayMessage(error)

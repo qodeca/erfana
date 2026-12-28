@@ -194,7 +194,7 @@ describe('same-tab navigation in a project behind a symlinked folder', () => {
     base = mkdtempSync(join(tmpdir(), 'erfana-nav-'))
     site = join(base, 'site')
     const outside = join(base, 'outside')
-    for (const dir of ['sub', 'node_modules', '.hidden']) mkdirSync(join(site, dir), { recursive: true })
+    for (const dir of ['sub', 'node_modules', '.hidden', '.ssh']) mkdirSync(join(site, dir), { recursive: true })
     mkdirSync(outside)
     write('index.html', '<!doctype html><title>-INDEX-</title>')
     write('about.html', '<!doctype html><title>-ABOUT-</title><h2 id="team">Team</h2>')
@@ -203,6 +203,7 @@ describe('same-tab navigation in a project behind a symlinked folder', () => {
     write('run.sh', '#!/bin/sh\necho hi\n')
     write('node_modules/x.html', '<title>-EXCLUDED-</title>')
     write('.hidden/x.html', '<title>-HIDDEN-</title>')
+    write('.ssh/x.html', '<title>-SECRET-</title>')
     writeFileSync(join(outside, 'page.html'), '<title>-OUTSIDE-</title>')
     symlinkSync(join(outside, 'page.html'), join(site, 'escape.html'))
     symlinkSync(outside, join(site, 'outdir'), 'dir')
@@ -265,7 +266,7 @@ describe('same-tab navigation in a project behind a symlinked folder', () => {
       ['a page behind a linked folder that leaves it', 'outdir/page.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
       ['a climb out of the project', '../outside/page.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
       ['a page in node_modules', 'node_modules/x.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
-      ['a page in a dot-folder', '.hidden/x.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
+      ['a page in a secret folder', '.ssh/x.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
       ['a Markdown file', 'notes.md', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
       ['a link named .html to a script', 'script.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED]
     ])('refuses %s (%s)', async (_label, rel, errorCode) => {
@@ -274,6 +275,16 @@ describe('same-tab navigation in a project behind a symlinked folder', () => {
 
       expect(await svc.open(join(project, rel), 'commit')).toEqual({ ok: false, errorCode })
       expect(svc.view.navigate).not.toHaveBeenCalled()
+    })
+
+    it('moves to a page in a dot-folder, named in project space (026-FR-001)', async () => {
+      const svc = makeService()
+      svc.panelState.setHistory(PANEL, createTabHistory(at(join(project, 'index.html'))))
+
+      expect(await svc.open(join(project, '.hidden', 'x.html'), 'commit')).toMatchObject({
+        ok: true,
+        target: at(join(project, '.hidden', 'x.html'))
+      })
     })
 
     it('refuses an ineligible page, and every page when there is no eligibility check (fails closed)', async () => {

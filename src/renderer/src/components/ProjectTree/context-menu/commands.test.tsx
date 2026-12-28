@@ -17,6 +17,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render } from '@testing-library/react'
 import {
+  askToReplace,
   CutCommand,
   CopyCommand,
   PasteIntoDirectoryCommand,
@@ -166,6 +167,19 @@ describe('Context Menu Commands', () => {
       })
     })
 
+    it('does nothing when a cut item is pasted into the folder it is in', async () => {
+      const node = createMockFileNode('target', 'directory')
+      ctx.clipboard.itemPath = '/test/project/target/file.md'
+      ctx.clipboard.itemName = 'file.md'
+
+      await new PasteIntoDirectoryCommand(ctx, node as FileNodeDirectory).execute()
+
+      expect(ctx.api.checkConflict).not.toHaveBeenCalled()
+      expect(ctx.dialogs.showConfirm).not.toHaveBeenCalled()
+      expect(ctx.clipboard.paste).not.toHaveBeenCalled()
+      expect(ctx.toast).not.toHaveBeenCalled()
+    })
+
     it('should not check conflicts when operation is copy', async () => {
       const node = createMockFileNode('target', 'directory')
       vi.mocked(ctx.clipboard.getOperation).mockReturnValue('copy')
@@ -189,7 +203,7 @@ describe('Context Menu Commands', () => {
 
       expect(ctx.dialogs.showConfirm).toHaveBeenCalledWith({
         title: 'Replace Item',
-        message: 'A file named "file.md" already exists in the target folder. Do you want to replace it?',
+        message: 'An item named "file.md" already exists in the target folder. Do you want to replace it? The old item goes to the trash.',
         confirmLabel: 'Replace',
         cancelLabel: 'Cancel',
         danger: true
@@ -281,6 +295,53 @@ describe('Context Menu Commands', () => {
         title: 'Symlink Moved',
         message: expect.stringContaining('Warning: You moved a symbolic link')
       })
+    })
+
+    it.each([
+      ['win32', 'the Recycle Bin'],
+      ['darwin', 'the Trash']
+    ])('should say on %s that the replaced item goes to %s', async (platform, place) => {
+      const original = (window as { api?: unknown }).api
+      ;(window as { api?: unknown }).api = { utils: { getPlatform: () => platform } }
+      try {
+        vi.mocked(ctx.api.checkConflict).mockResolvedValue(true)
+        await askToReplace(ctx, '/test/project/target', { name: 'docs' })
+      } finally {
+        ;(window as { api?: unknown }).api = original
+      }
+      expect(ctx.dialogs.showConfirm).toHaveBeenCalledWith(
+        expect.objectContaining({ message: expect.stringContaining(`The old item goes to ${place}.`) })
+      )
+    })
+
+    it('should take the open tabs along for a cut, and not for a copy', async () => {
+      const node = createMockFileNode('target', 'directory')
+      ctx.clipboard.itemPath = '/test/project/file.md'
+      await new PasteIntoDirectoryCommand(ctx, node as FileNodeDirectory).execute()
+
+      const [oldPath, , newPathOf] = vi.mocked(ctx.moveWithTabs).mock.calls[0]
+      expect(oldPath).toBe('/test/project/file.md')
+      expect(newPathOf({ success: true, newPath: '/test/project/target/file.md' })).toBe('/test/project/target/file.md')
+      expect(newPathOf({ success: false })).toBeUndefined()
+
+      vi.mocked(ctx.moveWithTabs).mockClear()
+      vi.mocked(ctx.clipboard.getOperation).mockReturnValue('copy')
+      await new PasteIntoDirectoryCommand(ctx, node as FileNodeDirectory).execute()
+      expect(ctx.moveWithTabs).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['file', 'Link copied as a file', 'The copy is a normal file with the same content.'],
+      ['directory', 'Symlink Copied', 'You copied a symbolic link.']
+    ] as const)('should say what the copy of a link to a %s is', async (itemType, title, words) => {
+      const node = createMockFileNode('target', 'directory')
+      ctx.clipboard.itemType = itemType
+      vi.mocked(ctx.clipboard.getOperation).mockReturnValue('copy')
+      vi.mocked(ctx.clipboard.paste).mockResolvedValue({ success: true, isSymlink: true })
+
+      await new PasteIntoDirectoryCommand(ctx, node as FileNodeDirectory).execute()
+
+      expect(ctx.toast).toHaveBeenCalledExactlyOnceWith({ type: 'warning', title, message: expect.stringContaining(words) })
     })
 
     it('should include "replaced" in message when replacing', async () => {

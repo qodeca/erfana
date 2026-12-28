@@ -69,13 +69,18 @@ export interface ConflictDialogResult {
  * Configuration for the unsaved-changes prompt (issue #124, part 3 §3.6).
  *
  * Shown when showing a page in a preview tab would close another tab that has
- * unsaved edits to that page, and when the user closes a tab with unsaved edits.
+ * unsaved edits to that page, and when the user closes tabs with unsaved edits
+ * or quits with them.
  */
 export interface UnsavedChangesDialogConfig {
   /** Unique identifier (auto-generated if not provided) */
   id?: string
-  /** File name of the page, shown in the title and body (e.g. `pricing.html`) */
+  /** File name of the page, shown in the title and body (e.g. `pricing.html`); for several files `3 files` */
   fileName: string
+  /** Every file the question is about. With more than one, the body names them instead of `fileName`. */
+  fileNames?: readonly string[]
+  /** Files of `fileNames` that changed on disk, so Save cannot write them. For the `save` variant with several files. */
+  changedOnDisk?: readonly string[]
   /**
    * `save` offers Save / Don't save / Cancel. `conflict` is for a tab whose
    * file changed on disk: Save would overwrite the newer file, so only

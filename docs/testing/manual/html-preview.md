@@ -37,7 +37,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | HP-S1.22 | 2 | Agent | any | Open `index.html`. Drag the left edge of the terminal to the left until the page is as narrow as it gets | **Find** and **Open as source** are still in the toolbar and are not cut. **Export to PDF**, **Open in a browser tab** and **Open in default browser** are gone. **Undo:** drag the edge back |
 | HP-S1.3 | 2 | Agent | any | Click `dist/built.html` in the tree | An editor tab shows the HTML text. No page runs |
 | HP-S1.4 | 2 | Agent | any | Click `ignored/secret.html` in the tree. Git ignores this folder | An editor tab shows the HTML text. No page runs |
-| HP-S1.5 | 2 | Agent | any | Click `.hidden/page.html` in the tree. Click **Preview issues** | The text "In a dot folder." does not show. The list has **Excluded path** |
+| HP-S1.5 | 2 | Agent | any | Click `.hidden/page.html` in the tree | The page **Hidden page** runs and says "In a dot folder." |
 | HP-S1.6 | 2 | Agent | any | Click `plain.html` in the tree | A white page with black text, "Black text on a white page." |
 | HP-S1.12 | 2 | Agent | any | Click `dark.html` in the tree | A dark page with light text, "Light text on a dark page." |
 | HP-S1.13 | 3 | Agent | any | Click `empty.html` in the tree | A white page with no text. There is no **Preview issues** number |
@@ -88,12 +88,12 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| HP-S4.1 | 1 | Agent | any | Click **Dot folder**. Click **Preview issues** | No tab opens. The list has **Excluded path** |
+| HP-S4.1 | 1 | Agent | any | Click **Dot folder** | **Hidden page** opens in a new tab and says "In a dot folder." |
 | HP-S4.8 | 1 | Agent | any | Click **Outside project**. Click **Preview issues** | No tab opens. The list has **Path escaped the project** |
 | HP-S4.9 | 2 | Agent | any | Click **Missing file**. Click **Preview issues** | No tab opens. The list has **Missing local file** |
 | HP-S4.10 | 1 | Agent | any | Click **Data link**. Click **Preview issues** | No tab opens, and the page still shows **Links**. The list has **Blocked link** |
 | HP-S4.11 | 2 | Agent | any | Click **Download**. Click **Preview issues** | No save dialog and no new file. The list has **Blocked link** |
-| HP-S4.2 | 2 | Agent | any | Click **Dot folder**, **Missing file**, **Data link** and **Download**. Click **Preview issues** | A list **Preview issues** with three groups: **Excluded path**, **Missing local file** and **Blocked link (2)** |
+| HP-S4.2 | 2 | Agent | any | Click **Outside project**, **Missing file**, **Data link** and **Download**. Click **Preview issues** | A list **Preview issues** with three groups: **Path escaped the project**, **Missing local file** and **Blocked link (2)** |
 | HP-S4.3 | 1 | Agent | any | Click **Javascript link**. Click **Preview issues** | The page says "JS link ran": the link runs inside the page only, like any script of it. No alert opens, no other tab opens, and Erfana stays the same. The list also has **Blocked link** |
 | HP-S4.4 | 1 | Agent | any | Click **Local web page**. Look, then click **Cancel** | A box of the system: "Open this link outside Erfana?" with `http://127.0.0.1:8129` and the buttons **Cancel** and **Open**. After **Cancel** nothing opens |
 | HP-S4.5 | 2 | Agent | any | Click **Local web page** and press <kbd>Enter</kbd> as the first key. Shell: `grep -c external .local/erfana-manual/.logs/remote.log` before and after | The box closes and no browser opens, because **Cancel** is the default. Both commands print the same number |
@@ -216,9 +216,10 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| HP-S13.1 | 1 | Agent | any | Open `sealed.html`. Wait until the line under the table has a number | Each of the 14 lines says `refused`, and the line says "Got through: 0 of 14". No permission box of the system opens |
-| HP-S13.2 | 1 | Agent | any | Open `sealed.html`. Shell: `grep -c GET .local/erfana-manual/.logs/remote.log`. Click **Try with a click**, wait for the number, then click **Send form**. Run the command again | "Got through: 0 of 14", and no window or tab opens. After **Send form** the page still shows **Sealed page**. Both commands print the same number |
-| HP-S13.3 | 1 | Agent | any | Open `dialogs.html`. Click **alert**, **confirm** and **print**. Look after each | No box of the page and no print dialog opens. [The app works](./README.md#words) |
+| HP-S13.1 | 1 | Agent | any | Open `sealed.html`. Wait until the line under the table has a number | 13 of the 14 lines say `refused`. Only **file in a dot folder** says `GOT: read`: a page may read such a file. The line says "Got through: 1 of 14". No permission box of the system opens |
+| HP-S13.2 | 1 | Agent | any | Open `sealed.html`. Shell: `grep -c GET .local/erfana-manual/.logs/remote.log`. Click **Try with a click**, wait for the number, then click **Send form**. Run the command again | "Got through: 1 of 14" (**file in a dot folder**), and no window or tab opens. After **Send form** the page still shows **Sealed page**. Both commands print the same number |
+| HP-S13.7 | 1 | Agent | any | Open `sealed.html` and wait for the number. Click **Preview issues** | The list has **Blocked secret file** with `/.git/config` |
+| HP-S13.3 | 1 | Agent | any | Open `dialogs.html`. Click **alert**, **confirm** and **print**. Look after each | After **alert** the page says "answer: undefined", after **confirm** "answer: false". No message box, no row above the page and no print dialog opens. [The app works](./README.md#words) |
 | HP-S13.6 | 1 | Agent | any | Open `dialogs.html`. Click **full screen** | The page stays in its panel and says "answer: refused" |
 | HP-S13.4 | 2 | Agent | any | Open `dialogs.html`. Click **dialog element**, look, then click **Close** | "Page dialog" opens inside the page only. You can still click the tree while it is open |
 | HP-S13.5 | 2 | Agent | any | Open `dialogs.html`. Click **script goes to About** | **About page** opens in a new tab of Erfana. The tab `dialogs.html` still shows **Page dialogs**: a script cannot replace the page |

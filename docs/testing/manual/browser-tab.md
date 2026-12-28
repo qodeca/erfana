@@ -233,6 +233,7 @@ A question is a row between the toolbar and the page. Erfana asks first and the 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | BRW-S12.1 | 2 | Agent | any | Click **Open pop-up** | A small window with Page two opens. Its title is "127.0.0.1 – Erfana" |
+| BRW-S12.7 | 1 | Agent | any | Shell: `cd .local/erfana-manual/preview-test && perl -pi -e 's{<h1>}{<button onclick="alert(document.title)">Say</button><h1>}' web/two.html`. Click **Open pop-up**, then **Say** in the small window. Click a file in the tree of Erfana, then **Close** in the box | A box "http://127.0.0.1:8124 says" with "Page two" is on the small window only. The file opens while the box waits. **Undo:** Shell: `cd .local/erfana-manual/preview-test && git restore web/two.html` |
 | BRW-S12.2 | 2 | Agent | any | Click **Late pop-up** and wait 6 seconds without a click or a key | The small window opens: a page may open one in the first 5 seconds after your click |
 | BRW-S12.3 | 1 | Agent | any | Open `popup.html` and wait 10 seconds without a click or a key | No window opens. A row says "Pop-up blocked – 127.0.0.1 tried to open a new tab or window." with **Allow once** and **Always allow for this site** |
 | BRW-S12.5 | 2 | Agent | any | **After BRW-S12.3.** Click **Allow once**. Press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd> | Page two opens in a new tab. The keys close only this tab; the pop-up page stays |

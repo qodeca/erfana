@@ -127,7 +127,7 @@ const app = await electron.launch({
 
 During E2E teardown, `closeApp()` triggers `window.close()` which fires the BrowserWindow `close` event. If `webContents` is already destroyed (race with Playwright cleanup), calling `webContents.send()` throws an uncaught "Object has been destroyed" exception that shows a native error dialog and blocks the process.
 
-**Fix**: the close handler in `src/main/index.ts` returns early when `isRendererGone(mainWindow)` is true – the window or its `webContents` is destroyed, or the renderer has crashed – before it calls `webContents.send('quit:requested', …)`.
+**Fix**: the close handler in `src/main/quitQuestion.ts` returns early when `isRendererGone(win)` is true – the window or its `webContents` is destroyed, or the renderer has crashed – before it calls `webContents.send('quit:requested', …)`.
 
 **Lesson**: Always check `webContents.isDestroyed()` before sending IPC in lifecycle handlers. Electron's close/destroy sequence has race conditions that E2E tests expose.
 

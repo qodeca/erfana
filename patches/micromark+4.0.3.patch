@@ -1,3 +1,48 @@
+diff --git a/node_modules/micromark/dev/lib/initialize/document.js b/node_modules/micromark/dev/lib/initialize/document.js
+index d33c77b..f9d51ca 100644
+--- a/node_modules/micromark/dev/lib/initialize/document.js
++++ b/node_modules/micromark/dev/lib/initialize/document.js
+@@ -20,7 +20,7 @@
+ import {ok as assert} from 'devlop'
+ import {factorySpace} from 'micromark-factory-space'
+ import {markdownLineEnding} from 'micromark-util-character'
+-import {EditMap} from 'micromark-util-edit-map'
++import {splice} from 'micromark-util-chunked'
+ import {codes, constants, types} from 'micromark-util-symbol'
+ 
+ /** @type {InitialConstruct} */
+@@ -128,12 +128,9 @@ function initializeDocument(effects) {
+         index++
+       }
+ 
+-      const editMap = new EditMap()
+-      // Inject the exits earlier (they’re still also at the end).
+-      editMap.add(indexBeforeFlow + 1, 0, self.events.slice(indexBeforeExits))
+-      // Discard the duplicate exits.
+-      editMap.add(indexBeforeExits, index - indexBeforeExits, [])
+-      editMap.consume(self.events)
++      // Erfana patch: move the exits in one step. `EditMap` builds the whole list again each time,
++      // which froze the preview of a file with many lists or quotes.
++      splice(self.events, indexBeforeFlow + 1, 0, self.events.splice(indexBeforeExits))
+ 
+       return checkNewContainers(code)
+     }
+@@ -381,12 +378,9 @@ function initializeDocument(effects) {
+         index++
+       }
+ 
+-      const editMap = new EditMap()
+-      // Inject the exits earlier (they’re still also at the end).
+-      editMap.add(indexBeforeFlow + 1, 0, self.events.slice(indexBeforeExits))
+-      // Discard the duplicate exits.
+-      editMap.add(indexBeforeExits, index - indexBeforeExits, [])
+-      editMap.consume(self.events)
++      // Erfana patch: move the exits in one step. `EditMap` builds the whole list again each time,
++      // which froze the preview of a file with many lists or quotes.
++      splice(self.events, indexBeforeFlow + 1, 0, self.events.splice(indexBeforeExits))
+     }
+   }
+ 
 diff --git a/node_modules/micromark/dev/lib/initialize/text.js b/node_modules/micromark/dev/lib/initialize/text.js
 index af0ff9f..962c83d 100644
 --- a/node_modules/micromark/dev/lib/initialize/text.js
@@ -51,6 +96,51 @@ index af0ff9f..962c83d 100644
      return extraResolver ? extraResolver(events, context) : events
    }
  }
+diff --git a/node_modules/micromark/lib/initialize/document.js b/node_modules/micromark/lib/initialize/document.js
+index 0089c91..1871384 100644
+--- a/node_modules/micromark/lib/initialize/document.js
++++ b/node_modules/micromark/lib/initialize/document.js
+@@ -19,7 +19,7 @@
+ 
+ import { factorySpace } from 'micromark-factory-space';
+ import { markdownLineEnding } from 'micromark-util-character';
+-import { EditMap } from 'micromark-util-edit-map';
++import { splice } from 'micromark-util-chunked';
+ /** @type {InitialConstruct} */
+ export const document = {
+   tokenize: initializeDocument
+@@ -108,12 +108,9 @@ function initializeDocument(effects) {
+         };
+         index++;
+       }
+-      const editMap = new EditMap();
+-      // Inject the exits earlier (they’re still also at the end).
+-      editMap.add(indexBeforeFlow + 1, 0, self.events.slice(indexBeforeExits));
+-      // Discard the duplicate exits.
+-      editMap.add(indexBeforeExits, index - indexBeforeExits, []);
+-      editMap.consume(self.events);
++      // Erfana patch: move the exits in one step. `EditMap` builds the whole list again each time,
++      // which froze the preview of a file with many lists or quotes.
++      splice(self.events, indexBeforeFlow + 1, 0, self.events.splice(indexBeforeExits));
+       return checkNewContainers(code);
+     }
+     return start(code);
+@@ -323,12 +320,9 @@ function initializeDocument(effects) {
+         };
+         index++;
+       }
+-      const editMap = new EditMap();
+-      // Inject the exits earlier (they’re still also at the end).
+-      editMap.add(indexBeforeFlow + 1, 0, self.events.slice(indexBeforeExits));
+-      // Discard the duplicate exits.
+-      editMap.add(indexBeforeExits, index - indexBeforeExits, []);
+-      editMap.consume(self.events);
++      // Erfana patch: move the exits in one step. `EditMap` builds the whole list again each time,
++      // which froze the preview of a file with many lists or quotes.
++      splice(self.events, indexBeforeFlow + 1, 0, self.events.splice(indexBeforeExits));
+     }
+   }
+ 
 diff --git a/node_modules/micromark/lib/initialize/text.js b/node_modules/micromark/lib/initialize/text.js
 index f9c110b..7ff9492 100644
 --- a/node_modules/micromark/lib/initialize/text.js

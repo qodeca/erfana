@@ -112,7 +112,7 @@ describe('routeLinkActivation', () => {
     )
 
     // Confinement is asked to skip the BUILD-DIRECTORY rule only — never the
-    // escape rules and never the dot-segment rule (F2). The candidate is
+    // escape rules and never the closed-path rule (F2). The candidate is
     // asserted exactly, not as `expect.any(String)`: the whole point is that the
     // path handed to confinement is re-resolved against the real root rather
     // than taken from the page.
@@ -161,6 +161,23 @@ describe('routeLinkActivation', () => {
     expect(deps.recordFailure).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'excluded-path', reasonCode: ErrorCode.PREVIEW_LINK_BLOCKED })
     )
+  })
+
+  it('names a link to a secret file as one, and opens nothing (026-FR-003)', async () => {
+    const deps = makeDeps({ ok: false, reason: 'secret' })
+
+    await routeLinkActivation(
+      { href: `erfana-preview://${TOKEN}/.env`, provenance: 'gesture' },
+      CONTEXT,
+      deps
+    )
+
+    expect(deps.requestOpenFile).not.toHaveBeenCalled()
+    expect(deps.recordFailure).toHaveBeenCalledWith({
+      type: 'secret-file',
+      resourceUrlOrHost: '.env',
+      reasonCode: ErrorCode.PREVIEW_LINK_BLOCKED
+    })
   })
 
   it('names a link that climbed out of the project as an escape, from the raw attribute', async () => {

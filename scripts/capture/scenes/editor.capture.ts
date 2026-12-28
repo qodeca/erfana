@@ -101,7 +101,7 @@ test('editor', async () => {
       const confirm = page.getByTestId(TEST_IDS.DIALOG_CONTAINER)
       await expect(confirm).toBeVisible()
       await shot(cap, 'several-windows/unsaved-changes', { crop: confirm, pad: 16 })
-      await page.getByTestId(TEST_IDS.DIALOG_BTN_CANCEL).click()
+      await confirm.getByRole('button', { name: 'Cancel' }).click()
     }
   } finally {
     await cap.close()

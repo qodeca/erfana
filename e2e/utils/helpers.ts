@@ -439,12 +439,15 @@ export async function closeApp(
     // Page might already be closing
   }
 
+  // A busy terminal is asked about with a confirm dialog, unsaved tabs with a question that has no test ids
+  const confirmBtn = byTestId(page, TEST_IDS.DIALOG_BTN_CONFIRM).or(
+    byTestId(page, TEST_IDS.DIALOG_CONTAINER).getByRole('button', { name: /^(Don't save|Discard my changes)$/ })
+  )
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const confirmBtn = byTestId(page, TEST_IDS.DIALOG_BTN_CONFIRM)
       await expect(confirmBtn).toBeVisible({ timeout: 1500 })
       // Hold the clicked element, not the locator: a next dialog reuses the
-      // same test id, and the locator would match its button instead.
+      // same button, and the locator would match that one instead.
       const clicked = await confirmBtn.elementHandle()
       await confirmBtn.click()
 

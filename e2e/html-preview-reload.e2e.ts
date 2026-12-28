@@ -26,8 +26,10 @@ import { setGlobalSetting } from './pages/html-preview.comments-ui'
 import { bringAppToFront } from './pages/html-preview.focus'
 import { clickLink } from './pages/html-preview.navigation'
 import { HtmlPreviewPage, PREVIEW_BUDGET_MS } from './pages/html-preview.page'
+import { layerMenuPage, MenuLayerPage } from './pages/menu-layer.page'
 import { ProjectTreePage } from './pages/project-tree.page'
 import { TabBarPage } from './pages/tab-bar.page'
+import { TAB_OVERFLOW_BUTTON } from '../src/renderer/src/components/DockLayout/tabStrip'
 
 const PAGE = 'page.html'
 const TITLE = '-RELOAD-1'
@@ -178,15 +180,18 @@ test.describe('HTML preview – what is drawn over the page', () => {
     await openPage(preview)
     await expect.poll(async () => (await preview.viewBounds())?.visible, { timeout: PREVIEW_BUDGET_MS }).toBe(true)
 
-    await page.locator('.dv-tabs-overflow-dropdown-default').click()
+    await page.locator(TAB_OVERFLOW_BUTTON).click()
 
-    // The page is a native view, above all of Erfana's own drawing: the list shows only once it is hidden.
-    const list = page.locator('.dv-tabs-overflow-container')
+    // The page is a native view, above all of Erfana's own drawing: a list in the window shows only once the page is
+    // hidden. The menu layer is above the page, which stays on screen.
+    const layer = layerMenuPage(app)
+    const list = (layer ?? page).getByRole('menu', { name: 'Hidden tabs', exact: true })
     await expect(list).toBeVisible()
-    await expect.poll(async () => (await preview.viewBounds())?.visible).toBe(false)
-    const hidden = list.locator('.dv-tab').filter({ hasText: NOTES[0] })
+    await expect.poll(async () => (await preview.viewBounds())?.visible).toBe(layer !== null)
+    const hidden = list.getByRole('menuitem', { name: NOTES[0], exact: true })
     await expect(hidden).toBeVisible()
-    await hidden.click()
+    if (layer === null) await hidden.click()
+    else await new MenuLayerPage(app).chooseItem(hidden, NOTES[0])
     await expect(list).toHaveCount(0)
     await tabs.expectActive(NOTES[0])
 

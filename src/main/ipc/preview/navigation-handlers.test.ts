@@ -181,7 +181,7 @@ describe('preview:navigate — the handler', () => {
   })
 })
 
-/** A real project: pages, a note, a dot folder, and a file outside with a symlink to it. */
+/** A real project: pages, a note, a dot folder, a secret folder, and a file outside with a symlink to it. */
 function makeProject(): string {
   // `.native` is load-bearing: it expands a Windows 8.3 short tmpdir name
   // (`C:\Users\MARCIN~1\...`) so this root matches what the resolver's
@@ -189,7 +189,7 @@ function makeProject(): string {
   const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'erfana-navigate-')))
   directories.push(dir)
   const root = join(dir, 'site')
-  for (const rel of ['a.html', 'b.html', 'x.html', 'notes.md', '.private/page.html']) {
+  for (const rel of ['a.html', 'b.html', 'x.html', 'notes.md', '.private/page.html', '.ssh/page.html']) {
     mkdirSync(dirname(join(root, rel)), { recursive: true })
     writeFileSync(join(root, rel), '<p>page</p>')
   }
@@ -278,13 +278,20 @@ describe('preview:navigate — the gate (RX8), through the handler', () => {
     ['a page that is gone', 'gone.html', ErrorCode.PREVIEW_NAV_TARGET_MISSING],
     ['a path out of the project', '../outside.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
     ['a symlink out of the project', 'escape.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
-    ['a page in a dot folder', '.private/page.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
+    ['a page in a secret folder', '.ssh/page.html', ErrorCode.PREVIEW_NAV_TARGET_REFUSED],
     ['a file that is no page', 'notes.md', ErrorCode.PREVIEW_NAV_TARGET_REFUSED]
   ])('refuses %s', async (_label, rel, errorCode) => {
     const g = makeGate()
 
     await expect(g.open('commit', rel)).resolves.toEqual({ ok: false, errorCode })
     expect(g.view.navigate).not.toHaveBeenCalled()
+  })
+
+  it('moves to a page in a dot folder, like any other page (026-FR-001)', async () => {
+    const g = makeGate()
+
+    await expect(g.open('commit', '.private/page.html')).resolves.toMatchObject({ ok: true })
+    expect(g.view.navigate).toHaveBeenCalledOnce()
   })
 
   it('refuses a relative path', async () => {
@@ -410,9 +417,9 @@ describe('preview:navigate — Back and Forward', () => {
     expect(g.view.navigate).not.toHaveBeenCalled()
   })
 
-  it("re-confines a script's pushState entry: one in a dot folder is refused and kept", async () => {
+  it("re-confines a script's pushState entry: one in a secret folder is refused and kept", async () => {
     const g = makeGate()
-    const pushed = pushEntry(createTabHistory(g.page('a.html')), g.page('.private/page.html'))
+    const pushed = pushEntry(createTabHistory(g.page('a.html')), g.page('.ssh/page.html'))
     const history = stepHistory(pushed, 'back')
     g.setHistory(history)
 

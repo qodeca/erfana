@@ -454,7 +454,7 @@ Toggle: turning the mode on with a selection only turns the mode on. It outlines
 
 Copy:
 - HTML tooltip: 'Comment mode (Ctrl+Alt+M) – on: click an element or select text to comment, Esc to leave'.
-- Empty drawer (differences table A-08, one sentence for both): 'No comments in this file yet. Select text and right-click, or turn on comment mode and click {an element | a paragraph}.'
+- Empty drawer (differences table A-08, one sentence for both): 'No comments yet. Turn on Select mode, then click {a section | a paragraph} or select some text.'
 
 Markdown right-click with no selection, outside comment mode: the menu gets 'Comment on {kind}' aimed at the nearest `[data-line-start]` block, then a separator and the prompt items. 'Copy selection' is hidden when nothing is selected.
 

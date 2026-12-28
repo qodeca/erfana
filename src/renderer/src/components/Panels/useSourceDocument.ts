@@ -31,7 +31,7 @@ import type { MonacoEditorHandle } from '../Editor/CodeEditor'
 import { useToast } from '../Toast/ToastContext'
 import { dismissGlobalToasts } from '../Toast/toastService'
 import { shouldAutosave } from './autosaveGate'
-import { holdEditorScroll, readEditorText, saveTriggerFor } from './editorFreshness.logic'
+import { holdEditorScroll, readEditorText, saveTriggerFor, splitByteOrderMark } from './editorFreshness.logic'
 import { extractFileName, settleSavedFile, shouldRecreateParentDirs, shouldToastSaveError, trackSaveInFlight, type SaveTrigger } from './fileTabPanel.logic'
 
 /** The "Save failed" toast of one file, taken away when a later save of it works. */
@@ -75,6 +75,8 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
   const openedGenerationRef = useRef<number | undefined>(undefined)
   // The stamp of the initial read: the tracker catches up with anything newer (#478 G3)
   const [baseline, setBaseline] = useState<FileStamp | undefined>(undefined)
+  /** The byte order mark of the text last taken from disk; the editor never holds it, and every save writes it back */
+  const byteOrderMarkRef = useRef('')
   /**
    * The last save-failure toast for the CURRENT file, so a failing autosave
    * does not repeat it every few seconds. Reset when the file changes (below).
@@ -87,7 +89,9 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
   // avoid closing over currentFile, which would rebuild the rule on every keystroke.
   // The minimal edit keeps the cursor and selection; the scroll is put back
   // after the commit, so an outside write never moves the view (#478 F15).
-  const handleContentUpdateFromWatcher = useCallback((content: string) => {
+  const handleContentUpdateFromWatcher = useCallback((diskText: string) => {
+    const { mark, text: content } = splitByteOrderMark(diskText)
+    byteOrderMarkRef.current = mark
     const putScrollBack = holdEditorScroll(editorRef.current?.getEditor())
     setCurrentFile((prev) => prev ? { ...prev, content, modified: false } : prev)
     putScrollBack()
@@ -104,7 +108,11 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
     baseline,
     visible: isVisible,
     onContentUpdate: handleContentUpdateFromWatcher,
-    bufferNow: () => editorRef.current?.getEditor()?.getValue() // a read never overwrites a keystroke
+    // A read never overwrites a keystroke. With the mark, so that a buffer equal to the disk's text counts as equal
+    bufferNow: () => {
+      const buffer = editorRef.current?.getEditor()?.getValue()
+      return buffer === undefined ? undefined : byteOrderMarkRef.current + buffer
+    }
   })
   const { externalChangeDetected, isFileDeleted, isReadOnlyBlocked } = watch
 
@@ -179,7 +187,7 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
       // switch the main process refuses it, so a stale tab never lands in the next project.
       const generation = openedGenerationRef.current
       const reply = await watch.save({
-        content: contentToSave,
+        content: byteOrderMarkRef.current + contentToSave,
         trigger: saveTriggerFor(trigger, isFileDeleted, onlyIfUnchanged),
         generation,
         ...(shouldRecreateParentDirs(trigger, isFileDeleted) ? { createParentDirs: true as const } : {})
@@ -269,13 +277,22 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
   // ...and while the file cannot be shown: the buffer is the last good read (#478 F1)
   useEffect(() => (isReadOnlyBlocked ? holdReadOnly() : undefined), [isReadOnlyBlocked, holdReadOnly])
 
+  /** Holds in effect: a question about the unsaved words is open, or the project changes. */
+  const holdsRef = useRef(0)
+  /** The user's own save. During a hold it writes nothing: ⌘S behind the question would save what "Don't save" gives up. */
+  const save = useCallback(
+    async (trigger?: SaveTrigger): Promise<boolean> => (holdsRef.current > 0 ? false : handleSave(trigger)),
+    [handleSave]
+  )
   useEditorSaveRegistration(panelId, () => handleSave('registry'), externalChangeDetected || isReadOnlyBlocked, () => {
     // A hold stops autosave for real (no re-arming by typing or the modified
     // effect) and makes the editor read-only, so nothing new can be typed
     // between a flush and the end of the hold.
     const releaseAutoSave = holdAutoSave()
     const releaseReadOnly = holdReadOnly()
+    holdsRef.current += 1
     return () => {
+      holdsRef.current -= 1
       releaseReadOnly()
       releaseAutoSave()
     }
@@ -294,7 +311,9 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
       const { content, stamp } = await readEditorText(filePath)
       return { content, generation, stamp }
     },
-    onLoaded: (filePath, { content, generation, stamp }) => {
+    onLoaded: (filePath, { content: diskText, generation, stamp }) => {
+      const { mark, text: content } = splitByteOrderMark(diskText)
+      byteOrderMarkRef.current = mark
       openedGenerationRef.current = generation
       setBaseline(stamp)
       setCurrentFile({ path: filePath, content, modified: false })
@@ -359,7 +378,7 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
     retryLoad,
     watch,
     isAutoSaving,
-    save: handleSave,
+    save,
     onContentChange: handleContentChange,
     onEditorMount: readOnlyHold.applyToMountedEditor,
     isUnsaved

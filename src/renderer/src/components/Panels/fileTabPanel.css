@@ -156,8 +156,8 @@
 
 /* The find bar lies over the top of the page: while it is open the page starts
    below it, so that a match on the first lines can be seen. The sum is the bar's
-   top edge, its height (SearchBar.css) and a gap. The source editor does the same
-   in useEditorSearch.ts. */
+   top edge, its height (SearchBar.css) and a gap. The source editor does the same,
+   with the size of the bar on the page (useEditorSearch.ts). */
 .preview-pane:has(> .search-bar) .markdown-preview-content {
   padding-top: calc(
     var(--space-4) + var(--input-height-sm) + 2 * (var(--space-2) + var(--border-width)) + var(--space-4)

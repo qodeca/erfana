@@ -153,8 +153,7 @@
 
 .erf-site-prompt__button:focus-visible,
 .erf-site-prompt__close:focus-visible,
-.erf-site-prompt__input:focus-visible,
-.erf-site-prompt__check input:focus-visible {
+.erf-site-prompt__input:focus-visible {
   outline: var(--border-width-thick) solid var(--color-border-focus);
   outline-offset: var(--space-1);
 }
@@ -230,15 +229,9 @@
   font-size: var(--text-base);
 }
 
+/* The stop choice under a page's message; the checkbox itself is form.css's. */
 .erf-site-prompt__check {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: var(--space-3);
-}
-
-.erf-site-prompt__check .erf-site-prompt__desc {
-  grid-column: 2;
+  margin-block-start: var(--space-4);
 }
 
 .erf-site-prompt__banner {

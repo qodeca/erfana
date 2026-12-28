@@ -252,6 +252,16 @@ describe('ProjectService integration with ProjectLockService', () => {
       expect(mockProjectLockService.releaseLock).toHaveBeenCalledWith(newProjectPath)
     })
 
+    it('answers PROJECT_NOT_FOUND for a folder that was deleted', async () => {
+      const missing = Object.assign(new Error('ENOENT: no such file or directory'), { code: 'ENOENT' })
+      mockedStat.mockRejectedValue(missing)
+      mockedRealpath.mockRejectedValue(missing)
+
+      const result = await projectService.switchProject(projectDir('deleted'))
+
+      expect(result).toMatchObject({ success: false, action: 'noop', errorCode: ErrorCode.PROJECT_NOT_FOUND })
+    })
+
     it('should release new lock on rollback when switch fails', async () => {
       const projectPath = projectDir('new-project')
 

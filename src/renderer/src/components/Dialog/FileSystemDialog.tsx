@@ -77,8 +77,9 @@ export function FileSystemDialog({
   onCancel
 }: FileSystemDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null)
-  /** A name is being checked; a second Enter waits for its answer */
-  const isCheckingRef = useRef(false)
+  /** The disk check that is running; `null` once its answer is in or no longer wanted */
+  const checkRef = useRef<symbol | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
 
   const [inputValue, setInputValue] = useState(currentName || '')
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -99,6 +100,14 @@ export function FileSystemDialog({
       }
     }
   }, [operation])
+
+  /** The answer of a running check is for a name that is gone: do not act on it. */
+  const dropCheck = useCallback(() => {
+    checkRef.current = null
+    setIsChecking(false)
+  }, [])
+  // Typing, a paste and a cut all change the value; closing the dialog ends it
+  useEffect(() => dropCheck, [inputValue, dropCheck])
 
   const duplicateMessage = `A ${itemType} with this name already exists`
 
@@ -128,28 +137,32 @@ export function FileSystemDialog({
     [itemType, operation, currentName, existingNames, duplicateMessage]
   )
 
-  /** Whether the name is taken on the disk; says so in the dialog when it is. */
-  const refuseTakenName = async (name: string): Promise<boolean> => {
-    if (!isNameTaken) return false
-    isCheckingRef.current = true
+  /** Whether the name is taken on the disk. A check that fails lets it through: the create or rename itself still refuses it. */
+  const askDisk = async (check: (name: string) => Promise<boolean>, name: string): Promise<boolean> => {
     try {
-      if (!(await isNameTaken(name))) return false
-      setValidationError(duplicateMessage)
-      inputRef.current?.focus()
-      return true
+      return await check(name)
     } catch (error) {
-      // The create or rename itself still refuses a taken name
       logger.warn('Name check failed', { error: loggableError(error)?.message })
       return false
-    } finally {
-      isCheckingRef.current = false
     }
   }
 
   const handleSubmit = async (): Promise<void> => {
     const trimmed = inputValue.trim()
-    if (isCheckingRef.current || !validateInput(trimmed)) return
-    if (isNameTaken && (await refuseTakenName(trimmed))) return
+    if (checkRef.current !== null || !validateInput(trimmed)) return
+    if (isNameTaken) {
+      const check = Symbol('name check')
+      checkRef.current = check
+      setIsChecking(true)
+      const isTaken = await askDisk(isNameTaken, trimmed)
+      if (checkRef.current !== check) return
+      dropCheck()
+      if (isTaken) {
+        setValidationError(duplicateMessage)
+        inputRef.current?.focus()
+        return
+      }
+    }
     onSubmit(trimmed)
   }
 
@@ -308,7 +321,7 @@ export function FileSystemDialog({
           <button className="dialog-btn dialog-btn-secondary" onClick={handleCancel}>
             Cancel
           </button>
-          <button className="dialog-btn dialog-btn-primary" onClick={() => void handleSubmit()} disabled={!isValid}>
+          <button className="dialog-btn dialog-btn-primary" onClick={() => void handleSubmit()} disabled={!isValid || isChecking}>
             {primaryButtonText}
           </button>
         </div>

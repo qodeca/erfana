@@ -62,7 +62,8 @@
  * ============================================ */
 
 .html-preview-tab-label {
-  white-space: nowrap;
+  /* One line, with every space of the name, as in the project tree */
+  white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--text-base);

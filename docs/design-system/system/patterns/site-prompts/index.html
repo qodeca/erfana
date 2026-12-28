@@ -30,8 +30,8 @@
 <h1>Site prompts</h1>
 <p class="ds-meta"><span class="ds-status" data-status="proposed">proposed</span> not yet reviewed</p>
 <p class="ds-lede" id="decision">
-  Every request a page makes of the reader – a permission, a sign-in, a page’s own <code>alert</code>,
-  <code>confirm</code> or <code>prompt</code>, a blocked pop-up, several downloads – is a <strong>strip row above the
+  Every request a page makes of the reader – a permission, a sign-in, a page’s own <code>alert</code>
+  or <code>confirm</code>, a blocked pop-up, several downloads – is a <strong>strip row above the
   page</strong> (<code>.erf-site-prompt</code> in <a href="site-prompts.css">site-prompts.css</a>) that starts with the
   <strong>requesting origin</strong>, drawn by Erfana from the engine, never from page text. One row per kind, in a
   <strong>fixed order</strong>; more of a kind queue behind it as “+N waiting”. A row never takes focus on arrival unless
@@ -44,7 +44,7 @@
   (decided) settles one kind of request – the HTML preview’s blocked remote hosts – in one bar, and it is the rule this
   card keeps: Erfana chrome is a flow sibling <em>above</em> the page, never an overlay. The
   <a href="../../components/feedback/index.html">Feedback</a> band form is one row, at most two actions, no fields. Neither
-  covers a sign-in form, a page <code>prompt()</code>, queueing, the order across kinds, or text a page wrote. Its first
+  covers a sign-in form, a page’s message box, queueing, the order across kinds, or text a page wrote. Its first
   user is the built-in browser (spec 025, 025-FR-019, 020, 022, 058).
 </div>
 
@@ -72,9 +72,10 @@ This message was written by the page – and the box says so.
 Line four of the page’s text.
 Line five of the page’s text.
 Line six – the box scrolls after this.
-Line seven, reachable by scrolling.</div></div><div class="erf-site-prompt__actions"><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Cancel</span></button><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Confirm</span></button></div></div></div>
+Line seven, reachable by scrolling.</div>
+      <div class="erf-check"><input class="erf-checkbox" type="checkbox" tabindex="-1"><div class="erf-check__body"><span class="erf-check__label">Don’t let this page show more dialogs</span></div></div></div><div class="erf-site-prompt__actions"><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Decline</span></button><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Confirm</span></button></div></div></div>
     <div class="sp-page"><div class="ds-foreign-page"><p class="ds-foreign-page__body">Account</p></div></div></div>
-    <figcaption><strong>A page’s own <code>confirm</code></strong> – a fixed look no other row shares (<code>--dialog</code>): the header is Erfana’s (“{host} says”), then the label “Message from the page” over a dashed box holding the page’s words – plain text, never bold or linked, clamped to six lines; when it overflows it becomes a Tab stop with the inset ring and is the dialog’s description. The answers always sit under the box. A <code>prompt()</code> field is labelled “Answer to the page”, with the hint “Passwords for this site belong only in the sign-in box.” A page that names Erfana is visibly quoting.</figcaption></figure>
+    <figcaption><strong>A page’s own <code>confirm</code></strong> – a fixed look no other row shares (<code>--dialog</code>): the header is Erfana’s (“{host} says”), then the label “Message from the page” over a dashed box holding the page’s words – plain text, never bold or linked, clamped to six lines; when it overflows it becomes a Tab stop with the inset ring and is the dialog’s description. The answers always sit under the box: Decline and Confirm, or only Close on an <code>alert</code>. From the third box of one load on, the row offers the checkbox. <code>prompt()</code> is not supported. A page that names Erfana is visibly quoting.</figcaption></figure>
 
   <figure class="ds-frame"><div class="sp-tab" aria-hidden="true" inert>
     <div class="erf-site-prompts"><div class="erf-site-prompt erf-site-prompt--form" role="group" aria-label="Sign in to staging.harbour-garden.org"><span class="erf-site-prompt__icon"><svg data-icon="key-round" width="16" height="16" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><div class="erf-site-prompt__body"><span class="erf-site-prompt__request">Sign in to</span> <span class="erf-site-prompt__origin"><span class="erf-site-prompt__sub">staging.</span><span class="erf-site-prompt__domain">harbour-garden.org</span></span>
@@ -83,6 +84,10 @@ Line seven, reachable by scrolling.</div></div><div class="erf-site-prompt__acti
       <div class="erf-site-prompt__actions"><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Cancel</span></button><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Sign in</span></button></div></div></div>
     <div class="sp-page"><div class="ds-foreign-page"><p class="ds-foreign-page__body">Staging</p></div></div></div>
     <figcaption><strong>A form row: sign-in</strong> – taller, fields in reading order (Form card). No server-supplied realm text. Focused here because it answers a navigation the reader started.</figcaption></figure>
+  <figure class="ds-frame"><div class="sp-tab" aria-hidden="true" inert>
+    <div class="erf-site-prompts"><div class="erf-site-prompt" role="group" aria-label="Another tab asks you to sign in to this page. This tab continues when you answer there."><div class="erf-site-prompt__body"><span class="erf-site-prompt__request">Another tab asks you to sign in to this page. This tab continues when you answer there.</span></div></div></div>
+    <div class="sp-page"><div class="ds-foreign-page"><p class="ds-foreign-page__body">Staging</p></div></div></div>
+    <figcaption><strong>Sign-in wait</strong> – a second tab that waits for the same page. It has no answer of its own and goes when the sign-in box in the other tab is answered.</figcaption></figure>
   <figure class="ds-frame"><div class="sp-tab" aria-hidden="true" inert>
     <div class="erf-site-prompts"><div class="erf-site-prompt erf-site-prompt--form" role="group" aria-label="Sign in to http://intranet.example.net"><span class="erf-site-prompt__icon"><svg data-icon="key-round" width="16" height="16" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span><div class="erf-site-prompt__body"><span class="erf-site-prompt__request">Sign in to</span> <span class="erf-site-prompt__origin"><span class="erf-site-prompt__scheme">http://</span><span class="erf-site-prompt__sub">intranet.</span><span class="erf-site-prompt__domain">example.net</span></span><div class="erf-banner erf-banner--warning"><span class="erf-banner__icon"><svg data-icon="triangle-alert" width="16" height="16" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><div class="erf-banner__body"><p class="erf-banner__text">This connection isn’t encrypted – others on the network could read your password.</p></div></div><div class="erf-site-prompt__fields"><div class="erf-field"><label class="erf-field__label">Username</label><input class="erf-input" type="text" tabindex="-1" value="marta"></div><div class="erf-field"><label class="erf-field__label">Password</label><input class="erf-input is-focus" type="password" tabindex="-1" value="gardenpass"></div></div><div class="erf-check"><input class="erf-checkbox" type="checkbox" tabindex="-1" disabled><div class="erf-check__body"><span class="erf-check__label">Remember for this project</span><p class="erf-check__desc">No keyring – cannot store passwords safely</p></div></div></div><div class="erf-site-prompt__actions"><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Cancel</span></button><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Sign in</span></button></div></div>
     <div class="erf-site-prompt" role="alertdialog" aria-label="Leave this page?"><span class="erf-site-prompt__icon"><svg data-icon="log-out" width="16" height="16" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></span><div class="erf-site-prompt__body"><span class="erf-site-prompt__title">Leave this page?</span> <span class="erf-site-prompt__request">Changes may not be saved</span></div><div class="erf-site-prompt__actions"><button class="erf-button erf-button--secondary erf-button--sm is-focus" type="button" tabindex="-1"><span>Stay</span></button><button class="erf-button erf-button--secondary erf-button--sm" type="button" tabindex="-1"><span>Leave</span></button></div></div>
@@ -97,6 +102,7 @@ Line seven, reachable by scrolling.</div></div><div class="erf-site-prompt__acti
   <li>Field error (Feedback band, owned by the address field)</li>
   <li>Page dialog, or the leave-page prompt</li>
   <li>Sign-in box</li>
+  <li>Sign-in wait</li>
   <li>Permission prompt</li>
   <li>Downloads prompt</li>
   <li>Pop-up blocked</li>
@@ -128,7 +134,8 @@ Line seven, reachable by scrolling.</div></div><div class="erf-site-prompt__acti
   <tbody>
     <tr><td>Permission, pop-up blocked, downloads, hung page, keyring</td><td>Never</td><td>A page can time a request under the reader’s Enter or click</td></tr>
     <tr><td>Sign-in box</td><td>Only after a navigation the reader started from the toolbar</td><td>Otherwise a page could steal typing into a password field</td></tr>
-    <tr><td>Page dialog</td><td>Only when its tab is the active tab and keyboard focus is already in that page; otherwise it waits in the strip and marks the editor tab</td><td>It halts the page’s script – but a background tab can call <code>prompt()</code> while the reader types in a terminal, and focus must never cross panels to catch those keys</td></tr>
+    <tr><td>Sign-in wait</td><td>Never</td><td>It asks nothing: the answer is in the other tab</td></tr>
+    <tr><td>Page dialog</td><td>Only when its tab is the active tab and keyboard focus is already in that page; otherwise it waits in the strip and marks the editor tab</td><td>It halts the page’s script – but a background tab can call <code>confirm()</code> while the reader types in a terminal, and focus must never cross panels to catch those keys</td></tr>
     <tr><td>Leave-page prompt</td><td>Yes, on Stay – the safe answer</td><td>Enter must not discard the reader’s work</td></tr>
   </tbody>
 </table>
@@ -151,7 +158,7 @@ Line seven, reachable by scrolling.</div></div><div class="erf-site-prompt__acti
   <tr><td><kbd>Tab</kbd></td><td>Reaches the strip rows after the toolbar rows, in their fixed order; inside a row, its controls start to end</td><td>The next control</td></tr>
   <tr><td><kbd>Enter</kbd> / <kbd>Space</kbd> on an answer</td><td>Answers; the row goes, or the next request of its kind takes its place</td><td>The next row as a group (never a grant), else the page</td></tr>
   <tr><td>A row goes while it holds focus</td><td>Answered, withdrawn or recovered</td><td>The next row as a group, guard re-armed; else the page or the Erfana page’s heading</td></tr>
-  <tr><td><kbd>Esc</kbd> in a page dialog</td><td>Cancel (Close on an <code>alert</code>)</td><td>The page</td></tr>
+  <tr><td><kbd>Esc</kbd> in a page dialog</td><td>Decline (Close on an <code>alert</code>)</td><td>The page</td></tr>
   <tr><td><kbd>Esc</kbd> in the sign-in box</td><td>Cancel</td><td>The page</td></tr>
 </tbody></table>
 <p class="ds-muted">No app test holds this yet: first user spec 025 (025-AC-011, 019, 020, 022, 075). The input guard (owner decision OD-6) has a look – the blocked answers – described under Input guard and drawn on the browser’s site-prompts screen.</p>

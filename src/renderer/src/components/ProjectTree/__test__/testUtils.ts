@@ -93,6 +93,7 @@ export const createMockMenuContext = (overrides?: Partial<MenuContext>): MenuCon
     toast: vi.fn(),
     api: api.file,
     withWatcherPause: vi.fn((op) => op()),
+    moveWithTabs: vi.fn((_oldPath, move) => move()),
     refreshProjectTree: vi.fn().mockResolvedValue(undefined),
     formatFileOperationError: vi.fn((err) => String(err)),
     getSiblingNames: vi.fn().mockReturnValue([]),

@@ -17,15 +17,14 @@
  *
  * Two named behaviours are asserted rather than assumed:
  *
- * - `FileService.createFile` refuses to write over an existing file and
- *   throws; the renderer surfaces that as an error toast. The test asserts
+ * - New File never writes over an existing file: the dialog asks main whether
+ *   the name is free, and says so inline when it is not. The test asserts
  *   the *existing file's bytes survive*, because "New File over an open
  *   document" is the cheapest data-loss bug this app could ship.
  * - `createFile` appends `.md` when the typed name carries no markdown
  *   extension. That is deliberate (it is a markdown workspace), so the test
  *   pins it instead of working around it.
  *
- * @see src/renderer/src/hooks/useFileOperations.ts
  * @see src/renderer/src/components/ProjectTree/context-menu/commands.tsx
  * @see src/main/services/FileService.ts
  */
@@ -154,15 +153,13 @@ test.describe('Project tree – creating files and folders', () => {
 
     await tree.newFileButton().click()
     await dialog.waitForNameEntry('Create New File')
-    await dialog.submitName('precious.md', 'Create')
+    await dialog.nameInput().fill('precious.md')
+    await dialog.primaryButton('Create').click()
 
-    // The refusal is user-visible. `createFile` throws main-side and the
-    // renderer maps it to this message; the dialog has already closed by then,
-    // because New File is the one entry point that gets no sibling list and so
-    // cannot catch the collision inline.
-    await expect(toastWithText(windowWithTestProject, 'A file with this name already exists')).toBeVisible({
-      timeout: 10_000
-    })
+    // The refusal is in the dialog, which stays open with what was typed.
+    await expect(dialog.validationError()).toHaveText('A file with this name already exists', { timeout: 10_000 })
+    await expect(dialog.nameInput()).toHaveValue('precious.md')
+    await dialog.dismissWithEscape()
 
     // …and, the point of the test, the original bytes are still there.
     expect(await readFile(join(testProject.path, 'precious.md'), 'utf-8')).toBe(PRECIOUS_CONTENT)
@@ -217,8 +214,7 @@ test.describe('Project tree – renaming', () => {
     await dialog.waitForNameEntry('Rename File')
     await dialog.nameInput().fill('README.md')
 
-    // Rename is the one entry point that is handed the sibling names, so the
-    // collision is caught inline. `FileSystemDialog` validates on submit, not
+    // The collision is caught inline. `FileSystemDialog` validates on submit, not
     // on keystroke, so the error only appears once Rename is pressed — and the
     // dialog must stay open rather than committing the collision.
     await dialog.primaryButton('Rename').click()

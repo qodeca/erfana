@@ -25,10 +25,8 @@ export type { TabTitleSource, TabTitleState } from './useTabTitle'
 export {
   getEditorPanelIds,
   getOtherPanelIds,
-  getDirtyPanels,
   isPanelDirty,
   closePanel,
   closePanels,
-  getFilenameFromPanelId,
-  buildDirtyFilesMessage
+  getFilenameFromPanelId
 } from './tabOperations'

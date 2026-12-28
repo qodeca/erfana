@@ -23,9 +23,9 @@ describe('closeUnsavedTab', () => {
     expect(close).not.toHaveBeenCalled()
     expect(await closed).toBe(true)
     expect(showConfirm).toHaveBeenCalledWith({
-      title: 'Unsaved Changes',
+      title: 'Unsaved changes',
       message: 'File "notes.md" has unsaved changes. Close anyway?',
-      confirmLabel: 'Close Without Saving',
+      confirmLabel: 'Close without saving',
       danger: true
     })
     expect(close).toHaveBeenCalledOnce()

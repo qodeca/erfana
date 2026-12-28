@@ -71,6 +71,7 @@ describe('preload surface', () => {
     'pdf',
     'docx',
     'imageExport',
+    'appMenu',
     'browser',
     'browserTab',
     'markdownImage',

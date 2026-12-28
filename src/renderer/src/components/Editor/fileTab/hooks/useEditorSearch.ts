@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /** Find in a file tab: the source code tab searches the text, the Markdown preview its page. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, type RefObject } from 'react'
+import type * as monaco from 'monaco-editor'
 import { useActivePanelSearch } from '../../../../hooks/useActivePanelSearch'
 import { MonacoSearchProvider, PreviewSearchProvider } from '../../../../providers/search'
 import { useLatestRef } from '../../../../hooks/useLatestRef'
@@ -38,8 +39,15 @@ function useTabSearch(
   useEffect(() => () => provider.dispose(), [provider])
 }
 
-/** Empty room above the first line while Find is open, in px: the find bar's height and its gaps (fileTabPanel.css). */
-const FIND_BAR_ROOM = 54
+/**
+ * The room the open find bar takes at the top of an editor, in px: the bar and
+ * the same gap above and below it. Read from the page, because Monaco takes a
+ * number and the sizes are design tokens (SearchBar.css). `null` without a bar.
+ */
+function findBarRoom(editor: monaco.editor.IStandaloneCodeEditor): number | null {
+  const bar = editor.getContainerDomNode().closest('.editor-pane')?.querySelector<HTMLElement>('.search-bar')
+  return bar ? bar.offsetTop * 2 + bar.offsetHeight : null
+}
 
 /**
  * While Find is open, the text starts below the find bar, so that a match on the
@@ -49,14 +57,16 @@ function useRoomForFindBar(editorRef: RefObject<MonacoEditorHandle>, active: boo
   const isShown = useSearchStore((state) => state.isOpen) && active
   useEffect(() => {
     const editor = editorRef.current?.getEditor()
-    if (!isShown || !editor) return undefined
-    const extra = FIND_BAR_ROOM - EDITOR_PADDING.top
+    // The bar is on the page already: it opened in this same commit
+    const room = isShown && editor ? findBarRoom(editor) : null
+    if (!editor || room === null) return undefined
+    const extra = room - EDITOR_PADDING.top
     const move = (padding: { top: number; bottom: number }, by: number): void => {
       const top = editor.getScrollTop()
       editor.updateOptions({ padding })
       if (top > 0) editor.setScrollTop(Math.max(top + by, 0))
     }
-    move({ ...EDITOR_PADDING, top: FIND_BAR_ROOM }, extra)
+    move({ ...EDITOR_PADDING, top: room }, extra)
     return () => move(EDITOR_PADDING, -extra)
   }, [isShown, editorRef])
 }

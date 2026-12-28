@@ -39,7 +39,7 @@ interface FakeEditor {
   options: Record<string, unknown>
 }
 
-const harness = vi.hoisted(() => ({ editors: [] as FakeEditor[], nextCaretLeft: 42 }))
+const harness = vi.hoisted(() => ({ editors: [] as FakeEditor[], nextCaretLeft: 42, selectionEndColumn: 5 }))
 
 function createFakeEditor(caretLeft: number) {
   const model = { getValueInRange: (range?: { text?: string }) => range?.text ?? 'picked' }
@@ -51,7 +51,7 @@ function createFakeEditor(caretLeft: number) {
   return {
     getModel: () => model,
     getValue: () => '',
-    getSelection: () => ({ startLineNumber: 3, endLineNumber: 4, isEmpty: () => false }),
+    getSelection: () => ({ startLineNumber: 3, endLineNumber: 4, endColumn: harness.selectionEndColumn, isEmpty: () => false }),
     getPosition: () => ({ lineNumber: 4, column: 7 }),
     getScrolledVisiblePosition: () => ({ left: caretLeft, top: 60, height: 20 }),
     getDomNode: () => host,
@@ -121,6 +121,7 @@ describe('CodeEditor keyboard context menu (#90)', () => {
   beforeEach(() => {
     harness.editors.length = 0
     harness.nextCaretLeft = 42
+    harness.selectionEndColumn = 5
     resetKeyboardMenuEcho()
   })
 
@@ -146,6 +147,16 @@ describe('CodeEditor keyboard context menu (#90)', () => {
       startLine: 3,
       endLine: 4
     })
+  })
+
+  it('leaves out the line a selection only touches at its start (a whole line marked)', () => {
+    harness.selectionEndColumn = 1
+    const onContextMenu = vi.fn()
+    render(<CodeEditor value="" onChange={vi.fn()} filePath="/p/a.md" onContextMenu={onContextMenu} />)
+
+    menuAction(harness.editors[0]).run(null)
+
+    expect(onContextMenu).toHaveBeenCalledWith(expect.objectContaining({ startLine: 3, endLine: 3 }))
   })
 
   it('with two editors open, each action opens its own editor’s menu', () => {
@@ -210,6 +221,24 @@ describe('CodeEditor as the source code editor', () => {
       expect(keysOf(harness.editors[0])).not.toContain(key)
       expect(harness.editors[0].commandKeybindings).not.toContain(key)
     }
+  })
+
+  it('opens no word list by itself in Markdown, and draws no box around an en dash', () => {
+    render(<CodeEditor value="" onChange={vi.fn()} filePath="/p/a.md" />)
+    const { quickSuggestions, unicodeHighlight } = harness.editors[0].options
+    const { allowedCharacters } = unicodeHighlight as { allowedCharacters: Record<string, true> }
+
+    expect(quickSuggestions).toBe(false)
+    expect(allowedCharacters['\u2013']).toBe(true)
+    // A zero-width space and a Cyrillic "а" keep their box in prose too
+    expect(allowedCharacters).not.toHaveProperty('\u200b')
+    expect(allowedCharacters).not.toHaveProperty('\u0430')
+  })
+
+  it('keeps the word list and the box in code', () => {
+    render(<CodeEditor value="" onChange={vi.fn()} filePath="/p/a.py" />)
+    expect(harness.editors[0].options).not.toHaveProperty('quickSuggestions')
+    expect(harness.editors[0].options).not.toHaveProperty('unicodeHighlight')
   })
 
   it('scrolls long lines sideways until wrapping is on, and back', () => {

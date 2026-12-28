@@ -31,6 +31,9 @@ class FakePage extends EventEmitter {
   isDestroyed(): boolean {
     return this.destroyed
   }
+  isFocused(): boolean {
+    return false
+  }
 }
 
 class FakeHost extends EventEmitter {
@@ -111,6 +114,20 @@ function setup(overrides: Partial<BrowserPopupWindowDeps> = {}) {
 const preventable = () => ({ preventDefault: vi.fn() })
 
 describe('BrowserPopupWindow', () => {
+  it('G-09 a message box opens on the popup’s host, and closing the popup answers the page', () => {
+    const showBox = vi.fn<NonNullable<BrowserPopupWindowDeps['showBox']>>(() => new Promise(() => undefined))
+    const page = new FakePage()
+    const native = vi.fn()
+    page.on('-run-dialog', native)
+    const { host, popup } = setup({ contents: page, showBox })
+    const callback = vi.fn()
+    page.emit('-run-dialog', { frame: { url: 'https://app.test/' }, dialogType: 'confirm', messageText: 'Sure?' }, callback)
+    expect(native).not.toHaveBeenCalled()
+    expect(showBox).toHaveBeenCalledExactlyOnceWith(host, expect.objectContaining({ title: 'app.test says', text: 'Sure?' }))
+    popup.close()
+    expect(callback).toHaveBeenCalledExactlyOnceWith(false, '')
+  })
+
   it('025-AC-011 opens a host of kind browserPopup that grows by the strip, the page view below the strip', () => {
     const { deps, host, page, popup, viewBounds } = setup()
     expect(deps.createHost).toHaveBeenCalledWith({ contentSize: { width: 500, height: 640 }, title: 'about:blank – opened by http://staging.test:8080' })

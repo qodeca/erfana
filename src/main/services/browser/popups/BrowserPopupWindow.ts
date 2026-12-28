@@ -30,6 +30,8 @@
  *   reached from a popup (S-7).
  * - **CDP**: a popup-kind session (`cdp/BrowserCdpSession.ts`), through
  *   {@link BrowserPopupWindowDeps.attachCdp}.
+ * - **Message boxes** of the page (`popupDialogBox.ts`) open on this window
+ *   alone, through {@link BrowserPopupWindowDeps.showBox}.
  * - **Closes** when its page closes itself, when the user closes the window,
  *   and when the tab that opened it closes ({@link BrowserPopupWindow.close}).
  *   No leave-page prompt when Erfana closes it (S-31).
@@ -40,6 +42,9 @@ import { popupWindowTitle, type RegistrableDomainResolver } from '../../../../sh
 import { logger } from '../../LoggingService'
 import { checkNavigation, type AppAddresses, type FrameKind } from '../browserNavigationPolicy'
 import { hardenBrowserContents } from '../browserSessionPolicy'
+import { attachPopupDialogBox, type PopupBoxOptions, type ShowPopupBox } from './popupDialogBox'
+import { realClock } from '../../../../shared/clock'
+import type { DialogContents } from '../dialogs/pageDialogQueue'
 import { popupContentSize, reclampContentSize, type PopupSizeLimits, type Size, type WindowFeatures } from './windowFeatures'
 
 type Listener = (...args: unknown[]) => void
@@ -131,6 +136,8 @@ export interface BrowserPopupWindowDeps {
   readonly windowOpenHandler: (contents: PopupContents) => unknown
   /** Attach the popup-kind CDP session before the popup's first load; `null` without one. */
   readonly attachCdp?: (contents: PopupContents) => PopupCdpLink | null
+  /** Show a message box of the page on `host`; without it Electron's own box stays. */
+  readonly showBox?: (host: PopupHost, options: PopupBoxOptions) => ReturnType<ShowPopupBox>
   /** Told once, when the popup is gone. */
   readonly onClosed: (popup: BrowserPopupWindow) => void
 }
@@ -146,6 +153,7 @@ export class BrowserPopupWindow {
   private readonly limits: PopupSizeLimits
   private committedUrl: string | null = null
   private cdp: PopupCdpLink | null = null
+  private dialogs: { detach(): void } | null = null
   private closed = false
 
   constructor(private readonly deps: BrowserPopupWindowDeps) {
@@ -167,6 +175,15 @@ export class BrowserPopupWindow {
     deps.contents.setWindowOpenHandler(deps.windowOpenHandler(deps.contents) as never)
     hardenBrowserContents(deps.contents as unknown as Parameters<typeof hardenBrowserContents>[0])
     this.cdp = deps.attachCdp?.(deps.contents) ?? null
+    const showBox = deps.showBox
+    if (showBox !== undefined) {
+      this.dialogs = attachPopupDialogBox({
+        contents: deps.contents as unknown as DialogContents,
+        clock: realClock,
+        resolveDomain: deps.resolveDomain,
+        show: (options) => showBox(this.host, options)
+      })
+    }
     this.host.show()
     this.fitToWorkArea()
   }
@@ -196,6 +213,8 @@ export class BrowserPopupWindow {
   close(): void {
     if (this.closed) return
     this.closed = true
+    this.dialogs?.detach()
+    this.dialogs = null
     this.cdp?.detach()
     this.cdp = null
     if (!this.contents.isDestroyed()) this.contents.close({ waitForBeforeUnload: false })

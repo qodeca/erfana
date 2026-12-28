@@ -9,6 +9,7 @@
  * type-checked too since #109). A bridge that drifts from its contract, or an
  * `Api` that stops being `typeof api`, fails the typecheck here.
  */
+import type { AppMenuBridge } from '../shared/ipc/app-menu-schema'
 import type { BrowserBridge } from '../shared/ipc/browser-schema'
 import type { BrowserTabBridge } from '../shared/ipc/browser-tab-bridge-types'
 import type { CameraBridge } from '../shared/ipc/camera-schema'
@@ -90,6 +91,7 @@ export type ApiContractChecks = [
   Assert<Equal<Api['pdf'], PdfBridge>>,
   Assert<Equal<Api['docx'], DocxBridge>>,
   Assert<Equal<Api['imageExport'], ImageExportBridge>>,
+  Assert<Equal<Api['appMenu'], AppMenuBridge>>,
   Assert<Equal<Api['browser'], BrowserBridge>>,
   Assert<Equal<Api['browserTab'], BrowserTabBridge>>,
   Assert<Equal<Api['markdownImage'], MarkdownImageBridge>>,

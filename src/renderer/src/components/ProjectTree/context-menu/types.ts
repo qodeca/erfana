@@ -115,8 +115,11 @@ export interface MenuContext {
     error: unknown,
     op: 'rename' | 'paste' | 'move' | 'delete' | 'create'
   ) => string
-  /** Runs a rename so that the open tabs of the item follow it to its new name (`renameWithOpenTabs`) */
-  renameWithTabs?: (oldPath: string, rename: () => Promise<string>) => Promise<string>
+  /**
+   * Runs a rename or a move so that the open tabs of the item follow it to its
+   * new path (`moveWithOpenTabs`); `newPathOf` reads that path from the answer.
+   */
+  moveWithTabs: <T>(oldPath: string, move: () => Promise<T>, newPathOf: (answer: T) => string | undefined) => Promise<T>
   // For rename duplicate checking
   getSiblingNames: (nodePath: string, currentName: string) => string[]
   // For file import command

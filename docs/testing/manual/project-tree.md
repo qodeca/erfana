@@ -74,7 +74,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S3.6 | 2 | Agent | any | **Batch.** Right-click `README.md`, click **Rename**, type `GUIDE.md`, press <kbd>Enter</kbd>. | The message says **Item renamed successfully**. `cat GUIDE.md` prints `# Tree test`, and `README.md` is gone from the disk |
 | TREE-S3.7 | 1 | Agent | any | Right-click `docs/a.md`, click **Rename**, type `b.md` and press <kbd>Enter</kbd>. | The dialog stays open and says **A file with this name already exists**. On the disk `docs/a.md` has `text a` and `docs/b.md` has `text b` |
 | TREE-S3.8 | 2 | Agent | any | Rename the folder `docs` to `papers` with its menu. | `docs` is gone from the disk, and `ls papers` prints `a.md`, `b.md`, `clash.md`, `deep`, `erfana-trash.md` and `run.log` |
-| TREE-S3.9 | 1 | Agent | any | Open `docs/a.md` as source. Rename it in the tree to `a2.md`. Type a word in the old tab and wait 5 seconds. | The old tab shows **a.md (deleted)** and has the word. `ls docs` prints `a2.md` and no `a.md` |
+| TREE-S3.9 | 1 | Agent | any | Open `docs/a.md` as source. Rename it in the tree to `a2.md`. Type `after-name` in the same tab and wait 5 seconds. | The tab shows **a2.md** without **(deleted)**. `grep -c after-name docs/a2.md` prints `1`, and there is no `docs/a.md` |
+| TREE-S3.22 | 1 | Agent | any | Open `docs/a.md` as source and click between `te` and `xt`. **Batch.** Type `X`, right-click `docs/a.md` in the tree, click **Rename**, type `a3.md` and press <kbd>Enter</kbd>. Then click the tab only on its name and type `Y`. Wait 5 seconds. | `cat docs/a3.md` prints `teXYxt a`: the unsaved letter and the place of the text cursor are kept |
 | TREE-S3.10 | 2 | Agent | any | Right-click `docs`, click **New File**, type `from-menu` and press <kbd>Enter</kbd>. | `docs/from-menu.md` is on the disk |
 | TREE-S3.11 | 2 | Agent | any | Right-click `docs/a.md` and click **Reveal in Finder** / **Reveal in Explorer**. | The file manager shows the folder `docs` with `a.md` selected. **Undo:** close that window |
 | TREE-S3.12 | 3 | Agent | any | Make the window 700 px high. Right-click the lowest visible row. | All items from **Cut** to the **Reveal** item are inside the window. **Undo:** make the window 1400 × 900 |
@@ -91,20 +92,21 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S4.3 | 2 | Agent | any | Cut `docs/b.md`. | The row is dimmed, and `docs/b.md` is still on the disk |
 | TREE-S4.4 | 1 | Agent | any | **After TREE-S4.3.** Paste into `inbox`. | `cat inbox/b.md` prints `text b`, and `docs/b.md` is gone from the disk |
 | TREE-S4.5 | 3 | Agent | any | **Batch.** Cut `docs/b.md` and paste into `inbox`. | The message says **Item moved**, not "Item copied" |
-| TREE-S4.6 | 1 | Agent | any | Cut `docs/clash.md` and paste into `inbox`, which has another `clash.md`. | **Replace Item** asks, with **Cancel** and **Replace**. On the disk both files still have their own text |
+| TREE-S4.6 | 1 | Agent | any | Cut `docs/clash.md` and paste into `inbox`, which has another `clash.md`. | **Replace Item** asks, with **Cancel** and **Replace**, and says **The old item goes to the Trash.** (Windows: **the Recycle Bin**). On the disk both files still have their own text |
 | TREE-S4.7 | 1 | Agent | any | **After TREE-S4.6.** Press <kbd>Enter</kbd> as the first key. | The dialog closes. `docs/clash.md` has `clash from docs` and `inbox/clash.md` has `clash from inbox` |
-| TREE-S4.8 | 1 | Agent | any | Cut `docs/clash.md`, paste into `inbox` and click **Replace**. | `inbox/clash.md` has `clash from docs`, and `docs/clash.md` is gone |
-| TREE-S4.9 | 1 | Agent | any | Cut `docs/a.md`, paste into `docs` and click **Replace** in **Replace Item**. | An error message shows, and `cat docs/a.md` still prints `text a` |
+| TREE-S4.8 | 1 | Agent | any | Cut `docs/clash.md`, paste into `inbox` and click **Replace**. | `inbox/clash.md` has `clash from docs`, and `docs/clash.md` is gone. The Trash / Recycle Bin has a `clash.md` with `clash from inbox` |
+| TREE-S4.9 | 1 | Agent | any | Cut `docs/a.md` and paste into `docs`. | No question shows, and `cat docs/a.md` still prints `text a` |
 | TREE-S4.10 | 1 | Agent | any | Cut the folder `docs` and paste into `docs/deep`. | The error says **Cannot move a folder into its own subfolder**, and `git status --short` in `tree-test` prints nothing |
 | TREE-S4.11 | 2 | Agent | any | Copy the folder `docs` and paste into `inbox`. Shell: `cd .local/erfana-manual/tree-test && diff -r docs inbox/docs`. | `diff` prints nothing |
 | TREE-S4.12 | 2 | Agent | any | Focus the row `docs/a.md`. Press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, focus `inbox/clash.md` and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | `inbox/a.md` has `text a`: the copy goes to the folder of the focused file |
 | TREE-S4.13 | 2 | Agent | any | Open `docs/a.md` as source. Click the folder `docs`. Highlight `text` in the editor, press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, then <kbd>→</kbd> and <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | The editor shows `texttext a`. `ls docs` prints no new file |
 | TREE-S4.14 | 2 | Agent | any | Copy `docs/a.md`. Shell: `cd .local/erfana-manual/tree-test && rm docs/a.md`. Paste into `inbox`. | An error message shows, and `inbox/a.md` is not on the disk |
-| TREE-S4.15 | 2 | Agent | any | **Batch.** Copy `link.md` and paste into `inbox`. | The warning **Symlink Copied** shows |
-| TREE-S4.16 | 1 | Agent | any | Cut the folder `pack` and paste into `inbox`, which has another `pack`. Read the dialog and press <kbd>Enter</kbd> as the first key. | The dialog said **A folder named "pack" already exists in the target folder. Do you want to replace it?** `pack/new.md` and `inbox/pack/only-here.md` are both still on the disk |
-| TREE-S4.17 | 1 | Agent | any | Cut the folder `pack`, paste into `inbox` and click **Replace**. Shell: `cd .local/erfana-manual/tree-test && ls inbox/pack`. | It prints only `new.md`. The old folder is replaced, not merged: `only-here.md` is deleted for good and is not in the Trash / Recycle Bin |
+| TREE-S4.15 | 2 | Agent | any | **Batch.** Copy `link.md` and paste into `inbox`. | The warning **Link copied as a file** says **You copied a symbolic link. The copy is a normal file with the same content.** |
+| TREE-S4.16 | 1 | Agent | any | Cut the folder `pack` and paste into `inbox`, which has another `pack`. Read the dialog and press <kbd>Enter</kbd> as the first key. | The dialog said **An item named "pack" already exists in the target folder. Do you want to replace it? The old item goes to the Trash.** (Windows: **the Recycle Bin.**) `pack/new.md` and `inbox/pack/only-here.md` are both still on the disk |
+| TREE-S4.17 | 1 | Agent | any | Cut the folder `pack`, paste into `inbox` and click **Replace**. Shell: `cd .local/erfana-manual/tree-test && ls inbox/pack`. | It prints only `new.md`. The old folder is replaced, not merged: the folder `pack` with `only-here.md` is in the Trash / Recycle Bin |
 | TREE-S4.18 | 1 | Agent | any | Cut the inner folder `nest/nest`, paste into the project folder's own row and click **Replace**. Shell: `cd .local/erfana-manual/tree-test && find . -name keep.md`. | The error says **Cannot replace "nest" because it contains the item you are moving**. The command prints one path: `keep.md` is not lost |
 | TREE-S4.19 | 1 | Agent | any | Copy the folder `pack` and paste into `inbox`. | `inbox/pack (1)/new.md` is on the disk, and `inbox/pack/only-here.md` is still there |
+| TREE-S4.20 | 1 | Agent | any | Open `docs/a.md` as source. Cut `docs/a.md` and paste into `inbox`. Type `moved-word` in the same tab and wait 5 seconds. | The tab shows **a.md** without **(deleted)**. `grep -c moved-word inbox/a.md` prints `1`, and there is no `docs/a.md` |
 
 ## TREE-S5 – Drag inside the tree
 
@@ -116,12 +118,13 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S5.2 | 3 | Agent | any | Drag `README.md` over `inbox` and hold it there. Take a screenshot. Move back to the row `README.md` and let go. | In the screenshot the folder `inbox` is marked. After it nothing moved |
 | TREE-S5.3 | 2 | Agent | any | Close `docs`. Drag `README.md` over `docs` and hold for 2 seconds. Take a screenshot, move back to the row `README.md` and let go. | In the screenshot `docs` is open |
 | TREE-S5.4 | 2 | Agent | any | Drag `docs/a.md` onto `docs/b.md`. Then drag it onto `docs`. | Each time no message shows, and `git status --short` prints nothing |
-| TREE-S5.5 | 1 | Agent | any | Drag `docs/clash.md` onto `inbox`, which has another `clash.md`. | An error says **An item with this name already exists**. `docs/clash.md` has `clash from docs` and `inbox/clash.md` has `clash from inbox` |
+| TREE-S5.5 | 1 | Agent | any | Drag `docs/clash.md` onto `inbox`, which has another `clash.md`. In **Replace Item** press <kbd>Enter</kbd> as the first key. | The question names `clash.md` and closes. `docs/clash.md` has `clash from docs` and `inbox/clash.md` has `clash from inbox` |
 | TREE-S5.6 | 1 | Agent | any | Drag the folder `docs` onto `docs/deep`. | **Invalid Move** says **Cannot move folder into its own subfolder**, and `git status --short` prints nothing |
 | TREE-S5.7 | 2 | Agent | any | Open `docs/deep`. Drag `docs/deep/note.md` onto the project folder's own row. | `tree-test/note.md` is on the disk, and `docs/deep/note.md` is gone |
 | TREE-S5.8 | 2 | Agent | any | Drag `README.md` onto the terminal. | The prompt line has a path that ends in `README.md`, no command ran, and `README.md` is still on the disk |
 | TREE-S5.9 | 2 | Agent | any | Drag `README.md` to the middle of the tab area and let go. | `git status --short` prints nothing, and the terminal prompt is empty |
-| TREE-S5.10 | 1 | Agent | any | Drag the folder `pack` onto `inbox`, which has another `pack`. | An error says **An item with this name already exists**. `pack/new.md` and `inbox/pack/only-here.md` are still on the disk |
+| TREE-S5.10 | 1 | Agent | any | Drag the folder `pack` onto `inbox`, which has another `pack`. Click **Replace** in **Replace Item**. | `ls inbox/pack` prints only `new.md`. The folder `pack` with `only-here.md` is in the Trash / Recycle Bin |
+| TREE-S5.11 | 1 | Agent | any | Open `docs/a.md` and `docs/b.md` as source. Drag the folder `docs` onto `inbox`. Type `in-folder` in the tab `a.md` and wait 5 seconds. | Both tabs are still open without **(deleted)**. `grep -c in-folder inbox/docs/a.md` prints `1`, and there is no folder `docs` in the project folder |
 
 ## TREE-S6 – Drop files from Finder or File Explorer
 
@@ -139,7 +142,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S6.7 | 2 | Agent | any | Drop `in1.md` and `in2.md` together onto `inbox` and click **Cancel** in **Add files**. | The dialog said **Choose how to add 2 files to your project:**, and `inbox` has neither file |
 | TREE-S6.8 | 1 | Agent | any | Drop `clash.md` onto `inbox` and click **Copy**. In **File already exists** click **Skip**. | `cat inbox/clash.md` prints `clash from inbox` |
 | TREE-S6.9 | 1 | Agent | any | Drop `clash.md` onto `inbox` and click **Copy**. In **File already exists** click **Keep both**. | `inbox/clash.md` has `clash from inbox`, and `inbox/clash (1).md` has `clash from outside` |
-| TREE-S6.10 | 1 | Agent | any | Drop `clash.md` onto `inbox` and click **Copy**. In **File already exists** click **Replace**. | `inbox/clash.md` has `clash from outside`, and `clash.md` is still in `outside` |
+| TREE-S6.10 | 1 | Agent | any | Drop `clash.md` onto `inbox` and click **Copy**. In **File already exists** read the text and click **Replace**. | The text said **If you replace it, the old item goes to the Trash.** (Windows: **the Recycle Bin.**) `inbox/clash.md` has `clash from outside`, `clash.md` is still in `outside`, and the Trash / Recycle Bin has a `clash.md` with `clash from inbox` |
 | TREE-S6.11 | 1 | Agent | any | Drop `clash.md` onto `inbox` and click **Copy**. In **File already exists** press <kbd>Enter</kbd> as the first key. | `cat inbox/clash.md` still prints `clash from inbox`: the first key must not remove work |
 | TREE-S6.12 | 2 | Agent | any | Open `outside/lots`, select all 101 files and drop them onto `inbox`. | **Too many files** shows, and **Add files** does not. No `f001.txt` is in `inbox` |
 | TREE-S6.13 | 1 | Agent | any | Drop the 12 files `f001.txt` to `f012.txt` of `outside/lots` onto `inbox` and click **Move**. Click **Move** in the first system box and **Cancel** in the second. | `npm run manual -- check outside` prints `READY`, and no `f001.txt` is in `inbox` |

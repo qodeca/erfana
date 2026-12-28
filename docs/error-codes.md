@@ -33,7 +33,7 @@ Path refusals from the main-process path checks use a third vocabulary, see [Pat
 | `PATH_INVALID` | "The selected path is invalid" | `ProjectService`, `FileService` path validation |
 | `PATH_NOT_ABSOLUTE` | "Please select an absolute path" | Project-open flow |
 | `PATH_SYSTEM_DIR` | "System directories cannot be opened as projects" | Project-open guard |
-| `PATH_NOT_ACCESSIBLE` | "Cannot access the selected directory..." | `access()` rejections |
+| `PATH_NOT_ACCESSIBLE` | "Cannot open this folder. Check that its drive is connected..." | `access()` rejections |
 | `PATH_TRAVERSAL` | "Invalid path: path traversal detected" | External-file + archive extraction |
 | `PATH_OUTSIDE_PROJECT` | "Cannot access directories outside the project" | FileService project-boundary check |
 | `SYMLINK_ATTACK` | "This directory link points to a protected location" | Symlink resolution |
@@ -256,7 +256,7 @@ Not an error: when the default-browser lookup fails, times out or returns an unu
 
 | Code | User copy | Notes |
 |------|-----------|-------|
-| `COMMENT_PATH_REFUSED` | "Erfana doesn't write comments to this file." | Not a file comments may be written to: not absolute, outside the project, a never-served path (`node_modules`, `dist`, `out`, `coverage`, `.git`, dot-folders), not `.html` / `.htm`, an NTFS stream name or an 8.3 short name |
+| `COMMENT_PATH_REFUSED` | "Erfana doesn't write comments to this file." | Not a file comments may be written to: not absolute, outside the project, not a file type with comments (`.html`, `.htm`, `.md`, `.markdown`), an NTFS stream name or an 8.3 short name. A folder inside the project is never refused for its name. Also sent when comments are off in Settings |
 | `COMMENT_FILE_GONE` | "{file} no longer exists. Copy your text before closing." | The file, or a folder on its path, no longer exists |
 | `COMMENT_WRITE_REFUSED_LINK` | "{file} is only a link to another file. Open the real file to comment." | The file is a symlink or has other hard links |
 | `COMMENT_FILE_TOO_LARGE` | "This file is too big for comments. The limit is 25 MB." | Over `COMMENT_FILE_MAX_BYTES` (25 MB) |
@@ -318,6 +318,6 @@ Keep this doc under 500 lines — split into subfiles if categories grow beyond 
 
 ## Related
 
-- `src/shared/errors.ts` — source of truth (`AppError` class, `ErrorCode` enum, `ERROR_MESSAGES` map, `getUserFriendlyMessage()`, `isProjectNotFoundError()`).
+- `src/shared/errors.ts` — source of truth (`AppError` class, `ErrorCode` enum, `ERROR_MESSAGES` map, `getUserFriendlyMessage()`).
 - [`docs/windows/whisper-support-runbook.md`](./windows/whisper-support-runbook.md) — whisper + transcription operator playbook.
 - [`docs/ipc-patterns.md`](./ipc-patterns.md) – how a code crosses IPC: the `INVALID_FILENAME_MARKER` text test, the `[CODE]` marker (`errorCodeMarker.ts`) and the path refusal codes (`confinement.ts`). The structured-error IPC work is still open as D4 ([#220](https://github.com/qodeca/erfana/issues/220)) and D8 in [`windows/deferred-work.md`](./windows/deferred-work.md).

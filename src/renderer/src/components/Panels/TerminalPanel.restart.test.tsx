@@ -10,8 +10,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Terminal } from '@xterm/xterm'
 import { TEST_IDS } from '../../constants/testids'
 import { DialogProvider } from '../Dialog/DialogContext'
 import { DialogManager } from '../Dialog/DialogManager'
@@ -124,6 +125,24 @@ function makeTerminalBusy(): void {
   store.markActivity(TERMINAL_ID)
 }
 
+/** The status bar shows Claude Code in this terminal. */
+function showClaudeRunning(): void {
+  useClaudeStatusStore.getState().setSnapshot({
+    terminalId: TERMINAL_ID,
+    snapshot: {
+      terminalId: TERMINAL_ID,
+      modelId: 'claude-opus-4-8',
+      friendlyName: 'Opus 4.8',
+      windowSize: 200000,
+      usedTokens: 1000,
+      percent: 1,
+      level: 'green',
+      tooltip: '1k / 200k',
+      inferred: false
+    }
+  })
+}
+
 describe('TerminalPanel restart confirmation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -169,20 +188,7 @@ describe('TerminalPanel restart confirmation', () => {
   it('asks while Claude Code runs in the terminal, even with no recent output', async () => {
     const user = userEvent.setup()
     await renderPanel()
-    useClaudeStatusStore.getState().setSnapshot({
-      terminalId: TERMINAL_ID,
-      snapshot: {
-        terminalId: TERMINAL_ID,
-        modelId: 'claude-opus-4-8',
-        friendlyName: 'Opus 4.8',
-        windowSize: 200000,
-        usedTokens: 1000,
-        percent: 1,
-        level: 'green',
-        tooltip: '1k / 200k',
-        inferred: false
-      }
-    })
+    showClaudeRunning()
 
     await user.click(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART))
 
@@ -220,6 +226,25 @@ describe('TerminalPanel restart confirmation', () => {
     await user.click(restart)
 
     expect(screen.getAllByTestId(TEST_IDS.DIALOG_CONFIRM)).toHaveLength(1)
+  })
+
+  it('says that the shell ended, and then restarts without asking', async () => {
+    const user = userEvent.setup()
+    // An instance of its own: an ended one stays ended, and the others share theirs
+    const xterm = { ...mockXtermInstance, options: {}, write: vi.fn() }
+    vi.mocked(Terminal).mockImplementationOnce(function () { return xterm as unknown as Terminal })
+    await renderPanel()
+    makeTerminalBusy()
+    showClaudeRunning()
+    await waitFor(() => expect(terminalMock().onExit).toHaveBeenCalled())
+
+    const exited = terminalMock().onExit.mock.lastCall?.[0] as (data: { terminalId: string; exitCode: number }) => void
+    act(() => exited({ terminalId: TERMINAL_ID, exitCode: 0 }))
+    expect(xterm.write).toHaveBeenCalledWith(expect.stringContaining('The shell ended.'))
+
+    await user.click(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART))
+    await waitFor(() => expect(terminalMock().create).toHaveBeenCalledTimes(2))
+    expect(screen.queryByTestId(TEST_IDS.DIALOG_CONFIRM)).not.toBeInTheDocument()
   })
 
   it('restarts once the user confirms', async () => {

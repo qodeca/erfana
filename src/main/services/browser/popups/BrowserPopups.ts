@@ -31,7 +31,7 @@ import type { Size } from './windowFeatures'
 /** What a popup window needs from the app (`browserAppSetup.ts` builds the Electron parts). */
 export type PopupWindowFactory = Pick<
   BrowserPopupWindowDeps,
-  'createHost' | 'createView' | 'registerHost' | 'loadHost' | 'attachCdp' | 'stripHeight' | 'originMinWidth'
+  'createHost' | 'createView' | 'registerHost' | 'loadHost' | 'attachCdp' | 'showBox' | 'stripHeight' | 'originMinWidth'
 > & {
   /** The work area of the screen the opening page's window is on. */
   readonly workArea: (tabId: string) => Size
@@ -170,6 +170,7 @@ export class BrowserPopups {
         registerHost: windows.registerHost,
         loadHost: windows.loadHost,
         attachCdp: windows.attachCdp,
+        showBox: windows.showBox,
         windowOpenHandler: (contents) => {
           const { handler, dispose } = open.handlerFor(contents as unknown as OpenerContents, true)
           releaseTracker = dispose

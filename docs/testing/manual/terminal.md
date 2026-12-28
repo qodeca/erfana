@@ -334,7 +334,7 @@ If **Prompt pasted, not sent** shows in a case that does not expect it, write **
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | PT-S4.1 | 2 | Agent | any | Start the echo agent. Click **Import a file** in the tree toolbar and choose `.local/erfana-manual/sources/note.txt`. Shell: `grep -c "Imported file:" .local/erfana-manual/prompt.log` | The number is 1. That line has the path `import/note.txt` |
-| PT-S4.2 | 1 | Agent | any | With no echo agent, click **Import a file** and choose `.local/erfana-manual/sources/note.txt` | `import/note.txt` exists. **Prompt not sent** shows, and the prompt in the terminal is still empty |
+| PT-S4.2 | 1 | Agent | any | With no echo agent, click **Import a file** and choose `.local/erfana-manual/sources/note.txt` | `import/note.txt` exists. The note **Prompt not sent** says "The import is done. No agent is running, so none was asked to organize the file." The prompt in the terminal is still empty |
 | PT-S4.3 | 2 | Person | any | Start a real agent. Click **Import a file** and choose `.local/erfana-manual/sources/note.txt` | The agent asks where to put the file and how to name it before it moves it |
 
 ## Test data

@@ -41,6 +41,7 @@ const CASES: Record<string, string> = {
   crlf: '# Title\r\n\r\nA\r\nB\r\n\r\n- x\r\n',
   'cr only': '# Title\r\rA\rB\r',
   mixed: '# Title\r\n\nA\rB\n',
+  'capture marker lines': `<<<ERFANA-UNTRUSTED-${'a5'.repeat(16)}>>>\nPage text.\n<<<END-ERFANA-UNTRUSTED-${'a5'.repeat(16)}>>>\n`,
   footnote: 'Text[^1]\n\n[^1]: note\n',
   strike: '~~gone~~ and www.example.com\n'
 }
@@ -91,13 +92,14 @@ describe('shared Markdown preview pipeline', () => {
       'remark-parse',
       'remark-gfm',
       'remark-breaks (when the setting is on)',
+      'remarkUntrustedMarkers (capture marker lines as text)',
       'remark-rehype (allowDangerousHtml)',
       'rehype-raw',
       'rehype-sanitize (PREVIEW_SANITIZE_SCHEMA)'
     ])
     expect(PREVIEW_REHYPE_CORE).toHaveLength(2)
-    expect(previewRemarkPlugins(false)).toHaveLength(1)
-    expect(previewRemarkPlugins(true)).toHaveLength(2)
+    expect(previewRemarkPlugins(false)).toHaveLength(2)
+    expect(previewRemarkPlugins(true)).toHaveLength(3)
     expect(previewRemarkPlugins(true)).toBe(previewRemarkPlugins(true))
   })
 

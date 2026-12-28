@@ -73,7 +73,7 @@
 
 .mermaid-direction-btn:hover:not(:disabled) {
   background: var(--color-bg-hover-solid);
-  color: var(--color-white);
+  color: var(--color-text-emphasis);
 }
 
 .mermaid-direction-btn:active:not(:disabled) {
@@ -122,7 +122,7 @@
 
 .mermaid-toolbar-expand-btn:hover:not(:disabled) {
   background: var(--color-bg-hover-solid);
-  color: var(--color-white);
+  color: var(--color-text-emphasis);
 }
 
 .mermaid-toolbar-expand-btn:active:not(:disabled) {

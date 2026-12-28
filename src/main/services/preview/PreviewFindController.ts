@@ -29,6 +29,9 @@ export interface FoundInPageResult {
 /** An isolated world of its own, so the page's scripts cannot see or change the call. */
 const FIND_WORLD_ID = 992
 
+/** How long a new find waits for the page to drop its caret: a busy page must not hold the find. */
+export const CARET_DROP_TIMEOUT_MS = 250
+
 /** The `WebContents` find surface this controller uses. Structural for tests. */
 export interface PreviewFindContents {
   findInPage(
@@ -78,6 +81,7 @@ export class PreviewFindController implements IPreviewFindController {
   private disposed = false
   /** The new query that waits for the page's selection to go; a newer request replaces it. */
   private waiting: (() => void) | null = null
+  private waitTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(wc: PreviewFindContents, onCount: (count: PreviewFindCount) => void) {
     this.wc = wc
@@ -101,7 +105,7 @@ export class PreviewFindController implements IPreviewFindController {
       return
     }
     const run = (): void => {
-      this.waiting = null
+      this.stopWaiting()
       // Electron's `findNext` means "begin a new find session": true for a
       // query's first request, false for a step to the next or previous match
       // (`FindInPageOptions`). Ours means the opposite – step within the current
@@ -129,18 +133,26 @@ export class PreviewFindController implements IPreviewFindController {
       run()
       return
     }
+    this.stopWaiting()
     this.waiting = run
     const start = (): void => {
       if (this.waiting === run && !this.disposed) run()
     }
+    this.waitTimer = setTimeout(start, CARET_DROP_TIMEOUT_MS)
     void cleared.then(start, start)
+  }
+
+  /** Forget the query that waits, and its time limit. */
+  private stopWaiting(): void {
+    clearTimeout(this.waitTimer)
+    this.waiting = null
   }
 
   clearHighlights(): void {
     if (this.disposed) {
       return
     }
-    this.waiting = null
+    this.stopWaiting()
     // Push zero FIRST — stopFindInPage emits no terminating found-in-page.
     this.onCount({ total: 0, activeOrdinal: 0 })
     this.wc.stopFindInPage('clearSelection')
@@ -151,7 +163,7 @@ export class PreviewFindController implements IPreviewFindController {
       return
     }
     this.disposed = true
-    this.waiting = null
+    this.stopWaiting()
     this.wc.off('found-in-page', this.listener)
   }
 }

@@ -13,6 +13,7 @@
  */
 import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/browserHarness'
+import { BrowserPanelUi } from './pages/browser-tab-ui.page'
 import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { EXEC_ACTION_CAP_MS, EXEC_READ_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 import {
@@ -291,7 +292,7 @@ test.describe('S4 guest shield: the window cannot drive a page', () => {
     expect((await pageFacts(app)).inPage).toMatchObject({ pwned: null })
   })
 
-  test('G-09: the strip keeps Electron\'s own guest listeners and the app\'s; a page confirm() still gets its answer', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+  test('G-09: the strip keeps the guest\'s own listeners and the app\'s; a page confirm() gets its answer from the tab\'s row', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     await openPage(app, window, browserTabs, browserServers.sites.static.url('/blank.html'))
     const counts = await app.evaluate(({ webContents }) => {
@@ -299,25 +300,37 @@ test.describe('S4 guest shield: the window cannot drive a page', () => {
       const names = ['-will-add-new-contents', '-add-new-contents', '-run-dialog', '-cancel-dialogs', 'will-navigate', 'focus', 'blur']
       return wc === undefined ? null : Object.fromEntries(names.map((n) => [n, wc.listenerCount(n)]))
     })
-    // Electron's `_init` adds one each; `will-navigate` is the app's baseline guard, focus and blur the app's own (clipboard marks and more).
-    expect(counts).toMatchObject({ '-will-add-new-contents': 1, '-add-new-contents': 1, '-run-dialog': 1, '-cancel-dialogs': 1, 'will-navigate': 1 })
+    // Electron's `_init` adds one each. Erfana puts its own in the place of `-run-dialog` and adds one to `-cancel-dialogs` (`dialogs/pageDialogQueue.ts`); `will-navigate` is the app's baseline guard, focus and blur the app's own (clipboard marks and more).
+    expect(counts).toMatchObject({ '-will-add-new-contents': 1, '-add-new-contents': 1, '-run-dialog': 1, '-cancel-dialogs': 2, 'will-navigate': 1 })
     expect(counts?.focus).toBeGreaterThan(0)
     expect(counts?.blur).toBeGreaterThan(0)
-    // `-run-dialog` shows a page's confirm() and answers it; with the listener stripped the page would hang.
-    // The message box is answered here ("OK"), so no real one opens.
+    // `-run-dialog` carries a page's confirm() to the tab's row; with the listener stripped the page would hang.
+    // Playwright dismisses a page dialog over CDP unless someone listens: listen, never answer.
+    app.context().on('dialog', () => undefined)
     await installBoundedExec(app)
-    const answer = await app.evaluate(async ({ webContents, dialog }, capMs) => {
-      const g = globalThis as unknown as BoundedExecGlobal & { __s4Boxes: string[] }
-      g.__s4Boxes = []
-      ;(dialog as unknown as { showMessageBox: (...args: unknown[]) => Promise<unknown> }).showMessageBox = async (...args: unknown[]) => {
-        const options = args.find((a) => typeof a === 'object' && a !== null && 'message' in a) as { message: string }
-        g.__s4Boxes.push(options.message)
+    type Facts = { __s4Boxes?: number; __s4Answer?: unknown }
+    await app.evaluate(({ webContents, dialog }, capMs) => {
+      const g = globalThis as unknown as BoundedExecGlobal & Facts
+      g.__s4Boxes = 0
+      ;(dialog as unknown as { showMessageBox: () => Promise<unknown> }).showMessageBox = async () => {
+        g.__s4Boxes = (g.__s4Boxes ?? 0) + 1
         return { response: 0, checkboxChecked: false }
       }
       const wc = webContents.getAllWebContents().find((w) => w.getType() === 'webview')
-      const result = wc === undefined ? 'no page' : await g.__erfanaE2eExec(wc, 'String(confirm("S4 dialog"))', capMs, 'page confirm')
-      return { result, boxes: g.__s4Boxes }
-    }, EXEC_ACTION_CAP_MS)
-    expect(answer).toEqual({ result: 'true', boxes: ['S4 dialog'] })
+      if (wc === undefined) throw new Error('no page')
+      void g.__erfanaE2eExec(wc, 'String(confirm("S4 dialog"))', capMs, 'page confirm').then(
+        (value: unknown) => (g.__s4Answer = value),
+        (error: unknown) => (g.__s4Answer = `rejected ${String(error)}`)
+      )
+    }, EXEC_ACTION_CAP_MS + 4 * WAIT_MS)
+    const tabId = (await window.locator('#erf-page-host [data-tab-id]').first().getAttribute('data-tab-id')) ?? ''
+    const panel = new BrowserPanelUi(window, window.locator(`[data-browser-tab-id="${tabId}"]`), browserTabs)
+    await expect(panel.stripRow('pageDialog')).toContainText('S4 dialog', { timeout: WAIT_MS })
+    await panel.answerRow('pageDialog', 'Confirm')
+    const facts = (): Promise<Facts> => app.evaluate(() => {
+      const { __s4Boxes, __s4Answer } = globalThis as unknown as Facts
+      return { __s4Boxes, __s4Answer }
+    })
+    await expect.poll(facts, { timeout: WAIT_MS, message: 'the page got its answer, and no native box opened' }).toEqual({ __s4Boxes: 0, __s4Answer: 'true' })
   })
 })

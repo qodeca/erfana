@@ -1347,6 +1347,27 @@ describe('SettingsOverlay', () => {
       expect(screen.queryByTestId('settings-btn-clear-api-key')).not.toBeInTheDocument()
     })
 
+    it('Escape saves the typed API key before Settings closes', async () => {
+      useSettingsStore.setState({ isOpen: true })
+      useGlobalSettingsStore.setState({
+        settings: {
+          logging: { level: 'info' },
+          editor: { preserveLineBreaks: false },
+          gitStatus: { pollingEnabled: true, pollingInterval: 5000 },
+          transcription: { backend: 'openai' as const, openaiApiKeyStored: false, whisperModel: 'base' as const },
+          ...UNVARIED_SECTIONS
+        }
+      })
+      const user = userEvent.setup()
+      render(<SettingsOverlay />)
+      await user.type(await screen.findByTestId('settings-input-api-key'), 'sk-12345678')
+      expect((window as any).api.transcription.setApiKey).not.toHaveBeenCalled()
+
+      await user.keyboard('{Escape}')
+      expect((window as any).api.transcription.setApiKey).toHaveBeenCalledExactlyOnceWith('sk-12345678')
+      expect(useSettingsStore.getState().isOpen).toBe(false)
+    })
+
     it('"Remove key" button shows when hasApiKey is true and backend is "openai"', async () => {
       ;(window as any).api.transcription.hasApiKey = vi.fn().mockResolvedValue(true)
 
@@ -1862,7 +1883,7 @@ describe('SettingsOverlay', () => {
       })
     })
 
-    it('API key shorter than 8 characters is silently rejected', async () => {
+    it('API key shorter than 8 characters is not saved, and the row says so', async () => {
       ;(window as any).api.transcription.hasApiKey = vi.fn().mockResolvedValue(false)
 
       useGlobalSettingsStore.setState({
@@ -1900,6 +1921,10 @@ describe('SettingsOverlay', () => {
 
       // Should not call setApiKey for keys shorter than 8 characters
       expect((window as any).api.transcription.setApiKey).not.toHaveBeenCalled()
+      expect(screen.getByTestId('settings-api-key-error')).toHaveTextContent('too short')
+
+      fireEvent.change(input, { target: { value: 'short-no-more' } })
+      expect(screen.queryByTestId('settings-api-key-error')).toBeNull()
     })
 
     it('"Remove key" click calls clearApiKey', async () => {

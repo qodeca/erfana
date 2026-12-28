@@ -60,6 +60,19 @@ describe('BrowserTabService – the <webview> page host (engine plan A3)', () =>
     expect(deps.createView).not.toHaveBeenCalled()
   })
 
+  it('a fresh tab is not loading while its guest loads the blank document; it is once a page starts', async () => {
+    const { ticket, guest } = await attachGuest()
+    const page = guest as unknown as { loading: boolean }
+    page.loading = true
+    await service.create(a.host, 'panel', ticket)
+    const tab = service.list()[0]!
+    expect(tab.state().loading).toBe(false)
+    expect(tab.navigate('https://a.test/', 'address')).toEqual({ ok: true })
+    expect(tab.state().loading).toBe(true)
+    page.loading = false
+    expect(tab.state().loading).toBe(false)
+  })
+
   it('a ticket opens one tab only, and only for its window and panel', async () => {
     const { ticket } = await attachGuest()
     const other = fakeHost()

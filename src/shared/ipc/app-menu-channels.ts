@@ -4,6 +4,6 @@
 
 /** Events sent from main to the main window. */
 export const APP_MENU_EVENTS = {
-  /** Edit > Undo, Redo or Select All was picked with the pointer; the payload is an `EditCommand` */
+  /** Edit > Undo, Redo or Select All was picked in the menu; the payload is an `EditCommandEvent` */
   editCommand: 'app-menu:editCommand'
 } as const

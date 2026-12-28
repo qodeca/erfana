@@ -85,20 +85,27 @@ describe('system-handlers', () => {
     expect(mockOpenExternal).not.toHaveBeenCalled()
   })
 
-  it('relaunches via app.relaunch() + app.quit() (never app.exit) for a trusted sender', async () => {
+  it('asks to quit (never app.exit) for a trusted sender, and leaves app.relaunch() to that quit', async () => {
     const handler = await getHandler(SYSTEM_CHANNELS.RELAUNCH_APP)
     await handler(EVENT)
-    expect(mockRelaunch).toHaveBeenCalledTimes(1)
     expect(mockQuit).toHaveBeenCalledTimes(1)
     expect(mockExit).not.toHaveBeenCalled()
+    // The user can still cancel the quit, and app.relaunch() cannot be taken back (DT-002)
+    expect(mockRelaunch).not.toHaveBeenCalled()
+
+    const { relaunchIfRequested } = await import('../utils/relaunchRequest')
+    relaunchIfRequested() // what `before-quit` does
+    expect(mockRelaunch).toHaveBeenCalledTimes(1)
   })
 
   it('rejects relaunch from an untrusted sender', async () => {
     mockIsTrusted.mockReturnValue(false)
     const handler = await getHandler(SYSTEM_CHANNELS.RELAUNCH_APP)
     await handler(EVENT)
-    expect(mockRelaunch).not.toHaveBeenCalled()
     expect(mockQuit).not.toHaveBeenCalled()
+    const { relaunchIfRequested } = await import('../utils/relaunchRequest')
+    relaunchIfRequested()
+    expect(mockRelaunch).not.toHaveBeenCalled()
   })
 
   afterAll(() => {

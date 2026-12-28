@@ -7,7 +7,7 @@
  * timers kept running, so a timer could fire after the switch had committed and
  * write into the project being left. Now the app first holds every tab's
  * autosave and saves the dirty ones; only a tab that cannot be saved (here: one
- * whose file changed on disk) reaches the prompt, and "Switch Anyway" leaves it
+ * whose file changed on disk) reaches the prompt, and "Switch anyway" leaves it
  * unsaved without a late write.
  *
  * The assertions are about bytes on disk and about what the user sees. The
@@ -174,7 +174,7 @@ test.describe('Project switch with unsaved tabs', () => {
     const baseline = await fingerprint(aPath)
 
     await tree.switchToRecent(basename(bPath))
-    await dialog.waitForConfirm('Unsaved Changes')
+    await dialog.waitForConfirm('Unsaved changes')
     await expect(dialog.confirmMessage()).toContainText('1 tab could not be saved')
     await expect(dialog.cancelButton()).toBeFocused()
 
@@ -198,7 +198,7 @@ test.describe('Project switch with unsaved tabs', () => {
     expect(await readFile(aPath, 'utf-8')).toContain('unsaved edit')
   })
 
-  test('discard does not write late: the old file is untouched while the prompt is open and after Switch Anyway', async ({
+  test('discard does not write late: the old file is untouched while the prompt is open and after Switch anyway', async ({
     windowWithTestProject: page,
     testProject
   }) => {
@@ -215,7 +215,7 @@ test.describe('Project switch with unsaved tabs', () => {
     const baseline = await fingerprint(aPath)
 
     await tree.switchToRecent(basename(bPath))
-    await dialog.waitForConfirm('Unsaved Changes')
+    await dialog.waitForConfirm('Unsaved changes')
     // Past the autosave debounce with the prompt still open: nothing may write
     await expectNoWrite(aPath, baseline, PROMPT_OPEN_WINDOW_MS)
 

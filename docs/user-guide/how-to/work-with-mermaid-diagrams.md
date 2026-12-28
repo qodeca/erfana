@@ -14,7 +14,7 @@ Write a Mermaid code block in Markdown, then use the diagram toolbar to change d
 1. If the document has no diagram yet, select **Open as source**, add a Mermaid code block, then select **Open preview**.
 2. To change the layout, select a direction button such as **TB** or **LR** in the diagram toolbar. The buttons appear only for diagram types that support a direction. Erfana sends a prompt to the terminal, and the agent there rewrites the block.
 3. Select **View fullscreen** to open the diagram viewer.
-4. Zoom with the mouse wheel or the keys <kbd>+</kbd> and <kbd>-</kbd>. Press <kbd>F</kbd> to fit the diagram to the screen and <kbd>0</kbd> to reset the view.
+4. Zoom with the mouse wheel or the keys <kbd>+</kbd> and <kbd>-</kbd>. Press <kbd>F</kbd> to fit the diagram to the screen and <kbd>0</kbd> to reset the view. <kbd>Esc</kbd> closes the viewer.
 5. To change the diagram in words, select **Edit diagram** in the viewer. Type an instruction, then select **Send message** or press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>.
 
 ![Screenshot of a Mermaid flowchart and its toolbar in the preview.](../images/mermaid/diagram.png)

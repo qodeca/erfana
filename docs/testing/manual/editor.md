@@ -144,9 +144,9 @@ The preview itself is in [Markdown preview and Mermaid](./markdown-preview.md).
 | ED-S7.3 | 1 | Agent | any | **Batch.** Type `hand-1`, press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>, wait 0.5 seconds. | In the picture the unsaved mark is gone. `hand-1` is on the disk |
 | ED-S7.4 | 1 | Agent | any | Keep both files unsaved. Click the tab `edit.md` and press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>. Wait 4 seconds. | `edit.md` is on the disk again and `basic.md` is not: the key saves only the tab in front |
 | ED-S7.5 | 2 | Agent | any | Press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>. | The tab `edit.md` closes without a question, and `basic.md` stays |
-| ED-S7.6 | 1 | Agent | any | Keep `edit.md` unsaved. Press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>. | **Unsaved Changes** says **File "edit.md" has unsaved changes. Close anyway?** |
-| ED-S7.7 | 1 | Agent | any | **After ED-S7.6.** Press <kbd>Enter</kbd> as the first key. | The dialog closes. The tab stays open with your word |
-| ED-S7.8 | 1 | Agent | any | **After ED-S7.7.** Press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>. Wait 5 seconds with the question open, then click **Close Without Saving**. Wait 4 seconds. | The tab is closed, and `edit.md` is not on the disk |
+| ED-S7.6 | 1 | Agent | any | Keep `edit.md` unsaved. Press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>. | The dialog **Save changes to edit.md?** has **Don't save**, **Cancel** and **Save**. **Save** has the focus ring |
+| ED-S7.7 | 1 | Agent | any | **After ED-S7.6.** Click **Cancel**. | The dialog closes. The tab stays open with your word |
+| ED-S7.8 | 1 | Agent | any | **After ED-S7.7.** Press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>. Wait 5 seconds with the question open, then click **Don't save**. Wait 4 seconds. | The tab is closed, and `edit.md` is not on the disk |
 | ED-S7.9 | 1 | Agent | any | **Batch.** Type `back-tab` and click the tab `basic.md`. Then wait 4 seconds. | `back-tab` is in `edit.md` on the disk: a tab in the back is saved too |
 | ED-S7.10 | 1 | Agent | mac | Shell: `cd .local/erfana-manual/editor-test && chmod 444 locked/file.md`. Open `locked/file.md` as source, type `lock-1` and wait 4 seconds. | **Save failed** says **"file.md" could not be saved: permission denied. Your changes are still in the editor.** The unsaved mark stays, and `lock-1` is in the editor and not on the disk. **Undo:** Shell: `cd .local/erfana-manual/editor-test && chmod 644 locked/file.md` |
 | ED-S7.11 | 1 | Agent | mac | **After ED-S7.10.** Type `!` and wait 4 seconds. | `lock-1` and `!` are on the disk, and the unsaved mark is gone |
@@ -154,6 +154,7 @@ The preview itself is in [Markdown preview and Mermaid](./markdown-preview.md).
 | ED-S7.12 | 1 | Agent | any | Open `crlf.md` as source, change `two` to `zwei` and wait 4 seconds. Shell: `cd .local/erfana-manual/editor-test && git diff --numstat`. | It prints `1`, `1` and `crlf.md`: one line changed, and the other lines keep their Windows line ends |
 | ED-S7.13 | 2 | Agent | any | Click the tab `basic.md`. Click **Wrap lines** two times, type nothing, and close the tab. Shell: `cd .local/erfana-manual/editor-test && git status --short`. | It prints nothing |
 | ED-S7.14 | 2 | Agent | any | Close the tab `basic.md`. Open `link.md` as source, type `via-link` at the end and wait 4 seconds. Shell: `cd .local/erfana-manual/editor-test && ls -l link.md basic.md && cat basic.md`. | `basic.md` has `via-link`, and `link.md` is still a link to it |
+| ED-S7.16 | 1 | Agent | any | Keep `edit.md` unsaved with the word `save-it`. Press <kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>, then <kbd>Enter</kbd> as the first key. Shell: `cd .local/erfana-manual/editor-test && grep -c save-it edit.md`. | The tab closes, and the command prints `1` |
 
 ## ED-S8 – The file changes on the disk
 
@@ -173,8 +174,8 @@ The preview itself is in [Markdown preview and Mermaid](./markdown-preview.md).
 | ED-S8.10 | 1 | Agent | any | **After ED-S8.9.** Press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>. | `basic.md` is on the disk with `kept`, and **(deleted)** is gone |
 | ED-S8.11 | 2 | Agent | any | Shell: `cd .local/erfana-manual/editor-test && rm basic.md`. Wait for **(deleted)**. Shell: `cd .local/erfana-manual/editor-test && git restore basic.md`. Wait 3 seconds. | The notice and **(deleted)** go away by themselves, and the tab shows the four lines |
 | ED-S8.12 | 2 | Agent | any | Open `long.md` in the preview and as source. Scroll both tabs to **Section 30**. Shell: `cd .local/erfana-manual/editor-test && echo end >> long.md`. Wait 3 seconds. | Both tabs still show **Section 30**. With <kbd>⌘↓</kbd> / <kbd>Ctrl+End</kbd> in the source code tab you see `end` |
-| ED-S8.13 | 1 | Agent | any | Keep `basic.md` unsaved with the word `ask-me`. Click **Close tab** in the notice, and click **Cancel**. | **Unsaved Changes** asked first. The tab is still open with `ask-me` |
-| ED-S8.14 | 1 | Agent | any | **After ED-S8.13.** Click **Close tab** and click **Close Without Saving**. | The tab is closed, and `basic.md` is not on the disk |
+| ED-S8.13 | 1 | Agent | any | Keep `basic.md` unsaved with the word `ask-me`. Click **Close tab** in the notice, and click **Cancel**. | **Save changes to basic.md?** asked first. The tab is still open with `ask-me` |
+| ED-S8.14 | 1 | Agent | any | **After ED-S8.13.** Click **Close tab** and click **Don't save**. | The tab is closed, and `basic.md` is not on the disk |
 
 ## ED-S9 – Files that the editor cannot show
 

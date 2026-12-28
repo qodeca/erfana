@@ -167,6 +167,16 @@ describe('ProjectTree – Delete key (#463)', () => {
     await waitFor(() => expect(deleteFolder).toHaveBeenCalledWith({ filePath: `${ROOT}/docs` }))
   })
 
+  it('gives the keyboard to the row, not to where it was, after Cancel in the menu\'s Delete (DT-003)', async () => {
+    await renderTree(smallTree())
+    act(() => screen.getByRole('textbox', { name: 'Elsewhere' }).focus())
+    fireEvent.contextMenu(item(`${ROOT}/alpha.md`))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => expect(item(`${ROOT}/alpha.md`)).toHaveFocus())
+  })
+
   it('deletes nothing when the confirmation is cancelled', async () => {
     await renderTree(smallTree())
     fireEvent.keyDown(focusRow(`${ROOT}/alpha.md`), { key: 'Delete' })

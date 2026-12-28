@@ -20,6 +20,7 @@ import { renderHook, act } from '@testing-library/react'
 import { useImport, type ImportFileInfo, type ProcessFilesResult } from './useImport'
 import { IMPORT } from '../../../shared/constants'
 import { untrustedToolMessage } from '../../../shared/errors'
+import { subscribeGlobalToasts, type GlobalToastPayload } from '../components/Toast/toastService'
 
 // Mock the dialog context
 const mockShowConfirm = vi.fn()
@@ -227,7 +228,8 @@ describe('useImport', () => {
         'organize-import',
         expect.objectContaining({
           importedFilePath: '/project/import/file.md'
-        })
+        }),
+        { showToast: false }
       )
     })
 
@@ -774,8 +776,10 @@ describe('useImport', () => {
       expect(mockShowSuccessToast).toHaveBeenCalled()
     })
 
-    it('handles non-success prompt result gracefully', async () => {
-      mockExecutePromptTemplate.mockResolvedValue({ success: false })
+    it('says that no agent was asked when there is no terminal, and the import still counts', async () => {
+      mockExecutePromptTemplate.mockResolvedValue({ success: false, outcome: 'noTerminal' })
+      const toasts: GlobalToastPayload[] = []
+      const unsubscribe = subscribeGlobalToasts((payload) => toasts.push(payload))
 
       const { result } = renderHook(() => useImport())
 
@@ -784,8 +788,17 @@ describe('useImport', () => {
         processResult = await result.current.processFiles([createTestFile()])
       })
 
+      unsubscribe()
+
       // Import should still succeed
       expect(processResult?.successCount).toBe(1)
+      expect(toasts).toEqual([
+        expect.objectContaining({
+          type: 'info',
+          message: 'The import is done. No agent is running, so none was asked to organize the file.'
+        })
+      ])
+      expect(mockShowErrorToast).not.toHaveBeenCalled()
     })
   })
 

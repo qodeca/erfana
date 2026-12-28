@@ -43,7 +43,7 @@
    together. A basis of 0 gave every tab the same width and cut long names while
    there was free space (found in the app on 2026-12-26). */
 .erf-tab {
-  --erf-tab-min-width: calc(var(--space-20) * 2);
+  --erf-tab-min-width: calc(var(--space-20) * 3);
   --erf-tab-max-width: 300px;
   position: relative;
   display: flex;

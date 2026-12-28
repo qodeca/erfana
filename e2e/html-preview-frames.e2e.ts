@@ -15,7 +15,7 @@
  * Every test seeds `e2e/fixtures/html-preview-corpus/frames/` into its own temp
  * project, then makes what must never be committed: the symlink
  * `frames/escape.html` pointing outside the project, `frames/node_modules/`,
- * `frames/.hidden/` and `frames/.gitignore` naming `private.html`.
+ * `frames/.ssh/` and `frames/.gitignore` naming `private.html`.
  *
  * Which layer wrote each refused-frame entry is read from Electron's own
  * signals (`html-preview.frames.ts`, `writerOf`) and attached to the test as a
@@ -87,7 +87,7 @@ async function seedSetupOnly(projectPath: string, outsideFile: string): Promise<
   const frames = path.join(projectPath, 'frames')
   await fsp.writeFile(outsideFile, '<!DOCTYPE html><title>-OUTSIDE-</title><p>outside</p>\n', 'utf-8')
   await fsp.symlink(outsideFile, path.join(frames, 'escape.html'))
-  for (const folder of ['node_modules', '.hidden']) {
+  for (const folder of ['node_modules', '.ssh']) {
     await fsp.mkdir(path.join(frames, folder), { recursive: true })
     await fsp.writeFile(path.join(frames, folder, 'x.html'), '<!DOCTYPE html><title>-EXCLUDED-</title>\n', 'utf-8')
   }
@@ -270,7 +270,7 @@ test.describe('HTML preview frames – refused frames (P2-AC3)', () => {
       expect(writer(entry), entry).toBe('failed-load writer (-30)')
     }
     // Same token: the guard lets them through and the protocol handler refuses them.
-    for (const entry of ['/frames/escape.html', '/frames/node_modules/x.html', '/frames/.hidden/x.html', '/frames/missing.html']) {
+    for (const entry of ['/frames/escape.html', '/frames/node_modules/x.html', '/frames/.ssh/x.html', '/frames/missing.html']) {
       expect(writer(entry), entry).toMatch(/^protocol handler \(HTTP 4\d\d\)$/)
     }
     // No refused frame shows a document.
@@ -282,7 +282,8 @@ test.describe('HTML preview frames – refused frames (P2-AC3)', () => {
     const expected: Record<string, string[]> = {
       [LABEL['frame-remote']]: ['blob:', 'data:', REMOTE_URL].sort(),
       [LABEL['frame-escape']]: [FOREIGN_URL],
-      [LABEL['frame-excluded']]: ['/frames/.hidden/x.html', '/frames/node_modules/x.html'],
+      [LABEL['frame-excluded']]: ['/frames/node_modules/x.html'],
+      [LABEL['secret-file']]: ['/frames/.ssh/x.html'],
       [LABEL['missing-local-file']]: ['/frames/missing.html']
     }
     expected[escapeLabel] = [...expected[escapeLabel], '/frames/escape.html'].sort()

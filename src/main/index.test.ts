@@ -80,9 +80,20 @@ describe('Main Process - Window Creation', () => {
   let mockRegisterWindowResponsiveness: any
   let mockRegisterWindowErrorSignals: any
   let mockRegisterQuitHandlers: any
+  let mockRegisterQuitListeningHandler: any
   let mockShowMessageBox: any
   let mockWriteCrashFallbackLine: any
   let mockRegisterProcessCrashLogging: any
+
+  /** The page's `quit:listening` message: main asks only a page that hears it (CR-1). */
+  function pageListens(listening = true): void {
+    mockRegisterQuitListeningHandler.mock.calls[0][0](listening)
+  }
+
+  /** Runs the main window's listeners of one event. */
+  function fireWindow(event: string, ...args: unknown[]): void {
+    for (const [name, listener] of createdWindow.on.mock.calls) if (name === event) listener(...args)
+  }
 
   beforeEach(() => {
     // Reset modules to allow fresh imports
@@ -112,6 +123,8 @@ describe('Main Process - Window Creation', () => {
       // #60: the close-confirmation timeout closes the window itself when the
       // renderer never answers.
       destroy: vi.fn(),
+      // As Electron does: close() runs the window's own 'close' handler (DT-002)
+      close: vi.fn(() => fireWindow('close', { preventDefault: vi.fn() })),
       isDestroyed: vi.fn(() => false),
       webContents: {
         id: 1,
@@ -152,6 +165,7 @@ describe('Main Process - Window Creation', () => {
         appendSwitch: vi.fn()
       },
       quit: vi.fn(),
+      relaunch: vi.fn(),
       // #60: bounded before-quit shutdown must always reach app.exit(0).
       exit: vi.fn(),
       // Issue #156: Windows-only `app.setJumpList` is called from
@@ -386,8 +400,10 @@ describe('Main Process - Window Creation', () => {
     // Mock quit handlers — the registered callback is the renderer's answer to
     // `quit:requested`, driven directly by the close-timeout tests (#60).
     mockRegisterQuitHandlers = vi.fn()
+    mockRegisterQuitListeningHandler = vi.fn()
     vi.doMock('./ipc/quit-handlers', () => ({
-      registerQuitHandlers: mockRegisterQuitHandlers
+      registerQuitHandlers: mockRegisterQuitHandlers,
+      registerQuitListeningHandler: mockRegisterQuitListeningHandler
     }))
 
     // Mock project lock handlers
@@ -620,6 +636,19 @@ describe('Main Process - Window Creation', () => {
 
       expect(() => fireShow()).not.toThrow()
       await flushStartup()
+    })
+
+    it('tells the user that a damaged settings file was reset (DT-049)', async () => {
+      const { globalSettingsService } = await import('./services/GlobalSettingsService')
+      ;(globalSettingsService.takeResetNotice as Mock).mockReturnValueOnce('Your settings file was damaged.')
+
+      await import('./index')
+      await flushStartup()
+      fireShow()
+
+      expect(mockShowMessageBox).toHaveBeenCalledTimes(1)
+      expect(mockShowMessageBox.mock.calls[0][1].detail).toContain('Your settings file was damaged.')
+      expect(mockWriteCrashFallbackLine).toHaveBeenCalledExactlyOnceWith('[crash] startup-settings-reset', expect.any(Error))
     })
 
     it('shows no dialog and writes no fallback line when start-up is healthy', async () => {
@@ -877,8 +906,7 @@ describe('Main Process - Window Creation', () => {
 
   describe('Close Confirmation Timeout (#60)', () => {
     /**
-     * Mirrors `QUIT_CONFIRM_TIMEOUT_MS` in `src/main/index.ts`, which is module
-     * private. Advancing by this much is what makes the deadline fire; the
+     * Mirrors `QUIT_CONFIRM_TIMEOUT_MS` in `src/main/quitQuestion.ts`. Advancing by this much is what makes the deadline fire; the
      * `- 1` case below is what proves it had not fired yet.
      */
     const QUIT_CONFIRM_TIMEOUT_MS = 2_000
@@ -893,6 +921,7 @@ describe('Main Process - Window Creation', () => {
         ([event]: [string]) => event === 'close'
       )?.[1]
       expect(handler).toBeInstanceOf(Function)
+      pageListens()
       return handler
     }
 
@@ -1059,6 +1088,136 @@ describe('Main Process - Window Creation', () => {
     })
   })
 
+  describe('Quit from the menu, the keyboard or a restart (DT-002)', () => {
+    let listenersBefore: NodeJS.UncaughtExceptionListener[]
+
+    beforeEach(() => {
+      listenersBefore = process.listeners('uncaughtException')
+    })
+    afterEach(() => {
+      for (const listener of process.listeners('uncaughtException')) {
+        if (!listenersBefore.includes(listener)) process.removeListener('uncaughtException', listener)
+      }
+    })
+
+    /** Starts the app; `quit()` is what Electron does on `app.quit()`, `answer` the user's answer to the question. */
+    async function start() {
+      await import('./index')
+      await flushStartup()
+      const beforeQuit = mockApp.on.mock.calls.find(([event]: [string]) => event === 'before-quit')![1]
+      const respond = mockRegisterQuitHandlers.mock.calls[0][0] as (proceed: boolean) => void
+      pageListens()
+      createdWindow.destroy.mockImplementation(() => createdWindow.isDestroyed.mockReturnValue(true))
+      const quit = async (): Promise<Mock> => {
+        const preventDefault = vi.fn()
+        await beforeQuit({ preventDefault })
+        return preventDefault
+      }
+      const questions = (): number =>
+        createdWindow.webContents.send.mock.calls.filter(([channel]: [string]) => channel === 'quit:requested').length
+      return { quit, respond, questions }
+    }
+
+    it('asks the window first and does not shut down', async () => {
+      const { quit, questions } = await start()
+      expect(await quit()).toHaveBeenCalledTimes(1)
+      expect(questions()).toBe(1)
+      expect(mockApp.exit).not.toHaveBeenCalled()
+    })
+
+    it('shuts down once the user lets it', async () => {
+      const { quit, respond } = await start()
+      await quit()
+      respond(true)
+      expect(createdWindow.destroy).toHaveBeenCalledTimes(1)
+      expect(mockApp.quit).toHaveBeenCalledTimes(1)
+      await quit()
+      expect(mockApp.exit).toHaveBeenCalledWith(0)
+    })
+
+    it('stays open after Cancel, and the next quit asks again', async () => {
+      const { quit, respond, questions } = await start()
+      await quit()
+      respond(false)
+      expect(createdWindow.destroy).not.toHaveBeenCalled()
+      await quit()
+      expect(questions()).toBe(2)
+      expect(mockApp.exit).not.toHaveBeenCalled()
+    })
+
+    it('a second quit while the question is open neither asks again nor forces the quit', async () => {
+      const { quit, questions } = await start()
+      await quit()
+      expect(await quit()).toHaveBeenCalledTimes(1)
+      expect(questions()).toBe(1)
+      expect(mockApp.exit).not.toHaveBeenCalled()
+    })
+
+    it('a second quit gets out of a window that hangs', async () => {
+      const { quit } = await start()
+      await quit()
+      fireWindow('unresponsive')
+      await quit()
+      expect(mockApp.exit).toHaveBeenCalledWith(0)
+    })
+
+    it('a window that answers again keeps its question', async () => {
+      const { quit } = await start()
+      await quit()
+      fireWindow('unresponsive')
+      fireWindow('responsive')
+      await quit()
+      expect(mockApp.exit).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['a dead page', () => createdWindow.webContents.isCrashed.mockReturnValue(true)],
+      ['no window', () => createdWindow.isDestroyed.mockReturnValue(true)]
+    ])('quits at once with %s, which cannot answer', async (_name, lose) => {
+      const { quit, questions } = await start()
+      lose()
+      await quit()
+      expect(questions()).toBe(0)
+      expect(mockApp.exit).toHaveBeenCalledWith(0)
+    })
+
+    it('Restart works on the recovery screen, where nobody listens', async () => {
+      const { quit, questions } = await start()
+      const { requestRelaunch } = await import('./utils/relaunchRequest')
+      pageListens(false)
+      requestRelaunch()
+      await quit()
+      expect(questions()).toBe(0)
+      expect(mockApp.relaunch).toHaveBeenCalledTimes(1)
+      expect(mockApp.exit).toHaveBeenCalledWith(0)
+    })
+
+    it('a restart the user cancelled does not come with a later quit', async () => {
+      const { quit, respond } = await start()
+      const { requestRelaunch } = await import('./utils/relaunchRequest')
+      requestRelaunch()
+      await quit()
+      respond(false)
+      await quit()
+      respond(true)
+      await quit()
+      expect(mockApp.exit).toHaveBeenCalledWith(0)
+      expect(mockApp.relaunch).not.toHaveBeenCalled()
+    })
+
+    it('a restart the user let through is handed to Electron before the exit', async () => {
+      const { quit, respond } = await start()
+      const { requestRelaunch } = await import('./utils/relaunchRequest')
+      requestRelaunch()
+      await quit()
+      expect(mockApp.relaunch).not.toHaveBeenCalled()
+      respond(true)
+      await quit()
+      expect(mockApp.relaunch).toHaveBeenCalledTimes(1)
+      expect(mockApp.relaunch.mock.invocationCallOrder[0]).toBeLessThan(mockApp.exit.mock.invocationCallOrder[0])
+    })
+  })
+
   describe('Bounded Shutdown (#60)', () => {
     /**
      * Imports `index.ts`, returns its `before-quit` handler plus a cleanup that
@@ -1078,6 +1237,8 @@ describe('Main Process - Window Creation', () => {
         ([event]: [string]) => event === 'before-quit'
       )?.[1]
       expect(handler).toBeInstanceOf(Function)
+      // The shutdown starts once the user has let the window go
+      createdWindow.isDestroyed.mockReturnValue(true)
 
       return {
         run: handler,
@@ -1163,7 +1324,7 @@ describe('Main Process - Window Creation', () => {
         const shutdown = run({ preventDefault: vi.fn() })
 
         // Mirrors LOCK_DISPOSE_TIMEOUT_MS then SHUTDOWN_TIMEOUT_MS in
-        // src/main/index.ts — both bounds are module private there.
+        // src/main/appShutdown.ts — both bounds are module private there.
         await vi.advanceTimersByTimeAsync(1_000) // LOCK_DISPOSE_TIMEOUT_MS
         await vi.advanceTimersByTimeAsync(2_000) // SHUTDOWN_TIMEOUT_MS
         await shutdown

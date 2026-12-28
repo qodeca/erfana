@@ -18,7 +18,7 @@ export function reportRefreshFailure(err: unknown): void {
   if (confinementCodeFromMessage(err instanceof Error ? err.message : String(err)) !== 'NOT_FOUND') return
   showGlobalToast({
     type: 'error',
-    title: 'Failed to Refresh Project',
+    title: 'Failed to refresh project',
     message: 'The project folder was not found. It was moved, renamed or deleted, or its drive is not connected.'
   })
 }

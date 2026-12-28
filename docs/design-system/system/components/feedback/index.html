@@ -88,9 +88,11 @@
   /* A window, scaled down, to show where the toast stack sits. */
   .fb-window { position: relative; height: 360px; background: var(--color-bg-primary);
                border: var(--border-width) solid var(--color-border-default); overflow: hidden; }
-  .fb-window__tree { position: absolute; top: 0; bottom: 0; left: 0; width: 160px; background: var(--color-bg-tertiary);
+  .fb-window__bar { position: absolute; top: 0; bottom: 0; left: 0; width: var(--space-24); background: var(--color-gray-800);
+                    border-right: var(--border-width) solid var(--color-bg-primary); }
+  .fb-window__tree { position: absolute; top: 0; bottom: 0; left: var(--space-24); width: 160px; background: var(--color-bg-tertiary);
                      border-right: var(--border-width) solid var(--color-border-default); }
-  .fb-window__stack { position: absolute; bottom: var(--space-8); left: var(--space-8);
+  .fb-window__stack { position: absolute; bottom: calc(var(--space-24) + var(--space-8)); left: var(--space-8);
                       display: flex; flex-direction: column; gap: var(--space-4); }
   .fb-window__label { position: absolute; top: var(--space-4); right: var(--space-6); margin: 0;
                       font-family: var(--font-mono); font-size: var(--ds-text-small); color: var(--color-text-tertiary); }
@@ -624,6 +626,7 @@ toast's colours.</p>
 <div class="ds-frames">
 <figure class="ds-frame" style="grid-column: 1 / -1">
 <div class="fb-window" aria-hidden="true">
+  <div class="fb-window__bar"></div>
   <div class="fb-window__tree"></div>
   <p class="fb-window__label">the window, scaled</p>
   <div class="fb-window__stack">
@@ -639,20 +642,20 @@ toast's colours.</p>
     </div>
   </div>
 </div>
-<figcaption><strong>Bottom left, newest nearest the corner</strong> – A column one gap apart, inset from the window's bottom-left corner, above the project tree. When a live HTML preview would cover it, the stack slides clear of the preview; only when no clear spot exists does the preview hide for the toast's lifetime.</figcaption>
+<figcaption><strong>Bottom left, newest nearest the corner</strong> – A column one gap apart, inset from the window's bottom-left corner, above the Settings button, which stays free. When a live HTML preview would cover it, the stack slides clear of the preview; only when no clear spot exists does the preview hide for the toast's lifetime.</figcaption>
 </figure>
 </div>
 
 <table>
   <thead><tr><th>Rule</th><th>Value</th><th>Why</th></tr></thead>
   <tbody>
-    <tr><td>Position</td><td>Bottom left, <code>--space-8</code> from both edges</td><td>Away from the editor's own top-right controls, and the corner the eye leaves last.</td></tr>
+    <tr><td>Position</td><td>Bottom left, <code>--space-8</code> from the window's edge and above the Settings button</td><td>Away from the editor's own top-right controls, and the corner the eye leaves last.</td></tr>
     <tr><td>Width</td><td><span data-claim="toast-min-width" title="min-width of .toast in Toast.css, px">300</span>–<span data-claim="toast-max-width" title="max-width of .toast in Toast.css, px">400</span> px</td><td>Wide enough for a title and a sentence; narrow enough not to cover a panel. The message wraps, it is never cut.</td></tr>
     <tr><td>Stack</td><td>A column, <code>--space-4</code> apart, newest at the bottom</td><td>The newest is nearest the corner and does not push the older ones under the reader's pointer.</td></tr>
     <tr><td>Toasts that stay until closed</td><td>At most <span data-claim="toast-sticky-cap" title="MAX_STICKY_TOASTS in toastStack.ts – toasts that stay until closed, at most on screen">5</span></td><td>A sixth drops the oldest one that does not hold focus. Repeats merge first, so this is rare.</td></tr>
     <tr><td>Info, success</td><td><span data-claim="toast-dwell-default-ms" title="DEFAULT_DWELL_MS in toastDwell.ts – an info or success toast with no duration given, ms">3000</span> ms unless the caller asks for more</td><td>Nothing is lost if it is missed.</td></tr>
     <tr><td>Warning</td><td>At least <span data-claim="toast-dwell-warning-ms" title="WARNING_MIN_DWELL_MS in toastDwell.ts – the shortest a warning toast is shown, ms">8000</span> ms</td><td>A warning asks the reader to notice something, which takes longer to read than a confirmation.</td></tr>
-    <tr><td>Error, or any toast with an action</td><td>Until closed</td><td>WCAG 2.2.1 (Timing adjustable): a timer may not take away the only explanation of a failure, or a button.</td></tr>
+    <tr><td>Error, or any toast with an action</td><td>Until closed, or until its project closes or changes</td><td>WCAG 2.2.1 (Timing adjustable): a timer may not take away the only explanation of a failure, or a button.</td></tr>
     <tr><td>Pointer over it, or focus inside it</td><td>The countdown pauses</td><td>Resumes with what was left, so hovering is not a way to keep it forever – leaving is.</td></tr>
   </tbody>
 </table>

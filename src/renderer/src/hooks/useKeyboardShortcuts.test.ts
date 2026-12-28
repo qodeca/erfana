@@ -207,11 +207,24 @@ describe('useKeyboardShortcuts', () => {
       })
 
       expect(mockShowConfirm).toHaveBeenCalledWith({
-        title: 'Unsaved Changes',
+        title: 'Unsaved changes',
         message: 'File "test.md" has unsaved changes. Close anyway?',
-        confirmLabel: 'Close Without Saving',
+        confirmLabel: 'Close without saving',
         danger: true
       })
+    })
+
+    it('asks with Save, not with the plain question, when the tab offers it (DT-059)', async () => {
+      const showUnsavedChanges = vi.fn().mockResolvedValue('cancel')
+      renderHook(() => useKeyboardShortcuts({ ...defaultOptions(), isModified: true, showUnsavedChanges }))
+
+      window.dispatchEvent(createKeyboardEvent('w', { metaKey: true }))
+
+      await vi.waitFor(() => {
+        expect(showUnsavedChanges).toHaveBeenCalledExactlyOnceWith({ fileName: 'test.md', variant: 'save', closes: 'this' })
+      })
+      expect(mockShowConfirm).not.toHaveBeenCalled()
+      expect(mockOnClose).not.toHaveBeenCalled()
     })
 
     it('calls onClose when user confirms', async () => {
@@ -463,6 +476,20 @@ describe('useKeyboardShortcuts', () => {
       window.dispatchEvent(createKeyboardEvent('s', { metaKey: true }))
 
       expect(mockOnSave).toHaveBeenCalledTimes(1)
+    })
+
+    it('closes one tab for one press, though the close brings the next tab to the front', () => {
+      const secondClose = vi.fn()
+      const props = { ...defaultOptions(), onClose: secondClose }
+      const firstClose = vi.fn(() => second.rerender({ enabled: true }))
+      renderHook(() => useKeyboardShortcuts({ ...defaultOptions(), onClose: firstClose, enabled: true }))
+      const second = renderHook(({ enabled }) => useKeyboardShortcuts({ ...props, enabled }), {
+        initialProps: { enabled: false }
+      })
+
+      window.dispatchEvent(createKeyboardEvent('w', { metaKey: true }))
+      expect(firstClose).toHaveBeenCalledTimes(1)
+      expect(secondClose).not.toHaveBeenCalled()
     })
 
     it('lets exactly one of two mounted instances act on a keypress', () => {

@@ -164,15 +164,6 @@ export function formatErrorForState(error: unknown): string {
 }
 
 /**
- * What the project panel says after a failed open or close: the reason while no
- * project is open, else nothing. Its box has no close button, so over an open
- * project it would stay there for nothing; the toast says it (DT-032).
- */
-export function errorForEmptyPanel(error: unknown, openProjectPath: string | null): string | null {
-  return openProjectPath === null ? formatErrorForState(error) : null
-}
-
-/**
  * Creates a log message for project changed event
  *
  * @param data - The project change data

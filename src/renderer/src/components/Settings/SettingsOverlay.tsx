@@ -93,7 +93,16 @@ export function SettingsOverlay() {
     whisperPlatform === 'darwin' ||
     (whisperPlatform === 'win32' && whisperArch === 'x64')
 
-  const { hasApiKey, error: apiKeyError, removeButtonRef, noteTab, save: saveApiKey, clear: clearApiKey } = useApiKeyField(isOpen)
+  const {
+    hasApiKey,
+    error: apiKeyError,
+    removeButtonRef,
+    onFieldKey,
+    onRemoveKey,
+    clearError: clearApiKeyError,
+    save: saveApiKey,
+    clear: clearApiKey
+  } = useApiKeyField(isOpen && settings?.transcription.backend === 'openai')
 
   // Whisper model management state
   const [installedModels, setInstalledModels] = useState<WhisperModel[]>([])
@@ -275,7 +284,11 @@ export function SettingsOverlay() {
     // The token `.settings-overlay` paints with, so every dialog (10000+)
     // ranks above Settings for Escape exactly as it paints above it.
     zIndex: '--z-modal',
-    onEscape: closeSettings
+    onEscape: () => {
+      // As a click on the close button does: the focus leaves the field, and leaving a field saves it
+      closeButtonRef.current?.focus()
+      closeSettings()
+    }
   })
 
   // Restore focus when overlay closes
@@ -433,6 +446,7 @@ export function SettingsOverlay() {
                         ref={removeButtonRef}
                         className="settings-btn-secondary"
                         onClick={clearApiKey}
+                        onKeyDown={onRemoveKey}
                         data-testid={TEST_IDS.SETTINGS_BTN_CLEAR_API_KEY}
                       >
                         Remove key
@@ -443,7 +457,8 @@ export function SettingsOverlay() {
                         id="openai-api-key"
                         className="settings-input"
                         placeholder="sk-..."
-                        onKeyDown={noteTab}
+                        onKeyDown={onFieldKey}
+                        onChange={clearApiKeyError}
                         onBlur={saveApiKey}
                         data-testid={TEST_IDS.SETTINGS_INPUT_API_KEY}
                       />

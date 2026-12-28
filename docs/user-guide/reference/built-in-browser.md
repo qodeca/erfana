@@ -16,6 +16,7 @@ A browser tab shows a web page, your dev server or a project HTML file inside Er
 - [Page width presets](#page-width-presets)
 - [Permissions and sign-in](#permissions-and-sign-in)
 - [Keyring notices on Linux](#keyring-notices-on-linux)
+- [Message boxes of a page](#message-boxes-of-a-page)
 - [Pop-ups](#pop-ups)
 - [Certificates](#certificates)
 - [A page that stops responding](#a-page-that-stops-responding)
@@ -141,6 +142,10 @@ A site that asks you to sign in with a browser box shows **Username**, **Passwor
 - Your answers to permission requests, certificate exceptions, allowed pop-ups, saved sign-ins and zoom levels last until Erfana closes.
 
 If the keyring changes and stored cookies can no longer be read, the tab says once **Logins were reset because the keyring changed**. Sign in to your sites again.
+
+## Message boxes of a page
+
+**What it does:** A page's message box shows as a row above the page, with **Close**, or **Decline** and **Confirm**. The page waits, and you can use the rest of Erfana. From the third box on, the row offers **Don't let this page show more dialogs**. In a pop-up window the box opens on that window only. **How to reach it:** answer the row.
 
 ## Pop-ups
 

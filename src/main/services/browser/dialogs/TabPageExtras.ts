@@ -24,7 +24,7 @@ import type { Clock } from '../../../../shared/clock'
 import { originParts, type RegistrableDomainResolver } from '../../../../shared/browser/originFormat'
 import type { StripAnswer, StripEvent, StripRow } from '../../../../shared/ipc/browser-tab-schema'
 import { siteOrigin } from '../permissions/sitePermissions'
-import type { AnswerResult } from '../permissions/tabStrip'
+import type { AnswerResult, StripFields } from '../permissions/tabStrip'
 import type { BrowserPopups, TabPopupLink } from '../popups/BrowserPopups'
 import { TabContextMenu, type ContextActionResult, type ContextMenuEvent, type MenuActions } from '../contextMenu/TabContextMenu'
 import type { ContextAction } from '../contextMenu/contextMenuItems'
@@ -128,19 +128,28 @@ export class TabPageExtras {
 
   /** Arm the leave-page prompt before a load the user started; `outcome` hears of the prompt (#499). Returns the disarm. */
   arm(repeat: () => void, outcome?: LeaveOutcome): () => void {
-    this.dialogs.dismiss()
-    return this.leave.arm(repeat, outcome)
+    const speakAgain = this.dialogs.startLeaving()
+    // After Leave the same load runs again, and the page may not hold up that one either
+    const again = (): void => {
+      this.dialogs.startLeaving()
+      repeat()
+    }
+    const disarm = this.leave.arm(again, outcome)
+    return () => {
+      speakAgain()
+      disarm()
+    }
   }
 
   /** The user closes the tab: the page may ask to stay. */
   closeByUser(): void {
-    this.dialogs.dismiss()
+    this.dialogs.startLeaving()
     this.leave.closeByUser()
   }
 
   /** A strip answer; `null` when neither row is `requestId`. */
-  answerStrip(requestId: string, answer: StripAnswer): AnswerResult | null {
-    return this.popups?.answerStrip(requestId, answer) ?? this.dialogs.answer(requestId, answer) ?? this.leave.answer(requestId, answer)
+  answerStrip(requestId: string, answer: StripAnswer, fields?: StripFields): AnswerResult | null {
+    return this.popups?.answerStrip(requestId, answer) ?? this.dialogs.answer(requestId, answer, fields) ?? this.leave.answer(requestId, answer)
   }
 
   /** `browser-tab:contextAction` on this tab. */

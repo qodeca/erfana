@@ -17,6 +17,7 @@ import { TEST_IDS } from '../../constants/testids'
 import { DOCKVIEW_PANEL_ACTIVE, DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../hooks/useDockviewValue'
 import { useEditorContextMenu } from '../../hooks/useEditorContextMenu'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
+import { useEditorViewHandover } from '../../hooks/useTabViewHandover'
 import { closeUnsavedTab } from '../../utils/closeUnsavedTab'
 import { getBasename } from '../../utils/fileUtils'
 import { logger } from '../../utils/logger'
@@ -105,12 +106,14 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
 
   // ---- Go to a line, once Monaco is up
   const [isEditorReady, setIsEditorReady] = useState(false)
+  const restoreView = useEditorViewHandover(params?.filePath, () => editorRef.current?.getEditor())
   const handleEditorMount = useCallback(
     (editor: monaco.editor.IStandaloneCodeEditor) => {
       onEditorMount(editor)
+      restoreView(editor)
       setIsEditorReady(true)
     },
-    [onEditorMount]
+    [onEditorMount, restoreView]
   )
   const { initialLine, initialColumn, jump } = params ?? {}
   useEffect(() => {

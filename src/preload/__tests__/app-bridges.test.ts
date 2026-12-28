@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The preload app bridges (`settings`, `globalSettings`, `logging`, `quit`,
- * `system`, `clipboard`, `projectLock`) against their wire: every method sends
+ * `appMenu`, `system`, `clipboard`, `projectLock`) against their wire: every method sends
  * the channel it always sent, with the arguments it always sent, and every
  * event subscription unsubscribes the listener it added.
  */
@@ -11,6 +11,7 @@ import { describeBridge } from './bridgeHarness'
 import { globalSettingsBridge, settingsBridge } from '../settingsBridge'
 import { loggingBridge } from '../loggingBridge'
 import { quitBridge } from '../quitBridge'
+import { appMenuBridge } from '../appMenuBridge'
 import { systemBridge } from '../systemBridge'
 import { clipboardBridge } from '../clipboardBridge'
 import { projectLockBridge } from '../projectLockBridge'
@@ -66,9 +67,19 @@ describeBridge('quit bridge', quitBridge, {
       args: [false],
       channel: 'quit:confirmResponse',
       wire: [{ proceed: false }]
+    },
+    {
+      method: 'setQuitListening',
+      args: [true],
+      channel: 'quit:listening',
+      wire: [{ listening: true }]
     }
   ],
   events: [{ method: 'onQuitRequested', channel: 'quit:requested' }]
+})
+
+describeBridge('appMenu bridge', appMenuBridge, {
+  events: [{ method: 'onEditCommand', channel: 'app-menu:editCommand' }]
 })
 
 describeBridge('system bridge', systemBridge, {

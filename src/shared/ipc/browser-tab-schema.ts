@@ -438,6 +438,7 @@ export const StripRowSchema = z
     waiting: count.optional(),
     /** Whether Allow and Block are kept in the profile, for this run only (no keyring, S-26), or never (screen sharing). */
     remembered: z.enum(['saved', 'session', 'never']).optional(),
+    offerStop: z.boolean().optional(), // a `pageDialog` row offers "Don't let this page show more dialogs" (OD-8)
     signIn: SignInRowSchema.optional(), // a `signIn` row's pre-fill, notices and Remember state (025-FR-022)
     /** Main-clock ms when the row appeared or last changed; main ignores answers within the 500 ms input guard. */
     shownAt: z.number().nonnegative().optional()

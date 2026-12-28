@@ -74,7 +74,7 @@ sentinel.
 | `frame-nav-a.html`, `frame-nav-b.html` | A link inside a frame changes only the frame – title, tab and Back stay; a remote link inside the frame is refused and listed by scheme and host only |
 | `refused.html`, `private.html` | Frames that stay empty, each listed once on the badge and never in the permission band: remote, another token, `data:`, script-made `blob:`, `node_modules/`, a dot folder, a missing file and `escape.html`. `private.html` is gitignored and still loads (`-PRIVATE-`): the gitignore decides how a tree click opens a file, never what a frame may show |
 
-**Made by the e2e, never committed:** `frames/node_modules/x.html`, `frames/.hidden/x.html`,
+**Made by the e2e, never committed:** `frames/node_modules/x.html`, `frames/.ssh/x.html`,
 `frames/.gitignore` (naming `private.html`) and the symlink `frames/escape.html`, which points
 outside the project.
 

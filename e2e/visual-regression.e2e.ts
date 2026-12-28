@@ -223,7 +223,7 @@ visualTest.describe('Visual regression – with project', () => {
     // The tab's dirty dot renders from the same store quit:requested reads
     await expect(new TabBarPage(page).dirtyDot('README.md')).toBeVisible()
 
-    // Send quit:requested IPC to renderer – dirty editor triggers confirm dialog
+    // Send quit:requested IPC to renderer – dirty editor triggers the unsaved-changes dialog
     // Using IPC directly avoids the main process close flow and isQuitting flag
     await visualAppWithProject.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows()[0]
@@ -232,7 +232,7 @@ visualTest.describe('Visual regression – with project', () => {
       }
     })
 
-    // Wait for the confirm dialog overlay to appear
+    // Wait for the dialog overlay to appear
     const dialogOverlay = byTestId(page, TEST_IDS.DIALOG_OVERLAY)
     await expect(dialogOverlay).toBeVisible({ timeout: 5000 })
 
@@ -240,7 +240,7 @@ visualTest.describe('Visual regression – with project', () => {
     await expect(dialogOverlay).toHaveScreenshot('confirm-dialog.png')
 
     // Click cancel to keep the app open (fixture cleanup handles closing)
-    await byTestId(page, TEST_IDS.DIALOG_BTN_CANCEL).click()
+    await dialogOverlay.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(dialogOverlay).not.toBeVisible({ timeout: 2000 })
   })
 })

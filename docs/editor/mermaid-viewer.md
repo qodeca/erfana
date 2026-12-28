@@ -49,7 +49,7 @@ Diagram modification through the CLI agent you run in an embedded terminal – E
 | 0 | Reset view |
 | F | Fit to screen |
 
-Escape does not close the viewer (use the X button); there is no arrow-key panning – pan with click and drag (`diagramViewer.logic.ts` `getKeyboardAction`).
+Escape closes the viewer, unless the chat panel is open (`DiagramViewer.tsx`); there is no arrow-key panning – pan with click and drag (`diagramViewer.logic.ts` `getKeyboardAction`).
 
 ## UI design
 

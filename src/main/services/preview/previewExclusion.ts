@@ -41,11 +41,9 @@ export function isInExcludedDirectory(rel: string): boolean {
 }
 
 /**
- * True when any path segment is dot-prefixed (`.env`, `.git`, `.erfana`, …).
- * This is what keeps dot-directories and dotfiles unreadable through the
- * protocol (design §2.4 step 8d/8h). `.` and `..` are already rejected earlier
- * by `isSafeSegment`, but a dot-prefixed name that survived (e.g. via an
- * unresolved short name) is caught here.
+ * True when any path segment is dot-prefixed (`.claude`, `.env`, …). Not a
+ * safety rule: dot folders and dotfiles preview like any other file (spec 026),
+ * and what stays closed is decided by `shared/previewClosedPaths.ts`.
  */
 export function hasDotSegment(rel: string): boolean {
   return toSegments(rel).some((segment) => segment.startsWith('.'))

@@ -9,11 +9,12 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { BrowserWindow, WebContentsView, screen, registerAppWebContents, cdp, CdpSession, toolkit } = vi.hoisted(() => {
+const { BrowserWindow, WebContentsView, dialog, screen, registerAppWebContents, cdp, CdpSession, toolkit } = vi.hoisted(() => {
   const cdp = { attach: vi.fn(), detach: vi.fn(), send: vi.fn(async () => ({})), hangProbe: { setVisible: vi.fn() } }
   return {
     BrowserWindow: Object.assign(vi.fn(), { fromId: vi.fn() }),
     WebContentsView: vi.fn(),
+    dialog: { showMessageBox: vi.fn(async () => ({ response: 1, checkboxChecked: true })) },
     screen: {
       getPrimaryDisplay: vi.fn(() => ({ workArea: { x: 0, y: 0, width: 1280, height: 800 } })),
       getDisplayMatching: vi.fn(() => ({ workArea: { x: 0, y: 0, width: 2560, height: 1400 } }))
@@ -26,7 +27,7 @@ const { BrowserWindow, WebContentsView, screen, registerAppWebContents, cdp, Cdp
     toolkit: { is: { dev: false } }
   }
 })
-vi.mock('electron', () => ({ BrowserWindow, WebContentsView, screen }))
+vi.mock('electron', () => ({ BrowserWindow, WebContentsView, dialog, screen }))
 vi.mock('@electron-toolkit/utils', () => toolkit)
 vi.mock('../../../ipc/appWebContents', () => ({ registerAppWebContents }))
 vi.mock('../cdp/BrowserCdpSession', () => ({ BrowserCdpSession: CdpSession }))
@@ -145,6 +146,23 @@ describe('electronPopupWindows', () => {
     const host = { loadFile: vi.fn(async () => Promise.reject('gone')), webContents: { on: vi.fn() } }
     expect(() => windows.loadHost?.(host as never)).not.toThrow()
     await Promise.resolve()
+  })
+
+  it('G-09 opens a page’s message box on the popup’s own window, with the safe button as default and Esc', async () => {
+    const host = { id: 9 }
+    const signal = new AbortController().signal
+    const showBox = electronPopupWindows(() => 4).showBox!
+    await expect(showBox(host as never, { title: 'app.test says', text: 'Sure?', buttons: ['Decline', 'Confirm'], checkbox: 'Stop', signal })).resolves.toEqual({ button: 1, checked: true })
+    expect(dialog.showMessageBox).toHaveBeenCalledExactlyOnceWith(host, {
+      message: 'app.test says',
+      detail: 'Sure?',
+      buttons: ['Decline', 'Confirm'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      checkboxLabel: 'Stop',
+      signal
+    })
   })
 
   it('falls back to the default content size when the page asked for none', () => {

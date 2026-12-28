@@ -210,13 +210,13 @@ describe('switchHelpers', () => {
       expect(mockConfirm).not.toHaveBeenCalled()
     })
 
-    it('should show "Unsaved Changes" dialog when hasDirty=true', async () => {
+    it('should show "Unsaved changes" dialog when hasDirty=true', async () => {
       await confirmProjectSwitch(true, false, 'switch', mockConfirm)
 
       expect(mockConfirm).toHaveBeenCalledWith({
-        title: 'Unsaved Changes',
+        title: 'Unsaved changes',
         message: 'You have unsaved changes. Discard and switch project?',
-        confirmLabel: 'Switch Anyway',
+        confirmLabel: 'Switch anyway',
         danger: true
       })
     })
@@ -225,9 +225,9 @@ describe('switchHelpers', () => {
       await confirmProjectSwitch(true, false, 'switch', mockConfirm, 1)
 
       expect(mockConfirm).toHaveBeenCalledWith({
-        title: 'Unsaved Changes',
+        title: 'Unsaved changes',
         message: '1 tab could not be saved. Discard and switch project?',
-        confirmLabel: 'Switch Anyway',
+        confirmLabel: 'Switch anyway',
         danger: true
       })
     })
@@ -238,18 +238,18 @@ describe('switchHelpers', () => {
       expect(mockConfirm).toHaveBeenCalledWith(
         expect.objectContaining({
           message: '3 tabs could not be saved. Discard and close project?',
-          confirmLabel: 'Close Anyway'
+          confirmLabel: 'Close anyway'
         })
       )
     })
 
-    it('should show "Active Terminal Session" dialog when terminalBusy=true', async () => {
+    it('should show "Active terminal session" dialog when terminalBusy=true', async () => {
       await confirmProjectSwitch(false, true, 'switch', mockConfirm)
 
       expect(mockConfirm).toHaveBeenCalledWith({
-        title: 'Active Terminal Session',
+        title: 'Active terminal session',
         message: 'Terminal shows recent activity. Stop it and switch project?',
-        confirmLabel: 'Switch Anyway',
+        confirmLabel: 'Switch anyway',
         danger: true
       })
     })
@@ -260,7 +260,7 @@ describe('switchHelpers', () => {
       expect(mockConfirm).toHaveBeenCalledWith(
         expect.objectContaining({
           message: expect.stringContaining('switch project'),
-          confirmLabel: 'Switch Anyway'
+          confirmLabel: 'Switch anyway'
         })
       )
     })
@@ -271,7 +271,7 @@ describe('switchHelpers', () => {
       expect(mockConfirm).toHaveBeenCalledWith(
         expect.objectContaining({
           message: expect.stringContaining('close project'),
-          confirmLabel: 'Close Anyway'
+          confirmLabel: 'Close anyway'
         })
       )
     })

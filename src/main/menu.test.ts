@@ -239,20 +239,23 @@ describe('Application Menu Creation', () => {
   // ============================================================================
 
   describe('Edit menu - clipboard roles', () => {
-    it('should include undo role', async () => {
+    // The roles act on Monaco's hidden field, so Undo and Select All did nothing in the source editor (DT-008).
+    it('has Undo as an Erfana item, never the built-in role', async () => {
       const menu = await importMenuWithPlatform('darwin')
       const template = getTemplate(menu)
       const editMenu = findMenu(template, 'Edit')
 
-      expect(hasRole(editMenu.submenu, 'undo')).toBe(true)
+      expect(hasRole(editMenu.submenu, 'undo')).toBe(false)
+      expect(editMenu.submenu.find((i: any) => i.label === 'Undo')?.click).toBeInstanceOf(Function)
     })
 
-    it('should include redo role', async () => {
+    it('has Redo as an Erfana item, never the built-in role', async () => {
       const menu = await importMenuWithPlatform('darwin')
       const template = getTemplate(menu)
       const editMenu = findMenu(template, 'Edit')
 
-      expect(hasRole(editMenu.submenu, 'redo')).toBe(true)
+      expect(hasRole(editMenu.submenu, 'redo')).toBe(false)
+      expect(editMenu.submenu.find((i: any) => i.label === 'Redo')?.click).toBeInstanceOf(Function)
     })
 
     it('should include cut role', async () => {
@@ -279,23 +282,26 @@ describe('Application Menu Creation', () => {
       expect(hasRole(editMenu.submenu, 'paste')).toBe(true)
     })
 
-    it('should include selectAll role', async () => {
+    it('has Select All as an Erfana item, never the built-in role', async () => {
       const menu = await importMenuWithPlatform('darwin')
       const template = getTemplate(menu)
       const editMenu = findMenu(template, 'Edit')
 
-      expect(hasRole(editMenu.submenu, 'selectAll')).toBe(true)
+      expect(hasRole(editMenu.submenu, 'selectAll')).toBe(false)
+      expect(editMenu.submenu.find((i: any) => i.label === 'Select All')?.click).toBeInstanceOf(Function)
     })
 
-    it('should have all essential clipboard roles', async () => {
+    it('should have all essential clipboard roles, and its own items for the rest', async () => {
       const menu = await importMenuWithPlatform('darwin')
       const template = getTemplate(menu)
       const editMenu = findMenu(template, 'Edit')
 
-      const essentialRoles = ['undo', 'redo', 'cut', 'copy', 'paste', 'selectAll']
+      const essentialRoles = ['cut', 'copy', 'paste']
       for (const role of essentialRoles) {
         expect(hasRole(editMenu.submenu, role)).toBe(true)
       }
+      const labels = editMenu.submenu.filter((item: any) => item.click).map((item: any) => item.label)
+      expect(labels).toEqual(['Undo', 'Redo', 'Select All'])
     })
 
     it('should have separator between undo/redo and clipboard operations', async () => {

@@ -1,5 +1,7 @@
 # Requirements
 
+> **Build status (2026-12-28).** Built, for dot folders and dotfiles in the project only: 026-FR-001 (git-ignored dot folders included, links in a Markdown preview not), 026-FR-002, and 026-FR-003 and 026-FR-004 for pages, their frames and their links. Not built: 026-FR-001 and 026-FR-003 for a link in a Markdown preview, which opens HTML as source in every folder, as before; the same rules for build folders, `node_modules` and git-ignored files outside a dot folder, and every other requirement. Until 026-FR-005 is built, a page whose own path matches the block list opens as source, and a link to it from a preview is refused. Erfana's own `.erfana` folder stays closed to pages, which 026-FR-002 does not say. Files with sign-in data that are not in 026-FR-003 (for example `.git-credentials`, `.mcp.json`, `.kube/`, `.claude/settings.local.json`, shell history, private SSH keys) also stay closed, as a second list in `src/shared/previewClosedPaths.ts`, until the owner decides.
+
 Terms used throughout:
 
 - **Project** – the folder opened as the project, checked the same way as today.

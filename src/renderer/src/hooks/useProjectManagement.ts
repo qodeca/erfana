@@ -51,7 +51,6 @@ import {
   createOpenErrorMessage,
   createCloseErrorMessage,
   createLoadErrorMessage,
-  errorForEmptyPanel,
   createProjectChangedLogMessage,
   createCallbackWarningMessage,
   createNewProjectTreeErrorLog,
@@ -317,7 +316,6 @@ export function useProjectManagement(
         transition.settle(projectChanged)
       }
     } catch (err) {
-      setError(errorForEmptyPanel(err, projectPathRef.current))
       logger.error(createOpenProjectErrorLog(), err instanceof Error ? err : undefined)
       showGlobalToast({
         type: 'error',
@@ -364,7 +362,6 @@ export function useProjectManagement(
         transition.settle(projectChanged)
       }
     } catch (err) {
-      setError(errorForEmptyPanel(err, projectPathRef.current))
       logger.error(createCloseProjectErrorLog(), err instanceof Error ? err : undefined)
       showGlobalToast({
         type: 'error',
@@ -417,9 +414,8 @@ export function useProjectManagement(
         transition.settle(projectChanged)
       }
     } catch (err) {
-      setError(errorForEmptyPanel(err, projectPathRef.current))
       logger.error(createOpenProjectErrorLog(), err instanceof Error ? err : undefined)
-      // Re-throw to allow caller-specific handling (e.g., stale project removal)
+      // Re-throw: the caller shows the message, and may do more (e.g., stale project removal)
       throw err
     } finally {
       setIsSwitchingProject(false)

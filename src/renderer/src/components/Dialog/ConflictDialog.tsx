@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { AlertTriangle, Replace, FilePlus2 } from 'lucide-react'
+import { trashCopy } from '../ProjectTree/context-menu/treeDelete'
 import { BaseDialog } from './BaseDialog'
 import { TEST_IDS } from '../../constants/testids'
 import type { ConflictDialogConfig, ConflictDialogResult } from './types'
@@ -24,7 +25,7 @@ interface ConflictDialogProps {
  *
  * Shown when a file with the same name already exists at the target location.
  * Provides two options:
- * - Replace: Overwrite the existing file
+ * - Replace: The new file takes the name; the old one goes to the Trash
  * - Keep both: Rename the new file to avoid conflict
  *
  * Cancel/Skip allows skipping this particular file in batch operations.
@@ -101,7 +102,8 @@ export function ConflictDialog({
 
         <div className="dialog-body">
           <p id={messageId} className="dialog-message">
-            A file named <strong className="dialog-filename">&quot;{fileName}&quot;</strong> already exists in this location.
+            A file named <strong className="dialog-filename">&quot;{fileName}&quot;</strong> already exists in this location. If
+            you replace it, the old item goes to {trashCopy().place}.
           </p>
         </div>
 

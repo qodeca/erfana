@@ -14,6 +14,7 @@
  *
  * @module components/Panels/editorFreshness.logic
  */
+import { BOM_CHAR } from '../../../../shared/comments/encoding'
 import type { FileStamp, ReadOutcome, TextReadReply } from '../../../../shared/freshness/freshnessTypes'
 import { readWithRetry } from '../../../../shared/freshness/readWithRetry'
 import { delay } from '../../../../shared/freshness/settleRead'
@@ -91,6 +92,16 @@ export async function readEditorText(filePath: string): Promise<EditorText> {
   )
   if (reply.status === 'ok') return { content: reply.text, stamp: reply.stamp }
   throw new Error(openFailureReason(reply))
+}
+
+/**
+ * A file's text as the editor holds it, and the byte order mark the file starts
+ * with (`''` for none). The mark is not a letter of the text: Monaco drops it
+ * from a new model but keeps it in an edit, so an outside change would put an
+ * invisible character at the start of line 1.
+ */
+export function splitByteOrderMark(content: string): { readonly mark: string; readonly text: string } {
+  return content.startsWith(BOM_CHAR) ? { mark: BOM_CHAR, text: content.slice(BOM_CHAR.length) } : { mark: '', text: content }
 }
 
 /**

@@ -39,7 +39,8 @@ import type { FileHandle } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, sep } from 'node:path'
 import { PREVIEW } from '../../../shared/constants'
 import type { PreviewFailureType } from '../../../shared/ipc/preview-types'
-import { hasDotSegment, hasShortNameAlias, isInExcludedDirectory } from './previewExclusion'
+import { closedPathReason } from '../../../shared/previewClosedPaths'
+import { hasShortNameAlias, isInExcludedDirectory } from './previewExclusion'
 
 /**
  * Result of confining a candidate path to the project root (§2.4). Main-only:
@@ -49,7 +50,7 @@ import { hasDotSegment, hasShortNameAlias, isInExcludedDirectory } from './previ
  */
 export type ConfineVerdict =
   | { ok: true; realTarget: string; rel: string }
-  | { ok: false; reason: 'escape' | 'excluded' | 'missing' }
+  | { ok: false; reason: 'escape' | 'excluded' | 'secret' | 'missing' }
 
 /**
  * Result of resolving an `erfana-preview://` request to a served body (§2.4).
@@ -115,6 +116,40 @@ export function realPathWithin(
   return realPath.slice(prefix.length)
 }
 
+/** Which rule closes a root-relative path to previews: the closed paths, then the build folders. */
+function pathRefusal(rel: string, realRoot: string, allowBuildDirs = false): 'secret' | 'excluded' | null {
+  const closed = closedPathReason(rel, realRoot)
+  if (closed !== null) {
+    return closed === 'secret' ? 'secret' : 'excluded'
+  }
+  return !allowBuildDirs && isInExcludedDirectory(rel) ? 'excluded' : null
+}
+
+/**
+ * The candidate as spelled below the root, or `''` when it names the root
+ * another way (a linked project folder): the folders above the root are never
+ * matched, and the resolved paths decide.
+ */
+function askedBelowRoot(realRoot: string, candidate: string): string {
+  const asked = relative(realRoot, candidate)
+  return asked.startsWith('..') || isAbsolute(asked) ? '' : asked
+}
+
+/** A {@link pathRefusal} as the answer to a request. */
+function refusedRequest(refusal: 'secret' | 'excluded'): PreviewResolveResult {
+  return { ok: false, status: 403, reason: refusal === 'secret' ? 'secret-file' : 'excluded-path' }
+}
+
+/** Whether a file that did not open is a link to a secret file of the project; it only picks the label. */
+async function linksToSecret(realRoot: string, candidate: string): Promise<boolean> {
+  try {
+    const rel = realPathWithin(realRoot, await realpath(candidate))
+    return rel !== undefined && pathRefusal(rel, realRoot) === 'secret'
+  } catch {
+    return false
+  }
+}
+
 /**
  * Realpath-confine a candidate absolute path to `realRoot` (design §2.4
  * steps 8a–8d + 8h, without opening a handle). Used by the watch coordinator to
@@ -129,16 +164,16 @@ export async function confinePath(
   candidate: string,
   options: { allowBuildDirs?: boolean } = {}
 ): Promise<ConfineVerdict> {
-  // `allowBuildDirs` keeps every ESCAPE rule AND the dot-segment rule, and skips
+  // `allowBuildDirs` keeps every ESCAPE rule AND the closed-path rule, and skips
   // ONLY the build-directory rule. It exists for link routing (sd-074b §3.2): a
   // link to `node_modules/x/demo.html` must not be SERVED to the page, but
   // clicking it should still open the file as source in the editor — which needs
   // the fully-resolved path, and must still refuse anything outside the root.
   //
-  // It deliberately does NOT relax `hasDotSegment`. That predicate is what keeps
-  // `.env`, `.git/`, `.erfana/` and friends unreachable, and it guards a
+  // It deliberately does NOT relax `closedPathReason`. That predicate is what
+  // keeps `.env`, `.git/`, `.erfana/` and friends unreachable, and it guards a
   // DIFFERENT threat from the build-directory rule: the build-directory rule is
-  // about what is worth previewing, the dot-segment rule is about secrets. An
+  // about what is worth previewing, the closed-path rule is about secrets. An
   // earlier revision gated both on one flag, which let an untrusted page open
   // `.env` in the editor by clicking a link (lens review F2).
   const { allowBuildDirs = false } = options
@@ -159,10 +194,13 @@ export async function confinePath(
   if (parentRel === '' || parentRel.startsWith('..') || isAbsolute(parentRel)) {
     return { ok: false, reason: 'escape' }
   }
-  // 8d: exclusion against the parent-based path. The dot-segment rule is
-  // unconditional; only the build-directory rule answers to the flag.
-  if (hasDotSegment(parentRel) || (!allowBuildDirs && isInExcludedDirectory(parentRel))) {
-    return { ok: false, reason: 'excluded' }
+  // 8d: exclusion against the path as asked and the parent-based path. The
+  // closed-path rule is unconditional; only the build-directory rule answers
+  // to the flag.
+  const asked = askedBelowRoot(realRoot, candidate)
+  const refusedAsAsked = pathRefusal(asked, realRoot, allowBuildDirs) ?? pathRefusal(parentRel, realRoot, allowBuildDirs)
+  if (refusedAsAsked !== null) {
+    return { ok: false, reason: refusedAsAsked }
   }
 
   // 8h: re-resolve the FULL path and re-run every rule against the resolved
@@ -179,8 +217,9 @@ export async function confinePath(
   if (rel === undefined) {
     return { ok: false, reason: 'escape' }
   }
-  if (hasDotSegment(rel) || (!allowBuildDirs && isInExcludedDirectory(rel))) {
-    return { ok: false, reason: 'excluded' }
+  const refusedReal = pathRefusal(rel, realRoot, allowBuildDirs)
+  if (refusedReal !== null) {
+    return { ok: false, reason: refusedReal }
   }
 
   return { ok: true, realTarget, rel }
@@ -237,6 +276,13 @@ export async function resolveConfined(
   realRoot: string,
   segments: readonly string[]
 ): Promise<PreviewResolveResult> {
+  // The closed paths first, on the path as asked: a listed name in a segment
+  // that is also unsafe (`x\.env`) is still named as a secret.
+  const asked = segments.join('/')
+  if (closedPathReason(asked, realRoot) === 'secret' || hasShortNameAlias(asked)) {
+    return refusedRequest('secret')
+  }
+
   // Step 6: every segment must be safe.
   for (const segment of segments) {
     if (!isSafeSegment(segment)) {
@@ -261,9 +307,10 @@ export async function resolveConfined(
   if (parentRel === '' || parentRel.startsWith('..') || isAbsolute(parentRel)) {
     return { ok: false, status: 403, reason: 'path-escape' }
   }
-  // Step 8d: exclusion against the parent-based path.
-  if (isInExcludedDirectory(parentRel) || hasDotSegment(parentRel)) {
-    return { ok: false, status: 403, reason: 'excluded-path' }
+  // Step 8d: exclusion against the path as asked and the parent-based path.
+  const refusedAsAsked = pathRefusal(asked, realRoot) ?? pathRefusal(parentRel, realRoot)
+  if (refusedAsAsked !== null) {
+    return refusedRequest(refusedAsAsked)
   }
 
   // Steps 8e–9 hold an open descriptor: everything below runs inside
@@ -275,6 +322,9 @@ export async function resolveConfined(
     try {
       handle = await open(candidate, OPEN_FLAGS)
     } catch {
+      if (await linksToSecret(realRoot, candidate)) {
+        return refusedRequest('secret')
+      }
       return { ok: false, status: 404, reason: 'missing-local-file' }
     }
 
@@ -301,8 +351,9 @@ export async function resolveConfined(
     if (relReal === undefined) {
       return { ok: false, status: 403, reason: 'path-escape' }
     }
-    if (isInExcludedDirectory(relReal) || hasDotSegment(relReal)) {
-      return { ok: false, status: 403, reason: 'excluded-path' }
+    const refusedReal = pathRefusal(relReal, realRoot)
+    if (refusedReal !== null) {
+      return refusedRequest(refusedReal)
     }
 
     // Step 9: bounded read; more bytes than the cap ⇒ 413. Never trusts st.size.

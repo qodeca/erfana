@@ -192,6 +192,18 @@ describe('useExportHandlers', () => {
       expect(await toastsOf('Docx')).toEqual([expect.objectContaining({ title: 'Export failed', message: 'Unknown error', type: 'error' })])
     })
 
+    // main answers with Node's own message: the toast must say what to do, and never show the code or the path
+    it.each([
+      ['Pdf', "EACCES: permission denied, open '/out/document.pdf'", 'Erfana is not allowed to write this file. Choose another name or folder.'],
+      ['Pdf', 'ENOSPC: no space left on device, write', 'The disk is full. Free some space, then export again.'],
+      ['Docx', "EACCES: permission denied, open '/out/document.docx'", 'Erfana is not allowed to write this file. Choose another name or folder.'],
+      ['Docx', 'ENOSPC: no space left on device, write', 'The disk is full. Free some space, then export again.']
+    ] as const)('a %s that the system refused to write (%s) gives the reason in plain words', async (kind, error, message) => {
+      mockConvertMermaidDiagramsToImages.mockResolvedValue(converted)
+      for (const send of [mockExportToPdf, mockExportToDocx]) send.mockResolvedValue({ success: false, error, errorCode: 'EXPORT_FAILED' })
+      expect(await toastsOf(kind)).toEqual([expect.objectContaining({ title: 'Export failed', message, type: 'error' })])
+    })
+
     it('a file whose name starts with a dot keeps its name in the PDF', async () => {
       mockExportToPdf.mockResolvedValue({ success: true, filePath: '/out/.notes.pdf' })
       await toastsOf('Pdf', undefined, '/path/to/.notes')

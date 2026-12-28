@@ -17,7 +17,7 @@
  */
 import { join } from 'node:path'
 import { is } from '@electron-toolkit/utils'
-import { BrowserWindow, screen, WebContentsView, type WebContents } from 'electron'
+import { BrowserWindow, dialog, screen, WebContentsView, type WebContents } from 'electron'
 import { registerAppWebContents } from '../../../ipc/appWebContents'
 import { redactedLogError } from '../../../utils/redactUserInput'
 import { logger } from '../../LoggingService'
@@ -26,6 +26,7 @@ import { electronPrintsSecurityWarnings } from '../cdp/cdpLogCollector'
 import { enablePageDialogEvents } from '../dialogs/pageDialogs'
 import { adoptedBrowserViewOptions } from '../browserWebPreferences'
 import type { PopupWindowFactory } from './BrowserPopups'
+import type { PopupBoxOptions, ShowPopupBox } from './popupDialogBox'
 import type { PopupCdpLink, PopupContents, PopupHost, PopupPageView } from './BrowserPopupWindow'
 import { POPUP_DEFAULT_CONTENT, type Size } from './windowFeatures'
 
@@ -72,6 +73,21 @@ function attachPopupCdp(contents: PopupContents): PopupCdpLink | null {
   return { detach: () => cdp.detach() }
 }
 
+/** A message box of the page on the popup's own window; the first button is the default, and what Esc presses. */
+async function showPopupBox(host: PopupHost, options: PopupBoxOptions): ReturnType<ShowPopupBox> {
+  const { response, checkboxChecked } = await dialog.showMessageBox(host as unknown as BrowserWindow, {
+    message: options.title,
+    detail: options.text,
+    buttons: [...options.buttons],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+    ...(options.checkbox === undefined ? {} : { checkboxLabel: options.checkbox }),
+    signal: options.signal
+  })
+  return { button: response, checked: checkboxChecked }
+}
+
 /** The work area of the screen `windowId` is on, or the primary screen's. */
 function workAreaOf(windowId: number | null): Size {
   const window = windowId === null ? null : BrowserWindow.fromId(windowId)
@@ -107,6 +123,7 @@ export function electronPopupWindows(windowIdOf: (tabId: string) => number | nul
       new WebContentsView(adoptedBrowserViewOptions(contents as unknown as WebContents, process.platform)) as unknown as PopupPageView,
     registerHost: (host) => registerAppWebContents(host.webContents, 'browserPopup'),
     loadHost: loadPopupHost,
-    attachCdp: attachPopupCdp
+    attachCdp: attachPopupCdp,
+    showBox: showPopupBox
   }
 }

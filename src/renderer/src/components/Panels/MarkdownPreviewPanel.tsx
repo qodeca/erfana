@@ -8,6 +8,7 @@
  * @module components/Panels/MarkdownPreviewPanel
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { IDockviewPanelProps } from 'dockview'
 import type { FileStamp } from '../../../../shared/freshness/freshnessTypes'
 import { TEST_IDS } from '../../constants/testids'
@@ -34,9 +35,11 @@ import { FreshnessNotice } from '../FileConflictNotification/FreshnessNotice'
 import { selectNotice } from '../FileConflictNotification/freshnessNoticeCopy'
 import { SearchBar } from '../Search'
 import { useToast } from '../Toast/ToastContext'
+import { afterPaint } from './afterPaint'
 import { DocumentStatsBar } from './DocumentStatsBar'
 import { readEditorText } from './editorFreshness.logic'
 import { EditorLoadError } from './EditorLoadError'
+import { SLOW_PAGE_CHARS } from './fileLoadingCopy'
 import { FileLoadingState } from './FileLoadingState'
 import { calculateStats } from './fileTabPanel.logic'
 import './fileTabPanel.css'
@@ -124,8 +127,18 @@ export function MarkdownPreviewPanel(props: IDockviewPanelProps<MarkdownPreviewP
     onFileWritten: watch.reloadIfUnedited
   })
 
+  // The page of a long text is built in one step that stops the window: say so first, and let that be drawn
+  const [isLongWait, setIsLongWait] = useState(false)
   const { loadError, retry } = useLatestFileLoad(params?.filePath, {
-    read: readEditorText,
+    read: async (path) => {
+      setIsLongWait(false)
+      const read = await readEditorText(path)
+      if (read.content.length >= SLOW_PAGE_CHARS) {
+        flushSync(() => setIsLongWait(true))
+        await afterPaint()
+      }
+      return read
+    },
     onLoaded: (path, { content, stamp }) => {
       setBaseline(stamp)
       comments.prefetch(path) // 024-NFR-001: main reads the comments while the page renders
@@ -188,10 +201,10 @@ export function MarkdownPreviewPanel(props: IDockviewPanelProps<MarkdownPreviewP
             </div>
           </EditorErrorBoundary>
         </>
-      ) : loadError ? (
+      ) : loadError && !isLongWait ? (
         <EditorLoadError message={loadError} onRetry={retry} />
       ) : (
-        params?.filePath && <FileLoadingState filePath={params.filePath} />
+        params?.filePath && <FileLoadingState filePath={params.filePath} isLong={isLongWait} />
       )}
 
       <EditorErrorBoundary componentName="DocumentStatsBar" fallback={null}>

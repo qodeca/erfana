@@ -189,7 +189,8 @@ describe('useSourceDocument', () => {
     const hook = await open()
     expect(hook.result.current.currentFile).toBeNull()
     expect(hook.result.current.loadError).toEqual(expect.any(String))
-    expect(showToast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'Could not open file', type: 'error' }))
+    // The tab shows `loadError`; a toast would say the same twice (DT-060)
+    expect(showToast).not.toHaveBeenCalled()
     await expect(hook.result.current.save()).resolves.toBe(false)
 
     tab.disk.write(PATH, 'back\n', { silent: true })

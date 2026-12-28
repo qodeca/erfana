@@ -832,6 +832,39 @@ describe('usePreviewComments', () => {
       expect(isCovered()).toBe(true)
     })
 
+    it('in a narrow panel Select mode closes the list and moves focus to the page', async () => {
+      render(<Harness onValue={onValue} width={500} />)
+      act(() => latest.toolbar.onToggleDrawer())
+      expect(latest.drawer?.full).toBe(true)
+      // By mouse: a keyboard toggle focuses the page on its own, list or no list
+      await act(async () => latest.toolbar.onToggleMode(false))
+      expect(latest.toolbar.mode).toBe(true)
+      expect(latest.drawer).toBeNull()
+      await waitFor(() => expect(focusPage).toHaveBeenCalledWith(PANEL))
+    })
+
+    it('in a narrow panel opening the list ends Select mode, in main too', async () => {
+      render(<Harness onValue={onValue} width={500} />)
+      await act(async () => latest.toolbar.onToggleMode(false))
+      expect(latest.toolbar.mode).toBe(true)
+      await act(async () => latest.toolbar.onToggleDrawer())
+      expect(latest.drawer?.full).toBe(true)
+      expect(latest.toolbar.mode).toBe(false)
+      expect(fake.bridge.setMode).toHaveBeenLastCalledWith(expect.objectContaining({ panelId: PANEL, on: false }))
+    })
+
+    it('in a wide panel the list and Select mode stay on together', async () => {
+      render(<Harness onValue={onValue} />)
+      await act(async () => latest.toolbar.onToggleDrawer())
+      await act(async () => latest.toolbar.onToggleMode(false))
+      expect(latest.drawer?.full).toBe(false)
+      expect(latest.toolbar.mode).toBe(true)
+      act(() => latest.drawer?.onClose())
+      await act(async () => latest.toolbar.onToggleDrawer())
+      expect(latest.toolbar.mode).toBe(true)
+      expect(focusPage).not.toHaveBeenCalled()
+    })
+
     it('stays a side panel without hiding anything in a wide one', () => {
       render(<Harness onValue={onValue} />)
       act(() => latest.toolbar.onToggleDrawer())

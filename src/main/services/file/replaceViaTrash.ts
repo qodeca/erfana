@@ -20,6 +20,7 @@ import {
   EntryGoneError,
   EntryInUseError,
   PROBE_NAME_PREFIX,
+  ProbeRestoreError,
   errorCode,
   renameBack,
   type RenameBackFailure
@@ -129,6 +130,8 @@ const trashPlace = (): string => (process.platform === 'win32' ? 'the Recycle Bi
 
 /** Why nothing was replaced, in words for the person. */
 function refusal(name: string, error: unknown): Error {
+  // The old item now has a hidden name, and only this text says which
+  if (error instanceof ProbeRestoreError) return error
   if (error instanceof EntryInUseError) {
     return new Error(`Could not replace "${name}": it is in use or protected. Close programs that use it, then try again.`)
   }

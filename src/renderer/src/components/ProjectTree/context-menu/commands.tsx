@@ -24,6 +24,7 @@ import { getDirname } from '../../../utils/fileUtils'
 import { formatPasteFailure, loggableError } from '../../../utils/errorUtils'
 import { logger } from '../../../utils/logger'
 import { shownFolder } from './nameCheck'
+import { trashCopy } from './treeDelete'
 import { CLIPBOARD_ICON_NAMES, clipboardIcon, clipboardShortcut } from '../../ContextMenu/clipboardMenuItems'
 import type { MenuIconName } from '../../../../../shared/menuLayer/menuIconNames'
 
@@ -108,14 +109,13 @@ export class CopyCommand extends CommandBase {
 export async function askToReplace(
   { api, dialogs }: { api: Pick<MenuContext['api'], 'checkConflict'>; dialogs: Pick<MenuContext['dialogs'], 'showConfirm'> },
   targetPath: string,
-  item: { name: string; type: FileNode['type'] | null }
+  item: { name: string }
 ): Promise<'free' | 'replace' | 'cancel'> {
   try {
     if (!(await api.checkConflict({ targetParentPath: targetPath, itemName: item.name }))) return 'free'
-    const itemTypeLabel = item.type === 'directory' ? 'folder' : 'file'
     const confirmed = await dialogs.showConfirm({
       title: 'Replace Item',
-      message: `A ${itemTypeLabel} named "${item.name}" already exists in the target folder. Do you want to replace it?`,
+      message: `An item named "${item.name}" already exists in the target folder. Do you want to replace it? The old item goes to ${trashCopy().place}.`,
       confirmLabel: 'Replace',
       cancelLabel: 'Cancel',
       danger: true
@@ -151,20 +151,23 @@ export class PasteIntoDirectoryCommand extends CommandBase {
     const targetPath = this.targetPath()
     // Read before the paste: a cut that worked empties the clipboard
     const isMove = clipboard.getOperation() === 'cut'
+    const movedPath = isMove ? clipboard.itemPath : null
+    const isFile = clipboard.itemType === 'file'
     let replaceExisting = false
 
     // Only a move asks; a copy gets a free name of its own
     if (isMove && clipboard.itemPath && clipboard.itemName) {
       // Cut and pasted where it already is: nothing to do. Both paths come from the tree, in one spelling
       if (getDirname(clipboard.itemPath) === targetPath) return
-      const answer = await askToReplace(this.ctx, targetPath, { name: clipboard.itemName, type: clipboard.itemType })
+      const answer = await askToReplace(this.ctx, targetPath, { name: clipboard.itemName })
       if (answer === 'cancel') return
       replaceExisting = answer === 'replace'
     }
 
     try {
       const result = await this.ctx.withWatcherPause(async () => {
-        const res = await clipboard.paste(targetPath, replaceExisting)
+        const paste = (): ReturnType<typeof clipboard.paste> => clipboard.paste(targetPath, replaceExisting)
+        const res = await (movedPath ? this.ctx.moveWithTabs(movedPath, paste, ({ newPath }) => newPath) : paste())
         if (res.success && this.ctx.projectPath) {
           await this.ctx.refreshProjectTree()
         }
@@ -173,7 +176,14 @@ export class PasteIntoDirectoryCommand extends CommandBase {
 
       if (result.success) {
         this.ctx.onGitRefresh?.()
-        if (result.isSymlink) {
+        if (result.isSymlink && !isMove && isFile) {
+          // Main copies what a file link points to; only a folder link stays a link
+          this.ctx.toast({
+            type: 'warning',
+            title: 'Link copied as a file',
+            message: 'You copied a symbolic link. The copy is a normal file with the same content.'
+          })
+        } else if (result.isSymlink) {
           const op = isMove ? 'Moved' : 'Copied'
           this.ctx.toast({
             type: 'warning',
@@ -281,7 +291,7 @@ abstract class RenameCommandBase<T extends FileNodeFile | FileNodeDirectory> ext
     try {
       await this.ctx.withWatcherPause(async () => {
         const rename = (): Promise<string> => this.ctx.api.rename({ oldPath: node.path, newName })
-        await (this.ctx.renameWithTabs ? this.ctx.renameWithTabs(node.path, rename) : rename())
+        await this.ctx.moveWithTabs(node.path, rename, (newPath) => newPath)
         await this.ctx.refreshProjectTree()
       })
       this.ctx.onGitRefresh?.()

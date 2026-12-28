@@ -8,6 +8,7 @@
  * clipping parent used for the page view.
  */
 import { EventEmitter } from 'node:events'
+import type { TabSiteOutlet } from './permissions/BrowserSite'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({}))
@@ -131,6 +132,18 @@ describe('BrowserTabService page features', () => {
     expect(attached[1]!.hang).toBeNull()
     await open(make())
     expect(attached[2]!.hang).toBeNull()
+  })
+
+  it('025-FR-056 the wait of the main page pauses the hang probe of that tab; a tab without one is fine', async () => {
+    const setLoading = vi.fn()
+    const link: TabCdpLink = { setVisible: vi.fn(), detach: vi.fn(), onHang: () => () => undefined, waitHang: vi.fn(), setLoading }
+    const outletOf = (n: number): TabSiteOutlet => site.attachTab.mock.calls[n]![1] as TabSiteOutlet
+    await open(make({ attachCdp: () => link }))
+    outletOf(0).pageLoading!(true)
+    expect(setLoading.mock.calls).toEqual([[true]])
+    await open(make())
+    expect(() => outletOf(1).pageLoading!(true)).not.toThrow()
+    expect(setLoading).toHaveBeenCalledOnce()
   })
 
   it('detaches the page side when the tab closes', async () => {

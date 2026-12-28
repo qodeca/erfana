@@ -181,9 +181,9 @@ Feedback goes through the global toast service (`showGlobalToast` from `componen
 
 - "Cut" – `"<name>" ready to move` (keyboard cut and `CutCommand`)
 - "Copied" – `"<name>" ready to paste` (keyboard copy and `CopyCommand`)
-- "Success" – `Item moved successfully` after a drag inside the tree; `Item moved` / `Item copied` (plus ` and replaced existing item`) after a paste
+- "Success" – `Item moved successfully`, or `Item moved and replaced existing item`, after a drag inside the tree; `Item moved` / `Item copied` (plus ` and replaced existing item`) after a paste
 - "Success" – `Moved 1 file` / `Moved N files` / `Copied …` after a drop from the OS, with `(N failed)` appended and a warning type when part of the batch failed
-- "Symlink Moved" / "Symlink Copied" – warning toast when the operated item was a symlink
+- "Symlink Moved" (a moved link), "Link copied as a file" (a copied link to a file) and "Symlink Copied" (a copied link to a folder) – warning toasts
 - "Invalid Move" – a folder dropped into its own subfolder, or the project root dragged
 - "Error" – other failures; after a drag the message goes through `formatFileOperationError`
 

@@ -185,7 +185,9 @@ beforeEach(() => {
   write('frames/private.html', '<title>Private frame -PRIVATE-</title>')
   write('frames/.gitignore', 'private.html\n')
   write('frames/node_modules/x.html', '<title>-EXCLUDED-</title>')
-  write('frames/.hidden/x.html', '<title>-EXCLUDED-</title>')
+  write('frames/.hidden/x.html', '<title>-HIDDEN-</title>')
+  mkdirSync(join(frames, '.ssh'))
+  write('frames/.ssh/x.html', '<title>-SECRET-</title>')
   write('frames/big.html', '')
   truncateSync(join(frames, 'big.html'), PREVIEW.MAX_ASSET_BYTES + 1)
   writeFileSync(join(base, 'outside', 'outside.html'), '<title>-OUTSIDE-</title>')
@@ -220,7 +222,7 @@ describe('frames on a preview page (P2-AC3)', () => {
     // The browser's own-token frame-src refuses these before any other layer (S10).
     for (const url of [REMOTE, foreign, DATA_URL, blob]) page.failed(url, page.frame())
     // Same token: the guard lets them through, the handler decides.
-    for (const rel of ['escape.html', 'node_modules/x.html', '.hidden/x.html', 'missing.html']) {
+    for (const rel of ['escape.html', 'node_modules/x.html', '.ssh/x.html', 'missing.html']) {
       const url = page.url('frames', ...rel.split('/'))
       expect(page.willNavigate(url, page.frame()), rel).toBe(false)
       expect((await page.load(url, 'subFrame'))?.status, rel).toBeGreaterThanOrEqual(400)
@@ -232,7 +234,8 @@ describe('frames on a preview page (P2-AC3)', () => {
     expect(page.groups()).toEqual({
       'frame-remote': ['blob:', 'data:', REMOTE].sort(),
       'frame-escape': [foreign],
-      'frame-excluded': ['/frames/.hidden/x.html', '/frames/node_modules/x.html'],
+      'frame-excluded': ['/frames/node_modules/x.html'],
+      'secret-file': ['/frames/.ssh/x.html'],
       // A frame that IS a link out of the project is refused by the `O_NOFOLLOW`
       // open (previewPathResolve step 8e) before confinement can name it an
       // escape, so it is listed as missing. The e2e soft-expects `frame-escape`
@@ -242,6 +245,15 @@ describe('frames on a preview page (P2-AC3)', () => {
     // Frame refusals go to the failure badge, never to the permission band.
     expect(page.onBlocked).not.toHaveBeenCalled()
     expect(page.hostBlocked).not.toHaveBeenCalled()
+  })
+
+  it('loads a frame from a dot folder, and lists nothing (026-FR-002)', async () => {
+    const page = await openPage()
+    const frame = await page.load(page.url('frames', '.hidden', 'x.html'), 'subFrame')
+
+    expect(frame?.status).toBe(200)
+    expect(await frame!.text()).toContain('-HIDDEN-')
+    expect(page.groups()).toEqual({})
   })
 
   it('gives one entry per frame when all three layers see it', async () => {
@@ -263,7 +275,7 @@ describe('frames on a preview page (P2-AC3)', () => {
 
   it.each([
     ['node_modules/x.html', 403, 'frame-excluded'],
-    ['.hidden/x.html', 403, 'frame-excluded'],
+    ['.ssh/x.html', 403, 'secret-file'],
     ['missing.html', 404, 'missing-local-file'],
     ['outdir/x.html', 403, 'frame-escape'],
     ['big.html', 413, 'asset-too-large']
