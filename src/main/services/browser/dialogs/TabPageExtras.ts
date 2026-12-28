@@ -143,7 +143,7 @@ export class TabPageExtras {
 
   /** The user closes the tab: the page may ask to stay. */
   closeByUser(): void {
-    this.dialogs.startLeaving()
+    this.dialogs.startLeaving('close')
     this.leave.closeByUser()
   }
 

@@ -24,6 +24,12 @@ class FakeWindow extends EventEmitter {
     isCrashed: vi.fn(() => false)
   })
   readonly isDestroyed = (): boolean => this.closed
+  minimized = false
+  visible = true
+  readonly isMinimized = (): boolean => this.minimized
+  readonly isVisible = (): boolean => this.visible
+  readonly restore = vi.fn()
+  readonly show = vi.fn()
   readonly destroy = vi.fn(() => {
     this.closed = true
   })
@@ -48,6 +54,25 @@ beforeEach(() => {
   vi.useFakeTimers()
 })
 afterEach(() => void vi.useRealTimers())
+
+describe('a window that nobody sees', () => {
+  it.each([
+    ['minimised', { minimized: true }, 1, 0],
+    ['hidden', { visible: false }, 0, 1],
+    ['on the screen', {}, 0, 0]
+  ])('a quit brings a window that is %s to view, also when it is asked again', (_name, state, restored, shown) => {
+    const { win, question, asked } = setUp()
+    Object.assign(win, state)
+    question.askBeforeQuit()
+    expect(asked()).toBe(1)
+    expect(win.restore).toHaveBeenCalledTimes(restored)
+    expect(win.show).toHaveBeenCalledTimes(shown)
+    question.askBeforeQuit()
+    expect(asked()).toBe(1)
+    expect(win.restore).toHaveBeenCalledTimes(2 * restored)
+    expect(win.show).toHaveBeenCalledTimes(2 * shown)
+  })
+})
 
 describe('a page that does not listen', () => {
   it('closes and quits without a question before the page has started', () => {

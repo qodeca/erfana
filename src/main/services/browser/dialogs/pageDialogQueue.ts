@@ -35,6 +35,8 @@ import { logger } from '../../LoggingService'
 export const STOP_OFFER_FROM = 3
 /** An answer given with the keyboard in the row still counts for this long. */
 const RECENT_MS = 1_000
+/** A load that has not begun after this time never will: a Reload of a form's answer, say. */
+const LOAD_START_MS = 3_000
 
 type Listener = (...args: never[]) => void
 type DialogCallback = (accepted: boolean, text: string) => void
@@ -99,6 +101,8 @@ export class PageDialogQueue {
   private site = ''
   /** A load or close the user started waits for the page. */
   private leaving = false
+  /** From when a leaving without a load under way counts as over; never for a close. */
+  private leavingEndsAt = Infinity
   /** The next document comes from a load the user started. */
   private userLoad = false
   /** How many times the user started to leave. */
@@ -155,10 +159,12 @@ export class PageDialogQueue {
   /**
    * The user loads another page, reloads or closes: nothing the page asks may
    * hold that up, so requests are refused until the page went or stays.
-   * Returns what takes this back, for a load that never starts.
+   * Returns what takes this back, for a load that never starts. Without that
+   * call such a load is given up after {@link LOAD_START_MS}; a close never is.
    */
-  startLeaving(): () => void {
+  startLeaving(why: 'load' | 'close' = 'load'): () => void {
     this.leaving = true
+    this.leavingEndsAt = why === 'load' ? this.deps.clock.now() + LOAD_START_MS : Infinity
     this.userLoad = true
     this.dismiss()
     const start = ++this.starts
@@ -192,6 +198,7 @@ export class PageDialogQueue {
       settle(request.callback, false)
       return
     }
+    this.giveUpLoadThatNeverBegan()
     const record = this.record()
     record.asked += 1
     if (record.stopped || this.leaving) {
@@ -200,6 +207,12 @@ export class PageDialogQueue {
     }
     this.waiting.push({ ...request, type: request.type, place: record.asked })
     if (this.waiting.length === 1) this.showNext()
+  }
+
+  private giveUpLoadThatNeverBegan(): void {
+    if (!this.leaving || this.deps.clock.now() < this.leavingEndsAt || this.deps.contents.isLoadingMainFrame()) return
+    this.leaving = false
+    this.userLoad = false
   }
 
   private showNext(): void {

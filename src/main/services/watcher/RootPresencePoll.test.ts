@@ -89,4 +89,19 @@ describe('RootPresencePoll', () => {
     expect(onGone).not.toHaveBeenCalled()
     expect(check).toHaveBeenCalledTimes(3)
   })
+
+  it('does not count a folder as seen by an answer from before a stop and a new start', async () => {
+    let answer: (value: { status: Status }) => void = () => {}
+    check.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    poll.start()
+    poll.stop()
+
+    check.mockResolvedValue({ status: 'gone' })
+    poll.start()
+    answer({ status: 'found' })
+    await vi.advanceTimersByTimeAsync(4 * INTERVAL_MS)
+
+    expect(check.mock.calls.length).toBeGreaterThan(3)
+    expect(onGone).not.toHaveBeenCalled()
+  })
 })

@@ -958,7 +958,7 @@
       "quote": "`quit:requested` | Event: main asks the renderer to confirm a quit (`{ reason: 'close' }`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/quitQuestion.ts:130",
+      "source": "src/main/quitQuestion.ts:136",
       "match": "win.webContents.send('quit:requested', { reason: 'close' })"
     },
     {
@@ -4610,7 +4610,7 @@
       "quote": "| Main process: asks before a close and a quit | `src/main/quitQuestion.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/quitQuestion.ts:180",
+      "source": "src/main/quitQuestion.ts:190",
       "match": "mainWindow.close()",
       "note": "askBeforeQuit sends a quit through the window close handler, which asks the page."
     },
@@ -14336,7 +14336,7 @@
       "quote": "window.close() → main process 'close' event → 'quit:requested' IPC",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/quitQuestion.ts:130",
+      "source": "src/main/quitQuestion.ts:136",
       "match": "win.webContents.send('quit:requested', { reason: 'close' })"
     },
     {
@@ -18909,7 +18909,7 @@
       "id": "docs-drag-drop-testing/01",
       "audience": "developer",
       "doc": "docs/drag-drop/testing.md",
-      "quote": "| `src/main/services/FileService.moveItem.test.ts` | 21 |",
+      "quote": "| `src/main/services/FileService.moveItem.test.ts` | 22 |",
       "status": "fixed",
       "evidence": "app",
       "source": "src/main/services/FileService.moveItem.test.ts:9",
@@ -24337,7 +24337,7 @@
       "quote": "| `src/main/index.test.ts:610` (`Window Title Configuration",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.test.ts:683",
+      "source": "src/main/index.test.ts:685",
       "match": "should set title to \"ERFANA v{version}\" in production mode"
     },
     {
@@ -33822,7 +33822,7 @@
       "quote": "3. Close the window.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/quitQuestion.ts:130",
+      "source": "src/main/quitQuestion.ts:136",
       "match": "win.webContents.send('quit:requested', { reason: 'close' })",
       "note": "Closing the window asks about unsaved files and a busy terminal. The close handler moved from index.ts to quitQuestion.ts."
     },
@@ -54385,7 +54385,7 @@
       "quote": "returns early when `isRendererGone(win)` is true",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/quitQuestion.ts:121",
+      "source": "src/main/quitQuestion.ts:127",
       "match": "if (isRendererGone(win)) return",
       "note": "Fix line described a webContents.isDestroyed() guard; the close handler now uses isRendererGone (destroyed or crashed, #60)."
     },
@@ -54396,7 +54396,7 @@
       "quote": "before it calls `webContents.send('quit:requested', …)`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/quitQuestion.ts:130",
+      "source": "src/main/quitQuestion.ts:136",
       "match": "win.webContents.send('quit:requested', { reason: 'close' })"
     },
     {

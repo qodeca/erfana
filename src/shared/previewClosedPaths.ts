@@ -32,33 +32,78 @@ const SECRET_SUFFIXES = ['.pem', '.key', '.p12', '.pfx', '.crt', '.cer', '.der']
 const SIGN_IN_NAMES: ReadonlySet<string> = new Set([
   '.git-credentials', '.pypirc', '.pgpass', '.vault-token', '.mcp.json', '.kube', '.azure', '.gnupg',
   '.dev.vars', '.htpasswd', '.my.cnf', '.s3cfg', '.boto', '.dockercfg', '.terraformrc', '.sentryclirc',
+  '.claude.json', '.gitconfig', '.mylogin.cnf', '.databrickscfg', '.kaggle', '.aider.conf.yml', '.serverlessrc',
+  // Start files of a shell, where many people keep tokens
+  '.zshrc', '.zshenv', '.zprofile', '.zlogin', '.bashrc', '.bash_profile', '.bash_login', '.profile',
   // Shell history that the pattern below does not name
-  '.history', '.zhistory', 'fish_history', 'consolehost_history.txt', '.bash_sessions', '.zsh_sessions'
+  '.histfile', 'mongosh_repl_history', '.history', '.zhistory', 'fish_history', 'consolehost_history.txt', '.bash_sessions', '.zsh_sessions'
 ])
-/** Names in a row; the last one may be a file or a folder. */
+/**
+ * Names in a row; the last one may be a file or a folder. The files of `.aws`, `.ssh`, `.kube`, `.azure` and `gh` are
+ * named too: a project can be such a folder itself, and then only the row sees it.
+ */
 const SIGN_IN_PATHS = [
   ['.docker', 'config.json'],
   ['.claude', 'settings.local.json'],
   ['.claude', '.credentials.json'],
   ['.codex', 'auth.json'],
+  ['.codex', 'config.toml'],
+  ['.gemini', 'oauth_creds.json'],
+  ['.gemini', 'settings.json'],
+  ['.continue', 'config.json'],
+  ['.continue', 'config.yaml'],
+  ['.roo', 'mcp.json'],
+  ['.kiro', 'settings', 'mcp.json'],
+  ['.amazonq', 'mcp.json'],
   ['.vscode', 'mcp.json'],
   ['.vscode', 'sftp.json'],
   ['.cursor', 'mcp.json'],
+  ['.idea', 'datasources.xml'],
+  ['.idea', 'datasources.local.xml'],
+  ['.idea', 'webservers.xml'],
   ['.cargo', 'credentials'],
   ['.cargo', 'credentials.toml'],
   ['.composer', 'auth.json'],
   ['.gem', 'credentials'],
   ['.m2', 'settings.xml'],
+  ['.m2', 'settings-security.xml'],
+  ['.gradle', 'gradle.properties'],
+  ['.bundle', 'config'],
+  ['.dbt', 'profiles.yml'],
   ['.streamlit', 'secrets.toml'],
   ['.terraform.d', 'credentials.tfrc.json'],
+  ['.terraform', 'terraform.tfstate'],
+  ['.pulumi', 'credentials.json'],
+  ['.fly', 'config.yml'],
+  ['.cache', 'huggingface', 'token'],
+  ['.aws', 'credentials'],
+  ['.aws', 'config'],
+  ['.aws', 'sso'],
+  ['.aws', 'cli'],
+  ['.ssh', 'config'],
+  ['.ssh', 'known_hosts'],
+  ['.ssh', 'authorized_keys'],
+  ['.kube', 'config'],
+  ['.kube', 'cache'],
+  ['.azure', 'msal_token_cache.json'],
+  ['.azure', 'accesstokens.json'],
   ['.config', 'gh'],
+  ['.config', 'gh', 'hosts.yml'],
+  ['.config', 'op'],
+  ['.config', 'gws'],
+  ['.config', 'rclone'],
+  ['.config', 'hub'],
+  ['.config', 'glab-cli'],
+  ['.config', 'github-copilot'],
+  ['.config', 'sops'],
+  ['.config', 'containers', 'auth.json'],
   ['.config', 'gcloud'],
   ['.config', 'git', 'credentials']
 ] as const
 /** How many names over the project can belong to such a row. */
 const LONGEST_PAIR = Math.max(...SIGN_IN_PATHS.map((path) => path.length)) - 1
 /** `.bash_history`, `.zsh_history`, `.python_history` and the copies a shell leaves (`.bash_history-123.tmp`). */
-const HISTORY_FILE = /^\.[a-z_]+_history\b/
+const HISTORY_FILE = /^\.(?:[a-z_]+_history\b|(?:ba|z|k|fi)?sh_history|(?:python|psql|mysql|sqlite|node_repl|rediscli)_history)/
 /** Private SSH keys by name; `id_rsa` is on the spec's list. The public half is no secret. */
 const PRIVATE_KEY = /^id_(?:dsa|ecdsa|ed25519)(?!.*\.pub$)/
 
@@ -69,6 +114,8 @@ const INTERNAL_FOLDER = '.erfana'
 const LEFT_OVER_ESCAPE = /%[0-9a-f]{2}/i
 /** Characters some file systems (HFS+) skip when they compare names. */
 const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu
+/** Accents: `.\u015fsh` is no listed name, but refusing one name too many is the safe side. */
+const MARKS = /\p{M}/gu
 /** Windows drops these at the end of a name. */
 const TRAILING_DOTS_AND_SPACES = /[. ]+$/
 
@@ -79,7 +126,15 @@ const TRAILING_DOTS_AND_SPACES = /[. ]+$/
  */
 function spellings(segment: string): string[] {
   // NFKC first: it turns look-alikes such as U+017F and the Kelvin sign into the letters a disk may match
-  const folded = segment.normalize('NFKC').replace(INVISIBLE, '').toLowerCase()
+  // The sharp s and the i without a dot (or with a mark) are letters that toLowerCase keeps and a disk may match
+  const folded = segment
+    .normalize('NFKD')
+    .replace(MARKS, '')
+    .normalize('NFKC')
+    .replace(INVISIBLE, '')
+    .toLowerCase()
+    .replaceAll('\u00df', 'ss')
+    .replaceAll('\u0131', 'i')
   return [folded, folded.split(':', 1)[0]].map((name) => name.replace(TRAILING_DOTS_AND_SPACES, ''))
 }
 

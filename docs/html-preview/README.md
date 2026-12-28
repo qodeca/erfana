@@ -25,7 +25,7 @@ No page may open, frame or load these files. A folder name closes everything bel
 | Closed | Label in the failure badge |
 |---|---|
 | Secrets: `.git`, `.aws`, `.ssh`, `.npmrc`, `.yarnrc.yml`, `.netrc`; names that start with `.env` or `id_rsa`; keys and certificates such as `.pem`, `.key` and `.crt` | Blocked secret file |
-| Sign-in files, such as `.git-credentials`, `.mcp.json`, `.docker/config.json` and the history of a shell | Blocked secret file |
+| Sign-in files, such as `.git-credentials`, `.mcp.json`, `.docker/config.json`, `.terraform/terraform.tfstate`, and the start files and history of a shell (`.zshrc`, `.bash_history`) | Blocked secret file |
 | Erfana's own `.erfana` folder | Excluded path, or Excluded frame |
 
 ## Links

@@ -241,6 +241,28 @@ describe('PageDialogQueue', () => {
       expect(show).not.toHaveBeenCalled()
     })
 
+    it('gives up a load that has not begun after three seconds: the page speaks again', () => {
+      const { contents, clock, show, queue } = setup()
+      queue.startLeaving()
+      clock.advance(2_999)
+      expect(contents.ask('confirm', 'too early')).toHaveBeenCalledExactlyOnceWith(false, '')
+      clock.advance(1)
+      contents.ask('confirm', 'Delete it?')
+      expect(show).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text: 'Delete it?' }))
+    })
+
+    it.each<[string, 'load' | 'close', boolean]>([
+      ['a slow load that is under way', 'load', true],
+      ['a close', 'close', false]
+    ])('does not give up %s, however long it takes', (_name, why, loading) => {
+      const { contents, clock, show, queue } = setup()
+      queue.startLeaving(why)
+      contents.loading = loading
+      clock.advance(60_000)
+      expect(contents.ask('alert', 'wait')).toHaveBeenCalledExactlyOnceWith(false, '')
+      expect(show).not.toHaveBeenCalled()
+    })
+
     it('a load that never starts is taken back', () => {
       const { contents, show, queue } = setup()
       queue.startLeaving()()

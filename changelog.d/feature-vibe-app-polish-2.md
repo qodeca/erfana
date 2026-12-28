@@ -21,6 +21,7 @@
 - **A large Markdown file opens much faster.** A long file shows a loading line first; a very long one can still stop the
   window for some seconds.
 - **Quit from the menu no longer loses unsaved text.** It asks first, and a second press on the close button waits for your answer.
+  A minimised window comes back to show the question.
 - **After Cancel in the Delete question, your keys no longer go to the terminal.**
 - **Find in a source tab finds text with a dot or a bracket**, and the marks of the last search go away when there is no match.
 - **A project whose folder is gone says so**, and stays open while a tab has unsaved text or the terminal is busy. A recent

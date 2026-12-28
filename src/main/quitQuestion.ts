@@ -40,6 +40,12 @@ export interface QuitQuestion {
   askBeforeQuit(): boolean
 }
 
+/** A quit from the Dock, a restart or a log-out can come while the window is minimised or hidden: nobody would see the question. */
+function bringToView(win: BrowserWindow): void {
+  if (win.isMinimized()) win.restore()
+  if (!win.isVisible()) win.show()
+}
+
 /**
  * Whether the window's renderer can no longer run JavaScript, and therefore can never answer.
  *
@@ -175,8 +181,12 @@ export function createQuitQuestion(quit: () => void): QuitQuestion {
     },
     askBeforeQuit() {
       if (mainWindow === null || isRendererGone(mainWindow)) return false
-      if (isOpen) return !isHung
+      if (isOpen) {
+        if (!isHung) bringToView(mainWindow)
+        return !isHung
+      }
       if (!isListening) return false
+      bringToView(mainWindow)
       mainWindow.close()
       return true
     }

@@ -28,7 +28,16 @@ describe('closedPathReason', () => {
     '.gem/credentials', '.m2/settings.xml', '.streamlit/secrets.toml', '.terraform.d/credentials.tfrc.json',
     '.bash_history', '.zsh_history', '.python_history', '.node_repl_history', '.bash_history-123.tmp', '.sh_history',
     '.history', '.zhistory', '.local/share/fish/fish_history', 'PSReadLine/ConsoleHost_history.txt', '.zsh_sessions/a.history',
-    'id_dsa', 'id_ecdsa', 'id_ed25519', 'id_ed25519_work', 'id_ecdsa.bak'
+    'id_dsa', 'id_ecdsa', 'id_ed25519', 'id_ed25519_work', 'id_ecdsa.bak',
+    // Added after the security review of PR #725
+    '.terraform/terraform.tfstate', '.bundle/config', '.gradle/gradle.properties', '.m2/settings-security.xml', '.aider.conf.yml',
+    '.gemini/oauth_creds.json', '.gemini/settings.json', '.codex/config.toml', '.continue/config.json', '.continue/config.yaml',
+    '.roo/mcp.json', '.kiro/settings/mcp.json', '.amazonq/mcp.json', '.idea/dataSources.xml', '.idea/dataSources.local.xml',
+    '.idea/webServers.xml', '.pulumi/credentials.json', '.databrickscfg', '.dbt/profiles.yml', '.zshrc', '.zshenv', '.zprofile',
+    '.zlogin', '.bashrc', '.bash_profile', '.bash_login', '.profile', '.claude.json', '.gitconfig', '.serverlessrc', '.config/op/config',
+    '.config/gws/token.json', '.config/rclone/rclone.conf', '.config/hub', '.config/glab-cli/config.yml', '.config/github-copilot/hosts.json',
+    '.config/containers/auth.json', '.config/sops/age/keys.txt', '.cache/huggingface/token', '.kaggle/kaggle.json', '.fly/config.yml',
+    '.mylogin.cnf', '.histfile', '.bash_history_old', '.zsh_history_backup', '.mongodb/mongosh/mongosh_repl_history'
   ])('keeps the sign-in file %s closed, at the root and at depth', (rel) => {
     expect(closedPathReason(rel, ROOT)).toBe('secret')
     expect(closedPathReason(`sub/${rel}`, ROOT)).toBe('secret')
@@ -61,7 +70,11 @@ describe('closedPathReason', () => {
     ['an invisible character', '.g\u200cit/config'],
     ['a long s, which macOS reads as an s', '.aw\u017f/credentials'],
     ['a Kelvin sign, which lowercases to a k', 'a.\u212aey'],
-    ['a full-width letter', '.\uff45nv']
+    ['a full-width letter', '.\uff45nv'],
+    ['a sharp s, which some disks read as ss', '.\u00dfh/config'],
+    ['a capital sharp s', '.pgpa\u1e9e'],
+    ['an i without a dot', '.g\u0131t/config'],
+    ['a capital i with a dot', '.G\u0130T/config']
   ])('closes a name behind %s', (_label, rel) => {
     expect(closedPathReason(rel, ROOT)).toBe('secret')
   })
@@ -75,6 +88,7 @@ describe('closedPathReason', () => {
   it.each([
     '', 'index.html', '.claude/report.html', '.local/a/b.css', '.page.html', '.gitignore', '.github/x.yml', 'my.git/x',
     'env/a.js', 'a.env.js', 'keys/a.txt', 'monkey', 'a.key.md', 'my_id_rsa', '100%.html', 'a:b.html', '.erfana-notes/x.html',
+    '.idea/notes.html', '.terraform/readme.html', '.next/server/page.html', 'a..b/x.html', '.profile.html', 'stra\u00dfe.html',
     '.claude/settings.json', '.claude/reports/a.html', '.docker/readme.html', '.config/app/x.json', 'config.json', 'gh/x.html',
     'id_ed25519.pub', 'id_ecdsa.pub', 'id_dsa.pub', 'mcp.json', 'docs/history.html', '.my_history_report.html'
   ])('leaves %j open', (rel) => {
@@ -87,7 +101,14 @@ describe('closedPathReason', () => {
     ['/home/me/.codex', 'auth.json'],
     ['/home/me/.config', 'gh/hosts.yml'],
     ['/home/me/.config/git', 'credentials'],
-    ['C:\\Users\\me\\.Docker', 'Config.json']
+    ['C:\\Users\\me\\.Docker', 'Config.json'],
+    ['/home/me/.aws', 'credentials'],
+    ['/home/me/.aws', 'sso/cache/token.json'],
+    ['/home/me/.ssh', 'config'],
+    ['/home/me/.ssh', 'known_hosts'],
+    ['/home/me/.kube', 'config'],
+    ['/home/me/.azure', 'msal_token_cache.json'],
+    ['/home/me/.config/gh', 'hosts.yml']
   ])('closes a sign-in file when the project %s is itself the listed folder', (root, rel) => {
     expect(closedPathReason(rel, root)).toBe('secret')
   })

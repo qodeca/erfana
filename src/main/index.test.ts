@@ -126,6 +126,8 @@ describe('Main Process - Window Creation', () => {
       // As Electron does: close() runs the window's own 'close' handler (DT-002)
       close: vi.fn(() => fireWindow('close', { preventDefault: vi.fn() })),
       isDestroyed: vi.fn(() => false),
+      isMinimized: vi.fn(() => false),
+      isVisible: vi.fn(() => true),
       webContents: {
         id: 1,
         setWindowOpenHandler: vi.fn(),

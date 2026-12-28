@@ -45,8 +45,8 @@ export class PageDialogRow {
   }
 
   /** The user loads, reloads or closes: the page cannot hold that up. Returns what takes this back. */
-  startLeaving(): () => void {
-    return this.queue.startLeaving()
+  startLeaving(why?: 'load' | 'close'): () => void {
+    return this.queue.startLeaving(why)
   }
 
   /** The tab closed: every waiting page gets its answer. */
