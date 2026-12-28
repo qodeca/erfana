@@ -16,6 +16,7 @@
  * passes it. Packaging ships the installed build (`electronDist` in
  * electron-builder.yml). See docs/engine/identity.md.
  */
+import { existsSync } from 'node:fs'
 import type { App } from 'electron'
 import { logger } from '../LoggingService'
 
@@ -85,6 +86,9 @@ export function aboutEngineText(id: EngineIdentity): string {
   return `Engine: stock Electron ${id.runningElectron}`
 }
 
+/** Where the .deb and the .rpm put the icon. The About box needs a real file, not one inside app.asar. */
+const LINUX_ICON = '/usr/share/icons/hicolor/512x512/apps/erfana.png'
+
 let cached: EngineIdentity | null = null
 
 /** This app's engine, decided once per process. */
@@ -96,11 +100,23 @@ export function engineIdentity(): EngineIdentity {
 /**
  * Called once at startup: writes the `ENGINE:` line to the log and the engine text
  * into the native About panel (opened by the macOS app menu's `role: 'about'`).
- * Only `credits` is set, so name, version and copyright keep their Info.plist
- * values; Electron shows `credits` on macOS and Windows, and Linux ignores it.
+ * On macOS only `credits` is set, so name, version and copyright keep their
+ * Info.plist values. Linux ignores `credits` and has no Info.plist: its About box
+ * (File > About) shows only what is set here.
  */
-export function announceEngineIdentity(about: Pick<App, 'setAboutPanelOptions'>): void {
+export function announceEngineIdentity(
+  about: Pick<App, 'setAboutPanelOptions' | 'getVersion'>,
+  platform: NodeJS.Platform = process.platform,
+  exists: (path: string) => boolean = existsSync
+): void {
   const id = engineIdentity()
   logger.info(engineLine(id))
-  about.setAboutPanelOptions({ credits: aboutEngineText(id) })
+  about.setAboutPanelOptions({
+    credits: aboutEngineText(id),
+    ...(platform === 'linux' && {
+      applicationName: 'Erfana',
+      applicationVersion: about.getVersion(),
+      ...(exists(LINUX_ICON) && { iconPath: LINUX_ICON })
+    })
+  })
 }

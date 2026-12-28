@@ -54,7 +54,7 @@ scripts/linux-package/gnome-session.sh node scripts/linux-package/smoke.mjs \
   --app "$PWD/release/<version>/linux-unpacked/erfana" --input mutter --desktop
 ```
 
-`bash scripts/linux-package/verify-packages.sh` installs both packages in clean Ubuntu 24.04 and Fedora 45 containers and runs the same script there. It needs Podman without root: Docker does not let a program make the user namespaces that the Chromium sandbox needs. On a computer with SELinux (Fedora has it on), the Fedora container needs `ERFANA_VERIFY_SELINUX_OFF=1`: without it the save dialog's icon loader cannot start, and the dialog closes the app. The setting changes the test container only.
+`bash scripts/linux-package/verify-packages.sh` installs both packages in clean Ubuntu 24.04 and Fedora 45 containers, runs the same script there, and then removes the package and checks that nothing stays behind. It needs Podman without root: Docker does not let a program make the user namespaces that the Chromium sandbox needs. On a computer with SELinux (Fedora has it on), the Fedora container needs `ERFANA_VERIFY_SELINUX_OFF=1`: without it the save dialog's icon loader cannot start, and the dialog closes the app. The setting changes the test container only.
 
 ## Traps
 

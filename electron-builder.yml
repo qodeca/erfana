@@ -207,11 +207,12 @@ linux:
       Name: Erfana
       Keywords: markdown;editor;terminal;agent;
       # Names the action groups below; electron-builder writes the groups only.
-      Actions: NewWindow;
+      Actions: new-window;
       # The window's app id (package.json "desktopName"), so the dock joins window and icon.
       StartupWMClass: erfana
     desktopActions:
-      NewWindow:
+      # GNOME knows this exact name; with another one it adds a second "New Window" of its own.
+      new-window:
         Name: New Window
         Exec: /opt/Erfana/erfana --new-window
   target:
@@ -256,3 +257,6 @@ rpm:
     - (libsecret or libsecret-1-0)
     - (mesa-libgbm or libgbm1)
     - (alsa-lib or libasound2)
+  # The package owns its folders, so that removing it leaves none behind. A .deb does this by itself.
+  fpm:
+    - --directories=/opt/Erfana

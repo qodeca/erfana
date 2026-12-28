@@ -1526,7 +1526,7 @@ describe('Main Process - Window Creation', () => {
       mockIs.dev = false
       await import('./index')
       await vi.waitFor(() => expect(mockApp.setAboutPanelOptions).toHaveBeenCalledTimes(1))
-      expect(mockApp.setAboutPanelOptions).toHaveBeenCalledWith({ credits: expect.stringMatching(/^Engine: stock Electron /) })
+      expect(mockApp.setAboutPanelOptions).toHaveBeenCalledWith(expect.objectContaining({ credits: expect.stringMatching(/^Engine: stock Electron /) }))
     })
   })
 
