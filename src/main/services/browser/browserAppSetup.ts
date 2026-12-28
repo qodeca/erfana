@@ -189,11 +189,12 @@ function attachTabCdp(contents: WebContents): TabCdpLink | null {
     logger.warn('Browser tab opened without a CDP session', { error: redactedLogError(error)?.message ?? String(error) })
     return null
   }
-  // Native page dialogs then pause the hang probe (025-FR-058, Q6).
+  // A page message box then pauses the hang probe (025-FR-058).
   void enablePageDialogEvents(cdp)
   registerPickSession(contents, cdp)
   return {
     setVisible: (visible) => cdp.hangProbe.setVisible(visible),
+    setLoading: (loading) => (loading ? cdp.hangProbe.suspend('loading') : cdp.hangProbe.resume('loading')),
     detach: () => cdp.detach(),
     onHang: (listener) => cdp.on('hang', listener),
     waitHang: () => cdp.hangProbe.wait(),

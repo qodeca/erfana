@@ -1,0 +1,21 @@
+diff --git a/node_modules/vfile-location/lib/index.js b/node_modules/vfile-location/lib/index.js
+index d2c13c4..ecc3510 100644
+--- a/node_modules/vfile-location/lib/index.js
++++ b/node_modules/vfile-location/lib/index.js
+@@ -85,9 +85,11 @@ export function location(file) {
+  * @param {number} from
+  */
+ function next(value, from) {
+-  const cr = value.indexOf('\r', from)
+-  const lf = value.indexOf('\n', from)
+-  if (lf === -1) return cr
+-  if (cr === -1 || cr + 1 === lf) return lf
+-  return cr < lf ? cr : lf
++  // Erfana patch: look for `\r` only up to the next `\n`. A search to the end of the text on every
++  // line froze the preview of a large Markdown file with no `\r` in it.
++  const start = from || 0 // the first line passes `undefined`
++  const lf = value.indexOf('\n', start)
++  if (lf === -1) return value.indexOf('\r', start)
++  const cr = value.slice(start, lf).indexOf('\r')
++  return cr === -1 || start + cr + 1 === lf ? lf : start + cr
+ }

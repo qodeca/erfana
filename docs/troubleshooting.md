@@ -214,15 +214,15 @@ const createdFilePath = await withWatcherPause(
   isInternalOperationRef,
   setLoading,
   async () => {
-    const path = await window.api.file.createFile({ dirPath: targetPath, name: fileName })
+    const created = await api.createFile({ dirPath: parentPath, name })
     await refreshProjectTree()
-    return path
+    return created
   }
 )
 // Now: only ONE refresh (manual), not two
 ```
 
-**Files:** `src/renderer/src/components/ProjectTree/withWatcherPause.ts`, callers in `src/renderer/src/hooks/useFileOperations.ts`, `src/renderer/src/components/ProjectTree/ProjectTree.tsx` and `src/renderer/src/components/ProjectTree/context-menu/commands.tsx` (through `ctx.withWatcherPause`)
+**Files:** `src/renderer/src/components/ProjectTree/withWatcherPause.ts`, callers in `src/renderer/src/components/ProjectTree/ProjectTree.tsx` and `src/renderer/src/components/ProjectTree/context-menu/commands.tsx` (through `ctx.withWatcherPause`)
 
 ---
 

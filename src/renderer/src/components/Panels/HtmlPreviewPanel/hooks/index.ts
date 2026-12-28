@@ -30,6 +30,7 @@ export type { PreviewPageEntry, UsePreviewPageEntryOptions } from './usePreviewP
 export { usePreviewGroupKeys } from './usePreviewGroupKeys'
 export type { PreviewKeyEventLike, UsePreviewGroupKeysOptions } from './usePreviewGroupKeys'
 
+export { usePreviewCloseKey } from './usePreviewCloseKey'
 export { usePreviewReloadKey } from './usePreviewReloadKey'
 export { usePreviewReloadRequest } from './usePreviewReloadRequest'
 export { useReportActivePreview } from './useReportActivePreview'

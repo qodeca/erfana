@@ -22,6 +22,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { useDialog } from '../components/Dialog/DialogContext'
 import { showSuccessToast, showErrorToast, showWarningToast } from '../utils/toastHelpers'
 import { executePromptTemplate } from '../utils/panelUtils'
+import { reportOrganizeNotSent } from './organizeNotSent'
 import type { PromptVariables } from '../prompts/types'
 import { IMPORT, BYTES_PER_MB, DOCUMENT_IMPORT } from '../../../shared/constants'
 import { ERROR_MESSAGES, ErrorCode } from '../../../shared/errors'
@@ -501,7 +502,7 @@ export async function triggerOrganizePrompt(
   }
 
   try {
-    const result = await executePromptTemplate('organize-import', variables)
+    const result = await executePromptTemplate('organize-import', variables, { showToast: false })
 
     // Schedule scroll-to-bottom after prompt execution (issue #52)
     if (result.success && result.completionTs && terminalPortal?.lastUserScrollTsRef) {
@@ -516,10 +517,7 @@ export async function triggerOrganizePrompt(
       })
     }
 
-    if (!result.success && import.meta.env.DEV) {
-      // Template may not exist yet, which is fine - log in dev only
-      logger.info('organize-import prompt not executed (template may not be registered)')
-    }
+    if (!result.success) reportOrganizeNotSent(result.outcome)
   } catch (error) {
     // Non-fatal - the import succeeded, just the prompt didn't run
     const errorMsg = error instanceof Error ? error.message : String(error)

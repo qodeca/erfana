@@ -6,8 +6,10 @@
  * Covers the five ordered checks of design §1.5, each failing independently,
  * plus the "first failure wins" ordering.
  */
-import { join } from 'node:path'
-import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
 
 import { getDefaultGlobalSettings } from '../../../shared/ipc/global-settings-schema'
 import type { GlobalSettings } from '../../../shared/ipc/global-settings-schema'
@@ -95,5 +97,38 @@ describe('PreviewEligibilityService', () => {
     const verdict = await build().check(`${PROJECT}/node_modules/page.html`, PROJECT)
     expect(verdict).toEqual({ eligible: false, reason: 'excluded-directory' })
     expect(gitignore.isIgnored).not.toHaveBeenCalled()
+  })
+
+  // A dot folder is a folder like any other (026-FR-001). Agents write their
+  // reports to git-ignored ones, so git is not asked there.
+  it.each(['.claude/report.html', 'docs/.drafts/page.htm', '.page.html'])('previews %s, git-ignored too', async (rel) => {
+    gitignore.isIgnored.mockResolvedValue(true)
+    expect(await build().check(join(PROJECT, rel), PROJECT)).toEqual({ eligible: true })
+  })
+
+  it.each(['.git/report.html', '.ssh/notes.html', '.env.html', '.ENV.html', '.kube/page.html', '.erfana/page.html', '.claude/dist/page.html'])(
+    'opens %s as source',
+    async (rel) => {
+      expect(await build().check(join(PROJECT, rel), PROJECT)).toEqual({ eligible: false, reason: 'excluded-directory' })
+    }
+  )
+
+  describe('a link', () => {
+    let root: string
+    beforeEach(() => {
+      root = mkdtempSync(join(tmpdir(), 'erfana-eligible-'))
+      for (const rel of ['.git/report.html', '.claude/report.html']) {
+        mkdirSync(dirname(join(root, rel)), { recursive: true })
+        writeFileSync(join(root, rel), '<p>x</p>')
+      }
+      symlinkSync(join(root, '.git', 'report.html'), join(root, 'secret.html'))
+      symlinkSync(join(root, '.claude', 'report.html'), join(root, 'fine.html'))
+    })
+    afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+    it('to a page in a secret folder opens as source; one to a dot folder previews', async () => {
+      expect(await build().check(join(root, 'secret.html'), root)).toEqual({ eligible: false, reason: 'excluded-directory' })
+      expect(await build().check(join(root, 'fine.html'), root)).toEqual({ eligible: true })
+    })
   })
 })

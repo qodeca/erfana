@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Commands that act on a row's item the way the keyboard and a file row need
- * (#463): Paste on a file row, and the delete the tree's Delete key runs.
+ * (#463): Paste on a file row, and the paste and delete the tree's keys run.
  */
 import type { MenuContext, FileNode, FileNodeFile } from './types'
 import { getDirname } from '../../../utils/fileUtils'
@@ -33,4 +33,9 @@ export class PasteIntoParentFolderCommand extends PasteIntoDirectoryCommand {
  */
 export function deleteCommandFor(ctx: MenuContext, node: FileNode): DeleteFileCommand | DeleteDirectoryCommand {
   return node.type === 'directory' ? new DeleteDirectoryCommand(ctx, node) : new DeleteFileCommand(ctx, node)
+}
+
+/** The Paste of a node's menu, so the tree's paste key asks and answers the same way. */
+export function pasteCommandFor(ctx: MenuContext, node: FileNode): PasteIntoDirectoryCommand {
+  return node.type === 'directory' ? new PasteIntoDirectoryCommand(ctx, node) : new PasteIntoParentFolderCommand(ctx, node)
 }

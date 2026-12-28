@@ -11,22 +11,14 @@ This document covers common implementation patterns, session token guards, and c
 Used to prevent double-refresh when internal operations trigger external file system events.
 
 ```typescript
-// hooks/useFileOperations.ts (and the drop/paste handlers in ProjectTree.tsx) -
-// internal CRUD operations wrapped in the withWatcherPause utility
-import { withWatcherPause } from '../components/ProjectTree/withWatcherPause'
-
-const createFile = async () => {
-  const createdFilePath = await withWatcherPause(
-    projectPath,
-    isInternalOperationRef,
-    setLoading,
-    async () => {
-      const filePath = await api.file.createFile({ dirPath: targetPath!, name: fileName })
-      await refreshProjectTree()
-      return filePath
-    }
-  )
-}
+// ProjectTree/context-menu/commands.tsx (and the drop handlers in ProjectTree.tsx) -
+// internal CRUD operations wrapped in the withWatcherPause utility, which the
+// menu context binds to the project, the operation flag and the loading state
+const filePath = await this.ctx.withWatcherPause(async () => {
+  const created = await this.ctx.api.createFile({ dirPath: parentPath, name })
+  await this.ctx.refreshProjectTree()
+  return created
+})
 ```
 
 **How `withWatcherPause` works** (`src/renderer/src/components/ProjectTree/withWatcherPause.ts`):
@@ -226,7 +218,7 @@ mv old-name.md new-name.md
 rm -rf /path/to/project
 
 # Expected:
-# - Error message: "Project folder no longer exists"
+# - Error "Project folder not found": "It was moved, renamed or deleted, or its drive is not connected."
 # - File tree clears
 # - Watchers cleaned up
 # - No crashes

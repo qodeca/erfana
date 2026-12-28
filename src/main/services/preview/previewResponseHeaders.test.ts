@@ -83,7 +83,9 @@ describe('buildResponseHeaders', () => {
       'Access-Control-Allow-Origin': '*',
       'Cross-Origin-Resource-Policy': 'cross-origin',
       'Referrer-Policy': 'no-referrer',
-      'X-DNS-Prefetch-Control': 'off'
+      'X-DNS-Prefetch-Control': 'off',
+      // A page that asks for full screen gets its refusal at once
+      'Permissions-Policy': 'fullscreen=()'
     })
   })
 

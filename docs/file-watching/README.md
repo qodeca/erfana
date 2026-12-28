@@ -447,6 +447,7 @@ If the watched project folder is deleted or becomes unavailable mid‑session (E
 
 - Service broadcasts `directory-watch:project-deleted { dirPath }`
 - Internally calls `stopAll()` (not `dispose()`), clearing watchers while keeping the service reusable
+- The renderer closes the project and shows **Project folder not found**. It keeps the project open, with a message that says why, while a tab has unsaved text or the terminal is busy (`checkTerminalBusy`, the test that a manual close uses)
 - User can select a new project without restarting the app
 
 This avoids a non‑recoverable state after disruptive filesystem events.

@@ -87,7 +87,7 @@ Opening another project (from the picker or the recent list) or closing the proj
 2. Every dirty tab is saved; a tab whose file changed on disk (the conflict bar is showing) is left alone
 3. Only if some tab is still unsaved – a conflict, a failed or timed-out write – does a prompt appear: "1 tab could not be saved. Discard and switch project?"
 
-**Options**: Switch Anyway / Close Anyway (leave those tabs unsaved, with no late write) | Cancel (keep the project; autosave runs again)
+**Options**: Switch anyway / Close anyway (leave those tabs unsaved, with no late write) | Cancel (keep the project; autosave runs again)
 **Busy terminal**: with nothing unsaved but recent terminal activity, the prompt reads "Terminal shows recent activity. Stop it and switch project?"
 **Main side**: opens and closes run one at a time in `ProjectService`, so a quick double-click on two recent projects ends with the second one open
 
@@ -304,18 +304,13 @@ Prevents double-refresh during internal CRUD operations.
 
 **Race Prevention**: Debounced events during pause are ignored
 
-**Example** (`hooks/useFileOperations.ts`):
+**Example** (`NewFileInDirectoryCommand` in `ProjectTree/context-menu/commands.tsx`; `ctx.withWatcherPause` binds the first three arguments):
 ```typescript
-const createdFilePath = await withWatcherPause(
-  projectPath,
-  isInternalOperationRef,
-  setLoading,
-  async () => {
-    const filePath = await api.file.createFile({ dirPath: targetPath!, name: fileName })
-    await refreshProjectTree()
-    return filePath
-  }
-)
+const filePath = await this.ctx.withWatcherPause(async () => {
+  const created = await this.ctx.api.createFile({ dirPath: parentPath, name })
+  await this.ctx.refreshProjectTree()
+  return created
+})
 ```
 
 ### Tree State Preservation

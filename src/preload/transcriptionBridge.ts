@@ -25,7 +25,7 @@ export const transcriptionBridge: TranscriptionBridge = {
 }
 
 export const whisperBridge: WhisperBridge = {
-  ensureBinary: () => ipcRenderer.invoke(TRANSCRIPTION_CHANNELS.WHISPER_ENSURE_BINARY),
+  ensureBinary: (...model) => ipcRenderer.invoke(TRANSCRIPTION_CHANNELS.WHISPER_ENSURE_BINARY, ...model),
   ensureModel: (model) => ipcRenderer.invoke(TRANSCRIPTION_CHANNELS.WHISPER_ENSURE_MODEL, model),
   listModels: () => ipcRenderer.invoke(TRANSCRIPTION_CHANNELS.WHISPER_LIST_MODELS),
   deleteModel: (model) => ipcRenderer.invoke(TRANSCRIPTION_CHANNELS.WHISPER_DELETE_MODEL, model),

@@ -116,6 +116,9 @@ export function buildResponseHeaders(contentType: string, csp: string): Record<s
     'Access-Control-Allow-Origin': '*',
     'Cross-Origin-Resource-Policy': 'cross-origin',
     'Referrer-Policy': 'no-referrer',
-    'X-DNS-Prefetch-Control': 'off'
+    'X-DNS-Prefetch-Control': 'off',
+    // The session already denies full screen, but Electron drops a denied request without an answer, so the page's
+    // promise never settled. Refused here, Chromium rejects it at once and the page can react.
+    'Permissions-Policy': 'fullscreen=()'
   }
 }

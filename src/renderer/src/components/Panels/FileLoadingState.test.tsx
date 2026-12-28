@@ -4,7 +4,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fileTabProps, installFileTab, type FileTabHarness } from './__test-utils__/fileTabHarness'
-import { FILE_LOADING_COPY, FILE_LOADING_DELAY_MS } from './fileLoadingCopy'
+import { FILE_LOADING_DELAY_MS } from './fileLoadingCopy'
 import { MarkdownPreviewPanel } from './MarkdownPreviewPanel'
 import { SourceCodePanel } from './SourceCodePanel'
 
@@ -18,7 +18,7 @@ vi.mock('../Toast/ToastContext', () => ({ useToast: () => ({ showToast }) }))
 vi.mock('../Dialog', () => ({ useDialog: () => ({ showConfirm: vi.fn() }) }))
 
 const PATH = '/project/notes.md'
-const LINE = FILE_LOADING_COPY.message('notes.md')
+const LINE = 'Loading notes.md…'
 
 describe.each([
   ['MarkdownPreviewPanel', MarkdownPreviewPanel],
@@ -57,7 +57,7 @@ describe.each([
     expect(screen.queryByText(LINE)).toBeNull()
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     await pass(1)
-    expect(screen.getByRole('status')).toHaveTextContent(LINE)
+    expect(screen.getByRole('status').textContent).toBe(LINE)
   })
 
   it('is gone once the file is there', async () => {

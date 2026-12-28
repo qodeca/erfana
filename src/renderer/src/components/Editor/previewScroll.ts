@@ -15,6 +15,7 @@
  * anchoring stands down when a `max-width` changes.
  */
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useScrollHandover } from '../../hooks/useTabViewHandover'
 import { useHeadingJumps } from './headingJumps'
 
 /** Elements worth keeping at the top; a list, a quote or a table is searched for its own part. */
@@ -116,7 +117,7 @@ export function useKeptScroll(previewRef: RefObject<HTMLElement>, isVisible: boo
   }, [])
 }
 
-/** The preview's scroll: the kept place, and the jumps that links in other files ask for. */
+/** The preview's scroll: the kept place, the jumps that links in other files ask for, and the place of a renamed file. */
 export function usePreviewScroll(
   filePath: string | undefined,
   previewRef: RefObject<HTMLElement>,
@@ -125,4 +126,5 @@ export function usePreviewScroll(
 ): void {
   const forgetPlace = useKeptScroll(previewRef, isVisible, fullWidth)
   useHeadingJumps(filePath, previewRef, forgetPlace)
+  useScrollHandover(filePath, previewRef, isVisible)
 }

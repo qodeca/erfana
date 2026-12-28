@@ -6,6 +6,7 @@ import { SYSTEM_CHANNELS } from '../../shared/ipc/system-channels'
 import { isTrustedSender } from './senderValidation'
 import { logger } from '../services/LoggingService'
 import { registerHandle } from './registry'
+import { requestRelaunch } from '../utils/relaunchRequest'
 
 /**
  * System IPC Handlers
@@ -41,7 +42,7 @@ export function registerSystemHandlers(): void {
       return
     }
     logger.info('Relaunching app on user request (permission flow)')
-    app.relaunch()
+    requestRelaunch() // done by `before-quit`, once the user has let the quit go ahead
     // app.quit() (NOT app.exit) so `before-quit` runs: releases the project
     // lock and disposes watchers/PTYs before the process ends.
     app.quit()

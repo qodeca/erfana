@@ -16,6 +16,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { SignInRow } from '../../../../../shared/ipc/browser-tab-site-schema'
 import { signInRejectedText } from './stripRows.logic'
+import '../../../styles/form.css'
 
 /** What the box sends with **Sign in**. */
 export interface SignInFields {
@@ -108,21 +109,25 @@ export function SignInBox(props: SignInBoxProps): JSX.Element {
           />
         </label>
       </div>
-      <label className="erf-site-prompt__check">
+      <div className="erf-check">
         <input
+          id={`${base}-remember`}
+          className="erf-checkbox"
           type="checkbox"
           checked={!noKeyring && remember}
           disabled={noKeyring}
-          // Named by the label text alone; the wrapped description stays its description, not part of its name.
-          aria-labelledby={`${base}-remember-label`}
-          aria-describedby={`${base}-remember`}
+          aria-describedby={`${base}-remember-desc`}
           onChange={e => setRemember(e.target.checked)}
         />
-        <span id={`${base}-remember-label`}>Remember for this project</span>
-        <span id={`${base}-remember`} className="erf-site-prompt__desc">
-          {noKeyring ? 'No keyring – cannot store passwords safely' : "Saved encrypted in this project's browser data"}
-        </span>
-      </label>
+        <div className="erf-check__body">
+          <label className="erf-check__label" htmlFor={`${base}-remember`}>
+            Remember for this project
+          </label>
+          <p id={`${base}-remember-desc`} className="erf-check__desc">
+            {noKeyring ? 'No keyring – cannot store passwords safely' : "Saved encrypted in this project's browser data"}
+          </p>
+        </div>
+      </div>
       <div className="erf-site-prompt__actions">
         <button
           type="button"

@@ -14,7 +14,10 @@
  * `panelHandlerRegistry` – that registry routes IPC-driven panel actions, not
  * user-initiated file opens.
  *
- * PREVIEW TABS ARE FOUND BY THEIR PAGE, NOT THEIR ID (issue #124). A preview
+ * TABS ARE FOUND BY THEIR FILE, NOT THEIR ID. A tab whose file was renamed in
+ * the project tree keeps its id, so `editor-<old name>` may show the new name.
+ *
+ * The same holds for a preview (issue #124). A preview
  * tab can move to another page and keep its id, so `preview-<A>` may be showing
  * B. The "is this file already open" question for a preview is answered by
  * {@link findPreviewTabShowing}, which reads `params.filePath`; a new preview
@@ -114,6 +117,11 @@ export interface OpenFileInPanelOptions {
    * `onlyWhenVisible` otherwise).
    */
   renderer?: DockviewPanelRenderer
+  /**
+   * The tab the new one stands in for: the new tab opens at its place, and
+   * comes to the front only when that tab is in front. The caller closes it.
+   */
+  replaces?: IDockviewPanel
 }
 
 /**
@@ -280,24 +288,50 @@ export function findEditorTabsShowing(
 }
 
 /**
- * Mints the id for a NEW preview of a file: the smallest variant that no panel
- * in this window holds.
+ * The kind of tab a panel is, from its component.
  *
- * Variant 0 is the id a preview of this path has always had; it is taken only
- * when a tab minted for this file has since moved to another page. Bounded: n
- * panels hold at most n ids, so one of the first n + 1 variants is free.
+ * @returns `null` for a panel that shows no file (Home, a browser tab)
+ */
+export function filePanelKindOf(panel: IDockviewPanel): FilePanelKind | null {
+  const component = panel.view.contentComponent
+  const kinds = Object.keys(PANEL_KIND_DESCRIPTORS) as FilePanelKind[]
+  return kinds.find((kind) => PANEL_KIND_DESCRIPTORS[kind].component === component) ?? null
+}
+
+/**
+ * The tab of one kind that shows a file now. A tab whose file was renamed keeps
+ * the id of the old name, so the id is only the first guess and the path decides.
+ */
+function findPanelShowing(dockviewApi: DockviewApi, kind: FilePanelKind, filePath: string): IDockviewPanel | undefined {
+  if (kind === 'preview') return findPreviewTabShowing(dockviewApi, filePath)
+  const usual = dockviewApi.getPanel(buildPanelId(kind, filePath))
+  if (usual) {
+    const shown = readFilePathParam(usual)
+    if (shown === undefined || pathsEqual(shown, filePath)) return usual
+  }
+  return dockviewApi.panels?.find(
+    (panel) => pathsEqual(readFilePathParam(panel), filePath) && filePanelKindOf(panel) === kind
+  )
+}
+
+/**
+ * Mints the id for a NEW tab of a file: the smallest variant that no panel in
+ * this window holds.
+ *
+ * Variant 0 is the id a tab of this path has always had; it is taken only when
+ * the tab minted for this file has since moved to another page, or its file was
+ * renamed. Bounded: n panels hold at most n ids, so one of the first n + 1
+ * variants is free.
  *
  * @param dockviewApi - The editor-area dockview API.
+ * @param kind - The kind of the new tab.
  * @param filePath - Absolute path to the file.
- * @returns A preview panel id no panel in this window holds.
+ * @returns A panel id no panel in this window holds.
  */
-function mintPreviewPanelId(dockviewApi: DockviewApi, filePath: string): string {
-  const limit = dockviewApi.panels.length
-  for (let variant = 0; variant < limit; variant++) {
-    const id = buildPanelId('preview', filePath, variant)
-    if (!dockviewApi.getPanel(id)) return id
-  }
-  return buildPanelId('preview', filePath, limit)
+function mintPanelId(dockviewApi: DockviewApi, kind: FilePanelKind, filePath: string): string {
+  let variant = 0
+  while (dockviewApi.getPanel(buildPanelId(kind, filePath, variant))) variant++
+  return buildPanelId(kind, filePath, variant)
 }
 
 /**
@@ -311,8 +345,8 @@ function mintPreviewPanelId(dockviewApi: DockviewApi, filePath: string): string 
  * cleaned up on a project switch.
  *
  * "An existing tab" means, for a preview, the tab that shows the file NOW
- * ({@link findPreviewTabShowing}); for an editor or an image, the panel with
- * the file's id.
+ * ({@link findPreviewTabShowing}); for the other kinds the same, with the
+ * panel of the file's id looked at first.
  *
  * Callers keep their own tails: this function does not toast, does not scroll
  * to an anchor, and does not decide what "not ready" should look like.
@@ -346,7 +380,7 @@ export function openFileInPanel(
   filePath: string,
   options: OpenFileInPanelOptions = {}
 ): IDockviewPanel | undefined {
-  const { params = {}, focusOnReuse = true, kind: kindOption, renderer } = options
+  const { params = {}, focusOnReuse = true, kind: kindOption, renderer, replaces } = options
 
   if (!dockviewApi) {
     logger.warn('Cannot open file: dockview API not ready', { filePath })
@@ -362,11 +396,11 @@ export function openFileInPanel(
 
   // One file, one preview tab – and the tab that shows it may carry another
   // file's id after a same-tab move, so previews are found by their page.
-  const existing =
-    kind === 'preview'
-      ? findPreviewTabShowing(dockviewApi, filePath)
-      : dockviewApi.getPanel(buildPanelId(kind, filePath))
+  const existing = findPanelShowing(dockviewApi, kind, filePath)
+  // A tab in the background is replaced in the background
+  const inBackground = replaces !== undefined && replaces.group.activePanel !== replaces
   if (existing) {
+    if (inBackground) return existing
     existing.api.setActive()
     if (focusOnReuse) {
       existing.group.focus()
@@ -379,8 +413,7 @@ export function openFileInPanel(
     return existing
   }
 
-  const panelId =
-    kind === 'preview' ? mintPreviewPanelId(dockviewApi, filePath) : buildPanelId(kind, filePath)
+  const panelId = mintPanelId(dockviewApi, kind, filePath)
 
   const panel = dockviewApi.addPanel({
     id: panelId,
@@ -390,14 +423,22 @@ export function openFileInPanel(
     // Preview panels default to `always` so the native view's placeholder is
     // never unmounted on a tab switch (§5(a) X12); an explicit override wins.
     renderer: renderer ?? descriptor.renderer,
-    params: { filePath, panelId, ...params }
+    params: { filePath, panelId, ...params },
+    ...(replaces === undefined
+      ? {}
+      : {
+          position: { referenceGroup: replaces.group, index: replaces.group.panels.indexOf(replaces) },
+          inactive: inBackground
+        })
   })
 
   // Track the panel so a project switch can close it.
   useProjectStore.getState().registerEditorPanel(panelId)
 
-  panel.api.setActive()
-  panel.group.focus()
+  if (!inBackground) {
+    panel.api.setActive()
+    panel.group.focus()
+  }
   logger.info('Opened new panel', { filePath, panelId })
 
   return panel

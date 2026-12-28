@@ -13,7 +13,7 @@ export type QuitStep = () => void | Promise<void>
 
 /**
  * Last-resort bound on the whole shutdown. Longer than every per-step bound in
- * `src/main/index.ts` (lock 1 s + disposers 2 s + quit-helper launcher 3 s), so it only fires when something
+ * `src/main/appShutdown.ts` (lock 1 s + disposers 2 s + quit-helper launcher 3 s), so it only fires when something
  * never settles or the event loop is starved.
  */
 export const SHUTDOWN_LAST_RESORT_MS = 8_000

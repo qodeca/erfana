@@ -6,7 +6,7 @@
  * editor tab.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import type { DockviewReadyEvent, ISplitviewPanelProps } from 'dockview'
 
 const captured = vi.hoisted(() => ({ onReady: undefined as undefined | ((event: DockviewReadyEvent) => void) }))
@@ -25,10 +25,14 @@ vi.mock('../../../utils/logger', async (importOriginal) => ({
 vi.mock('../../../services/preview/PreviewLinkRouter', () => ({
   mountPreviewLinkRouter: () => ({ move: vi.fn(), dispose: vi.fn() })
 }))
-const events = vi.hoisted(() => ({ openPageTab: undefined as undefined | ((event: unknown) => void) }))
+const events = vi.hoisted(() => ({
+  openPageTab: undefined as undefined | ((event: unknown) => void),
+  newTabCommand: undefined as undefined | ((byKey: boolean) => void)
+}))
 vi.mock('../../../services/browser/browserTabEvents', () => ({
-  mountBrowserTabEvents: (deps: { openPageTab: (event: unknown) => void }) => {
+  mountBrowserTabEvents: (deps: { openPageTab: (event: unknown) => void; newTabCommand: (byKey: boolean) => void }) => {
     events.openPageTab = deps.openPageTab
+    events.newTabCommand = deps.newTabCommand
     return () => undefined
   }
 }))
@@ -43,10 +47,13 @@ vi.mock('../../../utils/openBrowserTab', async (importOriginal) => ({
 import { EditorAreaSplitPanel } from './EditorAreaSplitPanel'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { usePromptDraftStore } from '../../../stores/usePromptDraftStore'
+import { TEST_IDS } from '../../../constants/testids'
+import { registerOverlay, resetOverlayStackForTests } from '../../../utils/overlayStack'
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  resetOverlayStackForTests()
   useProjectStore.setState({ dockviewApi: null })
 })
 
@@ -82,5 +89,22 @@ describe('EditorAreaSplitPanel – built-in browser', () => {
     render(<EditorAreaSplitPanel {...({ params: {} } as unknown as ISplitviewPanelProps)} />)
     events.openPageTab?.({ tabId: 'browser-tab-4', openerTabId: 'browser-tab-1', background: true })
     expect(openBrowserTab).toHaveBeenCalledWith(api, { tabId: 'browser-tab-4', background: true })
+  })
+
+  it('opens no tab from the new-tab key behind an open dialog, and does so once it is closed', () => {
+    render(<EditorAreaSplitPanel {...({ params: {} } as unknown as ISplitviewPanelProps)} />)
+    const inArea = document.createElement('button')
+    screen.getByTestId(TEST_IDS.EDITOR_AREA).append(inArea)
+    inArea.focus()
+    const dialog = document.body.appendChild(document.createElement('div'))
+    registerOverlay({ ref: { current: dialog }, zIndex: 1, modal: true, getEscapeHandler: () => null })
+
+    events.newTabCommand?.(true)
+    expect(openBrowserTab).not.toHaveBeenCalled()
+
+    resetOverlayStackForTests()
+    dialog.remove()
+    events.newTabCommand?.(true)
+    expect(openBrowserTab).toHaveBeenCalledOnce()
   })
 })

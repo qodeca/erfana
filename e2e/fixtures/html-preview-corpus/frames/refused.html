@@ -9,14 +9,14 @@
     data:        a data: URL                          Blocked remote frame ("data:")
     blob:        a script-made blob: URL              Blocked remote frame ("blob:")
     node_modules node_modules/x.html                  Excluded frame
-    dot folder   .hidden/x.html                       Excluded frame
+    secret folder   .ssh/x.html                      Blocked secret file
     missing      missing.html (never exists)          Missing local file
     escape       escape.html (a symlink out)          Missing local file on macOS/Linux (the
                                                       resolver opens with O_NOFOLLOW, step 8e);
                                                       Frame escaped the project on Windows (step 8g)
   private.html is gitignored and still loads (-PRIVATE-): the gitignore decides how
   a tree click opens a file, never what a frame may show (part 2 §2.10).
-  node_modules/x.html, .hidden/x.html, escape.html and frames/.gitignore are made
+  node_modules/x.html, .ssh/x.html, escape.html and frames/.gitignore are made
   by the e2e in its temp copy of the project, never committed.
 -->
 <html lang="en">
@@ -38,7 +38,7 @@
     <iframe id="data-frame" title="data" src="data:text/html,%3Cp%3Einline%3C%2Fp%3E" width="160" height="90"></iframe>
     <iframe id="blob-frame" title="blob" width="160" height="90"></iframe>
     <iframe id="node-modules-frame" title="node_modules" src="node_modules/x.html" width="160" height="90"></iframe>
-    <iframe id="hidden-frame" title="dot folder" src=".hidden/x.html" width="160" height="90"></iframe>
+    <iframe id="hidden-frame" title="secret folder" src=".ssh/x.html" width="160" height="90"></iframe>
     <iframe id="missing-frame" title="missing" src="missing.html" width="160" height="90"></iframe>
     <iframe id="escape-frame" title="escape" src="escape.html" width="160" height="90"></iframe>
     <iframe id="private-frame" title="gitignored" src="private.html" width="160" height="90"></iframe>

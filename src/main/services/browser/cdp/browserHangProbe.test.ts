@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createManualClock, type TestClock } from '../../../../shared/clock'
 import {
   BrowserHangProbe,
+  HANG_DIALOG_GRACE_MS,
   HANG_PROBE_INTERVAL_HIDDEN_MS,
   HANG_PROBE_INTERVAL_VISIBLE_MS,
   HANG_THRESHOLD_MS,
@@ -140,6 +141,28 @@ describe('BrowserHangProbe (025-FR-056)', () => {
       expect(h.events).toEqual(['hung'])
     }
   )
+
+  it('G-09 still reports a page in an alert loop whose boxes are refused at once', () => {
+    const h = harness()
+    h.clock.advance(HANG_PROBE_INTERVAL_VISIBLE_MS)
+    // One box every 50 ms, each open for less than the grace.
+    for (let at = 0; at < HANG_THRESHOLD_MS; at += 50) {
+      h.probe.suspend('dialog')
+      h.clock.advance(1)
+      h.probe.resume('dialog')
+      h.clock.advance(49)
+    }
+    expect(h.events).toEqual(['hung'])
+  })
+
+  it('a box open for the grace pauses the probe, not a moment earlier', () => {
+    const h = harness()
+    h.probe.suspend('dialog')
+    h.clock.advance(HANG_DIALOG_GRACE_MS - 1)
+    expect(h.probe.isRunning).toBe(true)
+    h.clock.advance(1)
+    expect(h.probe.isRunning).toBe(false)
+  })
 
   it('needs every suspension lifted before probing again', () => {
     const h = harness()

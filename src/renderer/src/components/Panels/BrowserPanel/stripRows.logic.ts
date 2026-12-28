@@ -22,6 +22,7 @@ export const STRIP_KIND_ORDER: readonly StripRow['kind'][] = [
   'pageDialog',
   'leavePage',
   'signIn',
+  'signInWait',
   'permission',
   'download',
   'popupBlocked',
@@ -89,6 +90,11 @@ export function isGranting(answer: StripAnswer): boolean {
   return GRANTING.has(answer)
 }
 
+/** Whether the row is a page's `alert`: its one button closes it and grants nothing. */
+export function isOnlyClose(row: Pick<StripRow, 'answers'>): boolean {
+  return row.answers.length === 1 && row.answers[0] === 'ok'
+}
+
 /** Whether a kind is a prompt whose `dismiss` is drawn as the row's close icon. */
 export function dismissIsIcon(kind: StripRow['kind']): boolean {
   return kind === 'permission' || kind === 'popupBlocked'
@@ -104,7 +110,7 @@ export function dismissDescription(kind: StripRow['kind']): string {
 /** Esc on a row: the answer it means, when the row offers one (it cancels or dismisses, 025-FR-051). */
 export function escapeAnswer(row: Pick<StripRow, 'answers'>): StripAnswer | null {
   for (const answer of ['stay', 'cancel', 'dismiss'] as const) if (row.answers.includes(answer)) return answer
-  return null
+  return isOnlyClose(row) ? 'ok' : null
 }
 
 /** `alertdialog` for a page dialog and the leave-page prompt, `group` for the rest (design § Roles). */

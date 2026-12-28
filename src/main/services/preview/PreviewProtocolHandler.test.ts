@@ -346,14 +346,14 @@ describe('PreviewProtocolHandler refusals by request kind (#124, WI-12)', () => 
         'frame-excluded'
       ],
       [
-        'under a dot folder',
+        'under a secret folder',
         () => {
-          mkdirSync(join(root, '.hidden'))
-          writeFileSync(join(root, '.hidden', 'x.html'), '<p>x</p>')
-          return '.hidden/x.html'
+          mkdirSync(join(root, '.ssh'))
+          writeFileSync(join(root, '.ssh', 'x.html'), '<p>x</p>')
+          return '.ssh/x.html'
         },
         403,
-        'frame-excluded'
+        'secret-file'
       ],
       // A backslash inside a segment is an escape attempt on every platform.
       ['escaping the root', () => 'a%5Cb.html', 400, 'frame-escape'],

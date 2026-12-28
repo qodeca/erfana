@@ -17,7 +17,7 @@ import type { UnsafeToolReason } from './unsafeTool'
  * because Electron IPC strips `AppError.code` by default.
  *
  * Single source of truth for both the thrower (`validateFilename.ts`) and
- * the detector (`useFileOperations.logic.ts`, `errorUtils.ts`). Changing
+ * the detector (`errorUtils.ts` in the renderer). Changing
  * this string requires updating zero call sites — they all import the
  * constant.
  *
@@ -404,7 +404,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.PATH_INVALID]: 'The selected path is invalid',
   [ErrorCode.PATH_NOT_ABSOLUTE]: 'Please select an absolute path',
   [ErrorCode.PATH_SYSTEM_DIR]: 'System directories cannot be opened as projects',
-  [ErrorCode.PATH_NOT_ACCESSIBLE]: 'Cannot access the selected directory. Please check permissions.',
+  [ErrorCode.PATH_NOT_ACCESSIBLE]:
+    'Cannot open this folder. Check that its drive is connected and that you have permission to read it.',
   [ErrorCode.PATH_TRAVERSAL]: 'Invalid path: path traversal detected',
   [ErrorCode.PATH_OUTSIDE_PROJECT]: 'Cannot access directories outside the project',
   [ErrorCode.SYMLINK_ATTACK]: 'This directory link points to a protected location',
@@ -675,14 +676,4 @@ export function errorCodeInMessage(error: unknown): ErrorCode | null {
   const match = ERROR_CODE_MARKER_PATTERN.exec(error.message)
   if (!match) return null
   return (Object.values(ErrorCode) as string[]).includes(match[1]) ? (match[1] as ErrorCode) : null
-}
-
-/**
- * Check if error indicates project not found
- */
-export function isProjectNotFoundError(error: unknown): boolean {
-  return (
-    error instanceof AppError &&
-    (error.code === ErrorCode.PROJECT_NOT_FOUND || error.code === ErrorCode.PATH_NOT_ACCESSIBLE)
-  )
 }

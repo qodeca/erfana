@@ -633,6 +633,16 @@ describe('file:* path checks', () => {
       expect(readFileSync(path.join(root, 'sub', 'alias.md'), 'utf8')).toBe('inside')
     })
 
+    // Regression: the service copies a file link's target, so without the handler's own look the answer said nothing
+    it('a copied file link is reported as a link; a plain file and a plain folder are not', async () => {
+      symlinkSync(path.join(root, 'a.md'), path.join(root, 'alias.md'), 'file')
+      mkdirSync(path.join(root, 'plain-folder'))
+      const target = path.join(root, 'sub')
+      expect(await invoke('file:copyItem', path.join(root, 'alias.md'), target)).toEqual({ path: path.join(target, 'alias.md'), isSymlink: true })
+      expect(await invoke('file:copyItem', path.join(root, 'a.md'), target, 'plain.md')).toEqual({ path: path.join(target, 'plain.md') })
+      expect(await invoke('file:copyItem', path.join(root, 'plain-folder'), target)).toEqual({ path: path.join(target, 'plain-folder') })
+    })
+
     it.skipIf(process.platform === 'win32')('a copied folder link stays a link and is reported as one', async () => {
       mkdirSync(path.join(root, 'real-folder'))
       writeFileSync(path.join(root, 'real-folder', 'inner.md'), 'inner')

@@ -67,6 +67,58 @@ describe('markdownFormatting', () => {
     expect(plain.written()).toBe('- a\n- b')
   })
 
+  describe('the text selected after an insert (DT-019): the words to type over', () => {
+    /** Runs `command` in `text` with `[` and `]` around the selection; answers the same way. */
+    function runIn(marked: string, command: (commands: ReturnType<typeof markdownFormatting>) => void): string {
+      let text = marked.replace('[', '').replace(']', '')
+      const place = (offset: number) => {
+        const lines = text.slice(0, offset).split('\n')
+        return { line: lines.length, column: lines[lines.length - 1].length + 1 }
+      }
+      const offsetOf = (line: number, column: number) =>
+        text.split('\n').slice(0, line - 1).reduce((sum, row) => sum + row.length + 1, 0) + column - 1
+      const rangeOf = (from: number, to: number) => {
+        const [start, end] = [place(from), place(to)]
+        return { startLineNumber: start.line, startColumn: start.column, endLineNumber: end.line, endColumn: end.column }
+      }
+      const slice = (range: typeof RANGE) => [offsetOf(range.startLineNumber, range.startColumn), offsetOf(range.endLineNumber, range.endColumn)] as const
+      let selection = rangeOf(marked.indexOf('['), marked.indexOf(']') - 1)
+      const editor = {
+        getSelection: () => selection,
+        getModel: () => ({ getValueInRange: (range: typeof RANGE) => text.slice(...slice(range)) }),
+        executeEdits: (_source: string, [edit]: { range: typeof RANGE; text: string }[]) => {
+          const [from, to] = slice(edit.range)
+          text = text.slice(0, from) + edit.text + text.slice(to)
+        },
+        setSelection: (range: typeof RANGE) => void (selection = range)
+      }
+      command(markdownFormatting(() => editor as unknown as monaco.editor.IStandaloneCodeEditor))
+      const [from, to] = slice(selection)
+      return `${text.slice(0, from)}{${text.slice(from, to)}}${text.slice(to)}`
+    }
+
+    it.each([
+      ['a link with nothing selected: its sample words', 'one\ntwo []', 'insertLink', 'one\ntwo [{link text}](url)'],
+      ['a link from words: the address', 'one\ntwo [words] end', 'insertLink', 'one\ntwo [words]({url}) end'],
+      ['a link from the word "url": the address, not the word', '[url]', 'insertLink', '[url]({url})'],
+      ['a link from two lines: the address on the second', 'x [a\nb] y', 'insertLink', 'x [a\nb]({url}) y'],
+      ['an image with nothing selected: its sample words', '[]', 'insertImage', '![{image}](url)'],
+      ['an image from words: the address', '[cat]', 'insertImage', '![cat]({url})']
+    ] as const)('%s', (_name, before, command, after) => {
+      expect(runIn(before, (commands) => commands[command]())).toBe(after)
+    })
+
+    it('a heading: its sample word, or the end of the words it was made from', () => {
+      expect(runIn('one\n[]', (commands) => commands.insertHeading(2))).toBe('one\n## {Heading}')
+      expect(runIn('one\n[Two]', (commands) => commands.insertHeading(3))).toBe('one\n### Two{}')
+    })
+
+    it('a list: its sample words, or the end of the last item', () => {
+      expect(runIn('[]', (commands) => commands.insertList(true))).toBe('1. {List item}')
+      expect(runIn('[a\nb]\nc', (commands) => commands.insertList(false))).toBe('- a\n- b{}\nc')
+    })
+  })
+
   it('does nothing while no editor is mounted', () => {
     expect(() => markdownFormatting(() => null).formatBold()).not.toThrow()
   })

@@ -19,7 +19,7 @@
  */
 
 import { join } from 'path'
-import { stat } from 'fs/promises'
+import { readFile, stat, writeFile } from 'fs/promises'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/index'
 import { DialogPage } from './pages/dialog.page'
@@ -123,6 +123,25 @@ test.describe('Project tree – Delete key (#463)', () => {
 
     await tree.waitForFile('docs/README.md')
     await expect.poll(() => exists(join(testProject.path, 'docs', 'README.md'))).toBe(true)
+  })
+
+  test('Cut, Paste and Replace gives the old file to the trash', async ({ appWithTestProject: app, windowWithTestProject: page, testProject }) => {
+    const tree = new ProjectTreePage(page)
+    const dialog = new DialogPage(page)
+    const replaced = join(testProject.path, 'guide.md')
+    await writeFile(replaced, '# Old guide\n')
+    await tree.waitForFile('guide.md')
+    await tree.expandTo(['docs'])
+
+    await tree.runContextMenuAction(tree.fileRow('docs/guide.md'), 'Cut')
+    await tree.runContextMenuAction(tree.fileRow('README.md'), 'Paste')
+    await dialog.waitForConfirm('Replace Item')
+    expect(await trashedNames(app)).toEqual([])
+    await dialog.accept()
+
+    await expect.poll(() => readFile(replaced, 'utf-8')).toBe(SEED['docs/guide.md'])
+    expect(await trashedNames(app)).toHaveLength(1)
+    await expect.poll(() => exists(join(testProject.path, 'docs', 'guide.md'))).toBe(false)
   })
 })
 

@@ -15,5 +15,6 @@ const bridge = (): QuitBridge => (window as unknown as { api: { quit: QuitBridge
 
 export const quitGateway: QuitBridge = {
   onQuitRequested: (...args) => bridge().onQuitRequested(...args),
-  sendQuitResponse: (...args) => bridge().sendQuitResponse(...args)
+  sendQuitResponse: (...args) => bridge().sendQuitResponse(...args),
+  setQuitListening: (...args) => bridge().setQuitListening(...args)
 }

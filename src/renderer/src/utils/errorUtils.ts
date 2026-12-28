@@ -52,6 +52,17 @@ export function classifyFsError(message: string): FsErrorKind | null {
   return null
 }
 
+/** "EIO: i/o error, rename '/…' -> '/…'": how Node starts the message of a file-system error. */
+const ERRNO_MESSAGE = /^E[A-Z0-9]+: /
+
+/** Messages of the program, and what they mean to the person. */
+const PLAIN_FILE_ERRORS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^Source and target paths are the same$/, 'The item is already in this folder'],
+  // Node's own refusal to copy a folder into itself; it quotes both paths
+  [/subdirectory of self/, 'Cannot copy a folder into itself'],
+  [/^EBUSY: /, 'The item is open in another program. Close it there, then try again.']
+]
+
 /**
  * Formats file operation error messages with context
  *
@@ -96,8 +107,23 @@ export function formatFileOperationError(
       : `Permission denied: cannot ${operation} item`
   }
 
+  if (kind === 'no-space') return 'The disk is full. Free some space, then try again.'
+
+  const plain = PLAIN_FILE_ERRORS.find(([pattern]) => pattern.test(baseMessage))
+  if (plain) return plain[1]
+  // Any other file-system error: its text is a code and full paths, which say nothing to the person
+  if (ERRNO_MESSAGE.test(baseMessage)) return `Could not ${operation} the item. Check the disk, then try again.`
+
   // Return cleaned message with fallback
   return baseMessage || `Failed to ${operation} item`
+}
+
+/**
+ * The toast text for a paste that failed. The clipboard store hands on the
+ * message of the rejected request as it came over IPC.
+ */
+export function formatPasteFailure(message: string | undefined): string {
+  return formatFileOperationError(new Error(message ?? ''), 'paste')
 }
 
 /**

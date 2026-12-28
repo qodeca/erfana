@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import type { StripRow as StripRowPayload } from '../../../../../shared/ipc/browser-tab-schema'
@@ -13,6 +15,7 @@ vi.mock('../../../utils/logger', () => ({ logger: { warn, error: vi.fn(), info: 
 
 import { StripRows } from './StripRows'
 import { STRIP_INPUT_GUARD_MS } from './stripRows.logic'
+import { parseRules } from '../../../test-utils/cssAudit'
 
 const TAB = 'browser-tab-1'
 const row = (requestId: string, patch: Partial<StripRowPayload> = {}): StripRowPayload => ({
@@ -144,6 +147,40 @@ describe('StripRows', () => {
     expect(gateway.answerStrip).toHaveBeenCalledWith({ tabId: TAB, requestId: 'l', answer: 'stay' })
   })
 
+  it.each([
+    ['an alert', ['ok'], 'Close', 'ok'],
+    ['a confirm', ['ok', 'cancel'], 'Decline', 'cancel']
+  ] as const)('G-57 %s: focus arrives on the safe button and Esc presses it', (_name, answers, safe, sent) => {
+    const dialog = row('d', { kind: 'pageDialog', text: 'Hello', answers: [...answers], takesFocus: true })
+    render(<StripRows tabId={TAB} rows={[{ row: dialog, since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
+    const button = screen.getByRole('button', { name: safe })
+    expect(button).toHaveFocus()
+    pass(STRIP_INPUT_GUARD_MS)
+    const esc = createEvent.keyDown(button, { key: 'Escape' })
+    Object.defineProperty(esc, 'timeStamp', { value: now })
+    fireEvent(button, esc)
+    expect(gateway.answerStrip).toHaveBeenCalledExactlyOnceWith({ tabId: TAB, requestId: 'd', answer: sent })
+  })
+
+  it('OD-8 shows the stop checkbox only when main offers it, and sends it only when ticked', () => {
+    const dialog = (id: string, patch: Partial<StripRowPayload> = {}): StripRowPayload => row(id, { kind: 'pageDialog', text: 'Again', answers: ['ok'], ...patch })
+    const show = (payload: StripRowPayload): JSX.Element => (
+      <StripRows tabId={TAB} rows={[{ row: payload, since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />
+    )
+    const { rerender } = render(show(dialog('d2')))
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    rerender(show(dialog('d3', { offerStop: true })))
+    pass(STRIP_INPUT_GUARD_MS)
+    press(screen.getByRole('button', { name: 'Close' }))
+    expect(gateway.answerStrip).toHaveBeenLastCalledWith({ tabId: TAB, requestId: 'd3', answer: 'ok' })
+    fireEvent.click(screen.getByRole('checkbox', { name: "Don't let this page show more dialogs" }))
+    press(screen.getByRole('button', { name: 'Close' }))
+    expect(gateway.answerStrip).toHaveBeenLastCalledWith({ tabId: TAB, requestId: 'd3', answer: 'ok', fields: { suppressDialogs: true } })
+    // A tick never carries over to the next message.
+    rerender(show(dialog('d4', { offerStop: true })))
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+  })
+
   it('moves focus to the next row as a group when a focused row goes, then to the page', () => {
     const onEmpty = vi.fn()
     const a = { row: row('a'), since: now }
@@ -248,5 +285,57 @@ describe('StripRows', () => {
     pointerDownAt(submit, now)
     fireEvent.submit(submit.closest('form') as HTMLFormElement)
     expect(gateway.answerStrip).toHaveBeenCalledWith({ tabId: TAB, requestId: 's', answer: 'signIn', fields: { username: 'bo', password: 'pw', remember: false } })
+  })
+
+  describe('checkboxes are the shared form control', () => {
+    it.each([
+      ['the stop choice', row('d', { kind: 'pageDialog', text: 'Again', answers: ['ok'], offerStop: true })],
+      ['Remember', row('s', { kind: 'signIn', text: 'Sign in', answers: ['signIn', 'cancel'], signIn: { username: '', savedPassword: false, insecure: false, rejected: null, remember: 'available' } })]
+    ])('%s', (_name, payload) => {
+      render(<StripRows tabId={TAB} rows={[{ row: payload, since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
+      const box = screen.getByRole('checkbox')
+      expect(box).toHaveClass('erf-checkbox')
+      expect(box.closest('.erf-check')?.querySelector('label.erf-check__label')).toHaveAttribute('for', box.id)
+    })
+
+    it.each(['StripRow.tsx', 'SignInBox.tsx'])('%s loads the control’s styles', (file) => {
+      expect(readFileSync(resolve(__dirname, file), 'utf8')).toContain("import '../../../styles/form.css'")
+    })
+
+    it('leaves the checkbox’s focus ring to form.css', () => {
+      const rings = parseRules({ file: 'StripRows.css', css: readFileSync(resolve(__dirname, 'StripRows.css'), 'utf8') }).filter(rule => rule.selector.includes(':focus-visible'))
+      expect(rings.length).toBeGreaterThan(0)
+      expect(rings.filter(rule => /\binput\b|check/.test(rule.selector.replaceAll('__input', '')))).toEqual([])
+    })
+  })
+
+  describe('a key held since before the row', () => {
+    const confirm = row('d', { kind: 'pageDialog', text: 'Delete?', answers: ['cancel', 'ok'], takesFocus: true })
+    const keyDown = (target: HTMLElement, key: string, repeat: boolean): boolean => {
+      const event = createEvent.keyDown(target, { key, repeat })
+      Object.defineProperty(event, 'timeStamp', { value: now })
+      return fireEvent(target, event)
+    }
+
+    it.each(['Enter', ' ', 'Escape'])('%j never answers, a new press does', (key) => {
+      render(<StripRows tabId={TAB} rows={[{ row: confirm, since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
+      const decline = screen.getByRole('button', { name: 'Decline' })
+      pass(STRIP_INPUT_GUARD_MS)
+      // The browser presses a button for a key that nobody prevented.
+      const hit = (repeat: boolean): void => {
+        if (keyDown(decline, key, repeat) && key !== 'Escape') fireEvent.click(decline)
+      }
+      hit(true)
+      expect(gateway.answerStrip).not.toHaveBeenCalled()
+      hit(false)
+      expect(gateway.answerStrip).toHaveBeenCalledExactlyOnceWith({ tabId: TAB, requestId: 'd', answer: 'cancel' })
+    })
+
+    it('a held space still types in a sign-in field', () => {
+      const signIn = row('s', { kind: 'signIn', text: 'Sign in', answers: ['signIn', 'cancel'], signIn: { username: '', savedPassword: false, insecure: false, rejected: null, remember: 'available' } })
+      render(<StripRows tabId={TAB} rows={[{ row: signIn, since: now }]} refused={null} refusedId="r" onEmpty={vi.fn()} />)
+      expect(keyDown(screen.getByLabelText('Password'), ' ', true)).toBe(true)
+      expect(keyDown(screen.getByLabelText('Password'), 'Enter', true)).toBe(false)
+    })
   })
 })

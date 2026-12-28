@@ -1,0 +1,17 @@
+diff --git a/node_modules/hast-util-raw/node_modules/parse5/dist/parser/index.js b/node_modules/hast-util-raw/node_modules/parse5/dist/parser/index.js
+index fdd2562..90c9f63 100644
+--- a/node_modules/hast-util-raw/node_modules/parse5/dist/parser/index.js
++++ b/node_modules/hast-util-raw/node_modules/parse5/dist/parser/index.js
+@@ -370,8 +370,10 @@ export class Parser {
+     }
+     /** @protected */
+     _adoptNodes(donor, recipient) {
+-        for (let child = this.treeAdapter.getFirstChild(donor); child; child = this.treeAdapter.getFirstChild(donor)) {
+-            this.treeAdapter.detachNode(child);
++        // Erfana patch: take the whole list at once. Detaching the first child again and again moves
++        // the rest of the list each time, which froze the preview of a large Markdown file.
++        for (const child of this.treeAdapter.getChildNodes(donor).splice(0)) {
++            child.parentNode = null;
+             this.treeAdapter.appendChild(recipient, child);
+         }
+     }

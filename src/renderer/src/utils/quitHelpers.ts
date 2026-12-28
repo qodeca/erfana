@@ -3,8 +3,8 @@
 /**
  * Quit Confirmation Helper Functions
  *
- * Helper utilities for determining if quit should be blocked
- * and building appropriate confirmation messages.
+ * What keeps a quit from going ahead at once, and the question about a busy
+ * terminal.
  *
  * @see Issue #64 - quit confirmation feature
  */
@@ -40,37 +40,8 @@ export async function checkQuitBlocked(): Promise<QuitBlockedState> {
   }
 }
 
-/**
- * Build confirmation message for quit dialog based on blocked state
- *
- * @param state - The blocked state from checkQuitBlocked
- * @returns Object with title and message for confirmation dialog
- */
-export function buildQuitConfirmMessage(state: QuitBlockedState): { title: string; message: string } {
-  if (state.hasDirtyEditors && state.hasTerminalActivity) {
-    return {
-      title: 'Unsaved changes and active terminal',
-      message: 'You have unsaved changes and an active terminal session. Discard changes and quit?'
-    }
-  }
-
-  if (state.hasDirtyEditors) {
-    return {
-      title: 'Unsaved changes',
-      message: 'You have unsaved changes. Discard and quit?'
-    }
-  }
-
-  if (state.hasTerminalActivity) {
-    return {
-      title: 'Active terminal session',
-      message: 'Terminal shows recent activity. Stop it and quit?'
-    }
-  }
-
-  // Should not be called if not blocked, but provide fallback
-  return {
-    title: 'Quit application',
-    message: 'Are you sure you want to quit?'
-  }
-}
+/** The question when the terminal is busy. Unsaved tabs have their own (`quitUnsavedTabs.ts`). */
+export const BUSY_TERMINAL_QUESTION = {
+  title: 'Active terminal session',
+  message: 'Terminal shows recent activity. Stop it and quit?'
+} as const

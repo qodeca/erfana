@@ -3,12 +3,13 @@
 import { render, screen } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { handOverTabView } from '../../services/tabViewHandover'
 import { requestHeadingJump } from './headingJumps'
 import { usePreviewScroll } from './previewScroll'
 
-function Preview({ visible }: { visible: boolean }): JSX.Element {
+function Preview({ visible, filePath = '/p/guide.md' }: { visible: boolean; filePath?: string }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
-  usePreviewScroll('/p/guide.md', ref, visible, false)
+  usePreviewScroll(filePath, ref, visible, false)
   return (
     <div ref={ref} data-testid="preview">
       <h2 id="part">Part</h2>
@@ -52,6 +53,18 @@ describe('usePreviewScroll', () => {
     scrollTo(100)
     dockHidesAndShows(show)
     expect(preview().scrollTop).toBe(100)
+  })
+
+  it('the page of a renamed file opens where the reader was under the old name', () => {
+    // jsdom draws nothing: this page is long enough to scroll
+    const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(5000)
+    const old = render(<Preview visible />)
+    scrollTo(640)
+    handOverTabView('markdown', '/p/guide.md', '/p/manual.md')
+    old.unmount()
+    render(<Preview visible filePath="/p/manual.md" />)
+    expect(preview().scrollTop).toBe(640)
+    height.mockRestore()
   })
 
   it('leaves a tab that was never scrolled at the top', () => {

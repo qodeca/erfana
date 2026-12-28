@@ -185,16 +185,16 @@ test.describe('Editor tabs – closing', () => {
     await makeDirty(windowWithTestProject, tabs, 'alpha.md')
 
     await tabs.closeButton('alpha.md').click()
-    await dialog.waitForConfirm('Unsaved Changes')
-    await expect(dialog.confirmMessage()).toContainText('alpha.md')
-    await dialog.decline()
+    await dialog.waitForUnsavedChanges('alpha.md')
+    await expect(dialog.container()).toContainText('alpha.md has changes that are not saved.')
+    await dialog.answerUnsavedChanges('Cancel')
 
     // Declining must be a true no-op: tab still there, still dirty.
     await expect(tabs.tab('alpha.md')).toBeVisible()
     await expect(tabs.dirtyDot('alpha.md')).toBeVisible()
   })
 
-  test('should discard the edit when the unsaved-changes warning is accepted', async ({
+  test("should discard the edit when the unsaved-changes question is answered with Don't save", async ({
     windowWithTestProject,
     testProject
   }) => {
@@ -205,11 +205,11 @@ test.describe('Editor tabs – closing', () => {
     await makeDirty(windowWithTestProject, tabs, 'alpha.md')
 
     await tabs.closeButton('alpha.md').click()
-    await dialog.waitForConfirm('Unsaved Changes')
-    await dialog.accept()
+    await dialog.waitForUnsavedChanges('alpha.md')
+    await dialog.answerUnsavedChanges("Don't save")
 
     await tabs.waitForTabGone('alpha.md')
-    // "Close Without Saving" must mean exactly that — the file on disk is
+    // "Don't save" must mean exactly that — the file on disk is
     // still the seeded text, not the edited buffer.
     expect(await readFile(join(testProject.path, 'alpha.md'), 'utf-8')).toBe(ALPHA)
   })
@@ -292,8 +292,8 @@ test.describe('Editor tabs – closing', () => {
 
     // The shortcut path re-implements the gate; it must not be a back door
     // around the confirmation the close button raises.
-    await dialog.waitForConfirm('Unsaved Changes')
-    await dialog.decline()
+    await dialog.waitForUnsavedChanges('alpha.md')
+    await dialog.answerUnsavedChanges('Cancel')
     await expect(tabs.tab('alpha.md')).toBeVisible()
   })
 })
@@ -343,9 +343,9 @@ test.describe('Editor tabs – bulk close from the tab menu', () => {
 
     await tabs.runContextMenuAction('alpha.md', 'Close All')
 
-    await dialog.waitForConfirm('Unsaved Changes')
-    await expect(dialog.confirmMessage()).toContainText('beta.md')
-    await dialog.accept()
+    await dialog.waitForUnsavedChanges('beta.md')
+    await expect(dialog.container()).toContainText('beta.md has changes that are not saved.')
+    await dialog.answerUnsavedChanges("Don't save")
 
     await expect(tabs.allTabs()).toHaveCount(0)
     expect(await readFile(join(testProject.path, 'beta.md'), 'utf-8')).toBe(BETA)
@@ -362,8 +362,8 @@ test.describe('Editor tabs – bulk close from the tab menu', () => {
     await makeDirty(windowWithTestProject, tabs, 'beta.md')
 
     await tabs.runContextMenuAction('alpha.md', 'Close All')
-    await dialog.waitForConfirm('Unsaved Changes')
-    await dialog.decline()
+    await dialog.waitForUnsavedChanges('beta.md')
+    await dialog.answerUnsavedChanges('Cancel')
 
     await expect(tabs.allTabs()).toHaveCount(2)
   })

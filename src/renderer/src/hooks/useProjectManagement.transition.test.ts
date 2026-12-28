@@ -87,9 +87,11 @@ describe('useProjectManagement transitions', () => {
       })
       expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(false)
       // Same wording as the Welcome panel's open failure
-      expect(showGlobalToast).toHaveBeenCalledWith(
+      expect(showGlobalToast).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ type: 'error', title: 'Failed to Open Project' })
       )
+      // Once: no project is open here, and the panel stays without the same message (DT-032)
+      expect(result.current.error).toBeNull()
     })
 
     it('opens nothing and never settles when the prompt was cancelled (prepare already ended it)', async () => {
@@ -129,9 +131,11 @@ describe('useProjectManagement transitions', () => {
         await result.current.handleCloseProject()
       })
       expect(mocks.settle).toHaveBeenCalledExactlyOnceWith(false)
-      expect(showGlobalToast).toHaveBeenCalledWith(
+      expect(showGlobalToast).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ type: 'error', title: 'Failed to Close Project' })
       )
+      // Once: no project is open here, and the panel stays without the same message (DT-032)
+      expect(result.current.error).toBeNull()
     })
   })
 

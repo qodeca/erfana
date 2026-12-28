@@ -12,9 +12,11 @@ moved on.
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `src/main/services/FileService.moveItem.test.ts` | 21 | Basic move operations, validation constraints, rename during move, name-conflict handling, error handling, `replaceExisting` |
+| `src/main/services/FileService.moveItem.test.ts` | 22 | Basic move operations, validation constraints, rename during move, name-conflict handling, error handling, `replaceExisting` with and without the Trash |
 | `src/main/services/FileService.moveItem.failures.test.ts` | 39 | A Replace that fails keeps the old item; cross-filesystem (EXDEV) copy and delete, and their undo |
 | `src/main/services/FileService.moveItem.letterCase.test.ts` | 6 | Names that differ only in letter case |
+| `src/main/services/file/replaceViaTrash.test.ts` | 10 | Replace in the app: the old item goes to the Trash, and stays when a step fails |
+| `src/main/services/file/replaceWithCopy.test.ts` | 5 | Replace by an item from outside the project |
 | `src/main/services/FileService.copyItem.test.ts` | 11 | Basic copy operations, auto-numbering for name conflicts, validation constraints, error handling, copy to the same location |
 | `src/main/services/FileService.copyItem.limit.test.ts` | 2 | `MAX_COPY_ATTEMPTS` overflow guard |
 | `src/renderer/src/hooks/useDragDropTree.test.ts` | 46 | `flattenTree` (incl. invariant guard and at-scale behaviour, #60), `buildTree`, `isDescendant`, `getProjection` (with and without the optional node index), the node index itself, flatten timing instrumentation, `canMoveItem` |
@@ -75,7 +77,7 @@ npx vitest run \
 1. Copy a file where the name already exists (auto-numbers)
 2. Move a file where the name already exists (shows the confirm dialog)
 3. Cancel the confirm dialog (aborts the operation)
-4. Confirm overwrite (replaces the file)
+4. Confirm Replace (the old file goes to the Trash)
 5. Copy past the attempt limit (hits the overflow guard)
 
 **Cross-platform**:

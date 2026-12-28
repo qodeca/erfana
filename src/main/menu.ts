@@ -7,7 +7,6 @@ import {
   MenuItemConstructorOptions,
   type BaseWindow,
   type Input,
-  type KeyboardEvent,
   type WebContents
 } from 'electron'
 import { spawnNewInstance } from './utils/spawnNewInstance'
@@ -16,7 +15,8 @@ import { BROWSER_TAB_EVENTS } from '../shared/ipc/browser-tab-channels'
 import { NewTabCommandEventSchema } from '../shared/ipc/browser-tab-chrome-schema'
 import { appWebContentsKind } from './ipc/appWebContents'
 import { followProjectInMenu, projectMenuItems, type FollowedProject } from './menuProjectItems'
-import { mainWindowOf } from './menuTarget'
+import { selectAllItem, undoRedoItems } from './menuEditItems'
+import { mainWindowOf, pressedAsKey } from './menuTarget'
 
 /**
  * **New browser tab** (spec 025, 025-FR-001; commit 18): told to the window
@@ -79,17 +79,6 @@ export function setPreviewReloadHandler(
   handler: ((windowId: number, ignoreCache: boolean) => boolean) | null
 ): void {
   previewReloadHandler = handler
-}
-
-/**
- * Whether a menu item was run by its key and not picked in the menu. Electron
- * sets `triggeredByAccelerator` for every run without a mouse button, so an item
- * picked with the arrows and Enter has it too – but no modifier key.
- *
- * @param event - The click event; `undefined` when code runs the item
- */
-function pressedAsKey(event: KeyboardEvent | undefined): boolean {
-  return event?.triggeredByAccelerator === true && (event.metaKey === true || event.ctrlKey === true)
 }
 
 /**
@@ -192,7 +181,8 @@ function zoomItem(label: string, accelerator: string, step: number): MenuItemCon
  * like <textarea> and <input>.
  *
  * Note: xterm.js terminals use custom handlers (useTerminalClipboard) and
- * Monaco Editor has built-in handling - neither requires this menu.
+ * Monaco Editor has built-in handling of its keys - neither requires this menu
+ * for them. Undo, Redo and Select All picked in the menu: `menuEditItems.ts`.
  *
  * @returns The configured application menu
  */
@@ -251,13 +241,12 @@ export function createApplicationMenu(): Menu {
     {
       label: 'Edit',
       submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
+        ...undoRedoItems(),
         { type: 'separator' },
         { role: 'cut' },
         { role: 'copy' },
         { role: 'paste' },
-        { role: 'selectAll' }
+        selectAllItem()
       ]
     },
     // View menu

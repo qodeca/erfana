@@ -20,6 +20,7 @@ Where each control is, for an agent that tests on a real screen. It was read fro
 | Terminal | Right activity bar (window edge), top; only with a project | Prompt sign `>_`; lime line at the right edge when open | **Terminal (⌘J)** / **Terminal (Ctrl+J)** | <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd> |
 | Home | Tab with only an icon in the tab strip | House | **Home** | – |
 | New browser tab, "the globe button" | Tab strip, right after the last tab; only with a project | Globe with a small plus | **New browser tab** | <kbd>⌘T</kbd> / <kbd>Ctrl+T</kbd>, only with the focus in the tab area |
+| Hidden tabs | Right end of the tab strip; only while a tab is not fully in view | Button; it opens a menu below it with one item per hidden tab: icon and name, a check mark for the active tab | **Hidden tabs** | Arrow keys, <kbd>Enter</kbd>, <kbd>Esc</kbd> |
 | Open project / Change project, import | Home, 1st and 2nd button; import only with a project | Folder / two boxes with an arrow; sheet with an arrow | **Open project** / **Change project**; **Import...** (tooltip **Import a file**) | – |
 | Recent projects | Home, under the buttons; a click on a row opens it | Folder, name, path, time; cross at the right end | **Recent Projects**; cross: **Remove from recent projects** | Arrow keys, <kbd>Enter</kbd> |
 | Status bar: statistics | Each panel has its own bar. This one: bottom of an editor tab, left; selection at the right | Text only | **Words:** • **Characters:** • **Lines:** • **Reading time:**, then **Selected:** | – |
@@ -147,27 +148,28 @@ All are in the centre of the window over a dimmed, blurred background. A click o
 
 | Name | Buttons, left to right | Focus at the start |
 |---|---|---|
-| Question that loses or stops something, such as **Unsaved Changes** or **Restart terminal?** | **Cancel**, then the action (**Close Without Saving**, **Restart**) | **Cancel** |
+| Question that loses or stops something, such as **Active terminal session** or **Restart terminal?** | **Cancel**, then the action (**Quit**, **Restart**) | **Cancel** |
 | Other question | **Cancel**, then the action | The action |
 | Prompt (**Ask**, **Change**, **Prompt**, **Visualize**) | Cross at the top right; bottom: **Cancel**, **Send** | The text field |
 | New file, new folder, rename | **Cancel**, then the action | The text field |
 | **File already exists** | **Skip**, **Keep both**, **Replace** | **Skip** |
 | **Add files** (drop) | **Move**, **Copy**, **Import** as large rows; **Cancel** below | **Move** |
-| **Save changes to {file}?** | **Don't save** at the left edge; **Cancel**, **Save** at the right | **Save** |
+| **Save changes to {file}?**, or **Save changes to 2 files?** with their names: closing tabs or quitting with unsaved changes | **Don't save** at the left edge; **Cancel**, **Save** at the right | **Save** |
+| **Discard your changes to {file}?**: the same, when the file changed on disk | **Discard my changes** at the left edge; **Cancel** at the right | **Cancel** |
 
 ## Settings
 
 It fills the window. There is **no list at the left**: all sections are on one page, so scroll.
 
 - **Close settings** (cross): top right, or <kbd>Esc</kbd>.
-- Sections from top to bottom: **Editor**, **Project tree**, **Git status**, **Logging**, **Transcription**, **Import tools**, **HTML preview**, **Comments**.
+- Sections from top to bottom: **Editor**, **Project tree**, **Terminal**, **Git status**, **Logging**, **Transcription**, **Import tools**, **HTML preview**, **Comments**.
 
 ## Mermaid diagram and viewer
 
 | Name | Where | Look | Tooltip or text | Shortcut |
 |---|---|---|---|---|
 | Direction buttons, **View fullscreen** | Top right over the diagram, only while you point at it; **View fullscreen** is last | **TB**, **TD**, **BT**, **LR**, **RL** (fewer for some kinds); two arrows out | **Top to Bottom**, **Top Down**, **Bottom to Top**, **Left to Right**, **Right to Left**; **View fullscreen** | – |
-| Close; Edit diagram, "the pencil" | Viewer: top right; bottom right | Cross; large filled square with a pencil | **Close**; **Edit diagram** | – (<kbd>Esc</kbd> does not close it) |
+| Close; Edit diagram, "the pencil" | Viewer: top right; bottom right | Cross; large filled square with a pencil | **Close**; **Edit diagram** | <kbd>Esc</kbd> closes the viewer; with the edit panel open, only the panel |
 | Zoom group | Edit panel header, left. No zoom buttons before the panel is open | Minus lens, percent, plus lens, square corners, round arrow back | **Zoom out (-)**, **Zoom in (+)**, **Fit to screen (F)**, **Reset view (0)** | <kbd>-</kbd>, <kbd>+</kbd>, <kbd>F</kbd>, <kbd>0</kbd> |
 | Terminal group | Edit panel header, last group, after the directions | Arrow down to a line, round arrow, padlock | **Scroll to Bottom**, **Restart Terminal**, **Lock scroll to bottom** | – |
 | Send | Edit panel, bottom right | Paper plane | **Send (⌘Enter)** / **Send (Ctrl+Enter)** | <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd> |

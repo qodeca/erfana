@@ -102,7 +102,7 @@ export async function confirmProjectSwitch(
     return true
   }
 
-  const title = hasDirty ? 'Unsaved Changes' : 'Active Terminal Session'
+  const title = hasDirty ? 'Unsaved changes' : 'Active terminal session'
   const actionVerb = action === 'switch' ? 'switch project' : 'close project'
   const unsavedLead =
     unsavedCount === undefined || unsavedCount < 1
@@ -111,7 +111,7 @@ export async function confirmProjectSwitch(
   const message = hasDirty
     ? `${unsavedLead} Discard and ${actionVerb}?`
     : `Terminal shows recent activity. Stop it and ${actionVerb}?`
-  const confirmLabel = action === 'switch' ? 'Switch Anyway' : 'Close Anyway'
+  const confirmLabel = action === 'switch' ? 'Switch anyway' : 'Close anyway'
 
   return confirm({
     title,

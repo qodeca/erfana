@@ -40,6 +40,12 @@ export interface MermaidConversionResult {
 const MAX_DIAGRAM_WIDTH = DOCX_EXPORT.MAX_DIAGRAM_WIDTH_PX   // 650px (100% of A4 work area)
 const MAX_DIAGRAM_HEIGHT = DOCX_EXPORT.MAX_DIAGRAM_HEIGHT_PX // 744px (80% of A4 work area)
 
+/** The box `MermaidDiagram` draws in place of a diagram it could not render */
+const MERMAID_ERROR_SELECTOR = '.mermaid-error'
+
+/** What the document says where a broken diagram was */
+const BROKEN_DIAGRAM_TEXT = '[This diagram has an error and could not be shown.]'
+
 /**
  * Result from SVG to PNG conversion including final dimensions
  */
@@ -206,6 +212,12 @@ export async function convertMermaidDiagramsToImages(
   const conversions: Array<DiagramConversion | null> = []
 
   for (const mermaidContainer of mermaidContainers) {
+    // A broken diagram shows an error box, whose only SVG is the icon of its button
+    if (mermaidContainer.querySelector(MERMAID_ERROR_SELECTOR)) {
+      conversions.push(null)
+      continue
+    }
+
     // Target the inner diagram element if available
     const diagramEl = mermaidContainer.querySelector('.mermaid-diagram') || mermaidContainer
 
@@ -245,6 +257,13 @@ export async function convertMermaidDiagramsToImages(
   // Replace each mermaid container in the clone with the converted image
   clonedContainers.forEach((clonedContainer, index) => {
     const conversion = conversions[index]
+
+    if (!conversion && clonedContainer.querySelector(MERMAID_ERROR_SELECTOR)) {
+      const note = document.createElement('p')
+      note.textContent = BROKEN_DIAGRAM_TEXT
+      clonedContainer.replaceWith(note)
+      return
+    }
 
     if (!conversion) {
       // No conversion available, remove the container

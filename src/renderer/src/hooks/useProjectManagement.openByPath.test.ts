@@ -314,7 +314,8 @@ describe('useProjectManagement.handleOpenProjectByPath', () => {
   })
 
   describe('Error handling', () => {
-    it('should throw error and set error state on failure', async () => {
+    // The caller shows the message; the panel must not show it a second time (DT-032, DT-048)
+    it('should throw the error and leave the panel without a message on failure', async () => {
       mockOpenProjectByPath.mockRejectedValue(new Error('Failed to open'))
 
       const { result } = renderHook(() => useProjectManagement())
@@ -325,7 +326,8 @@ describe('useProjectManagement.handleOpenProjectByPath', () => {
         ).rejects.toThrow('Failed to open')
       })
 
-      expect(result.current.error).toBe('Failed to open')
+      expect(result.current.error).toBeNull()
+      expect(mockShowGlobalToast).not.toHaveBeenCalled()
     })
 
     it('should reset isSwitchingProject on error', async () => {

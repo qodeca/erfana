@@ -23,12 +23,14 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* 168 x 96: the picture is scaled to fit, centred, never cropped further. */
+/* 168 x 96. An image is scaled to fit whole, centred. A copy of a page block (blockPicture.css) can be
+   larger than the frame: it starts at the frame's top left, and its far sides are cut off. */
 .erf-context-box__picture {
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* safe: centred, but a picture larger than the frame starts at its top left, not at its empty middle */
+  align-items: safe center;
+  justify-content: safe center;
   inline-size: calc(var(--space-24) * 3.5);
   block-size: calc(var(--space-24) * 2);
   overflow: hidden;

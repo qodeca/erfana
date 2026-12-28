@@ -35,11 +35,14 @@ import {
   createWatcherErrorMessage,
   createDirectoryErrorMessage
 } from './useDirectoryWatcher.logic'
-import { DIRECTORY_WATCHER } from '../components/ProjectTree/constants'
+import { DIRECTORY_WATCHER, TERMINAL } from '../components/ProjectTree/constants'
+import { checkTerminalBusy } from '../components/ProjectTree/switchHelpers'
 import { logger } from '../utils/logger'
 import { getTreeReadMs, resetTreeReadTiming } from '../utils/treeReadTiming'
 import { directoryWatchGateway } from '../services/directoryWatchGateway'
 import { useLatestRef } from './useLatestRef'
+import { useProjectStore } from '../stores/useProjectStore'
+import { showGlobalToast } from '../components/Toast/toastService'
 
 interface UseDirectoryWatcherOptions {
   projectPath: string | null
@@ -48,6 +51,26 @@ interface UseDirectoryWatcherOptions {
   onRefresh: () => void
   onProjectDeleted: () => void
   onError: (error: string) => void
+}
+
+/** What a toast says when the project folder is gone; what to do next follows the message. */
+export const PROJECT_FOLDER_GONE = {
+  title: 'Project folder not found',
+  message: 'It was moved, renamed or deleted, or its drive is not connected.'
+} as const
+
+/** Why the project stays open without its folder, and what to do; `null` when nothing would be lost. */
+function reasonToStayOpen(hasUnsavedText: boolean, terminalBusy: boolean): string | null {
+  if (hasUnsavedText && terminalBusy) {
+    return 'Your unsaved changes are still in the editor, and a command still runs in the terminal: copy the changes, wait for the command or stop it, then close the project.'
+  }
+  if (hasUnsavedText) {
+    return 'Your unsaved changes are still in the editor: copy them, then close the project.'
+  }
+  if (terminalBusy) {
+    return 'A command still runs in the terminal: wait for it or stop it, then close the project.'
+  }
+  return null
 }
 
 export function useDirectoryWatcher({
@@ -124,8 +147,26 @@ export function useDirectoryWatcher({
       }, delay)
     })
 
+    // Set by the cleanup: an answer that comes later is about another project
+    let stopped = false
+
     // Listen for project deletion
-    const unsubscribeDeleted = directoryWatchGateway.onProjectDeleted(() => {
+    const unsubscribeDeleted = directoryWatchGateway.onProjectDeleted(async () => {
+      // Closing the project drops its tabs and ends its terminals. Text that is
+      // not saved has no folder to go to, and a command may still be at work:
+      // keep the project open then. Close project asks before it discards anything.
+      const terminalBusy = await checkTerminalBusy(TERMINAL.RECENT_ACTIVITY_WINDOW)
+      if (stopped) return
+      const reason = reasonToStayOpen(useProjectStore.getState().hasDirtyEditors(), terminalBusy)
+      if (reason !== null) {
+        showGlobalToast({
+          type: 'error',
+          title: PROJECT_FOLDER_GONE.title,
+          message: `${PROJECT_FOLDER_GONE.message} ${reason}`,
+          duration: 0
+        })
+        return
+      }
       onProjectDeletedRef.current()
     })
 
@@ -137,6 +178,7 @@ export function useDirectoryWatcher({
 
     // Cleanup on unmount or when project changes
     return () => {
+      stopped = true
       directoryWatchGateway.stop(projectPath as string)
       unsubscribeChanged()
       unsubscribeDeleted()

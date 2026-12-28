@@ -74,9 +74,9 @@ test.describe('Guide: Open a project', () => {
       await stubDialog(app, 'showOpenDialog', { filePaths: [projectB], canceled: false })
       await control(window, 'Change project').click()
       // "Before it switches or closes, Erfana saves every edited tab. It asks
-      // only ... when the terminal shows recent activity. ... **Switch Anyway**
+      // only ... when the terminal shows recent activity. ... **Switch anyway**
       // ... goes ahead." The fresh shell prompt can count as recent activity.
-      const switchAnyway = window.getByRole('button', { name: 'Switch Anyway', exact: true })
+      const switchAnyway = window.getByRole('button', { name: 'Switch anyway', exact: true })
       const fileB = window.getByText('second.md', { exact: true }).first()
       await expect(fileB.or(switchAnyway)).toBeVisible({ timeout: 15_000 })
       if (await switchAnyway.isVisible()) await switchAnyway.click()
@@ -85,7 +85,7 @@ test.describe('Guide: Open a project', () => {
 
       // "2. Select **Close project** to return to Home."
       await control(window, 'Close project').click()
-      const closeAnyway = window.getByRole('button', { name: 'Close Anyway', exact: true })
+      const closeAnyway = window.getByRole('button', { name: 'Close anyway', exact: true })
       const openOnHome = control(window, 'Open project')
       await expect(openOnHome.or(closeAnyway).first()).toBeVisible({ timeout: 15_000 })
       if (await closeAnyway.isVisible()) await closeAnyway.click()

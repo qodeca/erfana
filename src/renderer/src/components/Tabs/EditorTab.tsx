@@ -5,7 +5,7 @@
  *
  * Chrome-style tab component for the tabs that show a file as a page or as
  * text, with:
- * - Dynamic sizing (as wide as its name, min 80px, max 300px)
+ * - Dynamic sizing (as wide as its name, min 120px, max 300px)
  * - Filename display with text truncation
  * - Dirty indicator (filled circle) for unsaved changes
  * - Close button with confirmation for dirty files
@@ -55,7 +55,7 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams> & { 
   const { projectPath } = useProjectManagementContext()
 
   // Dialog for confirmation
-  const { showConfirm } = useDialog()
+  const { showConfirm, showUnsavedChanges } = useDialog()
 
   // Context menu state
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
@@ -89,6 +89,7 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams> & { 
         isUnsaved: isDirty,
         fileName,
         showConfirm,
+        showUnsavedChanges,
         close: () => {
           // Mark as clean before closing to prevent stale state
           useProjectStore.getState().setEditorDirty(panelId, false)
@@ -96,7 +97,7 @@ export function EditorTab(props: IDockviewPanelHeaderProps<EditorTabParams> & { 
         }
       })
     },
-    [api, isDirty, fileName, panelId, showConfirm]
+    [api, isDirty, fileName, panelId, showConfirm, showUnsavedChanges]
   )
 
   /**

@@ -5,6 +5,7 @@ import { useSearchStore } from '../stores/useSearchStore'
 import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 import { getSelectedText } from '../utils/selectionHelpers'
 import { isMacOS } from '../utils/platform'
+import { isModalOpen } from '../utils/modalShortcutGate'
 import { useLatestRef } from './useLatestRef'
 
 /**
@@ -62,6 +63,8 @@ export function useSearchKeyboard(options?: UseSearchKeyboardOptions): void {
 
       // Check for Cmd/Ctrl+F
       if (modifierKey && e.key.toLowerCase() === 'f') {
+        // Capture phase, so the shortcut gate has not seen the key yet
+        if (isModalOpen()) return
         e.preventDefault()
         e.stopPropagation()
 

@@ -40,7 +40,7 @@
 <p class="ds-lede" id="decision">
   One tab, <code>.erf-tab</code>, for every document a panel group shows. The selected tab has a lime underline in
   every group; the focused group sits on the panel surface. Unsaved and deleted are said in a shape and in words,
-  never in colour alone. A tab is as wide as its name, from 80 to 300 pixels, and the unsaved dot takes no width, so an
+  never in colour alone. A tab is as wide as its name, from 120 to 300 pixels, and the unsaved dot takes no width, so an
   edit or a save never moves the other tabs. Unsaved and deleted are part of the tab's name. Close is a 24 × 24 pointer target that is hidden from
   assistive technology; the keyboard closes a tab with <kbd>Delete</kbd> or the tab menu's Close.
 </p>
@@ -53,7 +53,7 @@
   <code>--tab-height</code> (<code data-token="--tab-height">41px</code>); the same two give the close button
   <code>border-radius: 0</code> (<span data-claim="tab-radius-literal" title="tab stylesheets whose close button types border-radius: 0">2</span> files) where
   <code>HtmlPreviewTab.css</code> reads the token; the width floor and ceiling are typed in
-  <span data-claim="tab-floor-literal" title="tab stylesheets that type the 80px floor">4</span> of them (<code>BrowserTab.css</code> is the newest), and again as <code>!important</code> dockview
+  <span data-claim="tab-floor-literal" title="tab stylesheets that type the 120px floor">4</span> of them (<code>BrowserTab.css</code> is the newest), and again as <code>!important</code> dockview
   overrides. <code>tabs.css</code> is the one file they become.
 </div>
 
@@ -160,7 +160,7 @@
   </div>
   <div class="tb-panel tb-narrow"></div>
 </div>
-<figcaption><strong>Overflow and truncation</strong> – while there is room, a tab is as wide as its name. Once the strip is full the tabs shrink together, down to the width floor (<code>--erf-tab-min-width</code> in <code>tabs.css</code>), the name truncates with an ellipsis (the full path is the tab's description, shown in a tooltip), then the strip scrolls sideways. Selecting a tab scrolls it into view.</figcaption>
+<figcaption><strong>Overflow and truncation</strong> – while there is room, a tab is as wide as its name. Once the strip is full the tabs shrink together, down to the width floor (<code>--erf-tab-min-width</code> in <code>tabs.css</code>), the name truncates with an ellipsis (the full path is the tab's description, shown in a tooltip), then the strip scrolls sideways. The selected tab is always scrolled into view whole, also after the strip gets narrower. A button at the end of the strip shows how many tabs do not fit; it opens the shared menu (Menu card), named “Hidden tabs”, with each hidden tab’s icon and name.</figcaption>
 </figure>
 
 <figure class="ds-frame">

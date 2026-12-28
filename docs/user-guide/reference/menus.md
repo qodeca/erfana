@@ -29,7 +29,7 @@ The app menu provides window, editing and view commands. Right-click menus act o
 
 ## Edit menu
 
-**What it does:** **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, and **Select All** act on the focused editable control. **How to reach it:** **Edit** in the app menu. The actions are Electron's platform roles, so their available accelerators follow the operating system.
+**What it does:** **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, and **Select All** act on the control that has the focus: a text field, the source code tab or a web page. **How to reach it:** **Edit** in the app menu. The menu shows the keys of your operating system.
 
 ## View menu
 
@@ -41,7 +41,7 @@ The app menu provides window, editing and view commands. Right-click menus act o
 
 ## Tab context menu
 
-**What it does:** **Close** closes this tab, **Close Others** closes the other tabs, and **Close All** closes all tabs. **How to reach it:** right-click a tab. Tabs with unsaved changes show a confirmation before closing.
+**What it does:** **Close** closes this tab, **Close Others** closes the other tabs, and **Close All** closes all tabs. **How to reach it:** right-click a tab. If files have unsaved changes, one question names them and offers **Save**, **Don't save** and **Cancel**.
 
 ![Screenshot of the tab context menu with Close, Close Others and Close All.](../images/the-window/tab-menu.png)
 

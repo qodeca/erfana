@@ -11,8 +11,8 @@ import { editorSaveRegistry } from '../../services/editorSaveRegistry'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useTabContextMenu } from './useTabContextMenu'
 
-const showConfirm = vi.hoisted(() => vi.fn())
-vi.mock('../Dialog', () => ({ useDialog: () => ({ showConfirm }) }))
+const dialogs = vi.hoisted(() => ({ showConfirm: vi.fn(), showUnsavedChanges: vi.fn() }))
+vi.mock('../Dialog', () => ({ useDialog: () => dialogs }))
 
 const TABS = ['editor-a', 'editor-b', 'editor-c']
 
@@ -43,17 +43,18 @@ describe('closing several tabs from the tab menu', () => {
     for (const id of TABS) useProjectStore.getState().setEditorDirty(id, false)
     useProjectStore.setState({ dockviewApi: null })
     closed.length = 0
-    showConfirm.mockReset()
+    dialogs.showConfirm.mockReset()
+    dialogs.showUnsavedChanges.mockReset()
   })
 
   it.each([
-    ['Close Others', true, ['editor-b', 'editor-c']],
-    ['Close All', true, TABS],
-    ['Close Others', false, []],
-    ['Close All', false, []]
+    ['Close Others', 'discard', ['editor-b', 'editor-c']],
+    ['Close All', 'discard', TABS],
+    ['Close Others', 'cancel', []],
+    ['Close All', 'cancel', []]
   ])('%s with the answer %s holds the unsaved tabs until then', async (label, answer, expectedClosed) => {
     let heldAtQuestion: string[] = []
-    showConfirm.mockImplementation(async () => {
+    dialogs.showUnsavedChanges.mockImplementation(async () => {
       heldAtQuestion = [...held]
       return answer
     })
@@ -65,5 +66,8 @@ describe('closing several tabs from the tab menu', () => {
     expect(heldAtQuestion).toEqual(['editor-b', 'editor-c'])
     expect(held.size).toBe(0)
     expect(closed).toEqual(expectedClosed)
+    // One question for both tabs, and never the plain one, which has no Save
+    expect(dialogs.showUnsavedChanges).toHaveBeenCalledOnce()
+    expect(dialogs.showConfirm).not.toHaveBeenCalled()
   })
 })

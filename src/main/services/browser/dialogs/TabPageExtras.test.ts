@@ -31,13 +31,17 @@ class FakeContents extends EventEmitter {
   isDestroyed(): boolean {
     return this.destroyed
   }
+  isFocused(): boolean {
+    return false
+  }
 }
 
 type Surface = ConstructorParameters<typeof TabPageExtras>[0]['surface']
 
-function setup(withPopups = true, pickAt?: (tabId: string, at: { x: number; y: number }) => void, surface: Surface = { engine: 'view', placement: () => null }) {
+function setup(withPopups = true, pickAt?: (tabId: string, at: { x: number; y: number }) => void, surface: Surface = { engine: 'view', placement: () => null }, nativeDialogs = false) {
   const clock = createManualClock(0)
   const contents = new FakeContents()
+  if (nativeDialogs) contents.on('-run-dialog', vi.fn())
   const strip: StripEvent[] = []
   const startTracking = vi.fn()
   const popupLink: TabPopupLink = {
@@ -133,6 +137,62 @@ describe('TabPageExtras', () => {
     contents.emit('context-menu', {}, params)
     extras.contextAction('row', 'inspect')
     expect(tab.devTools).toHaveBeenLastCalledWith({ x: 621, y: 305 })
+  })
+
+  it('025-AC-075 a message box is a row; its answer reaches the page, with the stop choice', () => {
+    const { clock, contents, extras, strip } = setup(false, undefined, undefined, true)
+    const asked = [1, 2, 3].map(() => vi.fn())
+    for (const callback of asked) {
+      contents.emit('-run-dialog', { frame: { url: 'https://frame.test/x' }, dialogType: 'confirm', messageText: 'Sure?' }, callback)
+      clock.advance(500)
+      expect(strip.at(-1)).toMatchObject({ op: 'add', row: { kind: 'pageDialog', requester: { origin: { registrableDomain: 'frame.test' } } } })
+      expect(extras.answerStrip('row', 'ok', { suppressDialogs: true })).toBe('accepted')
+      expect(callback).toHaveBeenCalledExactlyOnceWith(true, '')
+    }
+    const fourth = vi.fn()
+    contents.emit('-run-dialog', { dialogType: 'confirm', messageText: 'Sure?' }, fourth)
+    expect(fourth).toHaveBeenCalledExactlyOnceWith(false, '')
+  })
+
+  it.each([
+    ['a load the user starts', (extras: TabPageExtras) => void extras.arm(vi.fn())],
+    ['a close by the user', (extras: TabPageExtras) => extras.closeByUser()]
+  ])('%s is not held up by a page in an alert loop, and the page may still ask to stay', (_name, leave) => {
+    const { contents, extras, strip } = setup(false, undefined, undefined, true)
+    const ask = (): ReturnType<typeof vi.fn> => {
+      const callback = vi.fn()
+      contents.emit('-run-dialog', { dialogType: 'alert', messageText: 'No way out' }, callback)
+      return callback
+    }
+    const waiting = ask()
+    leave(extras)
+    expect(waiting).toHaveBeenCalledExactlyOnceWith(false, '')
+    expect(ask()).toHaveBeenCalledTimes(1)
+    contents.emit('will-prevent-unload', { preventDefault: vi.fn() })
+    expect(strip.at(-1)).toMatchObject({ op: 'add', row: { kind: 'leavePage' } })
+    expect(ask()).not.toHaveBeenCalled()
+  })
+
+  it('after Leave the page may not hold up the load that runs again', () => {
+    const { clock, contents, extras, strip } = setup(false, undefined, undefined, true)
+    const answer = vi.fn()
+    // The page asks from a timer while the repeated load is on its way
+    const repeat = vi.fn(() => contents.emit('-run-dialog', { dialogType: 'alert', messageText: 'Wait' }, answer))
+    extras.arm(repeat)
+    contents.emit('will-prevent-unload', { preventDefault: vi.fn() })
+    clock.advance(500)
+    const row = (strip.at(-1) as { row: { requestId: string } }).row
+    expect(extras.answerStrip(row.requestId, 'leave')).toBe('accepted')
+    expect(repeat).toHaveBeenCalledOnce()
+    expect(answer).toHaveBeenCalledExactlyOnceWith(false, '')
+  })
+
+  it('a load that never started lets the page speak again', () => {
+    const { contents, extras } = setup(false, undefined, undefined, true)
+    extras.arm(vi.fn())()
+    const callback = vi.fn()
+    contents.emit('-run-dialog', { dialogType: 'alert', messageText: 'Hello' }, callback)
+    expect(callback).not.toHaveBeenCalled()
   })
 
   it('detach takes everything away; a destroyed page is left alone', () => {

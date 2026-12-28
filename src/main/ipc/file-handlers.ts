@@ -497,17 +497,9 @@ export function registerFileHandlers(): void {
         try {
           // A folder link is copied as a link; a file link is copied as the content the
           // check resolved, so the target is not read again through the link
-          const linkToFolder = await (async (): Promise<boolean> => {
-            try {
-              return (
-                (await lstat(sourceEntry.real)).isSymbolicLink() &&
-                (await stat(sourcePath.real)).isDirectory()
-              )
-            } catch {
-              // Missing or unreadable: the copy itself reports it
-              return false
-            }
-          })()
+          // (a missing or unreadable item counts as neither: the copy itself reports it)
+          const isLink = await lstat(sourceEntry.real).then((stats) => stats.isSymbolicLink(), () => false)
+          const linkToFolder = isLink && (await stat(sourcePath.real).then((stats) => stats.isDirectory(), () => false))
           const copied = await fileService.copyItem(
             linkToFolder ? sourceEntry.real : sourcePath.real,
             targetParentPath.real,
@@ -515,7 +507,8 @@ export function registerFileHandlers(): void {
           )
           const newPath = path.join(targetParentPath.requested, path.basename(copied.path))
           directoryWatcherService.noteInternalChange({ path: newPath, kind: 'added', subtree: true })
-          return { ...copied, path: newPath }
+          // The service got a file link's target, so it cannot tell that the item was a link
+          return { ...copied, path: newPath, ...(isLink ? { isSymlink: true } : {}) }
         } catch (error) {
           logger.error('Error copying item', redactedLogError(error))
           throw error

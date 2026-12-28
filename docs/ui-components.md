@@ -165,7 +165,7 @@ The maintained inventory – BaseDialog API, focus trap, ESC/backdrop handling, 
 | `FilePickerDialog` | Disambiguate multiple file matches during smart path resolution |
 | `DropModeDialog` | Choose move / copy / import for dropped external files |
 | `ConflictDialog` | Resolve a name conflict at the drop target – replace or keep both; cancel skips the file |
-| `UnsavedChangesDialog` | Shown before an HTML preview tab moves to a page that has unsaved edits in another tab (#124), via `showUnsavedChanges()` from `useDialog()`. Variant `save`: Don't save / Cancel / Save, focus on Save. Variant `conflict` (the file changed on disk): Discard my changes / Cancel, focus on Cancel. Escape is Cancel; a click outside does nothing |
+| `UnsavedChangesDialog` | Shown before one or more unsaved tabs close, before a quit, and before an HTML preview tab moves to a page that has unsaved edits in another tab (#124), via `showUnsavedChanges()` from `useDialog()`. Variant `save`: Don't save / Cancel / Save, focus on Save. Variant `conflict` (the file changed on disk): Discard my changes / Cancel, focus on Cancel. With several files, `changedOnDisk` names those that Save cannot write. Escape is Cancel; a held <kbd>Enter</kbd> and a click outside do nothing |
 | `TranscriptionDialog`, `DocumentImportDialog` | Media and document import – documented in their own sections below |
 
 ## Context Menu
@@ -261,7 +261,7 @@ VS Code-style hover and active indicators. A tab is as wide as its name; names a
 **Location**: `src/renderer/src/components/Tabs/EditorTab.tsx`
 
 Tab component of the source code tab (`SourceCodeTab`, with a `<>` icon) and the Markdown preview tab (`EditorTab`):
-- **Sizing**: As wide as its name (flex 1 1 auto), min 80px, max 300px
+- **Sizing**: As wide as its name (flex 1 1 auto), min 120px, max 300px
 - **Dirty indicator**: Filled circle when file has unsaved changes; it takes no width, so a tab does not move when it shows
 - **Close button**: X icon, confirmation dialog for dirty files
 - **Middle-click close**: Standard browser tab behavior
@@ -352,21 +352,25 @@ console.log('Visible:', leftActivePanel === 'project')
 
 ## Quit confirmation
 
-Prompts user before quitting when there are unsaved changes or active terminal sessions.
+Asks before the window closes or Erfana quits while a tab has unsaved changes or a terminal is busy. Every way out asks the same questions: the close button, the app menu, the keyboard, the Dock and "Restart".
 
-### Trigger conditions
+Main asks only a page that says it listens (`quit:listening`). On the recovery screen and while the window still starts, nobody can answer, so Erfana closes without a question.
 
-| Condition | Dialog shown |
-|-----------|--------------|
-| Unsaved editor changes | "Unsaved changes" dialog |
-| Active terminal session | "Active terminal session" dialog |
-| Both conditions | "Unsaved changes and active terminal" dialog |
-| Neither | App quits immediately |
+### The questions, in order
 
-### Dialog options
+| Condition | Question | Buttons |
+|-----------|----------|---------|
+| Files with unsaved changes (one question for all of them) | **Save changes to {file}?**, or **Save changes to N files?** with their names | **Don't save**, **Cancel**, **Save** (first focus) |
+| A tab with unsaved changes whose file changed on disk | **Discard your changes to {file}?** – no Save, because it would overwrite the newer file | **Discard my changes**, **Cancel** (first focus) |
+| A busy terminal, after the tabs | **Active terminal session** | **Cancel** (first focus), **Quit** |
+| None of these | None – Erfana quits at once | – |
 
-- **Quit**: Close app without saving (a danger prompt, so it opens with focus on Cancel; Enter presses the focused button)
-- **Cancel**: Stay in app
+- **Nothing is written before the last answer.** Autosave is held while the questions are open, and **Cancel** on any of them keeps Erfana open and every tab as it was.
+- **A failed save keeps Erfana open.** So does a save that takes over 10 seconds (`FLUSH_TAB_TIMEOUT_MS`), and a file that changed on disk in the meantime. The error **Could not save {file}** names the file, and the text stays in its tab; saving it there shows the reason. For a file that changed on disk the error is **Not saved**, and it asks the user to choose a version in the tab.
+- **Some of several files changed on disk:** the question names them and says that they cannot be saved here.
+- **Two files with one name** show their folder in the project (`docs/README.md`). A unique name stays short. Closing several tabs does the same.
+- **A second click on the close button** does nothing while a question is open or a save runs, unless the window hangs or its renderer is gone.
+- **An unexpected error** quits only when nothing is unsaved. Otherwise Erfana stays open and shows **Erfana did not quit**.
 
 Escape closes only the dialog on top, so dismissing the quit prompt during a transcription or document import does not also cancel the job (#229).
 
@@ -382,9 +386,13 @@ Terminal is considered "active" when:
 | Component | Location |
 |-----------|----------|
 | Quit handler hook | `src/renderer/src/hooks/useQuitHandler.ts` |
-| Helper functions | `src/renderer/src/utils/quitHelpers.ts` |
+| Questions and saves for unsaved tabs | `src/renderer/src/utils/quitUnsavedTabs.ts` |
+| File names in questions and messages | `src/renderer/src/utils/tabFileLabels.ts` |
+| Terminal activity and messages | `src/renderer/src/utils/quitHelpers.ts` |
+| Dialog | `src/renderer/src/components/Dialog/UnsavedChangesDialog.tsx` |
 | IPC handlers | `src/main/ipc/quit-handlers.ts` |
-| Main process | `src/main/index.ts` (before-quit event) |
+| Main process: asks before a close and a quit | `src/main/quitQuestion.ts` |
+| Main process: shutdown steps | `src/main/appShutdown.ts` (`runAppShutdown`) |
 
 ---
 

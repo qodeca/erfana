@@ -101,6 +101,12 @@ describe('markdown-image:read', () => {
     expect(result.version).toMatch(/^\d+:\d+:\d+:\d+$/)
   })
 
+  it('returns an image from a dot folder like any other', async () => {
+    mkdirSync(join(tmp, '.claude'))
+    writeFileSync(join(tmp, '.claude', 'pixel.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    expect(await call({ filePath: join(tmp, '.claude', 'pixel.png') })).toMatchObject({ status: 'ok' })
+  })
+
   it('returns an SVG as an image/svg+xml data URL for an <img>, never as markup', async () => {
     const result = (await call({ filePath: join(tmp, 'assets', 'icon.svg') })) as any
     expect(result.status).toBe('ok')

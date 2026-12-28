@@ -4,7 +4,7 @@ Erfana previews `.html` files as a **running page** – a live view that execute
 
 For the full threat model and the risks knowingly accepted, see [Security § HTML preview](../security.md#html-preview). This page cross-references that section rather than repeating it.
 
-> **Planned change – approved, not built.** [Spec 026](../../specs/spec-t4-026-open-preview-limits/requirements/01-overview.md) replaces several rules on this page. Every project `.html` will preview, including dot, gitignored and build folders; one in `.git` or another secret folder asks first. A page will be able to read every project file except a secret block list ([026-FR-003](../../specs/spec-t4-026-open-preview-limits/requirements/02-requirements.md#026-fr-003-secret-block-list)). HTML outside the project will preview after a per-folder confirm. It also covers web frames, the live-preview limit, the on/off setting and SVG. Until it ships, this page describes the current behaviour. Build against the spec's rules (026-FR-001 to 026-FR-030 in [02-requirements.md](../../specs/spec-t4-026-open-preview-limits/requirements/02-requirements.md)), not against this page.
+> **Planned change – approved, partly built.** Built: files in dot folders preview and load, except [the closed paths](#closed-paths). The rest of [spec 026](../../specs/spec-t4-026-open-preview-limits/requirements/01-overview.md) will replace more rules on this page. Every project `.html` will preview, including gitignored and build folders; one in `.git` or another secret folder asks first. A page will be able to read every project file except a secret block list ([026-FR-003](../../specs/spec-t4-026-open-preview-limits/requirements/02-requirements.md#026-fr-003-secret-block-list)). HTML outside the project will preview after a per-folder confirm. It also covers web frames, the live-preview limit, the on/off setting and SVG. Until it ships, this page describes the current behaviour. Build against the spec's rules (026-FR-001 to 026-FR-030 in [02-requirements.md](../../specs/spec-t4-026-open-preview-limits/requirements/02-requirements.md)), not against this page.
 
 ## What previews, what does not
 
@@ -16,7 +16,17 @@ For the full threat model and the risks knowingly accepted, see [Security § HTM
 
 **Build-dependent projects do not fully preview.** A page that needs a build step – `npm install`, a bundler, TypeScript, JSX, `node_modules` resolution – does not render its build-output parts. Those parts fail to load, and the failures are reported in the error badge rather than crashing the preview. This is documented behaviour, not a bug: the page runs as-is, with no build tooling behind it.
 
-**Some paths only ever open as source.** Files under `node_modules`, `dist`, `out`, `coverage`, `.git`, and any gitignored path open as source in the Monaco editor and never execute – including when opened from search results or the project tree. Source viewing of any `.html` is also available as a separate, explicit action, with html, css and js each highlighted by file type.
+**Some paths only ever open as source.** Files under `node_modules`, `dist`, `out` and `coverage`, the closed paths below, and gitignored files open as source in the Monaco editor and never execute – including when opened from search results or the project tree. A page in a dot folder such as `.claude/` previews like any other, also when git ignores it. Source viewing of any `.html` is also available as a separate, explicit action, with html, css and js each highlighted by file type.
+
+### Closed paths
+
+No page may open, frame or load these files. A folder name closes everything below it. The name that was asked for and the real file behind it are both checked. The rules are in `src/shared/previewClosedPaths.ts`.
+
+| Closed | Label in the failure badge |
+|---|---|
+| Secrets: `.git`, `.aws`, `.ssh`, `.npmrc`, `.yarnrc.yml`, `.netrc`; names that start with `.env` or `id_rsa`; keys and certificates such as `.pem`, `.key` and `.crt` | Blocked secret file |
+| Sign-in files, such as `.git-credentials`, `.mcp.json`, `.docker/config.json`, `.terraform/terraform.tfstate`, and the start files and history of a shell (`.zshrc`, `.bash_history`) | Blocked secret file |
+| Erfana's own `.erfana` folder | Excluded path, or Excluded frame |
 
 ## Links
 
@@ -43,8 +53,8 @@ Only a page that runs as a preview can open in place. A link to anything else �
 | `#section` on the same page | scrolls, as normal |
 | another `.html` in the project | opens as a running preview – in a new tab, or in this tab per the rules above |
 | a `.md`, an image, any other project file | opens in its usual panel |
-| a file under `node_modules/`, `dist/`, `out/` or `coverage/`, or gitignored | opens as **source** |
-| a dot-path – anything under `.git/`, a `.env` file | refused, and listed in the failure badge as an excluded path |
+| a file under `node_modules/`, `dist/`, `out/` or `coverage/`, or gitignored outside a dot folder | opens as **source** |
+| a [closed path](#closed-paths) – anything under `.git/`, a `.env` file | refused, and listed in the failure badge |
 | a path outside the project, or a missing file | refused, and listed in the failure badge |
 | `https:`, `http:`, `mailto:`, `tel:` | Erfana shows you the destination and asks before handing it to the operating system (your browser, mail or phone app) |
 | anything else, and `<a download>` | blocked, and listed in the failure badge |
@@ -87,7 +97,8 @@ A page can show other pages from the same project in an `<iframe>`.
 | a remote page (`https:` and so on), even from an approved host – hosts are approved for subresources, never as frames | Blocked remote frame |
 | a `data:` or `blob:` address | Blocked remote frame (only the scheme is listed) |
 | a path outside the project, or another preview's page | Frame escaped the project |
-| a file under `node_modules/`, `dist/` or another always-excluded folder, or a dot-path | Excluded frame |
+| a file under `node_modules/`, `dist/` or another always-excluded folder, or under `.erfana/` | Excluded frame |
+| a secret or sign-in file ([closed paths](#closed-paths)) | Blocked secret file |
 | a missing file | Missing local file |
 | a link inside a frame that already shows a page, to a remote or `data:` / `blob:` address | Blocked link in frame (scheme and host only) |
 
@@ -95,7 +106,7 @@ A page can show other pages from the same project in an `<iframe>`.
 
 **The `srcdoc` rule.** A `srcdoc` frame cannot be stopped before it loads, so one past a limit is **shown anyway** and listed once per page load – "srcdoc frame – shown anyway; the depth limit covers src frames only", or "10 srcdoc frames over the limit of 50 are shown anyway". This is accepted: the limits guard responsiveness, not security, and a `srcdoc` frame can load nothing its page could not load itself.
 
-**Gitignored pages can run inside a frame.** The gitignore rule decides only how a click in the tree or a link opens a file. A gitignored `.html` framed by a page runs there, while a link to the same file still opens it as source.
+**Gitignored pages can run inside a frame.** The gitignore rule decides only how a click in the tree or a link opens a file. A gitignored `.html` framed by a page runs there, while a link to the same file still opens it as source, unless it is in a dot folder.
 
 **A file that is itself a symlink is not served.** A frame whose `src` names a symlink is refused either way, and a stylesheet, script or image the page asks for by a symlinked name does not load either. A symlinked *folder* inside the project works, and one that leads out of the project is still refused as an escape.
 
@@ -148,6 +159,10 @@ Speed is kept, not changed, by #478: the gate is that the median save-to-visible
 - **Zoom applies to the page, not the panel.** Cmd/Ctrl-plus, minus and 0 over a preview, or the **View** menu, zoom the previewed page the way a browser does. Each preview keeps its own zoom level, including across a sleep and wake.
 - **Every live preview carries a toolbar above the page.** It is Erfana's own interface, in the same shape as the toolbar above a Markdown file, and it sits in an area the page cannot draw on – the page is laid out below it, not over it. From left to right it holds **Select mode** (when comments are on – since #530 the first icon, as in the other two tabs), **Back** and the **Open links in this tab** toggle (see [Links](#links)), a **Find** button, the other comment button (**Comments**, when comments are on – see [Comments](#comments)), the permission chip described under [Network allowlist](#network-allowlist), the **Open in a browser tab**, **Open in default browser** and **Export to PDF** buttons, and **Open as source**, always last; in a narrow panel (below 510px) Export to PDF and the two browser buttons leave the row, while Find and Open as source stay. It is also where Erfana asks you about the page: "Approve this host?" is asked in the toolbar, above the page, rather than in a message beside it. The toolbar used to name itself – it read "Preview – content below is not Erfana" and had a bright 2px line under it. Both were removed when it became a conventional toolbar, so **nothing on screen now tells you where Erfana stops and the previewed page starts**. What you can still rely on: Erfana never asks for a password or an API key inside a preview, and anything that appears *inside* the page area – including a dialog that looks like Erfana's – is the page, not Erfana.
 - **Notifications move rather than hide the page.** A message in the corner shifts itself clear of a running preview instead of blanking it, so you can read the page and answer a prompt at the same time. If the window is too small for it to fit clear, the preview hides instead – a prompt must never sit underneath somebody else's page.
+
+## Message boxes of a page
+
+`alert`, `confirm` and `prompt` do nothing in a preview. The page runs in a sandbox that does not allow message boxes, so the call returns at once, as if you had cancelled the box. This is on purpose: a message box would lock the whole Erfana window.
 
 ## Find, export, and the off-switch
 

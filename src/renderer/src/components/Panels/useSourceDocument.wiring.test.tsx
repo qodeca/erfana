@@ -82,6 +82,30 @@ describe('useSourceDocument wiring', () => {
     ])
   })
 
+  it('⌘S writes nothing while the tab is held, a save by id does, and ⌘S works again after the last hold', async () => {
+    const hook = await open()
+    const userSave = async (): Promise<boolean> => {
+      let saved = false
+      await act(async () => void (saved = await hook.result.current.save('user')))
+      return saved
+    }
+    type(hook, 'two\n')
+    // Two questions about the same tab: the first answer does not end the hold
+    const releases = [editorSaveRegistry.holdAutosave(ID), editorSaveRegistry.holdAll()]
+    expect(await userSave()).toBe(false)
+    act(() => releases[0]())
+    expect(await userSave()).toBe(false)
+    expect(tab.disk.content(PATH)).toBe('one\n')
+
+    await act(async () => void (await editorSaveRegistry.save(ID))) // a project switch saves the words
+    expect(tab.disk.content(PATH)).toBe('two\n')
+
+    act(() => releases[1]())
+    type(hook, 'three\n')
+    expect(await userSave()).toBe(true)
+    expect(tab.disk.content(PATH)).toBe('three\n')
+  })
+
   it('a failed write is logged with its reason, and without the folders of the user', async () => {
     const logged = vi.spyOn(logger, 'error').mockImplementation(() => {})
     const hook = await open()

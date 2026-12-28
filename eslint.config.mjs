@@ -119,6 +119,7 @@ const RENDERER_PATTERN_OWNERS = [
 // presence check that answers only whether a bridge is there
 const RENDERER_GATEWAY_FILES = [
   'src/renderer/src/services/fileGateway.ts',
+  'src/renderer/src/services/appMenuGateway.ts',
   'src/renderer/src/services/terminalGateway.ts',
   'src/renderer/src/services/fileWatchGateway.ts',
   'src/renderer/src/services/directoryWatchGateway.ts',

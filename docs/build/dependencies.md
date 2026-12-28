@@ -58,7 +58,7 @@ The app is packed into `app.asar`; native addons and executables are listed file
 "postinstall": "patch-package && node scripts/install-engine.mjs && node scripts/install-app-deps.mjs"
 ```
 
-`patch-package` applies the committed `patches/node-pty+1.1.0.patch` (two hardened-Windows-11 build failures), `scripts/install-engine.mjs` downloads the engine build that `electron-engine.lock.json` pins for this platform and checks its hash ([own Electron build](#erfanas-own-electron-build-engine-lock)), then `scripts/install-app-deps.mjs` rebuilds native modules for that build's version and ABI ([own Electron build](#erfanas-own-electron-build-engine-lock)).
+`patch-package` applies the committed `patches/node-pty+1.1.0.patch` (two hardened-Windows-11 build failures) and the [Markdown parser patches](#markdown-parser-patches), `scripts/install-engine.mjs` downloads the engine build that `electron-engine.lock.json` pins for this platform and checks its hash ([own Electron build](#erfanas-own-electron-build-engine-lock)), then `scripts/install-app-deps.mjs` rebuilds native modules for that build's version and ABI ([own Electron build](#erfanas-own-electron-build-engine-lock)).
 
 Because `electron-builder.yml` sets **`npmRebuild: false`**, the packager does *not* rebuild from source during packaging. Two consequences fall out of that, both handled in the `afterPack` hook:
 
@@ -105,6 +105,21 @@ main: {
 Setting `externalizeDeps: false` for `main` would ask Rollup to inline native `.node` addons into the main bundle, which cannot work. The dependencies stay external and ship in `app/node_modules/`.
 
 The deferred high advisories in this chain ([issue #39](https://github.com/qodeca/erfana/issues/39) — `@llamaindex/liteparse` 1.x and its `sharp`) are cleared by the 2.x upgrade; neither `sharp` nor `@llamaindex/liteparse` 1.x is a production dependency any more.
+
+---
+
+## Markdown parser patches
+
+`patch-package` also applies four patches to the Markdown parser:
+
+- `patches/micromark+4.0.3.patch`
+- `patches/mdast-util-from-markdown+2.0.3.patch`
+- `patches/vfile-location+5.0.3.patch`
+- `patches/hast-util-raw++parse5+7.3.0.patch` (the parse5 inside `hast-util-raw`)
+
+Each replaces a step whose time grew with the square of the text, which froze the preview of a long document. The output is the same. `scripts/markdown-parser-patches.test.mjs` checks that the patches are applied, that they give the same tree as the original code, and that the work grows in line with the text.
+
+The version is part of the file name. After an upgrade of one of these packages, make its patch again, or drop the patch and its test cases if the package fixed the step. The patched code is MIT.
 
 ---
 

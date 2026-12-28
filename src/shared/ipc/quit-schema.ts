@@ -14,6 +14,12 @@ export const QuitConfirmResponseSchema = z.object({
 })
 export type QuitConfirmResponse = z.infer<typeof QuitConfirmResponseSchema>
 
+// Sent by the renderer: whether it hears `quit:requested`, so main knows if somebody can answer
+export const QuitListeningSchema = z.object({
+  listening: z.boolean()
+})
+export type QuitListening = z.infer<typeof QuitListeningSchema>
+
 /**
  * Shared contract for the preload `quit` bridge.
  *
@@ -25,4 +31,6 @@ export interface QuitBridge {
   onQuitRequested(callback: (data: { reason?: string }) => void): () => void
   /** Fire-and-forget: `true` to quit, `false` to cancel. */
   sendQuitResponse(proceed: boolean): void
+  /** Fire-and-forget: whether this page answers `onQuitRequested`. Main quits without a question while nobody does. */
+  setQuitListening(listening: boolean): void
 }

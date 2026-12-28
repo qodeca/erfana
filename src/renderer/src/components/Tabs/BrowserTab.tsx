@@ -17,6 +17,8 @@
  *   page's own icon, so a site icon drawn to look like a file icon cannot
  *   make the tab read as an editor tab. With no site icon the mark stands
  *   alone (the design's generic icon).
+ * - **A waiting page box** (H-06): while the page's `alert` or `confirm` waits
+ *   in a tab that is not in front, a dot marks the tab and its name says so.
  * - Close, middle-click close and the shared tab context menu, as the
  *   preview tab has. Closing asks main first (the page may ask to stay,
  *   025-FR-058); the editor tab goes when main reports the tab closed.
@@ -29,6 +31,8 @@ import { isKeyboardMenuEcho } from '../ContextMenu/contextMenuKey'
 import { useTabContextMenu } from './useTabContextMenu'
 import { useTabMenuKey } from './useTabMenuKey'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
+import { useBrowserChromeStore } from '../../stores/useBrowserChromeStore'
+import { DOCKVIEW_PANEL_VISIBLE, useDockviewValue } from '../../hooks/useDockviewValue'
 import { requestBrowserPanelClose } from '../../services/browser/browserTabLifecycle'
 import type { BrowserPanelParams } from '../../utils/openBrowserTab'
 import { fittedText } from '../../../../shared/browser/originFormat'
@@ -53,6 +57,12 @@ export function BrowserTab(props: IDockviewPanelHeaderProps<BrowserPanelParams>)
     const tabId = s.tabByPanel.get(panelId)
     return tabId === undefined ? undefined : s.byTab.get(tabId)
   })
+  const inFront = useDockviewValue(api, DOCKVIEW_PANEL_VISIBLE)
+  const tabId = useBrowserTabStore(s => s.tabByPanel.get(panelId))
+  const asking = useBrowserChromeStore(
+    s => tabId !== undefined && s.rows.get(tabId)?.some(shown => shown.row.kind === 'pageDialog') === true
+  )
+  const waiting = asking && !inFront
   const state = entry?.state ?? null
   const label = tabLabel(state)
   const loading = state?.loading === true
@@ -112,6 +122,7 @@ export function BrowserTab(props: IDockviewPanelHeaderProps<BrowserPanelParams>)
         data-testid={BROWSER_TEST_IDS.EDITOR_TAB}
         data-panel-id={panelId}
       >
+        {waiting && <span className="erf-brw-tab__waiting" aria-hidden="true" />}
         <span className="erf-brw-tab__kind">
           <Globe {...ICON} />
         </span>
@@ -134,6 +145,7 @@ export function BrowserTab(props: IDockviewPanelHeaderProps<BrowserPanelParams>)
             </bdi>
           )}
         </span>
+        {waiting && <span className="erf-brw-tab__waiting-name">, the page is asking something</span>}
         <button
           type="button"
           className="erf-brw-tab__close"

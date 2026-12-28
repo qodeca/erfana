@@ -249,13 +249,22 @@ export function hardenBrowserSession(session: HardenableSession, options: Harden
   hardened.add(session)
 }
 
-/** The per-page part: the Bluetooth chooser is a `webContents` event. */
+/**
+ * Node warns of a leak from the 11th listener of one event. A tab has eleven of `did-navigate` by design – one per
+ * feature, added once and gone with the tab – so the limit leaves room for them and still catches a real leak.
+ */
+const PAGE_MAX_LISTENERS = 20
+
+/** The per-page part: the listener limit, and the Bluetooth chooser, which is a `webContents` event. */
 export function hardenBrowserContents(contents: {
+  // Optional so a small test double fits; a real page always has it.
+  setMaxListeners?(count: number): unknown
   on(
     event: 'select-bluetooth-device',
     listener: (event: { preventDefault(): void }, devices: unknown[], callback: (deviceId: string) => void) => void
   ): unknown
 }): void {
+  contents.setMaxListeners?.(PAGE_MAX_LISTENERS)
   contents.on('select-bluetooth-device', (event, _devices, callback) => {
     event.preventDefault()
     callback('')

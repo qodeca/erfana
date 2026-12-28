@@ -19,11 +19,13 @@ HTML preview runs a project page with its CSS and JavaScript in a sandboxed view
 
 ## Opening and limits
 
-**What it does:** Select an HTML file to run it. Files in `node_modules`, `dist`, `out`, `coverage` or `.git`, git-ignored files, and files outside the project open as source. At most three pages run at once; other previews freeze to a still image until active again. **How to reach it:** select a project `.html` file. See [the walkthrough](../how-to/preview-an-html-page.md).
+**What it does:** Select an HTML file to run it. Files in `node_modules`, `dist`, `out`, `coverage` or `.git`, git-ignored files outside a dot folder, and files outside the project open as source. At most three pages run at once; other previews freeze to a still image until active again. **How to reach it:** select a project `.html` file. See [the walkthrough](../how-to/preview-an-html-page.md).
 
 A Markdown preview is static: its sanitizer removes scripts, event handlers and iframes. An HTML preview runs the page's own scripts. Pages that need a build step or a dev server do not run as-is. A bare import such as `import 'react'` fails and shows as **Unresolved import** in Preview issues.
 
-A page in a dot-prefixed folder, such as `.claude/` or `.agents/`, does not load. The preview refuses any path with a segment that starts with a dot, and Preview issues shows **Excluded path**. The same applies to files the page loads from such folders.
+A page in a dot folder, such as `.claude/` or `.agents/`, runs like any other page. A page can never open or load files that can hold secrets, such as `.env`, `.git`, `.ssh`, keys and sign-in files: Preview issues then shows **Blocked secret file**. The full list is in [closed paths](../../html-preview/README.md#closed-paths).
+
+Message boxes of the page (`alert`, `confirm` and `prompt`) do nothing here. To see them, open the page in a browser.
 
 Related issues: [#74](https://github.com/qodeca/erfana/issues/74), [#234](https://github.com/qodeca/erfana/issues/234), [#254](https://github.com/qodeca/erfana/issues/254).
 

@@ -16,6 +16,8 @@ import { BrowserTab } from './BrowserTab'
 import { NewBrowserTabButton } from './NewBrowserTabButton'
 import { APP_TOOLTIP_HOVER_DELAY_MS } from '../Tooltip/useAppTooltip'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
+import { useBrowserChromeStore } from '../../stores/useBrowserChromeStore'
+import type { StripRow } from '../../../../shared/ipc/browser-tab-schema'
 import type { BrowserPanelParams } from '../../utils/openBrowserTab'
 import { browserState } from '../Panels/BrowserPanel/__test__/browserState'
 import { fakeOriginLayout } from '../Panels/BrowserPanel/__test__/originFitLayout'
@@ -33,9 +35,9 @@ vi.mock('../../utils/openBrowserTab', async (importOriginal) => ({
 const PANEL = 'browser-panel-1'
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
-function renderTab(): { close: ReturnType<typeof vi.fn> } {
+function renderTab(visibility: object = {}): { close: ReturnType<typeof vi.fn> } {
   const close = vi.fn()
-  const props = { params: { panelId: PANEL }, api: { id: PANEL, close } } as unknown as IDockviewPanelHeaderProps<BrowserPanelParams>
+  const props = { params: { panelId: PANEL }, api: { id: PANEL, close, ...visibility } } as unknown as IDockviewPanelHeaderProps<BrowserPanelParams>
   render(<BrowserTab {...props} />)
   return { close }
 }
@@ -52,6 +54,7 @@ afterEach(() => {
   vi.clearAllMocks()
   project.path = '/proj'
   useBrowserTabStore.setState({ byTab: new Map(), tabByPanel: new Map(), unhosted: new Map() })
+  useBrowserChromeStore.setState({ rows: new Map() })
 })
 
 describe('BrowserTab', () => {
@@ -93,6 +96,51 @@ describe('BrowserTab', () => {
     fireEvent.contextMenu(tab)
     expect(screen.getByTestId('context-menu')).toBeInTheDocument()
     fireEvent.dragStart(tab)
+  })
+})
+
+describe('BrowserTab – a page box waits (H-06)', () => {
+  const ASKING = ', the page is asking something'
+  const dot = (): Element | null => document.querySelector('.erf-brw-tab__waiting')
+  const strip = (kind: StripRow['kind'], tabId = 'browser-tab-1'): void =>
+    act(() => useBrowserChromeStore.getState().applyStrip({ tabId, op: 'add', row: { requestId: 'r1', kind, text: 'Hello', answers: ['ok'], takesFocus: false } }))
+
+  it('marks a tab that is not in front, until the box is answered', () => {
+    renderTab({ isVisible: false })
+    host({ title: 'Docs' })
+    expect(dot()).toBeNull()
+    strip('pageDialog')
+    expect(dot()).toHaveAttribute('aria-hidden', 'true')
+    expect(document.querySelector('.erf-brw-tab')).toHaveTextContent(`Docs${ASKING}`)
+    act(() => useBrowserChromeStore.getState().applyStrip({ tabId: 'browser-tab-1', op: 'withdraw', requestId: 'r1' }))
+    expect(dot()).toBeNull()
+    expect(document.querySelector('.erf-brw-tab')).not.toHaveTextContent(ASKING)
+  })
+
+  it('goes when the tab comes to the front: the row itself shows', () => {
+    let report = (_event: { isVisible: boolean }): void => undefined
+    renderTab({
+      isVisible: false,
+      onDidVisibilityChange: (listener: typeof report) => {
+        report = listener
+        return { dispose: vi.fn() }
+      }
+    })
+    host()
+    strip('pageDialog')
+    expect(dot()).not.toBeNull()
+    act(() => report({ isVisible: true }))
+    expect(dot()).toBeNull()
+  })
+
+  it.each([
+    ['another kind of row', () => strip('permission')],
+    ['a box of another tab', () => strip('pageDialog', 'browser-tab-2')]
+  ])('is not shown for %s', (_name, arrive) => {
+    renderTab({ isVisible: false })
+    host()
+    arrive()
+    expect(dot()).toBeNull()
   })
 })
 

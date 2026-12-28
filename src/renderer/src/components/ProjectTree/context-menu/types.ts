@@ -67,18 +67,24 @@ export interface Dialogs {
     itemType: 'file' | 'directory'
     parentPath: string
     existingNames: string[]
+    /** Asked before the dialog closes; see `withNameCheck` */
+    isNameTaken?: (name: string) => Promise<boolean>
   }) => Promise<string | null>
   showNewFile: (opts: {
     title: string
     message: string
     parentPath: string
     inputPlaceholder?: string
+    /** Asked before the dialog closes; see `withNameCheck` */
+    isNameTaken?: (name: string) => Promise<boolean>
   }) => Promise<string | null>
   showNewFolder: (opts: {
     title: string
     message: string
     parentPath: string
     inputPlaceholder?: string
+    /** Asked before the dialog closes; see `withNameCheck` */
+    isNameTaken?: (name: string) => Promise<boolean>
   }) => Promise<string | null>
 }
 
@@ -109,6 +115,11 @@ export interface MenuContext {
     error: unknown,
     op: 'rename' | 'paste' | 'move' | 'delete' | 'create'
   ) => string
+  /**
+   * Runs a rename or a move so that the open tabs of the item follow it to its
+   * new path (`moveWithOpenTabs`); `newPathOf` reads that path from the answer.
+   */
+  moveWithTabs: <T>(oldPath: string, move: () => Promise<T>, newPathOf: (answer: T) => string | undefined) => Promise<T>
   // For rename duplicate checking
   getSiblingNames: (nodePath: string, currentName: string) => string[]
   // For file import command

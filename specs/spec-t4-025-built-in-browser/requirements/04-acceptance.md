@@ -563,7 +563,7 @@ All cases run on local `*.test` fixtures on the sealed test network; the gazeta.
 ### 025-AC-075: Page dialogs and leave-page prompt
 
 **Tests:** 025-FR-058
-**Given** a page that calls `alert` three times, **then** each shows as the engine's native dialog (S-10), the hang notice does not appear while one is open, and `prompt()` is not an Erfana surface. **Given** a page with a `beforeunload` handler, **when** the user presses Ctrl/Cmd+W, **then** "Leave this page?" appears; **Stay** keeps the tab, **Leave** closes it. **When** the page's file input is clicked, **then** the OS file chooser opens (stubbed); Erfana adds no print surface (`window.print()` is the engine's; S-32); quitting Erfana with a `beforeunload` page open runs no leave-page prompt (S-31); no dictionary download is requested, and on Linux spell check is off (S-4).
+**Given** a page that calls `alert` three times, **then** each shows as a row in the strip with **Close**, the third row offers "Don't let this page show more dialogs", the rest of Erfana stays usable, the hang notice does not appear while a row is open, and `prompt()` is not supported. **Given** a page with a `beforeunload` handler, **when** the user presses Ctrl/Cmd+W, **then** "Leave this page?" appears; **Stay** keeps the tab, **Leave** closes it. **When** the page's file input is clicked, **then** the OS file chooser opens (stubbed); Erfana adds no print surface (`window.print()` is the engine's; S-32); quitting Erfana with a `beforeunload` page open runs no leave-page prompt (S-31); no dictionary download is requested, and on Linux spell check is off (S-4).
 
 ### 025-AC-076: Load-error page and Reload
 

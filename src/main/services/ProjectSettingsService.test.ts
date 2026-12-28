@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { ProjectSettingsService } from './ProjectSettingsService'
-import { ErrorCode } from '../../shared/errors'
+import { ErrorCode, type AppError } from '../../shared/errors'
 import { DEFAULT_WATCHER_IGNORE_PATTERNS, DEFAULT_TREE_HIDDEN_PATTERNS } from '../../shared/constants'
 
 // Mock fs/promises
@@ -176,6 +176,16 @@ describe('ProjectSettingsService', () => {
         await expect(service.loadSettings('/project')).rejects.toMatchObject({
           code: ErrorCode.PROJECT_SETTINGS_INVALID_JSON
         })
+      })
+
+      it('malformed JSON: the message is one plain sentence, and the parser error is only on the cause', async () => {
+        vi.mocked(readFile).mockResolvedValue('{ "secret-word": oops }')
+
+        const error = await service.loadSettings('/home/me/project').catch((e: unknown) => e as AppError)
+
+        // The user reads this text as it is: no path, no words of the parser
+        expect((error as AppError).message).toBe('Project settings file contains invalid JSON')
+        expect((error as AppError).originalError).toBeInstanceOf(SyntaxError)
       })
 
       it('throws PROJECT_SETTINGS_VALIDATION_FAILED for invalid mode', async () => {

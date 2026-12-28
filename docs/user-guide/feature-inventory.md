@@ -45,13 +45,14 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | APP-08 | New Window: a separate instance; a project already open elsewhere focuses that window | all | M/utils/spawnNewInstance.ts, M/services/ProjectLockService.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
 | APP-09 | Dock menu New Window | M | M/index.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
 | APP-10 | New Window on the app icon: jump list (Windows), icon menu (Linux) | W, L | M/index.ts, electron-builder.yml | [reference/windows-differences](./reference/windows-differences.md#keyboard-and-menus) |
-| APP-11 | Quit confirmation (unsaved changes and/or busy terminal) | all | R/hooks/useQuitHandler.ts, R/utils/quitHelpers.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
+| APP-11 | Quit confirmation: Save / Don't save / Cancel once for all unsaved files, then a question about a busy terminal; a failed save keeps Erfana open | all | R/hooks/useQuitHandler.ts, R/utils/quitUnsavedTabs.ts, R/utils/quitHelpers.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
 | APP-12 | Autosave: 2 s after typing stops, at least every 30 s; not a setting | all | R/components/Panels/useSourceDocument.ts | [reference/files-erfana-keeps](./reference/files-erfana-keeps.md#autosave) |
 | APP-13 | File changed on disk: Reload from Disk / Keep My Version | all | R/components/FileConflictNotification/ | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
 | APP-14 | Crash screen: Restart Erfana, Open logs folder, error details, copy | all | R/components/RootErrorBoundary/RootErrorFallback.tsx | [reference/troubleshooting](./reference/troubleshooting.md#erfana-stopped-unexpectedly) |
 | APP-15 | Panel "unavailable" state after a panel error | all | PanelErrorBoundary | [reference/troubleshooting](./reference/troubleshooting.md#panel-unavailable) |
 | APP-16 | Logs in `~/.erfana/logs/`, kept 7 days, at most 5 older files per log; `crash.log`; Open from Settings | all | M/services/LoggingService.ts | [reference/files-erfana-keeps](./reference/files-erfana-keeps.md#logs) |
 | APP-17 | Tabs: close, middle-click close, unsaved marker, "(deleted)" | all | R/components/Tabs/ | [reference/the-erfana-window](./reference/the-erfana-window.md#tabs) |
+| APP-22 | **Hidden tabs** button at the end of the tab strip: a list of the tabs that are not fully in view | all | R/components/DockLayout/components/TabOverflowMenu.tsx | [reference/the-erfana-window](./reference/the-erfana-window.md#tabs) |
 | APP-18 | No auto-update: new versions come from GitHub Releases | all | (no updater in M/) | [reference/files-erfana-keeps](./reference/files-erfana-keeps.md#new-versions) |
 | APP-19 | Toasts: errors and actionable toasts stay until closed, warnings at least 8 s, pause on hover or focus, Esc closes, repeats show "×N", at most 5 sticky | all | R/components/Toast/toastDwell.ts, toastStack.ts | [reference/troubleshooting](./reference/troubleshooting.md#error-messages) |
 | APP-20 | Project switch or close saves edited tabs first; asks only about tabs that could not be saved | all | R/components/ProjectTree/switchHelpers.ts | [reference/the-erfana-window](./reference/the-erfana-window.md#welcome-and-home) |
@@ -89,7 +90,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | ED-04 | Find bar: next/previous, case sensitive, whole word | all | R/components/Search/SearchBar.tsx | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
 | ED-05 | Statistics bar: words, characters, lines, reading time, selection | all | R/components/Panels/DocumentStatsBar.tsx | [reference/editor](./reference/editor.md#statistics-bar) |
 | ED-06 | Editor right-click menu: prompt templates, Cut, Copy, Paste, Delete | all | R/components/ContextMenu/EditorContextMenu.tsx | [reference/menus](./reference/menus.md#editor-and-preview-context-menus) |
-| ED-08 | Unsaved-changes prompt on closing a tab | all | R/utils/closeUnsavedTab.ts | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
+| ED-08 | Save / Don't save / Cancel on closing a tab with unsaved changes | all | R/utils/closeUnsavedTab.ts | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
 | ED-09 | **Wrap lines** button: long lines scroll sideways until it is on; for this tab only | all | SourceCodeToolbar.tsx | [reference/editor](./reference/editor.md#source-code-tab) |
 
 ## Markdown preview and Mermaid
@@ -126,7 +127,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | ID | Feature | Platforms | Source | Guide section |
 |---|---|---|---|---|
 | HP-01 | Live page with CSS and JavaScript; 3 run at once, others freeze to a still | all | M/services/preview/, S/constants.ts | [how-to/preview-an-html-page](./how-to/preview-an-html-page.md#open-and-navigate-a-page) |
-| HP-02 | Files in node_modules, dist, out, coverage, .git or gitignored open as source | all | M/services/preview/previewExclusion.ts | [reference/html-preview](./reference/html-preview.md#opening-and-limits) |
+| HP-02 | Files in node_modules, dist, out or coverage, git-ignored files outside a dot folder, secret files and `.erfana` open as source; other dot folders preview | all | M/services/preview/previewExclusion.ts, S/previewClosedPaths.ts | [reference/html-preview](./reference/html-preview.md#opening-and-limits) |
 | HP-03 | Toolbar: Back, Open links in this tab, Find, permission chip, Open as source, Open in default browser, Export to PDF | all | HtmlPreviewPanel/components/ | [reference/html-preview](./reference/html-preview.md#toolbar-and-navigation) |
 | HP-04 | Remote-host permission: Allow → Confirm; saved per project; cannot be removed in the app (#86) | all | PreviewBandRow.tsx, PreviewBandConfirm.tsx | [how-to/preview-an-html-page](./how-to/preview-an-html-page.md#open-and-navigate-a-page) |
 | HP-05 | Preview issues list (script errors, blocked hosts, links, frames) | all | PreviewFailureBadge.tsx | [reference/html-preview](./reference/html-preview.md#find-issues-and-stopped-state) |

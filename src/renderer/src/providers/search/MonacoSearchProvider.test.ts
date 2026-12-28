@@ -8,7 +8,7 @@
  * Test groups:
  * - Constructor and initialization (2 tests)
  * - search() - basic functionality (6 tests)
- * - search() - special character escaping (3 tests)
+ * - search() - special characters stay as typed (4 tests)
  * - search() - options handling (3 tests)
  * - search() - error handling (4 tests)
  * - navigateTo() (5 tests)
@@ -155,6 +155,19 @@ describe('MonacoSearchProvider', () => {
       expect(results).toEqual([])
     })
 
+    it('takes the old highlights away when a later search finds nothing', async () => {
+      mockModel.findMatches.mockReturnValueOnce([
+        { range: { startLineNumber: 1, startColumn: 1, endColumn: 5 } }
+      ] as monaco.editor.FindMatch[])
+      await provider.search('test', { caseSensitive: false, wholeWord: false })
+      provider.updateCurrentMatch(0)
+
+      mockModel.findMatches.mockReturnValueOnce([])
+      await provider.search('testx', { caseSensitive: false, wholeWord: false })
+
+      expect(mockEditor.deltaDecorations).toHaveBeenLastCalledWith(['decoration-1', 'decoration-2'], [])
+    })
+
     it('returns empty array when query is empty', async () => {
       const results = await provider.search('', { caseSensitive: false, wholeWord: false })
 
@@ -200,32 +213,40 @@ describe('MonacoSearchProvider', () => {
     })
   })
 
-  describe('search() - special character escaping', () => {
-    it('escapes regex special characters in query', async () => {
+  describe('search() - special characters stay as typed (DT-004)', () => {
+    it('does not escape a dot, a star or a question mark', async () => {
       mockModel.findMatches.mockReturnValue([])
 
       await provider.search('test.*?', { caseSensitive: false, wholeWord: false })
 
       const calls = mockModel.findMatches.mock.calls[0]
-      expect(calls[0]).toBe('test\\.\\*\\?')
+      expect(calls[0]).toBe('test.*?')
     })
 
-    it('escapes all regex metacharacters', async () => {
+    it('does not escape brackets, a plus or parentheses', async () => {
       mockModel.findMatches.mockReturnValue([])
 
       await provider.search('[test]+()', { caseSensitive: false, wholeWord: false })
 
       const calls = mockModel.findMatches.mock.calls[0]
-      expect(calls[0]).toBe('\\[test\\]\\+\\(\\)')
+      expect(calls[0]).toBe('[test]+()')
     })
 
-    it('escapes backslashes and dollar signs', async () => {
+    it('does not escape backslashes or dollar signs', async () => {
       mockModel.findMatches.mockReturnValue([])
 
       await provider.search('$test\\path', { caseSensitive: false, wholeWord: false })
 
       const calls = mockModel.findMatches.mock.calls[0]
-      expect(calls[0]).toBe('\\$test\\\\path')
+      expect(calls[0]).toBe('$test\\path')
+    })
+
+    it('searches for text, not for a regular expression', async () => {
+      mockModel.findMatches.mockReturnValue([])
+
+      await provider.search('a.b', { caseSensitive: false, wholeWord: false })
+
+      expect(mockModel.findMatches.mock.calls[0][2]).toBe(false) // isRegex
     })
   })
 
@@ -303,6 +324,21 @@ describe('MonacoSearchProvider', () => {
 
       expect(logger.warn).toHaveBeenCalledWith('MonacoSearchProvider: No model available')
       expect(results).toEqual([])
+    })
+
+    it('takes the old highlights away on error', async () => {
+      mockModel.findMatches.mockReturnValueOnce([
+        { range: { startLineNumber: 1, startColumn: 1, endColumn: 5 } }
+      ] as monaco.editor.FindMatch[])
+      await provider.search('test', { caseSensitive: false, wholeWord: false })
+      provider.updateCurrentMatch(0)
+
+      mockModel.findMatches.mockImplementationOnce(() => {
+        throw new Error('Search failed')
+      })
+      await provider.search('error', { caseSensitive: false, wholeWord: false })
+
+      expect(mockEditor.deltaDecorations).toHaveBeenLastCalledWith(['decoration-1', 'decoration-2'], [])
     })
 
     it('clears cached matches on error', async () => {

@@ -83,8 +83,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "title": "Before your first comment",
   },
   "KIND_COPY": {
-    "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.",
-    "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on Select mode and click an element.",
+    "drawerNone (a paragraph)": "No comments yet. Turn on Select mode, then click a paragraph or select some text.",
+    "drawerNone (an element)": "No comments yet. Turn on Select mode, then click an element or select some text.",
   },
   "REMOTE_PAGE_TOOLTIP": "You can't comment on this page: it isn't a file in this project",
   "SCRIPT_BUILT_TEXT": "This part is created by a script, so the comment is saved near it in the file.",
@@ -361,8 +361,8 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "title": "Before your first comment",
   },
   "KIND_COPY": {
-    "drawerNone (a paragraph)": "No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.",
-    "drawerNone (an element)": "No comments yet. Select some text and right-click, or turn on Select mode and click an element.",
+    "drawerNone (a paragraph)": "No comments yet. Turn on Select mode, then click a paragraph or select some text.",
+    "drawerNone (an element)": "No comments yet. Turn on Select mode, then click an element or select some text.",
   },
   "REMOTE_PAGE_TOOLTIP": "You can't comment on this page: it isn't a file in this project",
   "SCRIPT_BUILT_TEXT": "This part is created by a script, so the comment is saved near it in the file.",

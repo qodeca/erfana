@@ -19,9 +19,10 @@ import { ProjectTreeSection } from './sections/ProjectTreeSection'
 import { TerminalSection } from './sections/TerminalSection'
 import { GitStatusSection } from './sections/GitStatusSection'
 import { ImportToolsSection } from './sections/ImportToolsSection'
+import { useApiKeyField } from './useApiKeyField'
 import './SettingsOverlay.css'
 import { loggingGateway } from '../../services/loggingGateway'
-import { transcriptionGateway, whisperGateway } from '../../services/transcriptionGateway'
+import { whisperGateway } from '../../services/transcriptionGateway'
 import { utilsGateway } from '../../services/utilsGateway'
 
 // Small delay to ensure overlay is fully rendered before focusing
@@ -92,8 +93,16 @@ export function SettingsOverlay() {
     whisperPlatform === 'darwin' ||
     (whisperPlatform === 'win32' && whisperArch === 'x64')
 
-  // API key state for transcription section
-  const [hasApiKey, setHasApiKey] = useState(false)
+  const {
+    hasApiKey,
+    error: apiKeyError,
+    removeButtonRef,
+    onFieldKey,
+    onRemoveKey,
+    clearError: clearApiKeyError,
+    save: saveApiKey,
+    clear: clearApiKey
+  } = useApiKeyField(isOpen && settings?.transcription.backend === 'openai')
 
   // Whisper model management state
   const [installedModels, setInstalledModels] = useState<WhisperModel[]>([])
@@ -109,21 +118,9 @@ export function SettingsOverlay() {
   const downloadControlsRef = useRef<HTMLDivElement>(null)
   const downloadButtonRef = useRef<HTMLButtonElement>(null)
   const modelSelectRef = useRef<HTMLSelectElement>(null)
-  const [apiKeyError, setApiKeyError] = useState<string | null>(null)
 
   // Logs folder path for display in settings
   const [logsDir, setLogsDir] = useState<string>('')
-
-  /**
-   * Check if an API key is stored on overlay open.
-   * Avoids polling -- checks once when the overlay becomes visible.
-   */
-  useEffect(() => {
-    if (!isOpen) return
-    transcriptionGateway.hasApiKey()
-      .then((result) => setHasApiKey(result))
-      .catch(() => setHasApiKey(false))
-  }, [isOpen])
 
   /**
    * Load logs directory path when overlay opens.
@@ -204,7 +201,7 @@ export function SettingsOverlay() {
     let outcome: 'ready' | 'cancelled' | 'failed' = 'failed'
     try {
       // Ensure binary is available before downloading the model
-      const binaryResult = await whisperGateway.ensureBinary()
+      const binaryResult = await whisperGateway.ensureBinary(model)
       if (binaryResult.cancelled || (binaryResult.success && cancelRequested.current)) {
         outcome = 'cancelled'
         return
@@ -260,49 +257,6 @@ export function SettingsOverlay() {
     })
   }, [])
 
-  /**
-   * Save API key on input blur.
-   * Stores the key via the preload bridge and updates the local state.
-   */
-  const handleSaveApiKey = useCallback(
-    async (e: React.FocusEvent<HTMLInputElement>) => {
-      const value = e.target.value.trim()
-      if (!value || value.length < 8) return
-
-      try {
-        const result = await transcriptionGateway.setApiKey(value)
-        if (result.success) {
-          setApiKeyError(null)
-          setHasApiKey(true)
-          // Clear the input after successful save
-          e.target.value = ''
-        } else {
-          setApiKeyError(result.error ?? 'The key could not be saved.')
-          logger.warn('Failed to save API key', { error: result.error })
-        }
-      } catch (error) {
-        logger.error('Failed to save API key', error instanceof Error ? error : undefined)
-      }
-    },
-    []
-  )
-
-  /**
-   * Clear stored API key.
-   */
-  const handleClearApiKey = useCallback(async () => {
-    try {
-      const result = await transcriptionGateway.clearApiKey()
-      if (result.success) {
-        setHasApiKey(false)
-      } else {
-        logger.warn('Failed to clear API key', { error: result.error })
-      }
-    } catch (error) {
-      logger.error('Failed to clear API key', error instanceof Error ? error : undefined)
-    }
-  }, [])
-
   // Remember what opened the overlay. A layout effect runs before the effect in which a section takes the focus.
   useLayoutEffect(() => {
     if (isOpen) {
@@ -330,7 +284,11 @@ export function SettingsOverlay() {
     // The token `.settings-overlay` paints with, so every dialog (10000+)
     // ranks above Settings for Escape exactly as it paints above it.
     zIndex: '--z-modal',
-    onEscape: closeSettings
+    onEscape: () => {
+      // As a click on the close button does: the focus leaves the field, and leaving a field saves it
+      closeButtonRef.current?.focus()
+      closeSettings()
+    }
   })
 
   // Restore focus when overlay closes
@@ -485,8 +443,10 @@ export function SettingsOverlay() {
                   <div className="settings-api-key-controls">
                     {hasApiKey ? (
                       <button
+                        ref={removeButtonRef}
                         className="settings-btn-secondary"
-                        onClick={handleClearApiKey}
+                        onClick={clearApiKey}
+                        onKeyDown={onRemoveKey}
                         data-testid={TEST_IDS.SETTINGS_BTN_CLEAR_API_KEY}
                       >
                         Remove key
@@ -497,7 +457,9 @@ export function SettingsOverlay() {
                         id="openai-api-key"
                         className="settings-input"
                         placeholder="sk-..."
-                        onBlur={handleSaveApiKey}
+                        onKeyDown={onFieldKey}
+                        onChange={clearApiKeyError}
+                        onBlur={saveApiKey}
                         data-testid={TEST_IDS.SETTINGS_INPUT_API_KEY}
                       />
                     )}

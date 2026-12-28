@@ -140,7 +140,7 @@ export class CopyCommand extends CommandBase { /* same shape; toast title 'Copie
 
 export class PasteIntoDirectoryCommand extends CommandBase {
   label = 'Paste'
-  // Only offered on directory nodes. For a cut, checks `api.checkConflict` first and asks
+  // Offered on directory nodes; a file node gets `PasteIntoParentFolderCommand`. For a cut, checks `api.checkConflict` first and asks
   // "Replace Item" via `dialogs.showConfirm`; then runs `clipboard.paste(targetPath, replaceExisting)`
   // inside `ctx.withWatcherPause` and refreshes the project tree on success.
 }
@@ -150,7 +150,7 @@ export class PasteIntoDirectoryCommand extends CommandBase {
 
 Paste validation checks:
 - Clipboard must not be empty (`hasClipboard()`)
-- A target folder must be selected – otherwise the toast "Select a folder to paste into"
+- The target is the row's folder: the folder itself, or for a file row the folder that holds the file. With no row focused and no folder selected, the paste keys do nothing
 - Cannot move a folder into itself or its descendants (main: "Cannot move a folder into its own subfolder")
 - The target must be an existing folder inside the project (`file:moveItem` / `file:copyItem` resolve it with `mustExist: true, kind: 'directory'`)
 - User confirmation required for overwrites (cut only; a copy auto-numbers instead)

@@ -57,6 +57,8 @@ export class GlobalSettingsService {
    * in-memory defaults.
    */
   private loadFailed = false
+  /** What to tell the user about a damaged file; see {@link takeResetNotice}. */
+  private resetNotice: string | null = null
   private readonly changeListeners: Set<(event: GlobalSettingsChanged) => void> = new Set()
 
   constructor() {
@@ -77,6 +79,18 @@ export class GlobalSettingsService {
       this.loadFailed = true
       throw error
     }
+  }
+
+  /**
+   * The message for the user when `initialize()` found a damaged settings file
+   * and went back to the defaults; `null` when it did not. Answers it once: the
+   * service loads before any window exists, so start-up collects it and shows
+   * it when the window can.
+   */
+  takeResetNotice(): string | null {
+    const notice = this.resetNotice
+    this.resetNotice = null
+    return notice
   }
 
   /**
@@ -286,7 +300,7 @@ export class GlobalSettingsService {
    * 1. Copy current file to backup
    * 2. Reset to defaults
    * 3. Save defaults
-   * 4. Log warning
+   * 4. Log warning, and keep a notice for the user
    */
   private async handleCorruption(reason: string): Promise<void> {
     logger.warn('Global settings file corrupted', {
@@ -296,13 +310,19 @@ export class GlobalSettingsService {
     })
 
     // Backup corrupted file
-    await this.backupSettings()
+    const kept = await this.backupSettings()
 
     // Reset to defaults
     this.settings = getDefaultGlobalSettings()
 
     // Save defaults
     await this.saveSettings()
+
+    this.resetNotice = `Your settings file was damaged, so all settings are back to their defaults. ${
+      kept
+        ? `The old file is kept as ${BACKUP_FILE} in the ${SETTINGS_DIR} folder in your home folder.`
+        : 'The old file could not be kept.'
+    }`
   }
 
   /**
@@ -323,18 +343,21 @@ export class GlobalSettingsService {
 
   /**
    * Backup current settings file
+   * @returns Whether a copy was made
    */
-  private async backupSettings(): Promise<void> {
+  private async backupSettings(): Promise<boolean> {
     try {
       const exists = await this.fileExists(this.settingsPath)
       if (exists) {
         await copyFile(this.settingsPath, this.backupPath)
       }
+      return exists
     } catch (error) {
       // Log but don't fail - backup is best-effort
       logger.warn('Failed to backup settings', {
         error: error instanceof Error ? error.message : String(error)
       })
+      return false
     }
   }
 

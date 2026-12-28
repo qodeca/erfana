@@ -5,7 +5,7 @@
  * 025-FR-005, 025-FR-022; spec change S-16).
  *
  * A session has exactly one listener per `webRequest` event, so this module
- * owns the three it uses and no other module may set them on a browser
+ * owns the four it uses and no other module may set them on a browser
  * session:
  *
  * - `onBeforeSendHeaders` – the private-network rule
@@ -15,18 +15,23 @@
  * - `onCompleted` and `onErrorOccurred` – tell the site how a request of a
  *   tab ended, so a remembered sign-in is saved only once the site accepted
  *   it (`browserAuth.ts`).
+ * - `onResponseStarted` – a main page got its final response (a 401 that asks
+ *   for a sign-in is not one), so it no longer waits (`pageWaits.ts`).
  */
 import type { Session } from 'electron'
 import { logger } from '../../LoggingService'
 import { refusedByPrivateNetworkRule } from './browserPrivateNetwork'
 
 type HookSession = {
-  readonly webRequest: Pick<Session['webRequest'], 'onBeforeSendHeaders' | 'onCompleted' | 'onErrorOccurred'>
+  readonly webRequest: Pick<Session['webRequest'], 'onBeforeSendHeaders' | 'onCompleted' | 'onErrorOccurred'> &
+    // Optional so an older test double installs too; a real session always has it.
+    Partial<Pick<Session['webRequest'], 'onResponseStarted'>>
 }
 
 /** Where a finished request of a page goes: `BrowserSite.requestCompleted`. */
 export interface SiteRequestSink {
   requestCompleted(contentsId: number, url: string, statusCode: number | null): void
+  mainResponseStarted?(contentsId: number): void
 }
 
 interface RequestPage {
@@ -59,6 +64,9 @@ export function installSiteRequestHooks(session: HookSession, sink: SiteRequestS
   })
   session.webRequest.onErrorOccurred((details) => {
     if (details.webContentsId !== undefined) sink.requestCompleted(details.webContentsId, details.url, null)
+  })
+  session.webRequest.onResponseStarted?.((details) => {
+    if (details.resourceType === 'mainFrame' && details.webContentsId !== undefined) sink.mainResponseStarted?.(details.webContentsId)
   })
   installed.add(session)
 }

@@ -16,7 +16,7 @@ import {
   type ResolvedProjectSettings
 } from '../../shared/ipc/project-settings-schema'
 import type { ExcludeRejection, ExcludeSource } from '../../shared/ipc/files-exclude-schema'
-import { AppError, ErrorCode } from '../../shared/errors'
+import { AppError, ERROR_MESSAGES, ErrorCode } from '../../shared/errors'
 import {
   DEFAULT_WATCHER_IGNORE_PATTERNS,
   DEFAULT_TREE_HIDDEN_PATTERNS
@@ -100,8 +100,9 @@ export class ProjectSettingsService implements IProjectSettingsService {
       return JSON.parse(content)
     } catch (error) {
       if (error instanceof SyntaxError) {
+        // This text reaches the screen as it is; the parser's own words stay on the error's cause
         throw new AppError(
-          `Invalid JSON in ${settingsPath}: ${error.message}`,
+          ERROR_MESSAGES[ErrorCode.PROJECT_SETTINGS_INVALID_JSON],
           ErrorCode.PROJECT_SETTINGS_INVALID_JSON,
           error
         )

@@ -7,15 +7,14 @@
  * The tree reuses an open tab, so opening the file again does not reload it:
  * the way out is the "Try again" button here.
  *
- * Screen readers hear the failure from the error toast, which announces it;
- * this box carries no `role="alert"` (docs/design-system/system/components/feedback:
- * an alert role on a box that mounts with its text is unreliable).
+ * It is the only report of the failure: a toast would say the same words twice.
  *
  * @module components/Panels/EditorLoadError
  */
 
 // The design-system button (docs/design-system/system/components/button)
 import '../Dialog/Dialog.css'
+import { openFailureAdvice } from './editorFreshness.logic'
 
 /** Props for {@link EditorLoadError}. */
 export interface EditorLoadErrorProps {
@@ -35,7 +34,7 @@ export function EditorLoadError({ message, onRetry }: EditorLoadErrorProps): JSX
   return (
     <div className="editor-empty">
       <p>{message}</p>
-      <p className="hint">Check that the file still exists and can be read</p>
+      <p className="hint">{openFailureAdvice(message)}</p>
       <button type="button" className="dialog-btn dialog-btn-primary" onClick={onRetry}>
         Try again
       </button>

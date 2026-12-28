@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Edit and preview Markdown
 
-A Markdown file opens as a preview. To change its text, open it as source in a second tab. Erfana autosaves 2 seconds after you stop typing. If a file changes outside Erfana while you have unsaved edits, choose **Reload from Disk** or **Keep My Version**. With no local edits, Erfana reloads the disk change automatically. The cross button (**Dismiss**) on that notice works like **Keep My Version**: it does not postpone the choice, and Erfana autosaves your text over the disk change about 2 seconds later.
+A Markdown file opens as a preview. To change its text, open it as source in a second tab. Erfana autosaves 2 seconds after you stop typing, and at least every 30 seconds while you keep typing. If a file changes outside Erfana while you have unsaved edits, choose **Reload from Disk** or **Keep My Version**. With no local edits, Erfana reloads the disk change automatically. The cross button (**Dismiss**) on that notice works like **Keep My Version**: it does not postpone the choice, and Erfana autosaves your text over the disk change about 2 seconds later.
 
 **Before you start:** select a Markdown file in the project tree.
 
@@ -23,7 +23,7 @@ A Markdown file opens as a preview. To change its text, open it as source in a s
 
 ## What happens next / If something goes wrong
 
-If you close a tab with unsaved changes, Erfana asks first. Select **Close Without Saving** to discard them.
+If you close a tab with unsaved changes, Erfana asks first. **Save** writes them and closes the tab, **Don't save** discards them, and **Cancel** keeps the tab open. When you close several tabs at once, one question names all the files. If a save fails, the tab stays open with your text.
 
 If the file is deleted on disk, the source code tab says so and autosave waits. If the file comes back, for example after a branch switch, a tab without edits shows it again on its own. If you typed meanwhile, choose **Reload from Disk** or **Keep My Version**. To write your version back while the file is gone, press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>. The notice's **Restore file** does the same, and **Close tab** closes the tab. A preview has nothing to write back, so it offers only **Close tab**. Use [troubleshooting](../reference/troubleshooting.md) for an unavailable panel.
 

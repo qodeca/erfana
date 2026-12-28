@@ -7,7 +7,7 @@ Erfana's project tree supports VS Code-style drag-drop file reorganization with:
 - **Drag folders into folders** - Nested hierarchy manipulation
 - **Keyboard shortcuts** - Ctrl+X/C/V for cut/copy/paste operations
 - **Cross-filesystem support** - Automatic fallback for moves across volumes
-- **Conflict resolution** - Automatic numbering for copy operations; a pasted cut asks "Replace Item" first, while a drag onto a folder that already holds the name fails with an error toast
+- **Conflict resolution** - Automatic numbering for copy operations; a move, by drag or by a pasted cut, asks "Replace Item" first when the name is taken, and Replace sends the old item to the Trash
 - **Feedback** - Toast notifications (`showGlobalToast`) confirm cut, copy, move and copy results and report failures; there is no ARIA live announcer (see [visual-feedback.md § Accessibility](./visual-feedback.md#accessibility))
 
 ## Quick Start
@@ -30,8 +30,8 @@ Erfana's project tree supports VS Code-style drag-drop file reorganization with:
 
 **Notes**:
 - Cut items appear dimmed with dashed underline until pasted
-- Paste only works when a folder is selected in the tree
-- Keyboard and menu paste ask before replacing a same-named item; a mouse drag does not
+- Paste goes into the focused folder, or into the folder of a focused file; with no row focused, into the folder selected last
+- A pasted cut and a mouse drag both ask before they replace a same-named item
 - All operations respect the same validation rules
 
 ### Context Menu
@@ -68,7 +68,7 @@ Right-click any file/folder in the project tree:
 - Atomic operations with rollback on failure
 - Symlink detection and handling
 - Cross-filesystem move support (fallback to copy+delete)
-- Replace confirmation when a pasted cut meets an existing name
+- Replace confirmation when a move meets an existing name
 
 ## References
 
@@ -107,7 +107,7 @@ A drop of more than 100 files (`EXTERNAL_DROP_MAX` in `src/renderer/src/componen
 ### Conflict resolution
 
 When a file with the same name exists at the target:
-- **Replace**: Overwrites existing file
+- **Replace**: Sends the existing file to the Trash (Windows: the Recycle Bin) and takes its name
 - **Keep both**: Creates auto-numbered copy (e.g., `file (1).md`)
 
 ### Move asks before the original is removed

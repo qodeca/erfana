@@ -10,7 +10,7 @@
  * - **Input guard** (OD-6): for {@link STRIP_INPUT_GUARD_MS} after the row
  *   appears or changes – or after focus is restored to it – its buttons are
  *   `aria-disabled` with the blocked look and ignore presses, and a press
- *   that began before then never counts. Main enforces the same on its clock.
+ *   that began before then never counts, nor does the repeat of a held key. Main enforces the same on its clock.
  * - **Focus on arrival** only when main says the row takes it (the leave-page
  *   prompt on **Stay**, the sign-in box after a user-started load); never on
  *   a granting button.
@@ -18,6 +18,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { X } from 'lucide-react'
+import { STOP_DIALOGS_LABEL } from '../../../../../shared/browser/pageDialogWords'
 import type { StripAnswer, StripFieldsSchema, StripRow as StripRowPayload } from '../../../../../shared/ipc/browser-tab-schema'
 import type { z } from 'zod'
 import {
@@ -27,6 +28,7 @@ import {
   escapeAnswer,
   HUNG_EXPLANATION,
   isGranting,
+  isOnlyClose,
   isGuarded,
   originLine,
   queueCount,
@@ -38,6 +40,7 @@ import {
 } from './stripRows.logic'
 import { SignInBox } from './SignInBox'
 import { useLatestRef } from '../../../hooks/useLatestRef'
+import '../../../styles/form.css'
 
 export type StripFields = z.infer<typeof StripFieldsSchema>
 
@@ -78,6 +81,12 @@ function useGuard(since: number): boolean {
   return guarded
 }
 
+/** Whether a key pressed in the row can answer it; a space in a text field is typing. */
+function answersRow({ key, target }: KeyboardEvent<HTMLDivElement>, row: StripRowPayload): boolean {
+  if (key === ' ') return !(target instanceof HTMLInputElement) || target.type === 'checkbox'
+  return key === 'Enter' || (key === 'Escape' && escapeAnswer(row) !== null)
+}
+
 /**
  * Renders one strip row.
  *
@@ -89,6 +98,8 @@ export function StripRow({ row, since: shownSince, onAnswer, onLeavingWithFocus 
   const firstSafeRef = useRef<HTMLButtonElement>(null)
   const pressStartRef = useRef(0)
   const [busy, setBusy] = useState(false)
+  // "Don't let this page show more dialogs": sent with whatever answers the row, Esc too.
+  const [stopDialogs, setStopDialogs] = useState(false)
   // Focus given to the row as a group (restoration after another row went, H-10) re-arms the guard.
   const [restoredAt, setRestoredAt] = useState(0)
   const since = Math.max(shownSince, restoredAt)
@@ -118,7 +129,7 @@ export function StripRow({ row, since: shownSince, onAnswer, onLeavingWithFocus 
     // A press that began before the row appeared or changed never counts (OD-6).
     if (guarded || busy || pressStartRef.current < since) return
     if (row.kind !== 'signIn' || given !== 'signIn') {
-      void onAnswer(given, fields)
+      void onAnswer(given, stopDialogs ? { suppressDialogs: true } : fields)
       return
     }
     // "Signing in…" until main's answer: a refused or failed one gives the box back (an accepted one replaces the row).
@@ -131,6 +142,12 @@ export function StripRow({ row, since: shownSince, onAnswer, onLeavingWithFocus 
     pressStartRef.current = event.timeStamp
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    // A held key may have gone down before the row was there: only a new press answers.
+    if (event.repeat && answersRow(event, row)) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     if (event.key === 'Enter' || event.key === ' ') pressStartRef.current = event.timeStamp
     if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
     const meant = escapeAnswer(row)
@@ -145,7 +162,7 @@ export function StripRow({ row, since: shownSince, onAnswer, onLeavingWithFocus 
   const remembered = rememberedText(row)
   const iconDismiss = dismissIsIcon(row.kind) && row.answers.includes('dismiss')
   const buttons = row.answers.filter(a => !(iconDismiss && a === 'dismiss'))
-  const firstSafe = buttons.find(a => !isGranting(a))
+  const firstSafe = buttons.find(a => !isGranting(a) || isOnlyClose(row))
   const dialog = row.kind === 'pageDialog'
 
   return (
@@ -181,6 +198,22 @@ export function StripRow({ row, since: shownSince, onAnswer, onLeavingWithFocus 
             </span>
             <span className="erf-site-prompt__label">Message from the page</span>
             <p className="erf-site-prompt__quote">{row.text}</p>
+            {row.offerStop === true && (
+              <div className="erf-check erf-site-prompt__check">
+                <input
+                  id={`${textId}-stop`}
+                  className="erf-checkbox"
+                  type="checkbox"
+                  checked={stopDialogs}
+                  onChange={event => setStopDialogs(event.target.checked)}
+                />
+                <div className="erf-check__body">
+                  <label className="erf-check__label" htmlFor={`${textId}-stop`}>
+                    {STOP_DIALOGS_LABEL}
+                  </label>
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <span id={textId} className={row.kind === 'leavePage' ? 'erf-site-prompt__title' : 'erf-site-prompt__request'}>

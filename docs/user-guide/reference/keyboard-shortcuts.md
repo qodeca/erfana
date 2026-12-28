@@ -29,13 +29,14 @@ Each box is one key combination, written the way the system shows it: on macOS w
 | Maximize terminal | <kbd>⇧⌘M</kbd> | <kbd>Ctrl+Shift+M</kbd> |
 | Refresh project tree | <kbd>⌥⌘R</kbd> | <kbd>Ctrl+Alt+R</kbd> |
 | New Window | <kbd>⇧⌘N</kbd> | <kbd>Ctrl+Shift+N</kbd> |
+| New browser tab (with the focus in the tab area) | <kbd>⌘T</kbd> | <kbd>Ctrl+T</kbd> |
 | Actual size; zoom in; zoom out | <kbd>⌘0</kbd>; <kbd>⌘+</kbd>; <kbd>⌘-</kbd> | <kbd>Ctrl+0</kbd>; <kbd>Ctrl++</kbd>; <kbd>Ctrl+-</kbd> |
 | Minimize; hide; quit | <kbd>⌘M</kbd>; <kbd>⌘H</kbd>; <kbd>⌘Q</kbd> | <kbd>Ctrl+M</kbd>; none; **File > Exit** |
 | Close window; full screen | Use the window close control; <kbd>⌃⌘F</kbd> | <kbd>Alt+F4</kbd>; <kbd>F11</kbd> |
 | Move through recent projects on the Welcome tab; open one | <kbd>↑</kbd>; <kbd>↓</kbd>; <kbd>Home</kbd>; <kbd>End</kbd>; <kbd>Enter</kbd> or <kbd>Space</kbd> | Same |
 | Close a message (toast) that has focus | <kbd>Esc</kbd> | Same |
 
-The terminal shortcuts do nothing until a project is open. While you edit a Markdown file as source, <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> makes text bold instead of toggling the sidebar. The View zoom commands zoom a focused HTML page first; otherwise they zoom the Erfana window. **Settings** has no opening shortcut: select the gear. <kbd>Esc</kbd> closes it. <kbd>Tab</kbd> reaches the recent-projects list as one stop. Closing a message puts focus back where it was.
+The terminal shortcuts do nothing until a project is open. While the terminal has the focus, <kbd>⌘T</kbd> / <kbd>Ctrl+T</kbd> opens no browser tab: the terminal keeps the key. App shortcuts also do nothing behind an open dialog. While you edit a Markdown file as source, <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> makes text bold instead of toggling the sidebar. The View zoom commands zoom a focused HTML page first; otherwise they zoom the Erfana window. **Settings** has no opening shortcut: select the gear. <kbd>Esc</kbd> closes it. <kbd>Tab</kbd> reaches the recent-projects list as one stop. Closing a message puts focus back where it was.
 
 ## Project tree
 
@@ -67,7 +68,7 @@ Cut, copy and paste act on the tree only while the tree has focus, so they never
 | Move line; select next match; add cursor | <kbd>⌥↑</kbd> or <kbd>⌥↓</kbd>; <kbd>⌘D</kbd>; hold <kbd>⌥</kbd> and select | <kbd>Alt+↑</kbd> or <kbd>Alt+↓</kbd>; <kbd>Ctrl+D</kbd>; hold <kbd>Alt</kbd> and select |
 | Command palette | <kbd>F1</kbd> | <kbd>F1</kbd> |
 
-Undo, redo, toggle comment, move line, select next match, add cursor and the command palette are built into the Monaco editor component, not defined by Erfana.
+Toggle comment, move line, select next match, add cursor and the command palette are built into the Monaco editor component, not defined by Erfana.
 
 <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> makes text bold while you edit a Markdown file in the [source code tab](editor.md#source-code-tab). Anywhere else it shows or hides the Project sidebar. Find next and previous with <kbd>⌘G</kbd> and <kbd>⇧⌘G</kbd> also work only while the editor has focus; in the find bar, use the keys below.
 
@@ -130,6 +131,7 @@ For comment keys, see [Comments](#comments).
 | Image zoom in/out; reset; fit | <kbd>+</kbd> or <kbd>=</kbd>; <kbd>-</kbd>; <kbd>0</kbd>; <kbd>F</kbd> | Same |
 | Image pan; leave full screen | Arrow keys; <kbd>Esc</kbd> | Same |
 | Diagram zoom in/out; reset; fit | <kbd>+</kbd> or <kbd>=</kbd>; <kbd>-</kbd>; <kbd>0</kbd>; <kbd>F</kbd> | Same |
+| Close the full-screen diagram; with its edit panel open, close only the panel | <kbd>Esc</kbd> | Same |
 
 In the image viewer, the wheel zooms around the pointer, dragging pans, and double-selecting toggles fit and 100%. <kbd>F</kbd> fits the image; it does not enter full screen. <kbd>Home</kbd> is not a reset binding.
 
@@ -141,7 +143,7 @@ In the image viewer, the wheel zooms around the pointer, dragging pans, and doub
 | Close or cancel | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
 | Move through file picker; choose file | <kbd>↑</kbd> or <kbd>↓</kbd>; <kbd>Enter</kbd> | Same |
 
-In ordinary dialogs, <kbd>Enter</kbd> activates the focused button, even when it is **Cancel**. Prompts that delete, discard or quit open with focus on **Cancel**, so pressing <kbd>Enter</kbd> straight away keeps everything as it was; <kbd>Tab</kbd> moves focus and <kbd>Space</kbd> activates the focused control. The file picker also copies a selected path with <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>.
+In ordinary dialogs, <kbd>Enter</kbd> activates the focused button, even when it is **Cancel**. Prompts that delete, discard or quit open with focus on **Cancel**, so pressing <kbd>Enter</kbd> straight away keeps everything as it was. The question about unsaved changes opens on **Save** instead, unless the file also changed on disk; <kbd>Tab</kbd> moves focus and <kbd>Space</kbd> activates the focused control. The file picker also copies a selected path with <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>.
 
 ## Menus
 

@@ -1,0 +1,183 @@
+diff --git a/node_modules/mdast-util-from-markdown/dev/lib/index.js b/node_modules/mdast-util-from-markdown/dev/lib/index.js
+index 51b7144..a3ca946 100644
+--- a/node_modules/mdast-util-from-markdown/dev/lib/index.js
++++ b/node_modules/mdast-util-from-markdown/dev/lib/index.js
+@@ -226,26 +226,30 @@ function compiler(options) {
+     }
+     /** @type {Array<number>} */
+     const listStack = []
+-    let index = -1
++    // Erfana patch: the list is built anew. Adding the `listItem` events into the full list moves the rest of
++    // it each time, which froze the preview of a file with many lists.
++    const input = events
++    events = []
+ 
+-    while (++index < events.length) {
++    for (const event of input) {
++      events.push(event)
+       // We preprocess lists to add `listItem` tokens, and to infer whether
+       // items the list itself are spread out.
+       if (
+-        events[index][1].type === types.listOrdered ||
+-        events[index][1].type === types.listUnordered
++        event[1].type === types.listOrdered ||
++        event[1].type === types.listUnordered
+       ) {
+-        if (events[index][0] === 'enter') {
+-          listStack.push(index)
++        if (event[0] === 'enter') {
++          listStack.push(events.length - 1)
+         } else {
+           const tail = listStack.pop()
+           assert(typeof tail === 'number', 'expected list to be open')
+-          index = prepareList(events, tail, index)
++          prepareList(events, tail)
+         }
+       }
+     }
+ 
+-    index = -1
++    let index = -1
+ 
+     while (++index < events.length) {
+       const handler = config[events[index][0]]
+@@ -292,11 +296,11 @@ function compiler(options) {
+   /**
+    * @param {Array<Event>} events
+    * @param {number} start
+-   * @param {number} length
+-   * @returns {number}
++   * @returns {undefined}
+    */
+-  function prepareList(events, start, length) {
+-    let index = start - 1
++  function prepareList(events, start) {
++    // Erfana patch: the list, which ends `events`, is taken off and added again with its items.
++    const list = events.splice(start)
+     let containerBalance = -1
+     let listSpread = false
+     /** @type {Token | undefined} */
+@@ -308,8 +312,8 @@ function compiler(options) {
+     /** @type {boolean | undefined} */
+     let atMarker
+ 
+-    while (++index <= length) {
+-      const event = events[index]
++    for (const event of list) {
++      let index = events.length
+ 
+       switch (event[1].type) {
+         case types.listUnordered:
+@@ -415,7 +419,6 @@ function compiler(options) {
+ 
+           events.splice(lineIndex || index, 0, ['exit', listItem, event[2]])
+           index++
+-          length++
+         }
+ 
+         // Create a new list item.
+@@ -431,15 +434,15 @@ function compiler(options) {
+           listItem = item
+           events.splice(index, 0, ['enter', item, event[2]])
+           index++
+-          length++
+           firstBlankLineIndex = undefined
+           atMarker = true
+         }
+       }
++
++      events.push(event)
+     }
+ 
+     events[start][1]._spread = listSpread
+-    return length
+   }
+ 
+   /**
+diff --git a/node_modules/mdast-util-from-markdown/lib/index.js b/node_modules/mdast-util-from-markdown/lib/index.js
+index 90e17be..a0c81d1 100644
+--- a/node_modules/mdast-util-from-markdown/lib/index.js
++++ b/node_modules/mdast-util-from-markdown/lib/index.js
+@@ -217,20 +217,24 @@ function compiler(options) {
+     };
+     /** @type {Array<number>} */
+     const listStack = [];
+-    let index = -1;
+-    while (++index < events.length) {
++    // Erfana patch: the list is built anew. Adding the `listItem` events into the full list moves the rest of
++    // it each time, which froze the preview of a file with many lists.
++    const input = events;
++    events = [];
++    for (const event of input) {
++      events.push(event);
+       // We preprocess lists to add `listItem` tokens, and to infer whether
+       // items the list itself are spread out.
+-      if (events[index][1].type === "listOrdered" || events[index][1].type === "listUnordered") {
+-        if (events[index][0] === 'enter') {
+-          listStack.push(index);
++      if (event[1].type === "listOrdered" || event[1].type === "listUnordered") {
++        if (event[0] === 'enter') {
++          listStack.push(events.length - 1);
+         } else {
+           const tail = listStack.pop();
+-          index = prepareList(events, tail, index);
++          prepareList(events, tail);
+         }
+       }
+     }
+-    index = -1;
++    let index = -1;
+     while (++index < events.length) {
+       const handler = config[events[index][0]];
+       if (own.call(handler, events[index][1].type)) {
+@@ -272,11 +276,11 @@ function compiler(options) {
+   /**
+    * @param {Array<Event>} events
+    * @param {number} start
+-   * @param {number} length
+-   * @returns {number}
++   * @returns {undefined}
+    */
+-  function prepareList(events, start, length) {
+-    let index = start - 1;
++  function prepareList(events, start) {
++    // Erfana patch: the list, which ends `events`, is taken off and added again with its items.
++    const list = events.splice(start);
+     let containerBalance = -1;
+     let listSpread = false;
+     /** @type {Token | undefined} */
+@@ -287,8 +291,8 @@ function compiler(options) {
+     let firstBlankLineIndex;
+     /** @type {boolean | undefined} */
+     let atMarker;
+-    while (++index <= length) {
+-      const event = events[index];
++    for (const event of list) {
++      let index = events.length;
+       switch (event[1].type) {
+         case "listUnordered":
+         case "listOrdered":
+@@ -355,7 +359,6 @@ function compiler(options) {
+           listItem.end = Object.assign({}, lineIndex ? events[lineIndex][1].start : event[1].end);
+           events.splice(lineIndex || index, 0, ['exit', listItem, event[2]]);
+           index++;
+-          length++;
+         }
+ 
+         // Create a new list item.
+@@ -371,14 +374,13 @@ function compiler(options) {
+           listItem = item;
+           events.splice(index, 0, ['enter', item, event[2]]);
+           index++;
+-          length++;
+           firstBlankLineIndex = undefined;
+           atMarker = true;
+         }
+       }
++      events.push(event);
+     }
+     events[start][1]._spread = listSpread;
+-    return length;
+   }
+ 
+   /**

@@ -52,6 +52,14 @@ describe('buildPreviewCsp', () => {
     }
   })
 
+  it('gives the sandbox allow-scripts and nothing more: with allow-modals an alert would lock the whole Erfana window', () => {
+    // Without it the engine ignores alert, confirm and prompt. The preview has no row
+    // to show them in, so Electron's own box over the window is what would open.
+    for (const hosts of [[], ['https://cdn.jsdelivr.net']]) {
+      expect(directivesNamed(buildPreviewCsp(hosts, OPTIONS), 'sandbox')).toEqual(['sandbox allow-scripts'])
+    }
+  })
+
   it("never emits a 'self' source (opaque origin has no self)", () => {
     expect(buildPreviewCsp(['https://cdn.jsdelivr.net'], OPTIONS)).not.toContain("'self'")
   })

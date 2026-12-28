@@ -303,6 +303,7 @@ or height `<= 0` is dropped (§4.3).
 | `preview/PreviewAllowlistStore.ts` | Independent parse + atomic write-back |
 | `preview/GitignoreEvaluator.ts` | Hardened `git check-ignore` + TTL cache |
 | `preview/previewExclusion.ts` | `isInExcludedDirectory(rel)`, `hasDotSegment(rel)`, `hasShortNameAlias(rel)` |
+| `src/shared/previewClosedPaths.ts` | `closedPathReason(rel)`: secrets, sign-in files and `.erfana` (026-FR-003). It took the place of the old rule that closed every dot path |
 | `preview/PreviewEligibilityService.ts` | Five ordered checks |
 
 `previewExclusion` is used at **both** layers – eligibility *and* step 8d of `resolveConfined`.
@@ -554,7 +555,8 @@ the URL.
       a. parentReal = await fsPromises.realpath(dirname(candidate))   ENOENT → 404
       b. rel = path.relative(realRoot, join(parentReal, basename(candidate)))
       c. rel === '' || rel.startsWith('..') || isAbsolute(rel) →              403 'path-escape'
-      d. isInExcludedDirectory(rel) || hasDotSegment(rel) →                   403 'excluded-path'
+      d. closedPathReason(rel) → 403 'secret-file', or 'excluded-path' for .erfana
+             isInExcludedDirectory(rel) →                                     403 'excluded-path'
       e. handle = await fs.open(candidate, O_RDONLY | O_NOFOLLOW)
              ELOOP (final component is a symlink) / ENOENT →                  404
       f. st = await handle.stat()
@@ -564,8 +566,8 @@ the URL.
       h. NEW-1 layer 2 — re-run the exclusion rules against the FULLY RESOLVED path:
              realTarget = await fsPromises.realpath(candidate)
              relReal    = path.relative(realRoot, realTarget)
-             relReal escapes || isInExcludedDirectory(relReal)
-                          || hasDotSegment(relReal) →                         403 'excluded-path'
+             relReal escapes →                                                403 'path-escape'
+             the rules of (d) on relReal →                                    403 as in (d)
          (Narrows, does not fully close: the re-resolve at (h) can still race a parent-directory
           rename between (g) and here — same residual class as debt item 32. The dev/ino compare at
           (g) pins the identity of the OPENED handle, not of a future name resolution.)
@@ -582,7 +584,7 @@ EVERY path from 8e onward runs inside try { … } finally { await handle?.close(
 
 **Step 8h closes the Windows 8.3 short-name bypass** (NEW-1). Step 8b builds `rel` from
 `join(parentReal, basename(candidate))` and the basename is deliberately *not* resolved, so
-`<root>/ENV~1` arrives at 8d as the literal `ENV~1` – no leading dot, passes `hasDotSegment` and
+`<root>/ENV~1` arrives at 8d as the literal `ENV~1` – not on the list of `closedPathReason`, passes it and
 `isInExcludedDirectory`, opens cleanly under `O_NOFOLLOW` (a short name is a directory-entry alias,
 not a reparse point), and passes the dev/ino compare because it **is** the same inode. `GIT~1/config`
 is the same bypass one level up. This reopened the asset that step 8d exists to protect.
@@ -673,6 +675,7 @@ Content-Type: <null-prototype table>          Content-Security-Policy: <entry.cs
 Cache-Control: no-store                       X-Content-Type-Options: nosniff
 Access-Control-Allow-Origin: *                Cross-Origin-Resource-Policy: cross-origin
 Referrer-Policy: no-referrer                  X-DNS-Prefetch-Control: off
+Permissions-Policy: fullscreen=()
 ```
 
 `X-DNS-Prefetch-Control: off` is a one-literal mitigation for half of §2.8 risk 3 – see there for what
@@ -722,7 +725,7 @@ the user previews. (T3) A network attacker on an approved host. (T4) A compromis
 | Own process + in-memory partition, no preload, frozen `sandbox`/`contextIsolation` prefs asserted on the **constructed** value | A3, A4 | Defeats T1 reaching IPC/node |
 | `sandbox allow-scripts` opaque origin | A4 | Defeats T1 persisting anything |
 | realpath + `O_NOFOLLOW` + dev/ino + **post-resolve exclusion re-check** (§2.4 8h) | A2, A1 | Defeats symlink escape and Windows 8.3 alias bypass |
-| `hasDotSegment` + `isInExcludedDirectory` at the protocol layer | A1 (partial) | Defeats T1 reading `.git`, `.env`, `.erfana` |
+| `closedPathReason` + `isInExcludedDirectory` at the protocol layer | A1 (partial) | Defeats T1 reading `.git`, `.env`, `.erfana` and the other closed paths. Other dot files are readable (spec 026) |
 | Host-listed CSP (single application site) **and** unfiltered `onBeforeRequest`, per-hop redirect decisions | A1 | Defeats T1 exfiltrating over HTTP(S) |
 | `setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` | A1 | **Narrows WebRTC local-IP exposure only** – see risk 3 |
 | `X-DNS-Prefetch-Control: off` | A1 | Suppresses `dns-prefetch`; does **not** cover `preconnect` – risk 3 |
@@ -1556,7 +1559,7 @@ switch for at the session level, and which would need a Chromium-flag change wit
 |---|---|
 | ~~**One live preview**~~ **SUPERSEDED by sd-074b D5** | Was: "No AC asks for concurrency; LRU had no exit state." LRU now HAS an exit state – a suspended preview keeps its still frame and re-opens itself when its tab is activated – so several previews run at once, capped by `PREVIEW.MAX_LIVE_VIEWS`. Same-panelId re-open still replaces |
 | **`stream:false`, no `Range`/206** | Electron will not synthesise range responses; large-`<video>` seeking does not work |
-| **Dot-prefixed paths are unservable** | A blanket rule beats a blocklist. Cost: `.well-known` is unreachable |
+| ~~**Dot-prefixed paths are unservable**~~ **SUPERSEDED by spec 026** | Was: "A blanket rule beats a blocklist." Dot paths are served, except the closed paths of `src/shared/previewClosedPaths.ts` |
 | **`~[0-9]` segments rejected on `win32`** | 8.3 alias defence layer 1. Cost: a long name legitimately containing `~1` is unservable **on Windows only** |
 | **AC13 covers statically parseable links only** | JS-injected `<link>`, dynamic `import()`, fetched CSS and nested `@import` are undiscoverable without executing the page |
 | **Only four accelerators are forwarded** | ⌘R / Ctrl+R, ⌘P / Ctrl+P, devtools accelerators and all text editing stay with the page |

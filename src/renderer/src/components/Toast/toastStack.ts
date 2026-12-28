@@ -34,6 +34,7 @@ function sameMessage(a: Toast, b: Omit<Toast, 'id'>): boolean {
     a.action === undefined &&
     b.action === undefined &&
     a.type === b.type &&
+    a.topic === b.topic &&
     a.title === b.title &&
     a.message === b.message
   )

@@ -243,22 +243,29 @@ export function usePreviewComments({ panelId, filePath, ready, failed = false, p
     (byKeyboard: boolean) => {
       const on = !latestRef.current.mode
       if (on && refuse()) return
+      // The full-width list leaves nothing to click: it closes, and focus goes to the page it uncovers.
+      if (on && narrow && latestRef.current.drawerOpen) {
+        store.getState().patch(panelId, { drawerOpen: false })
+        focusPageSoon(panelId)
+      }
       void setMode(on, latestRef.current.showIcons).then(now => {
         // Keyboard activation moves focus into the page with the picker started (§10.1).
         if (now && byKeyboard) void previewGateway.focusPage(panelId).catch(() => {})
       })
     },
-    [setMode, panelId, latestRef, refuse]
+    [setMode, panelId, latestRef, refuse, narrow, store]
   )
   const selectMode = usePreviewSelectMode({ panelId, live: enabled && ready, mode: state.mode, busy: menu !== null || request !== null, menuOpen: menu !== null, windowOpen: request !== null, visible, filePath, failed, turnOn: () => toggleMode(true), turnOff: () => void setMode(false, latestRef.current.showIcons), home: () => panelRootRef.current })
 
   const setDrawerOpen = useCallback(
     (open: boolean) => {
       store.getState().patch(panelId, { drawerOpen: open })
+      // The full-width list covers the page, so Select mode has nothing to act on.
+      if (open && narrow && latestRef.current.mode) void setMode(false, latestRef.current.showIcons)
       if (open) void refreshList()
       else requestAnimationFrame(() => listButtonRef.current?.focus())
     },
-    [panelId, store, refreshList]
+    [panelId, store, refreshList, narrow, setMode, latestRef]
   )
 
   const openInSource = useCallback(

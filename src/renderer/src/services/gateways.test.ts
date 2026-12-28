@@ -17,6 +17,7 @@ import type { LoggingBridge } from '../../../shared/ipc/logging-schema'
 import type { QuitBridge } from '../../../shared/ipc/quit-schema'
 import type { SettingsBridge } from '../../../shared/ipc/settings-schema'
 import type { SystemBridge } from '../../../shared/ipc/system-schema'
+import type { AppMenuBridge } from '../../../shared/ipc/app-menu-schema'
 import type { BrowserBridge } from '../../../shared/ipc/browser-schema'
 import type { BrowserTabBridge } from '../../../shared/ipc/browser-tab-bridge-types'
 import type { CameraBridge } from '../../../shared/ipc/camera-schema'
@@ -42,6 +43,7 @@ import { transcriptionGateway, whisperGateway } from './transcriptionGateway'
 import { cameraGateway } from './cameraGateway'
 import { docxGateway, pdfGateway } from './documentExportGateway'
 import { imageExportGateway } from './imageExportGateway'
+import { appMenuGateway } from './appMenuGateway'
 import { browserGateway } from './browserGateway'
 import { browserTabGateway } from './browserTabGateway'
 import { markdownImageGateway } from './markdownImageGateway'
@@ -178,7 +180,8 @@ const LOGGING_METHODS: Record<keyof LoggingBridge, true> = {
 
 const QUIT_METHODS: Record<keyof QuitBridge, true> = {
   onQuitRequested: true,
-  sendQuitResponse: true
+  sendQuitResponse: true,
+  setQuitListening: true
 }
 
 const SYSTEM_METHODS: Record<keyof SystemBridge, true> = {
@@ -228,6 +231,7 @@ const CAMERA_METHODS: Record<keyof CameraBridge, true> = { save: true }
 const PDF_METHODS: Record<keyof PdfBridge, true> = { exportToPdf: true }
 const DOCX_METHODS: Record<keyof DocxBridge, true> = { exportToDocx: true }
 const IMAGE_EXPORT_METHODS: Record<keyof ImageExportBridge, true> = { run: true }
+const APP_MENU_METHODS: Record<keyof AppMenuBridge, true> = { onEditCommand: true }
 const BROWSER_METHODS: Record<keyof BrowserBridge, true> = { openFile: true }
 const BROWSER_TAB_METHODS: Record<keyof BrowserTabBridge, true> = {
   create: true,
@@ -369,6 +373,7 @@ describe.each([
   ['pdfGateway', 'pdf', pdfGateway, PDF_METHODS],
   ['docxGateway', 'docx', docxGateway, DOCX_METHODS],
   ['imageExportGateway', 'imageExport', imageExportGateway, IMAGE_EXPORT_METHODS],
+  ['appMenuGateway', 'appMenu', appMenuGateway, APP_MENU_METHODS],
   ['browserGateway', 'browser', browserGateway, BROWSER_METHODS],
   ['browserTabGateway', 'browserTab', browserTabGateway, BROWSER_TAB_METHODS],
   ['markdownImageGateway', 'markdownImage', markdownImageGateway, MARKDOWN_IMAGE_METHODS],
@@ -415,6 +420,13 @@ describe.each([
 
     expect(first[names[0]]).toHaveBeenCalledTimes(1)
     expect(second[names[0]]).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('appMenuGateway', () => {
+  it('is silent in a window whose preload has no app menu bridge (a popup, an overlay)', () => {
+    window.api = {} as typeof window.api
+    expect(() => appMenuGateway.onEditCommand(vi.fn())()).not.toThrow()
   })
 })
 

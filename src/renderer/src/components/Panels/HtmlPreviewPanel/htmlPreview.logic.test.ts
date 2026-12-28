@@ -156,6 +156,7 @@ describe('frame failure labels (issue #124, part 2 §2.12)', () => {
     ['frame-remote', 'Blocked remote frame'],
     ['frame-escape', 'Frame escaped the project'],
     ['frame-excluded', 'Excluded frame'],
+    ['secret-file', 'Blocked secret file'],
     ['frame-too-deep', 'Frame nested too deep'],
     ['frame-over-limit', 'Too many frames'],
     ['frame-link-blocked', 'Blocked link in frame']

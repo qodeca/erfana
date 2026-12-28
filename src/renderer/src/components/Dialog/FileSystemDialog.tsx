@@ -8,6 +8,8 @@ import { TextareaContextMenu } from '../ContextMenu/TextareaContextMenu'
 import { isKeyboardMenuEcho, openMenuFromKey } from '../ContextMenu/contextMenuKey'
 import { useTextareaClipboard } from '../../hooks/useTextareaClipboard'
 import { validateFileSystemName, ValidationErrorCode } from '../../utils/fileValidation'
+import { loggableError } from '../../utils/errorUtils'
+import { logger } from '../../utils/logger'
 
 /** Max length for file/folder names (silent paste reject rule). */
 const FILE_NAME_MAX_LENGTH = 255
@@ -22,6 +24,8 @@ interface FileSystemDialogProps {
   currentName?: string
   inputPlaceholder?: string
   existingNames?: string[]
+  /** See `NewFileDialogConfig.isNameTaken` */
+  isNameTaken?: (name: string) => Promise<boolean>
   zIndex: number
   onSubmit: (value: string) => void
   onCancel: () => void
@@ -67,11 +71,15 @@ export function FileSystemDialog({
   currentName,
   inputPlaceholder,
   existingNames = [],
+  isNameTaken,
   zIndex,
   onSubmit,
   onCancel
 }: FileSystemDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  /** The disk check that is running; `null` once its answer is in or no longer wanted */
+  const checkRef = useRef<symbol | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
 
   const [inputValue, setInputValue] = useState(currentName || '')
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -93,6 +101,16 @@ export function FileSystemDialog({
     }
   }, [operation])
 
+  /** The answer of a running check is for a name that is gone: do not act on it. */
+  const dropCheck = useCallback(() => {
+    checkRef.current = null
+    setIsChecking(false)
+  }, [])
+  // Typing, a paste and a cut all change the value; closing the dialog ends it
+  useEffect(() => dropCheck, [inputValue, dropCheck])
+
+  const duplicateMessage = `A ${itemType} with this name already exists`
+
   // Validation function using shared utilities with error code system
   const validateInput = useCallback(
     (value: string): boolean => {
@@ -110,23 +128,42 @@ export function FileSystemDialog({
       if (result.code === ValidationErrorCode.EMPTY) {
         errorMessage = itemType === 'file' ? 'File name cannot be empty' : 'Folder name cannot be empty'
       } else if (result.code === ValidationErrorCode.DUPLICATE) {
-        errorMessage =
-          itemType === 'file'
-            ? 'A file with this name already exists'
-            : 'A folder with this name already exists'
+        errorMessage = duplicateMessage
       }
 
       setValidationError(errorMessage)
       return false
     },
-    [itemType, operation, currentName, existingNames]
+    [itemType, operation, currentName, existingNames, duplicateMessage]
   )
 
-  const handleSubmit = () => {
-    const trimmed = inputValue.trim()
-    if (validateInput(trimmed)) {
-      onSubmit(trimmed)
+  /** Whether the name is taken on the disk. A check that fails lets it through: the create or rename itself still refuses it. */
+  const askDisk = async (check: (name: string) => Promise<boolean>, name: string): Promise<boolean> => {
+    try {
+      return await check(name)
+    } catch (error) {
+      logger.warn('Name check failed', { error: loggableError(error)?.message })
+      return false
     }
+  }
+
+  const handleSubmit = async (): Promise<void> => {
+    const trimmed = inputValue.trim()
+    if (checkRef.current !== null || !validateInput(trimmed)) return
+    if (isNameTaken) {
+      const check = Symbol('name check')
+      checkRef.current = check
+      setIsChecking(true)
+      const isTaken = await askDisk(isNameTaken, trimmed)
+      if (checkRef.current !== check) return
+      dropCheck()
+      if (isTaken) {
+        setValidationError(duplicateMessage)
+        inputRef.current?.focus()
+        return
+      }
+    }
+    onSubmit(trimmed)
   }
 
   const handleCancel = () => {
@@ -136,7 +173,7 @@ export function FileSystemDialog({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault()
-      handleSubmit()
+      void handleSubmit()
     } else if (e.key === 'Escape') {
       e.preventDefault()
       handleCancel()
@@ -284,7 +321,7 @@ export function FileSystemDialog({
           <button className="dialog-btn dialog-btn-secondary" onClick={handleCancel}>
             Cancel
           </button>
-          <button className="dialog-btn dialog-btn-primary" onClick={handleSubmit} disabled={!isValid}>
+          <button className="dialog-btn dialog-btn-primary" onClick={() => void handleSubmit()} disabled={!isValid || isChecking}>
             {primaryButtonText}
           </button>
         </div>

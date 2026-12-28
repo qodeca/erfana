@@ -36,7 +36,7 @@ vi.mock('../services/LoggingService', () => ({
 }))
 
 // Import after mocks are defined
-import { registerQuitHandlers } from './quit-handlers'
+import { registerQuitHandlers, registerQuitListeningHandler } from './quit-handlers'
 import { ipcMain } from 'electron'
 
 // Get reference to mocked ipcMain
@@ -481,4 +481,31 @@ describe('registerQuitHandlers', () => {
       expect(mockLogger.error).toHaveBeenCalled()
     })
   })
+})
+
+describe('registerQuitListeningHandler', () => {
+  function register() {
+    vi.clearAllMocks()
+    const onListening = vi.fn()
+    registerQuitListeningHandler(onListening)
+    const [channel, handler] = mockIpcMainOn.mock.calls[0]
+    expect(channel).toBe('quit:listening')
+    return { onListening, send: (payload: unknown) => handler({}, payload) }
+  }
+
+  it.each([true, false])('hands on that the page listens: %s', (listening) => {
+    const { onListening, send } = register()
+    send({ listening })
+    expect(onListening).toHaveBeenCalledExactlyOnceWith(listening)
+  })
+
+  it.each([null, undefined, {}, { listening: 'false' }, 'false'])(
+    'changes nothing on the invalid payload %j, so no quit skips its question',
+    (payload) => {
+      const { onListening, send } = register()
+      send(payload)
+      expect(onListening).not.toHaveBeenCalled()
+      expect(mockLogger.error).toHaveBeenCalledOnce()
+    }
+  )
 })

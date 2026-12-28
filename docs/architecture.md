@@ -427,7 +427,7 @@ See also: [IPC](./ipc-patterns.md) - [UI](./ui-components.md) - [Security](./sec
 The v0.3.7 refactoring split `ProjectTree.tsx` using Strategy + Command + Factory patterns for the context menu, custom hooks, and pure logic extracted into `.logic.ts` files.
 
 **Architecture Components**:
-- **Custom Hooks**: useProjectManagement (project lifecycle), useFileOperations (CRUD), useDirectoryWatcher (monitoring)
+- **Custom Hooks**: useProjectManagement (project lifecycle), useDirectoryWatcher (monitoring)
 - **Context Menu**: command classes, node-type strategies, factory selection
 - **Helper Functions**: switchHelpers (terminal activity tracking), withWatcherPause (race prevention), constants
 - **Pure Logic**: functions extracted to `.logic.ts` files for fast, deterministic testing

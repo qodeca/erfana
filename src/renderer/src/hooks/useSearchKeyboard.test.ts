@@ -51,6 +51,7 @@ vi.mock('../utils/platform', () => ({
 
 // Import after mocks
 import { useSearchKeyboard } from './useSearchKeyboard'
+import { registerOverlay, resetOverlayStackForTests } from '../utils/overlayStack'
 
 describe('useSearchKeyboard', () => {
   let addEventListenerSpy: ReturnType<typeof vi.spyOn>
@@ -115,6 +116,24 @@ describe('useSearchKeyboard', () => {
         { capture: true }
       )
     })
+  })
+
+  it('leaves the key to an open dialog, and answers once it is closed', () => {
+    renderHook(() => useSearchKeyboard())
+    const dialog = document.body.appendChild(document.createElement('div'))
+    registerOverlay({ ref: { current: dialog }, zIndex: 1, modal: true, getEscapeHandler: () => null })
+    const behind = createKeyboardEvent('f', { ctrlKey: true })
+    try {
+      window.dispatchEvent(behind)
+    } finally {
+      resetOverlayStackForTests()
+      dialog.remove()
+    }
+    expect(mockOpenSearch).not.toHaveBeenCalled()
+    expect(behind.defaultPrevented).toBe(false)
+
+    window.dispatchEvent(createKeyboardEvent('f', { ctrlKey: true }))
+    expect(mockOpenSearch).toHaveBeenCalledTimes(1)
   })
 
   it('leaves the key alone while another tab is in front, and answers when this one is', () => {

@@ -16,7 +16,7 @@
  */
 
 import { useEffect } from 'react'
-import { closeUnsavedTab } from '../utils/closeUnsavedTab'
+import { closeUnsavedTab, type CloseUnsavedTabRequest } from '../utils/closeUnsavedTab'
 import { isMacOS } from '../utils/platform'
 import { useLatestRef } from './useLatestRef'
 
@@ -53,6 +53,8 @@ export interface UseKeyboardShortcutsOptions {
   isModified: boolean | (() => boolean)
   /** Function to show confirmation dialog, returns true if confirmed */
   showConfirm: (options: ConfirmOptions) => Promise<boolean>
+  /** The question with Save, Don't save and Cancel; without it `showConfirm` asks */
+  showUnsavedChanges?: CloseUnsavedTabRequest['showUnsavedChanges']
   /** Current file name (for dialog message) */
   fileName: string | null
   /**
@@ -135,6 +137,8 @@ export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions): void
       // Cmd/Ctrl+W - Close tab
       if (modKey && e.key === 'w' && !e.shiftKey && !e.altKey) {
         e.preventDefault()
+        // The next tab becomes active at once, and its own listener must not take the same press.
+        e.stopImmediatePropagation()
 
         const currentOptions = optionsRef.current
 
@@ -148,6 +152,7 @@ export function useKeyboardShortcuts(options: UseKeyboardShortcutsOptions): void
           isUnsaved: isModified,
           fileName: currentOptions.fileName || 'Untitled',
           showConfirm: currentOptions.showConfirm,
+          showUnsavedChanges: currentOptions.showUnsavedChanges,
           close: currentOptions.onClose
         })
       }

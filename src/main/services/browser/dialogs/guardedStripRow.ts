@@ -24,7 +24,7 @@ import { logger } from '../../LoggingService'
 import { STRIP_INPUT_GUARD_MS, type AnswerResult } from '../permissions/tabStrip'
 
 /** What a row shows; the row adds its id and the time. */
-export type GuardedRowSpec = Pick<StripRow, 'kind' | 'text' | 'answers' | 'takesFocus' | 'requester'>
+export type GuardedRowSpec = Pick<StripRow, 'kind' | 'text' | 'answers' | 'takesFocus' | 'requester' | 'offerStop'>
 
 export interface GuardedStripRowDeps {
   readonly tabId: string

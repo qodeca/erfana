@@ -241,7 +241,7 @@ Renderer always destructures `{ ok, data, error }`. **Breaking change** for ~50 
 - Audit ~50 IPC handlers, wire in catch blocks
 - Renderer formatters switch from `message.includes(MARKER)` to `error.code === 'INVALID_FILENAME'`
 - Retire `INVALID_FILENAME_MARKER` constant
-- Update `useFileOperations.logic.ts` + `errorUtils.ts` formatters
+- Update the `errorUtils.ts` formatters
 
 ~1 week for Option B (breaking handler API):
 - All of A, plus envelope shape `{ ok, data, error }` for every IPC channel

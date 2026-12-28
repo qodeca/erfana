@@ -12,18 +12,17 @@
  */
 
 import { useMemo, useCallback } from 'react'
+import type { DockviewApi } from 'dockview'
 import { X, XCircle, Trash2 } from 'lucide-react'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useDialog } from '../Dialog'
-import { closeAfterQuestion, closeUnsavedTab } from '../../utils/closeUnsavedTab'
+import { closeUnsavedTab, closeUnsavedTabs } from '../../utils/closeUnsavedTab'
 import type { ContextMenuItem } from '../ContextMenu/ContextMenu'
 import {
   getOtherPanelIds,
   getEditorPanelIds,
-  getDirtyPanels,
   closePanels,
   closePanel,
-  buildDirtyFilesMessage,
   isPanelDirty,
   getFilenameFromPanelId
 } from './tabOperations'
@@ -36,7 +35,7 @@ import {
  * @returns Array of context menu items
  */
 export function useTabContextMenu(panelId: string, onMenuClose: () => void): ContextMenuItem[] {
-  const { showConfirm } = useDialog()
+  const { showConfirm, showUnsavedChanges } = useDialog()
   const dockviewApi = useProjectStore((state) => state.dockviewApi)
 
   /**
@@ -52,9 +51,17 @@ export function useTabContextMenu(panelId: string, onMenuClose: () => void): Con
       isUnsaved: isPanelDirty(panelId),
       fileName: getFilenameFromPanelId(panelId),
       showConfirm,
+      showUnsavedChanges,
       close: () => closePanel(dockviewApi, panelId)
     })
-  }, [dockviewApi, panelId, showConfirm, onMenuClose])
+  }, [dockviewApi, panelId, showConfirm, showUnsavedChanges, onMenuClose])
+
+  /** Close these tabs, with one question for all the unsaved ones */
+  const closeTabs = useCallback(
+    (api: DockviewApi, panelIds: string[]) =>
+      closeUnsavedTabs({ panelIds, fileNameOf: getFilenameFromPanelId, showUnsavedChanges, close: (ids) => closePanels(api, ids) }),
+    [showUnsavedChanges]
+  )
 
   /**
    * Close all tabs except the current one with dirty confirmation
@@ -67,19 +74,8 @@ export function useTabContextMenu(panelId: string, onMenuClose: () => void): Con
     const otherPanelIds = getOtherPanelIds(dockviewApi, panelId)
     if (otherPanelIds.length === 0) return
 
-    const dirtyPanels = getDirtyPanels(otherPanelIds)
-    if (dirtyPanels.length > 0) {
-      const message = buildDirtyFilesMessage(dirtyPanels)
-      await closeAfterQuestion({
-        unsavedPanelIds: dirtyPanels,
-        ask: () => showConfirm({ title: 'Unsaved Changes', message, confirmLabel: 'Close Without Saving', danger: true }),
-        close: () => closePanels(dockviewApi, otherPanelIds)
-      })
-      return
-    }
-
-    closePanels(dockviewApi, otherPanelIds)
-  }, [dockviewApi, panelId, showConfirm, onMenuClose])
+    await closeTabs(dockviewApi, otherPanelIds)
+  }, [dockviewApi, panelId, closeTabs, onMenuClose])
 
   /**
    * Close all editor tabs with dirty confirmation
@@ -92,19 +88,8 @@ export function useTabContextMenu(panelId: string, onMenuClose: () => void): Con
     const allPanelIds = getEditorPanelIds(dockviewApi)
     if (allPanelIds.length === 0) return
 
-    const dirtyPanels = getDirtyPanels(allPanelIds)
-    if (dirtyPanels.length > 0) {
-      const message = buildDirtyFilesMessage(dirtyPanels)
-      await closeAfterQuestion({
-        unsavedPanelIds: dirtyPanels,
-        ask: () => showConfirm({ title: 'Unsaved Changes', message, confirmLabel: 'Close All Without Saving', danger: true }),
-        close: () => closePanels(dockviewApi, allPanelIds)
-      })
-      return
-    }
-
-    closePanels(dockviewApi, allPanelIds)
-  }, [dockviewApi, showConfirm, onMenuClose])
+    await closeTabs(dockviewApi, allPanelIds)
+  }, [dockviewApi, closeTabs, onMenuClose])
 
   // Build context menu items
   const items = useMemo((): ContextMenuItem[] => {

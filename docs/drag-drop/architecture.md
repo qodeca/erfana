@@ -155,7 +155,7 @@ async moveItem(
 ): Promise<{ path: string; isSymlink?: boolean }> {
   // Validation: source stats, symlink probe, name check, target is a directory,
   // same-path guard, project-root guard (`isProjectRoot`), circular-move guard,
-  // and a case-insensitive conflict check that only deletes when `replaceExisting`.
+  // and a case-insensitive conflict check that only replaces when `replaceExisting`.
   // Project confinement is not here: the `file:moveItem` handler resolves both
   // paths inside the project first (`registerConfinedHandle`).
   const targetPath = childPath(targetParentPath, finalName)
@@ -163,9 +163,9 @@ async moveItem(
   // `moveEntry` (src/main/services/file/moveEntry.ts) renames, and on EXDEV copies
   // under a hidden name, gives the copy its name if that is still free, and deletes the
   // original. A copy that fails is removed; a delete that fails is undone (file/undoCopy.ts).
-  // With `replaceExisting`, `replaceEntry` (file/replaceEntry.ts) keeps the old item under a
-  // hidden name until the move worked.
-  const move = () => moveEntry(sourcePath, targetPath, sourceStats.isDirectory())
+  // With `replaceExisting`, `replaceViaTrash` (file/replaceViaTrash.ts) sends the old item to
+  // the Trash; see validation.md § Name Conflict Detection.
+  const move = () => moveEntry(sourcePath, targetPath, isDirectory)
   // …
 }
 ```

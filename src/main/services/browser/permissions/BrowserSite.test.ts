@@ -360,3 +360,40 @@ describe('BrowserSite certificates and sign-in (025-FR-021, 025-FR-022)', () => 
     await expect(site.clearCredentials('/project')).resolves.toBeUndefined()
   })
 })
+
+describe('the wait of the main page (025-FR-056)', () => {
+  it('reaches the tab from its start to the first byte, also for a tab without the hook', () => {
+    const pageLoading = vi.fn()
+    const attach = (outlet: object): FakeContents => {
+      const page = new FakeContents()
+      page.url = PAGE
+      site.attachTab(
+        { id: `browser-tab-${page.id}`, windowId: 7, projectRoot: '/project', contents: page as never },
+        { strip: vi.fn(), notice: vi.fn(), parentWindow: () => null, ...outlet }
+      )
+      page.emit('did-start-navigation', { url: PAGE, isMainFrame: true, isSameDocument: false })
+      return page
+    }
+    const waiting = attach({ pageLoading })
+    expect(() => attach({})).not.toThrow()
+    expect(pageLoading.mock.calls).toEqual([[true]])
+    site.mainResponseStarted(waiting.id)
+    expect(pageLoading.mock.calls).toEqual([[true], [false]])
+    expect(() => site.mainResponseStarted(-1)).not.toThrow()
+  })
+
+  it('shows a tab that it waits for the sign-in of another tab on the same page', async () => {
+    const rows: StripEvent[] = []
+    const start = (page: FakeContents): void => void page.emit('did-start-navigation', { url: PAGE, isMainFrame: true, isSameDocument: false })
+    const second = new FakeContents()
+    second.url = PAGE
+    site.attachTab(
+      { id: 'browser-tab-2', windowId: 7, projectRoot: '/project', contents: second as never },
+      { strip: (e) => rows.push(e), notice: vi.fn(), parentWindow: () => null }
+    )
+    start(contents)
+    start(second)
+    contents.emit('login', { preventDefault: vi.fn() }, { url: PAGE, firstAuthAttempt: true, isRequestForNavigation: true }, { isProxy: false, scheme: 'basic', host: 'garden.test', port: 443, realm: 'R' }, vi.fn())
+    await vi.waitFor(() => expect(rows).toMatchObject([{ op: 'add', tabId: 'browser-tab-2', row: { kind: 'signInWait' } }]))
+  })
+})

@@ -25,9 +25,11 @@ import { getBasename, getDirname } from '../../utils/fileUtils'
 import { openAsSource } from '../../utils/openFileInPanel'
 import { openInDefaultBrowser } from '../Panels/HtmlPreviewPanel/previewOpenInBrowser'
 import { useProjectStore } from '../../stores/useProjectStore'
-import type { MenuContext } from './context-menu/types'
+import type { FileNode as TreeNode, FileNodeDirectory, MenuContext } from './context-menu/types'
 import { ContextMenuFactory, toContextMenuItems } from './context-menu/factory'
-import { deleteCommandFor } from './context-menu/fileRowCommands'
+import { deleteCommandFor, pasteCommandFor } from './context-menu/fileRowCommands'
+import { NewFileInDirectoryCommand, NewFolderInDirectoryCommand } from './context-menu/commands'
+import { withNameCheck } from './context-menu/nameCheck'
 import {
   DndContext,
   PointerSensor,
@@ -45,14 +47,15 @@ import { useClipboardStore } from '../../stores/useClipboardStore'
 import { formatFileOperationError } from '../../utils/errorUtils'
 import { DRAG_DROP, AUTO_EXPAND, PROJECT_FILTER_PANEL_ID } from './constants'
 import { withWatcherPause } from './withWatcherPause'
+import { moveWithOpenTabs } from './renameWithOpenTabs'
+import { moveByDrag } from './moveByDrag'
 import { useLazyFolderChildren } from './useLazyFolderChildren'
 import { logger } from '../../utils/logger'
 import { getLastSeenProjectGeneration } from '../../services/projectGeneration'
 import { useTerminalStore } from '../../stores/useTerminalStore'
 import { TEST_IDS as TERMINAL_TEST_IDS } from '../../constants/testids'
-import { useDirectoryWatcher } from '../../hooks/useDirectoryWatcher'
+import { PROJECT_FOLDER_GONE, useDirectoryWatcher } from '../../hooks/useDirectoryWatcher'
 import { useProjectManagementContext, useProjectChangedEffect } from '../../context/ProjectManagementContext'
-import { useFileOperations } from '../../hooks/useFileOperations'
 import { useImport } from '../../hooks/useImport'
 import { runToolbarImport } from './toolbarImport.logic'
 import { useGitStatus } from '../../hooks/useGitStatus'
@@ -175,7 +178,6 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
   const [_fileOperationLoading, setFileOperationLoading] = useState<boolean>(false)
 
   // Git status hook (auto-refreshes on file changes)
-  // Must be called before useFileOperations so refreshGitStatus is available
   const {
     isGitRepo,
     branch,
@@ -187,22 +189,6 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
     refresh: refreshGitStatus,
     isRefreshing,
   } = useGitStatus({ projectPath })
-
-  // File operation handlers via hook (only toolbar actions; context menu uses commands)
-  const {
-    handleNewFile,
-    handleNewFolder
-  } = useFileOperations({
-    projectPath,
-    files,
-    selectedFolder,
-    setSelectedFolder,
-    onFileSelect,
-    refreshProjectTree: refreshFiles,
-    isInternalOperationRef: isInternalOperation,
-    setFileOperationLoading,
-    onGitRefresh: refreshGitStatus
-  })
 
   // Context menu state
   const [contextMenu, setContextMenu] = useState<{
@@ -292,8 +278,6 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
     }
   }
 
-  // File operation handlers (create, delete, rename) now handled by useFileOperations hook
-
   // Alias for hook's refreshFiles for use in file operations
   const refreshProjectTree = refreshFiles
 
@@ -304,17 +288,18 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
     isInternalOperationRef: isInternalOperation,
     onRefresh: refreshProjectTree,
     onProjectDeleted: () => {
-      // Show toast notification and close project via API
-      showGlobalToast({
-        type: 'error',
-        title: 'Project Deleted',
-        message: 'Project folder no longer exists'
-      })
       // Close project via API (hook will update state via onProjectChanged listener)
       // Send the generation this window last saw: a stale close must not close a newer project
-      fileGateway.closeProject({ expectedGeneration: getLastSeenProjectGeneration() }).catch(err => {
-        logger.error('Error closing deleted project', err instanceof Error ? err : undefined)
-      })
+      fileGateway.closeProject({ expectedGeneration: getLastSeenProjectGeneration() })
+        .catch(err => {
+          logger.error('Error closing deleted project', err instanceof Error ? err : undefined)
+        })
+        // After the close: the change of project takes away the toasts raised before it
+        .then(() => showGlobalToast({
+          type: 'error',
+          title: PROJECT_FOLDER_GONE.title,
+          message: PROJECT_FOLDER_GONE.message
+        }))
       setExpandedFolders(new Set())
     },
     onError: (error) => {
@@ -388,6 +373,9 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
     lastPointerPressRef.current = { x: e.clientX, y: e.clientY, at: performance.now() }
   }, [])
   const handleContextMenu = useCallback((e: React.MouseEvent, node: FileNode) => {
+    // The row takes focus before the menu opens, whatever the press did: the menu and the dialogs it opens give focus
+    // back to what had it, and that must never be the terminal, where the next keys would run (DT-003).
+    if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus({ preventScroll: true })
     const now = performance.now()
     const pointerType = (e.nativeEvent as Partial<PointerEvent>).pointerType
     if (!isKeyboardContextMenu({ clientX: e.clientX, clientY: e.clientY, pointerType }, lastPointerPressRef.current, now)) {
@@ -534,7 +522,6 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
     setContextMenu(null)
   }
 
-  // Remaining handlers now provided by useFileOperations hook
 
   // Auto-scroll while dragging near the tree's top or bottom edge is dnd-kit's
   // own (`DndContext` autoScroll, on by default), driven by the live pointer.
@@ -740,156 +727,12 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
       return
     }
 
-    try {
-      const result = await withWatcherPause(projectPath, isInternalOperation, setFileOperationLoading, async () => {
-        // Execute move
-        const moveResult = await fileGateway.moveItem({ sourcePath, targetParentPath: targetParent })
-        logger.info('Move completed', { path: moveResult.path })
-
-        // Refresh tree
-        await refreshProjectTree()
-
-        return moveResult
-      })
-
-      // Refresh git status after successful move (outside watcher pause)
-      refreshGitStatus()
-
-      // Show success message with symlink warning if applicable
-      if (result.isSymlink) {
-        showGlobalToast({
-          title: 'Symlink Moved',
-          message: 'Warning: You moved a symbolic link. The target file remains at its original location.',
-          type: 'warning'
-        })
-      } else {
-        showGlobalToast({
-          title: 'Success',
-          message: 'Item moved successfully',
-          type: 'success'
-        })
-      }
-    } catch (err) {
-      const errorMessage = formatFileOperationError(err, 'move')
-      showGlobalToast({
-        title: 'Error',
-        message: errorMessage,
-        type: 'error'
-      })
-      logger.error('Error moving item', err instanceof Error ? err : undefined)
-    }
+    await moveByDrag(buildMenuContext(), { path: sourcePath, type: findNode(sourcePath)?.type ?? null }, targetParent)
   }
 
-  /**
-   * Execute a clipboard paste into `targetPath`.
-   *
-   * Memoized because `handlePaste` (and therefore the cut/copy/paste keydown
-   * listener) depends on it: an unstable identity here would silently pin the
-   * listener to a stale project path / refresh callback.
-   */
-  const executePaste = useCallback(async (targetPath: string, replaceExisting: boolean) => {
-    try {
-      const result = await withWatcherPause(projectPath, isInternalOperation, setFileOperationLoading, async () => {
-        const pasteResult = await clipboard.paste(targetPath, replaceExisting)
-
-        if (pasteResult.success) {
-          // Refresh tree
-          await refreshProjectTree()
-        }
-
-        return pasteResult
-      })
-
-      if (result.success) {
-        // Show success message with symlink warning if applicable
-        if (result.isSymlink) {
-          const operation = clipboard.getOperation() === 'cut' ? 'moved' : 'copied'
-          showGlobalToast({
-            title: 'Symlink ' + (clipboard.getOperation() === 'cut' ? 'Moved' : 'Copied'),
-            message: `Warning: You ${operation} a symbolic link. The target file remains at its original location.`,
-            type: 'warning'
-          })
-        } else {
-          const operationLabel = clipboard.getOperation() === 'cut' ? 'moved' : 'copied'
-          const replacedLabel = replaceExisting ? ' and replaced existing item' : ''
-          showGlobalToast({
-            title: 'Success',
-            message: `Item ${operationLabel}${replacedLabel}`,
-            type: 'success'
-          })
-        }
-      } else {
-        showGlobalToast({
-          title: 'Error',
-          message: result.error || 'Failed to paste',
-          type: 'error'
-        })
-      }
-    } catch (err) {
-      const errorMessage = formatFileOperationError(err, 'paste')
-      showGlobalToast({
-        title: 'Error',
-        message: errorMessage,
-        type: 'error'
-      })
-      logger.error('Error pasting', err instanceof Error ? err : undefined)
-    }
-  }, [projectPath, clipboard, refreshProjectTree])
-
-  /**
-   * Paste the clipboard item into `targetFolder` (defaults to the selection).
-   *
-   * Memoized and listed in the keydown effect's deps: this is the destructive
-   * path (a cut+replace deletes the target), so it must never run against a
-   * closure captured on an earlier render.
-   */
-  const handlePaste = useCallback(async (targetFolder?: string) => {
-    const targetPath = targetFolder || selectedFolder
-
-    if (!targetPath) {
-      showGlobalToast({
-        title: 'Error',
-        message: 'Select a folder to paste into',
-        type: 'error'
-      })
-      return
-    }
-
-    // Check for name conflict BEFORE attempting paste (cut operations only)
-    const sourceItemName = clipboard.itemName
-    const sourceItemType = clipboard.itemType
-    if (sourceItemName && clipboard.operation === 'cut') {
-      try {
-        const hasConflict = await fileGateway.checkConflict({ targetParentPath: targetPath, itemName: sourceItemName })
-
-        if (hasConflict) {
-          // Show replace confirmation dialog
-          const itemTypeLabel = sourceItemType === 'directory' ? 'folder' : 'file'
-          const shouldReplace = await showConfirm({
-            title: 'Replace Item',
-            message: `A ${itemTypeLabel} named "${sourceItemName}" already exists in the target folder. Do you want to replace it?`,
-            confirmLabel: 'Replace',
-            cancelLabel: 'Cancel',
-            danger: true
-          })
-
-          if (!shouldReplace) {
-            return // User cancelled
-          }
-
-          // User confirmed, proceed with replace
-          await executePaste(targetPath, true)
-          return
-        }
-      } catch (error) {
-        logger.error('Error checking conflict', error instanceof Error ? error : undefined)
-        // Fall through to normal paste (backend will handle error)
-      }
-    }
-
-    // No conflict or copy operation, proceed normally
-    await executePaste(targetPath, false)
-  }, [selectedFolder, clipboard, showConfirm, executePaste])
+  // The latest Paste for the key listener below, which outlives a render
+  const pasteOnRef = useRef<(node: FileNode) => void>(() => {})
+  pasteOnRef.current = (node) => void pasteCommandFor(buildMenuContext(), node as TreeNode).execute()
 
   // Keyboard shortcuts for cut/copy/paste
   useEffect(() => {
@@ -942,15 +785,14 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
         } else if (action === 'paste' && clipboard.hasClipboard()) {
           // Paste
           e.preventDefault()
-          // On a file row the item lands in the file's folder, as the menu's Paste does
-          handlePaste(node.type === 'directory' ? node.path : getDirname(node.path) || undefined)
+          pasteOnRef.current(node)
         }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedFolder, findNode, clipboard, handlePaste])
+  }, [selectedFolder, findNode, clipboard])
 
   /**
    * Execute external file drop operation (Spec #012)
@@ -1087,8 +929,8 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
             successCount++
             if (result.isSymlink) {
               showGlobalToast({
-                title: 'Symlink copied',
-                message: 'Warning: You copied a symbolic link. The target file remains at its original location.',
+                title: 'Link copied as a file',
+                message: 'You copied a symbolic link. The copy is a normal file with the same content.',
                 type: 'warning'
               })
             }
@@ -1328,11 +1170,13 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
   const buildMenuContext = (): MenuContext => ({
     projectPath,
     clipboard,
-    dialogs: { showConfirm, showRename, showNewFile, showNewFolder },
+    dialogs: withNameCheck({ showConfirm, showRename, showNewFile, showNewFolder }, projectPath, fileGateway),
     toast: showGlobalToast,
     api: fileGateway,
     withWatcherPause: <T,>(op: () => Promise<T>) =>
       withWatcherPause(projectPath, isInternalOperation, setFileOperationLoading, op),
+    moveWithTabs: (oldPath, move, newPathOf) =>
+      moveWithOpenTabs(useProjectStore.getState().dockviewApi, oldPath, move, newPathOf),
     refreshProjectTree: refreshFiles,
     onGitRefresh: refreshGitStatus,
     formatFileOperationError,
@@ -1439,6 +1283,19 @@ export function ProjectTree({ onFileSelect, showControlPanel, filterMode, onFilt
     [activeId, overId, indexByPath, visibleRows]
   )
   const isCut = clipboard.operation === 'cut'
+
+  /** Where the toolbar creates: the selected folder, or the project when none is selected or it is gone. */
+  const newItemFolder = (root: string): FileNodeDirectory => {
+    const path = selectedFolder !== null && findNodeWithRoot(selectedFolder, rootFolderNode) ? selectedFolder : root
+    return { name: getBasename(path) || path, path, type: 'directory' }
+  }
+  // The menu's own commands, so both ways ask, check and fail alike; the selection stays for the next item
+  const handleNewFile = async (): Promise<void> => {
+    if (projectPath) await new NewFileInDirectoryCommand(buildMenuContext(), newItemFolder(projectPath), onFileSelect).execute()
+  }
+  const handleNewFolder = async (): Promise<void> => {
+    if (projectPath) await new NewFolderInDirectoryCommand(buildMenuContext(), newItemFolder(projectPath)).execute()
+  }
 
   const projectRowActions = buildProjectRowActions({
     projectPath,

@@ -12,6 +12,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useProjectManagement } from './useProjectManagement'
+import { CONFINEMENT_MESSAGES } from '../../../shared/ipc/confinement'
 
 const mocks = vi.hoisted(() => ({ showGlobalToast: vi.fn() }))
 
@@ -108,5 +109,24 @@ describe('useProjectManagement – Project Closed toast', () => {
     await emitProjectChanged(null, '/proj', 4)
 
     expect(closedToastShown()).toBe(true)
+  })
+})
+
+describe('useProjectManagement – a refresh of a project whose folder is gone', () => {
+  it('says that the refresh failed', async () => {
+    const { result } = renderHook(() => useProjectManagement())
+    await emitProjectChanged('/proj', null, 3)
+    mocks.showGlobalToast.mockClear()
+    ;(window as any).api.file.readDirectory.mockRejectedValue(
+      new Error(`Error invoking remote method 'file:readDirectory': ConfinementError: ${CONFINEMENT_MESSAGES.NOT_FOUND}`)
+    )
+
+    await act(async () => {
+      await result.current.refreshFiles()
+    })
+
+    expect(mocks.showGlobalToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: 'error', title: 'Failed to refresh project' })
+    )
   })
 })

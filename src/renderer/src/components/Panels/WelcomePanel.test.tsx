@@ -18,8 +18,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { WelcomePanel } from './WelcomePanel'
-import { AppError, ErrorCode } from '../../../../shared/errors'
+import { ErrorCode } from '../../../../shared/errors'
+import { withErrorCodeMarker } from '../../../../shared/errorCodeMarker'
 import { TEST_IDS, getDynamicTestId } from '../../constants/testids'
+
+/** A refusal from main as the bridge rejects with it: a plain Error, the code marked in its text. */
+const refusal = (message: string, code: ErrorCode): Error => new Error(withErrorCodeMarker(message, code))
 
 // Mock data
 const mockProjects = [
@@ -295,8 +299,24 @@ describe('WelcomePanel', () => {
       })
     })
 
+    it('says what to check when the folder cannot be opened, and keeps its row', async () => {
+      mockHandleOpenProjectByPath.mockRejectedValue(refusal('denied', ErrorCode.PATH_NOT_ACCESSIBLE))
+      const user = userEvent.setup()
+      render(<WelcomePanel {...mockDockviewProps} />)
+      await user.click((await screen.findByText('project-a')).closest('.recent-project-item')!)
+
+      await waitFor(() => {
+        expect(mockShowGlobalToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message: 'Cannot open this folder. Check that its drive is connected and that you have permission to read it.'
+          })
+        )
+      })
+      expect(mockRemoveRecentProject).not.toHaveBeenCalled()
+    })
+
     it('should remove stale project on PROJECT_NOT_FOUND error', async () => {
-      const notFoundError = new AppError('Project not found', ErrorCode.PROJECT_NOT_FOUND)
+      const notFoundError = refusal('Project not found', ErrorCode.PROJECT_NOT_FOUND)
       mockHandleOpenProjectByPath.mockRejectedValue(notFoundError)
       const user = userEvent.setup()
       render(<WelcomePanel {...mockDockviewProps} />)
@@ -314,7 +334,7 @@ describe('WelcomePanel', () => {
     })
 
     it('should reload projects after removing stale project', async () => {
-      const notFoundError = new AppError('Project not found', ErrorCode.PROJECT_NOT_FOUND)
+      const notFoundError = refusal('Project not found', ErrorCode.PROJECT_NOT_FOUND)
       mockHandleOpenProjectByPath.mockRejectedValue(notFoundError)
       const user = userEvent.setup()
       render(<WelcomePanel {...mockDockviewProps} />)
@@ -665,7 +685,7 @@ describe('WelcomePanel', () => {
     })
 
     it('should not crash when stale removal fails', async () => {
-      const notFoundError = new AppError('Project not found', ErrorCode.PROJECT_NOT_FOUND)
+      const notFoundError = refusal('Project not found', ErrorCode.PROJECT_NOT_FOUND)
       mockHandleOpenProjectByPath.mockRejectedValue(notFoundError)
       mockRemoveRecentProject.mockRejectedValue(new Error('Remove also failed'))
 

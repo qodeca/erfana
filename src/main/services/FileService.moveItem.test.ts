@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { FileService } from './FileService'
-import { mkdtemp, mkdir, writeFile, rm, stat, readdir, readFile, symlink } from 'fs/promises'
+import { mkdtemp, mkdir, writeFile, rm, stat, readdir, readFile, rename, symlink } from 'fs/promises'
 import { join } from 'path'
 import { tmpdir } from 'os'
 
@@ -342,6 +342,29 @@ describe('FileService.moveItem', () => {
       const left = await readdir(testDir)
       expect(left).toHaveLength(1)
       expect(await readFile(join(testDir, left[0]), 'utf-8')).toBe('keep')
+    })
+  })
+
+  describe('Replace with a trash, as the app runs it', () => {
+    it('gives the old file to the trash, never deletes it for good', async () => {
+      const bin = await mkdtemp(join(tmpdir(), 'erfana-move-bin-'))
+      try {
+        const trash = vi.fn(async (entry: string) => rename(entry, join(bin, 'trashed')))
+        fileService = new FileService(trash)
+        fileService.setProjectPath(testDir)
+        const targetFolder = join(testDir, 'folder')
+        await mkdir(targetFolder)
+        await writeFile(join(testDir, 'file.md'), 'new', 'utf-8')
+        await writeFile(join(targetFolder, 'file.md'), 'old', 'utf-8')
+
+        await fileService.moveItem(join(testDir, 'file.md'), targetFolder, undefined, true)
+
+        expect(trash).toHaveBeenCalledOnce()
+        expect(await readFile(join(bin, 'trashed'), 'utf-8')).toBe('old')
+        expect(await readFile(join(targetFolder, 'file.md'), 'utf-8')).toBe('new')
+      } finally {
+        await rm(bin, { recursive: true, force: true })
+      }
     })
   })
 })

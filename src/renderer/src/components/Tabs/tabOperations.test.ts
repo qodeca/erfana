@@ -6,11 +6,9 @@
  * Covers all utility functions for tab management in DockviewReact:
  * - getEditorPanelIds: Get all editor panel IDs
  * - getOtherPanelIds: Get panels excluding current
- * - getDirtyPanels: Filter panels with unsaved changes
  * - isPanelDirty: Check single panel dirty state
  * - closePanel / closePanels: Close panel(s)
  * - getFilenameFromPanelId: Extract filename from panel ID
- * - buildDirtyFilesMessage: Build confirmation message
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -18,12 +16,10 @@ import type { DockviewApi } from 'dockview'
 import {
   getEditorPanelIds,
   getOtherPanelIds,
-  getDirtyPanels,
   isPanelDirty,
   closePanel,
   closePanels,
-  getFilenameFromPanelId,
-  buildDirtyFilesMessage
+  getFilenameFromPanelId
 } from './tabOperations'
 
 // Mock useProjectStore
@@ -201,41 +197,6 @@ describe('tabOperations', () => {
     })
   })
 
-  describe('getDirtyPanels', () => {
-    it('should return only dirty panels from the list', () => {
-      mockDirtyPanelIds.add('editor-file1')
-      mockDirtyPanelIds.add('editor-file3')
-
-      const result = getDirtyPanels(['editor-file1', 'editor-file2', 'editor-file3'])
-
-      expect(result).toEqual(['editor-file1', 'editor-file3'])
-    })
-
-    it('should return empty array when no panels are dirty', () => {
-      mockDirtyPanelIds.clear()
-
-      const result = getDirtyPanels(['editor-file1', 'editor-file2'])
-
-      expect(result).toEqual([])
-    })
-
-    it('should return empty array when input is empty', () => {
-      mockDirtyPanelIds.add('editor-file1')
-
-      const result = getDirtyPanels([])
-
-      expect(result).toEqual([])
-    })
-
-    it('should handle case where dirty panel is not in input list', () => {
-      mockDirtyPanelIds.add('editor-file-not-in-list')
-
-      const result = getDirtyPanels(['editor-file1', 'editor-file2'])
-
-      expect(result).toEqual([])
-    })
-  })
-
   describe('closePanel', () => {
     it('should close the panel and clear dirty state', () => {
       const api = createMockDockviewApi([{ id: 'editor-file1' }])
@@ -388,52 +349,6 @@ describe('tabOperations', () => {
       // Empty filePath means getBasename(filePath) returns '', which is falsy
       // So it falls back to panel ID extraction: 'editor-test' -> 'test'
       expect(result).toBe('test')
-    })
-  })
-
-  describe('buildDirtyFilesMessage', () => {
-    beforeEach(async () => {
-      // Reset mock to return null dockviewApi for deterministic fallback behavior
-      const { useProjectStore } = await import('../../stores/useProjectStore')
-      vi.mocked(useProjectStore.getState).mockReturnValue(storeState(null))
-    })
-
-    it('should return empty string when no dirty files', () => {
-      const result = buildDirtyFilesMessage([])
-
-      expect(result).toBe('')
-    })
-
-    it('should build singular message for one dirty file', () => {
-      const result = buildDirtyFilesMessage(['editor-test-document'])
-
-      expect(result).toBe('File "document" has unsaved changes. Close anyway?')
-    })
-
-    it('should build plural message for multiple dirty files', () => {
-      const result = buildDirtyFilesMessage(['editor-test-file1', 'editor-test-file2', 'editor-test-file3'])
-
-      expect(result).toBe('3 files have unsaved changes: file1, file2, file3. Close anyway?')
-    })
-
-    it('should build plural message for two dirty files', () => {
-      const result = buildDirtyFilesMessage(['editor-test-readme', 'editor-test-index'])
-
-      expect(result).toBe('2 files have unsaved changes: readme, index. Close anyway?')
-    })
-
-    it('should use actual filenames when dockviewApi available', async () => {
-      const { useProjectStore } = await import('../../stores/useProjectStore')
-      const mockApi = createMockDockviewApi([
-        { id: 'editor-1', params: { filePath: '/project/README.md' } },
-        { id: 'editor-2', params: { filePath: '/project/index.ts' } }
-      ])
-
-      vi.mocked(useProjectStore.getState).mockReturnValue(storeState(mockApi))
-
-      const result = buildDirtyFilesMessage(['editor-1', 'editor-2'])
-
-      expect(result).toBe('2 files have unsaved changes: README.md, index.ts. Close anyway?')
     })
   })
 })

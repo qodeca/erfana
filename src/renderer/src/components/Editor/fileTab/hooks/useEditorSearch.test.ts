@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MonacoSearchProvider, PreviewSearchProvider } from '../../../../providers/search'
 import { useSearchStore } from '../../../../stores/useSearchStore'
 import type { MonacoEditorHandle } from '../../CodeEditor'
+import { EDITOR_PADDING } from '../../editorPadding'
 import { usePreviewSearch, useSourceSearch, type TabSearchOptions } from './useEditorSearch'
 
 const search = () => useSearchStore.getState()
@@ -88,5 +89,63 @@ describe.each(TABS)('find in the %s', (_name, Provider, useSearch) => {
     front.rerender({ swapped: true })
     expect(clear).toHaveBeenCalledOnce()
     expect(search().isOpen).toBe(false)
+  })
+})
+
+describe('the room for the find bar in the source editor (DT-062)', () => {
+  /** Any size but today's: the hook must take what the page says. */
+  const BAR = { top: 10, height: 61 }
+  const ROOM = BAR.top + BAR.height + BAR.top
+
+  /** An editor in its pane, with the find bar over it, scrolled to `scrollTop`. */
+  function openEditor(scrollTop: number, { withBar = true } = {}) {
+    const pane = document.body.appendChild(document.createElement('div'))
+    pane.className = 'editor-pane'
+    const container = pane.appendChild(document.createElement('div'))
+    if (withBar) {
+      const bar = pane.appendChild(document.createElement('div'))
+      bar.className = 'search-bar'
+      Object.defineProperties(bar, { offsetTop: { value: BAR.top }, offsetHeight: { value: BAR.height } })
+    }
+    const editor = {
+      scrollTop,
+      padding: EDITOR_PADDING as { top: number; bottom: number },
+      getContainerDomNode: () => container,
+      getScrollTop: () => editor.scrollTop,
+      setScrollTop: (top: number) => void (editor.scrollTop = top),
+      updateOptions: (options: { padding: { top: number; bottom: number } }) => void (editor.padding = options.padding)
+    }
+    const ref = { current: { getEditor: () => editor } as unknown as MonacoEditorHandle }
+    const view = renderHook(({ active }) => useSourceSearch(ref, { active, filePath: '/project/one.md' }), { initialProps: { active: true } })
+    return { editor, view }
+  }
+  afterEach(() => document.querySelectorAll('.editor-pane').forEach((pane) => pane.remove()))
+
+  it('starts the text below the bar, by the size the bar has on the page, and takes the room back', () => {
+    const { editor } = openEditor(0)
+    act(() => search().openSearch())
+    expect(editor.padding).toEqual({ ...EDITOR_PADDING, top: ROOM })
+    expect(editor.scrollTop).toBe(0)
+    act(() => search().closeSearch())
+    expect(editor.padding).toEqual(EDITOR_PADDING)
+  })
+
+  it('keeps the lines of a tab that is scrolled down in their place', () => {
+    const { editor } = openEditor(300)
+    act(() => search().openSearch())
+    expect(editor.scrollTop).toBe(300 + ROOM - EDITOR_PADDING.top)
+    act(() => search().closeSearch())
+    expect(editor.scrollTop).toBe(300)
+  })
+
+  it('gives the room back when the tab goes behind another, and takes none without a bar', () => {
+    const { editor, view } = openEditor(0)
+    act(() => search().openSearch())
+    view.rerender({ active: false })
+    expect(editor.padding).toEqual(EDITOR_PADDING)
+
+    const bare = openEditor(0, { withBar: false })
+    act(() => search().openSearch())
+    expect(bare.editor.padding).toEqual(EDITOR_PADDING)
   })
 })

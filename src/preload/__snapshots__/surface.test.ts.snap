@@ -2,6 +2,7 @@
 
 exports[`preload surface > window.api has the expected top-level groups 1`] = `
 [
+  "appMenu",
   "browser",
   "browserTab",
   "camera",
@@ -34,6 +35,12 @@ exports[`preload surface > window.api has the expected top-level groups 1`] = `
   "transcription",
   "utils",
   "whisper",
+]
+`;
+
+exports[`preload surface > window.api.appMenu exposes the expected members 1`] = `
+[
+  "onEditCommand",
 ]
 `;
 
@@ -384,6 +391,7 @@ exports[`preload surface > window.api.quit exposes the expected members 1`] = `
 [
   "onQuitRequested",
   "sendQuitResponse",
+  "setQuitListening",
 ]
 `;
 

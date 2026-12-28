@@ -50,6 +50,7 @@ export function NewFileDialog({ config, zIndex, onSubmit, onCancel }: NewFileDia
       parentPath={parentPath}
       inputPlaceholder={placeholder}
       existingNames={existingNames}
+      isNameTaken={config.isNameTaken}
       zIndex={zIndex}
       onSubmit={onSubmit}
       onCancel={onCancel}

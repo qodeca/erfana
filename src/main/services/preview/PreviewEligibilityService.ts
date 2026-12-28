@@ -10,22 +10,28 @@
  *   1. `globally-disabled`   — the `htmlPreview.enabled` global toggle is off
  *   2. `not-html`            — the extension is not `.html`/`.htm`
  *   3. `outside-project`     — the file is not inside the project root
- *   4. `excluded-directory`  — a path segment names a build-output / VCS dir
- *   5. `gitignored`          — `git check-ignore` reports the file ignored
+ *   4. `excluded-directory`  — a build-output folder, or a path no preview may open
+ *      (`previewClosedPaths`: the secret block list, `.erfana`), by its name or by
+ *      the file a link leads to
+ *   5. `gitignored`          — `git check-ignore` reports the file ignored; not
+ *      asked for a dot folder or a dotfile, which previews either way (026-FR-001)
  *
  * `projectPath` is supplied by the MAIN-side caller (the composition root reads
- * it from `ProjectService`), never from the renderer, so this module does not
- * perform the hardened realpath confinement — that stays in the protocol layer
- * (`resolveConfined`, §2.4). The exclusion predicate is shared with that layer
- * via `previewExclusion` so both enforce the same rule.
+ * it from `ProjectService`), never from the renderer. This module only picks the
+ * tab: the hardened confinement stays in the protocol layer (`resolveConfined`,
+ * §2.4). The exclusion predicates are shared with that layer, so a file it would
+ * refuse opens as source instead of an empty page.
  *
  * @see docs/designs/html-preview/sd-074-html-preview.md §1.5
  */
+import { realpath } from 'node:fs/promises'
 import { extname, isAbsolute, relative } from 'node:path'
 
 import type { GlobalSettings } from '../../../shared/ipc/global-settings-schema'
 import type { IGitignoreEvaluator } from './GitignoreEvaluator'
-import { isInExcludedDirectory } from './previewExclusion'
+import { closedPathReason } from '../../../shared/previewClosedPaths'
+import { hasDotSegment, isInExcludedDirectory } from './previewExclusion'
+import { realPathWithin } from './previewPathResolve'
 
 /** Extensions that open as a running preview; matched case-insensitively. */
 const HTML_EXTENSIONS: ReadonlySet<string> = new Set(['.html', '.htm'])
@@ -68,6 +74,25 @@ const INELIGIBLE = (reason: PreviewIneligibleReason): PreviewEligibilityVerdict 
   reason
 })
 
+/** Whether the protocol layer would refuse to serve this project-relative path. */
+function isRefusedPath(rel: string, root: string): boolean {
+  return closedPathReason(rel, root) !== null || isInExcludedDirectory(rel)
+}
+
+/**
+ * The same for the real file, when a link leads to another one. A file that does
+ * not resolve, or leaves the project, is left to the protocol layer to report.
+ */
+async function leadsToRefusedPath(projectPath: string, filePath: string): Promise<boolean> {
+  try {
+    const [realRoot, realFile] = await Promise.all([realpath(projectPath), realpath(filePath)])
+    const rel = realPathWithin(realRoot, realFile)
+    return rel !== undefined && isRefusedPath(rel, realRoot)
+  } catch {
+    return false
+  }
+}
+
 export class PreviewEligibilityService implements IPreviewEligibilityService {
   private readonly gitignore: IGitignoreEvaluator
   private readonly getSettings: () => GlobalSettings
@@ -94,14 +119,15 @@ export class PreviewEligibilityService implements IPreviewEligibilityService {
       return INELIGIBLE('outside-project')
     }
 
-    // 4. excluded-directory — build-output / VCS segments (shared predicate).
-    if (isInExcludedDirectory(rel)) {
+    // 4. excluded-directory — the protocol layer's own rules, on the name and on
+    //    the file behind it.
+    if (isRefusedPath(rel, projectPath) || (await leadsToRefusedPath(projectPath, filePath))) {
       return INELIGIBLE('excluded-directory')
     }
 
     // 5. gitignored — fails OPEN inside the evaluator, so a non-git project or a
     //    git anomaly leaves the file previewable.
-    if (await this.gitignore.isIgnored(projectPath, rel)) {
+    if (!hasDotSegment(rel) && (await this.gitignore.isIgnored(projectPath, rel))) {
       return INELIGIBLE('gitignored')
     }
 

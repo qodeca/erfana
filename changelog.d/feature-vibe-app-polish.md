@@ -28,7 +28,7 @@
 - **A tooltip goes away with its button** when a click opens another tab.
 - **The status bar no longer says "Selected" after the selection is gone.**
 - **Saving in the source code tab no longer removes a comment you just added in the preview.**
-- **Close Without Saving no longer saves.** Autosave could write the file while the question was still open. It now waits for your answer.
+- **Closing a tab without saving no longer saves.** Autosave could write the file while the question was still open. It now waits for your answer.
 - **Export to PDF or Word saves the open source code tab first**, so your last words are in the document.
 - **The log no longer holds text from a broken front matter block or the address of a link.**
 - **A Markdown file whose front matter repeats itself many times no longer freezes the window.** Its start shows as plain text.

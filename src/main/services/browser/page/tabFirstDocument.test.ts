@@ -82,6 +82,16 @@ describe('TabFirstDocument', () => {
       expect(first.isPrime(PRIME_URL)).toBe(false)
     })
 
+    it('the tab is untouched until a page is asked for, also after the blank document has loaded', async () => {
+      const { first, settle } = starting()
+      expect(first.isUntouched).toBe(true)
+      settle()
+      await vi.waitFor(() => expect(first.isPriming).toBe(false))
+      expect(first.isUntouched).toBe(true)
+      first.load('https://a.test/', () => undefined)
+      expect(first.isUntouched).toBe(false)
+    })
+
     it('a page waits for it, and only the last one asked for loads', async () => {
       const { first, settle } = starting()
       const loaded: string[] = []

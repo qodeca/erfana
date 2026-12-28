@@ -39,6 +39,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | PV-S1.9 | 1 | Agent | any | Click **Open as source**. In the new tab click the end of the line `# Test guide` and type ` typed-word`. Wait 4 seconds and click the tab of the preview | The heading in the preview says "Test guide typed-word" |
 | PV-S1.13 | 1 | Agent | any | Read the tooltips of the toolbar from left to right | **Select mode**, **Find**, **Comments**, **Full width**, **Export to PDF**, **Export to Word**, **Open as source**. No tooltip names an editor or a split view |
 | PV-S1.15 | 3 | Agent | any | In the source tab of `md/guide.md`, make the editor area narrow until one more step would show **…**. Type `x`, look at **Open preview** for 4 seconds, then undo the `x` with <kbd>⌘Z</kbd> / <kbd>Ctrl+Z</kbd> | **Open preview** stays at its place while "Auto-saving..." shows or is cut |
+| PV-S1.16 | 2 | Agent | any | Shell: `cd .local/erfana-manual/preview-test && for i in $(seq 1 40000); do echo "Paragraph $i of a long page."; echo; done > md/huge.md`. Click `md/huge.md` in the tree and take a screenshot at once. Wait until the page shows | The tab first says **Loading huge.md… This file is long, so Erfana may not respond for a moment.**, then "Paragraph 1 of a long page." shows. **Undo:** Shell: `rm .local/erfana-manual/preview-test/md/huge.md` |
 | PV-S1.10 | 2 | Agent | any | Go to the end of the page. Shell: `cd .local/erfana-manual/preview-test && echo "Added on the disk." >> md/guide.md`. Wait 3 seconds | "Added on the disk." is on the page without a click |
 | PV-S1.11 | 2 | Agent | any | Click the page and press <kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> | Only the document is highlighted, not the tree, the tabs or the toolbar |
 | PV-S1.12 | 2 | Agent | any | Scroll until **Pictures** is at the top. Open `md/second.md`, then click the tab `guide.md` | **Pictures** is at the top again |
@@ -270,6 +271,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | MM-S2.3 | 2 | Agent | any | Turn the mouse wheel one step up on the diagram. Then drag the diagram 200 px to the right | It is larger after the wheel, and about 200 px more to the right after the drag |
 | MM-S2.4 | 2 | Agent | any | Press <kbd>0</kbd>, then <kbd>+</kbd> 12 times. Click **Edit diagram** and read the percent | **500%**, and **Zoom in** is grey |
 | MM-S2.5 | 2 | Agent | any | Click **Close** at the top right | `md/guide.md` shows the heading **Diagram** as before |
+| MM-S2.7 | 2 | Agent | any | Press <kbd>Esc</kbd> | The full screen closes, and `md/guide.md` shows the heading **Diagram** as before |
 
 ## MM-S3 – Change a diagram with words
 

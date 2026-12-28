@@ -190,6 +190,7 @@ export const FAILURE_TYPE_LABELS: Readonly<Record<PreviewFailureType, string>> =
   'missing-local-file': 'Missing local file',
   'path-escape': 'Path escaped the project',
   'excluded-path': 'Excluded path',
+  'secret-file': 'Blocked secret file',
   'asset-too-large': 'Asset too large',
   'unsupported-asset-type': 'Unsupported asset type',
   'csp-missing': 'Security policy error',

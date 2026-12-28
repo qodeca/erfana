@@ -34,6 +34,7 @@ import {
   type LinkModifiers
 } from './previewLinkDisposition'
 import { confinePath } from './previewPathResolve'
+import { PREVIEW_SCHEME } from './previewScheme'
 
 /**
  * How the activation reached us, and therefore how much it is trusted.
@@ -101,14 +102,27 @@ export interface PreviewLinkNavigationDeps {
  *
  * NEVER the full href: it is attacker-controlled, so it is both a leak surface
  * (a `mailto:` body, a query string) and a log-injection surface. Scheme plus
- * host is enough to tell the user which link misbehaved.
+ * host is enough to tell the user which link misbehaved. A link into a preview
+ * root has an internal token for a host, which tells the user nothing: it is
+ * named by its project-relative path, as a missing file is.
  */
 function describeLink(href: string): string {
   try {
     const url = new URL(href)
+    if (url.protocol === `${PREVIEW_SCHEME}:`) return decodedPath(url.pathname) || '/'
     return url.host === '' ? url.protocol : `${url.protocol}//${url.host}`
   } catch {
     return '(unparseable link)'
+  }
+}
+
+/** A URL path as a project-relative path for display; as written when an escape in it is malformed. */
+function decodedPath(pathname: string): string {
+  const relPath = pathname.replace(/^\/+/, '')
+  try {
+    return decodeURIComponent(relPath)
+  } catch {
+    return relPath
   }
 }
 
@@ -244,11 +258,11 @@ export async function routeLinkActivation(
       const candidate = resolve(context.realRoot, intent.relPath)
       // `allowBuildDirs`: a link into `node_modules/` or `dist/` must still be
       // openable as SOURCE, so the build-directory rule is skipped while every
-      // escape rule AND the dot-segment rule stay (sd-074b §3.2). The renderer's
+      // escape rule AND the closed-path rule stay (sd-074b §3.2). The renderer's
       // `resolvePanelKind` is what then decides it opens in Monaco rather than as
       // a running preview.
       //
-      // Do NOT widen this to the dot-segment rule: that would let a link in an
+      // Do NOT widen this to the closed-path rule: that would let a link in an
       // untrusted page open `.env` or `.git/config` in the editor (F2).
       const verdict = await confine(context.realRoot, candidate, { allowBuildDirs: true })
 
@@ -265,9 +279,11 @@ export async function routeLinkActivation(
         const type: PreviewFailureType =
           verdict.reason === 'escape' || climbedOut
             ? 'path-escape'
-            : verdict.reason === 'excluded'
-              ? 'excluded-path'
-              : 'missing-local-file'
+            : verdict.reason === 'secret'
+              ? 'secret-file'
+              : verdict.reason === 'excluded'
+                ? 'excluded-path'
+                : 'missing-local-file'
         deps.recordFailure({
           type,
           resourceUrlOrHost: sanitize(intent.relPath),

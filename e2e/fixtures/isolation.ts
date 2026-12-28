@@ -252,6 +252,8 @@ export async function removeDirWithRetry(dir: string): Promise<void> {
  * deadline covers both, so a `close()` that never settles is cut too (#63).
  */
 export const APP_EXIT_TIMEOUT_MS = 15_000
+/** An app that has not exited after this long is taken to be asking about unsaved text or a busy terminal. */
+const QUIT_QUESTION_AFTER_MS = 2_000
 /** Longest teardown waits for the exit after the kill before moving on. */
 const APP_KILL_TIMEOUT_MS = 5_000
 
@@ -308,6 +310,27 @@ async function killAppProcess(child: ChildProcess): Promise<string> {
 }
 
 /**
+ * Make the app end without its question about unsaved text or a busy terminal, which nobody answers here. The timer
+ * runs in the app: Playwright takes no call once `close()` is on its way. Without a window there is nothing to ask,
+ * and an app that ends by itself never gets that far. Never rejects.
+ */
+async function endWithoutQuestion(app: ElectronApplication): Promise<void> {
+  try {
+    await withDeadline(
+      app.evaluate(({ app: electronApp, BrowserWindow }, ms) => {
+        setTimeout(() => {
+          for (const win of BrowserWindow.getAllWindows()) win.destroy()
+          electronApp.quit()
+        }, ms)
+      }, QUIT_QUESTION_AFTER_MS),
+      QUIT_QUESTION_AFTER_MS
+    )
+  } catch {
+    // The app is already on its way out; the deadline of the caller decides
+  }
+}
+
+/**
  * Close the app and resolve only once its process has exited, so the folders
  * it had open can be removed. If `close()` fails, hangs or never settles, or the
  * process outlives the deadline, the app Playwright started (and only that one)
@@ -326,6 +349,7 @@ export async function closeAppAndWait(app: ElectronApplication): Promise<void> {
       ? Promise.resolve()
       : new Promise<void>((resolve) => child.once('exit', () => resolve()))
 
+  await endWithoutQuestion(app)
   const closed = app.close().catch((error: unknown) => {
     console.warn('[fixture teardown] app.close() failed:', error)
   })

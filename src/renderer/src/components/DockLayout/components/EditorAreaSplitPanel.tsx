@@ -5,7 +5,8 @@ import {
   DockviewReact,
   DockviewReadyEvent,
   ISplitviewPanelProps,
-  IDockviewPanelProps
+  IDockviewPanelProps,
+  type IDockviewPanel
 } from 'dockview'
 import { MarkdownPreviewPanel, type MarkdownPreviewPanelParams } from '../../Panels/MarkdownPreviewPanel'
 import { SourceCodePanel, type SourceCodePanelParams } from '../../Panels/SourceCodePanel'
@@ -26,6 +27,7 @@ import { useProjectStore } from '../../../stores/useProjectStore'
 import { usePromptDraftStore } from '../../../stores/usePromptDraftStore'
 import { usePreviewTabStore } from '../../../stores/usePreviewTabStore'
 import { logger } from '../../../utils/logger'
+import { filePanelKindOf, getFilePanelId, getSourcePanelId } from '../../../utils/openFileInPanel'
 import { useProjectManagementContext } from '../../../context/ProjectManagementContext'
 import { mountBrowserTabEvents } from '../../../services/browser/browserTabEvents'
 import { closeBrowserTab } from '../../../services/browser/browserTabLifecycle'
@@ -37,7 +39,10 @@ import {
   openBrowserTab,
   type BrowserPanelParams
 } from '../../../utils/openBrowserTab'
+import { useActiveTabInView } from '../hooks/useActiveTabInView'
 import { useTabOverflowOccluder } from '../hooks/useTabOverflowOccluder'
+import { isModalOpen } from '../../../utils/modalShortcutGate'
+import { TabOverflowMenu } from './TabOverflowMenu'
 import { TEST_IDS } from '../../../constants/testids'
 import { WELCOME_PANEL_ID } from '../../../constants/panels'
 
@@ -141,6 +146,20 @@ function closeTabById(panelId: string): void {
 }
 
 /**
+ * Drops the prompt drafts of a tab that closes. The menus of a text tab keep them
+ * under the id made from its file, and a tab whose file was renamed has the id of the old name.
+ */
+function forgetDraftsOf(panel: IDockviewPanel): void {
+  const { forgetTab } = usePromptDraftStore.getState()
+  forgetTab(panel.id)
+  const filePath = (panel.params as { filePath?: unknown } | undefined)?.filePath
+  if (typeof filePath !== 'string') return
+  const kind = filePanelKindOf(panel)
+  if (kind === 'editor') forgetTab(getSourcePanelId(filePath))
+  if (kind === 'markdown') forgetTab(getFilePanelId(filePath))
+}
+
+/**
  * Center splitview panel that hosts the nested DockviewReact instance holding
  * every editor and image-viewer tab.
  *
@@ -173,6 +192,7 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
   const areaRef = useRef<HTMLDivElement>(null)
   // The list of tabs that do not fit opens over the page area: a native page steps aside.
   useTabOverflowOccluder(areaRef)
+  useActiveTabInView(areaRef)
   useEffect(
     () =>
       mountBrowserTabEvents({
@@ -183,7 +203,7 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
         // App menu → New browser tab. From Ctrl/Cmd+T only while focus is in the editor
         // area (or nowhere), so a terminal or another panel keeps the key (025-FR-014).
         newTabCommand: (byKey) => {
-          if (byKey && !focusInEditorArea(areaRef.current)) return
+          if (byKey && (isModalOpen() || !focusInEditorArea(areaRef.current))) return
           openBrowserTab(useProjectStore.getState().dockviewApi)
         }
       }),
@@ -213,7 +233,7 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
     event.api.onDidRemovePanel((panel) => {
       usePreviewTabStore.getState().removePanel(panel.id)
       // A tab's prompt drafts last until it closes (#530): the editor's and the previews' are keyed by panel id.
-      usePromptDraftStore.getState().forgetTab(panel.id)
+      forgetDraftsOf(panel)
       // A browser tab lives as long as its editor tab: main closes it now.
       if (isBrowserPanelId(panel.id)) closeBrowserTab(panel.id)
     })
@@ -293,6 +313,7 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
         // start/end events; OverlayGuardService already consumes that kind.
         disableDnd
       />
+      <TabOverflowMenu areaRef={areaRef} />
     </div>
   )
 }

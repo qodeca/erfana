@@ -1,349 +1,188 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Tests for useQuitHandler Hook
- *
- * Tests the quit confirmation handler that subscribes to quit:requested
- * events and handles confirmation dialogs.
- *
- * Note: Due to React 18 concurrent rendering test environment complexities,
- * these tests focus on testing the handler logic directly rather than
- * full hook lifecycle with renderHook.
+ * Tests for useQuitHandler: what the window asks, saves and answers when main
+ * sends `quit:requested`.
  *
  * @see Issue #64 - quit confirmation feature
  */
+import { act, renderHook } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { UnsavedChangesDialogResult } from '../components/Dialog/types'
+import { checkTerminalBusy } from '../components/ProjectTree/switchHelpers'
+import { showGlobalToast } from '../components/Toast/toastService'
+import { editorSaveRegistry } from '../services/editorSaveRegistry'
+import { quitGateway } from '../services/quitGateway'
+import { useProjectStore } from '../stores/useProjectStore'
+import { useQuitHandler } from './useQuitHandler'
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { QuitBlockedState } from '../utils/quitHelpers'
+const dialog = vi.hoisted(() => ({ showConfirm: vi.fn(), showUnsavedChanges: vi.fn() }))
+vi.mock('../components/Dialog/DialogContext', () => ({ useDialog: () => dialog }))
+vi.mock('../components/Toast/toastService', () => ({ showGlobalToast: vi.fn() }))
+vi.mock('../services/quitGateway', () => ({ quitGateway: { onQuitRequested: vi.fn(), sendQuitResponse: vi.fn(), setQuitListening: vi.fn() } }))
+vi.mock('../components/ProjectTree/switchHelpers', async (original) => ({
+  ...(await original<typeof import('../components/ProjectTree/switchHelpers')>()),
+  checkTerminalBusy: vi.fn()
+}))
 
-const { mockLogger, mockShowConfirm, mockCheckQuitBlocked, mockBuildQuitConfirmMessage } =
-  vi.hoisted(() => ({
-    mockLogger: {
-      trace: vi.fn(),
-      debug: vi.fn(),
-      info: vi.fn(),
-      warn: vi.fn(),
-      error: vi.fn(),
-      fatal: vi.fn()
+const ID = 'editor-notes'
+const unsubscribe = vi.fn()
+let events: string[]
+
+const setDirty = (dirty: boolean): void => useProjectStore.getState().setEditorDirty(ID, dirty)
+
+/** A tab with unsaved words. */
+function unsavedTab(saves = true): void {
+  editorSaveRegistry.register(ID, {
+    save: async () => {
+      events.push('save')
+      if (saves) setDirty(false)
+      return saves
     },
-    mockShowConfirm: vi.fn(),
-    mockCheckQuitBlocked: vi.fn(),
-    mockBuildQuitConfirmMessage: vi.fn()
-  }))
-
-// Mock logger
-vi.mock('../utils/logger', () => ({ logger: mockLogger }))
-
-// Mock quitHelpers
-vi.mock('../utils/quitHelpers', () => ({
-  checkQuitBlocked: mockCheckQuitBlocked,
-  buildQuitConfirmMessage: mockBuildQuitConfirmMessage
-}))
-
-// Mock DialogContext
-vi.mock('../components/Dialog/DialogContext', () => ({
-  useDialog: () => ({ showConfirm: mockShowConfirm })
-}))
-
-// Import after mocks
-import { checkQuitBlocked, buildQuitConfirmMessage } from '../utils/quitHelpers'
-import type { QuitBridge } from '../../../shared/ipc/quit-schema'
-import { gatewayBridgeMock, type BridgeMock } from '../test-utils/gatewayBridgeMock'
-
-const quitMock = (): BridgeMock<QuitBridge> => gatewayBridgeMock('quit')
-
-// Mock window.api.quit
-const mockOnQuitRequested = vi.fn()
-const mockSendQuitResponse = vi.fn()
-
-// Setup global window API before any tests run
-global.window = {
-  ...global.window,
-  api: {
-    quit: {
-      onQuitRequested: mockOnQuitRequested,
-      sendQuitResponse: mockSendQuitResponse
+    hasConflict: () => false,
+    holdAutosave: () => {
+      events.push('hold')
+      return () => void events.push('release')
     }
-  }
-} as unknown as Window & typeof globalThis
+  })
+  setDirty(true)
+}
+
+/** Main asks to quit; resolves with every answer the window gave. */
+async function requestQuit(): Promise<boolean[]> {
+  renderHook(() => useQuitHandler())
+  const request = vi.mocked(quitGateway.onQuitRequested).mock.calls[0][0]
+  await act(async () => request({ reason: 'close' }))
+  await vi.waitFor(() => expect(quitGateway.sendQuitResponse).toHaveBeenCalled())
+  await act(async () => {})
+  return vi.mocked(quitGateway.sendQuitResponse).mock.calls.map(([proceed]) => proceed)
+}
+
+const answer = (value: UnsavedChangesDialogResult): void => void dialog.showUnsavedChanges.mockResolvedValue(value)
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  events = []
+  vi.mocked(quitGateway.onQuitRequested).mockReturnValue(unsubscribe)
+  vi.mocked(quitGateway.sendQuitResponse).mockImplementation((proceed) => void events.push(`answer ${proceed}`))
+  vi.mocked(checkTerminalBusy).mockResolvedValue(false)
+  dialog.showConfirm.mockResolvedValue(true)
+})
+afterEach(() => {
+  editorSaveRegistry.reset()
+  setDirty(false)
+})
 
 describe('useQuitHandler', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    mockOnQuitRequested.mockReturnValue(vi.fn()) // Return cleanup function
-    mockShowConfirm.mockResolvedValue(true)
+  it('quits at once with nothing to ask', async () => {
+    expect(await requestQuit()).toEqual([true])
+    expect(dialog.showConfirm).not.toHaveBeenCalled()
+    expect(dialog.showUnsavedChanges).not.toHaveBeenCalled()
   })
 
-  describe('quit request handler logic', () => {
-    it('sends proceed=true immediately when no blocking conditions', async () => {
-      const unblocked: QuitBlockedState = {
-        hasDirtyEditors: false,
-        hasTerminalActivity: false,
-        isBlocked: false
-      }
+  it('Save writes the tab before the app may quit, with autosave held throughout', async () => {
+    unsavedTab()
+    answer('save')
+    expect(await requestQuit()).toEqual([true])
+    expect(events).toEqual(['hold', 'save', 'answer true', 'release'])
+    expect(dialog.showConfirm).not.toHaveBeenCalled()
+  })
 
-      mockCheckQuitBlocked.mockResolvedValue(unblocked)
+  it('a save that fails keeps the app open', async () => {
+    unsavedTab(false)
+    answer('save')
+    expect(await requestQuit()).toEqual([false])
+    expect(showGlobalToast).toHaveBeenCalledOnce()
+    expect(events.at(-1)).toBe('release')
+  })
 
-      // Simulate the handler logic directly
-      const state = await checkQuitBlocked()
+  it("Don't save quits without a write", async () => {
+    unsavedTab()
+    answer('discard')
+    expect(await requestQuit()).toEqual([true])
+    expect(events).not.toContain('save')
+  })
 
-      if (!state.isBlocked) {
-        quitMock().sendQuitResponse(true)
-      }
+  it('Cancel keeps the app open, and autosave goes on', async () => {
+    unsavedTab()
+    answer('cancel')
+    expect(await requestQuit()).toEqual([false])
+    expect(events).toEqual(['hold', 'answer false', 'release'])
+  })
 
-      expect(state.isBlocked).toBe(false)
-      expect(mockSendQuitResponse).toHaveBeenCalledWith(true)
-      expect(mockShowConfirm).not.toHaveBeenCalled()
-    })
-
-    it('shows dialog when dirty editors exist', async () => {
-      const blocked: QuitBlockedState = {
-        hasDirtyEditors: true,
-        hasTerminalActivity: false,
-        isBlocked: true
-      }
-
-      mockCheckQuitBlocked.mockResolvedValue(blocked)
-      mockBuildQuitConfirmMessage.mockReturnValue({
-        title: 'Unsaved changes',
-        message: 'You have unsaved changes. Discard and quit?'
-      })
-
-      // Simulate the handler logic
-      const state = await checkQuitBlocked()
-
-      if (state.isBlocked) {
-        const { title, message } = buildQuitConfirmMessage(state)
-        const confirmed = await mockShowConfirm({
-          title,
-          message,
-          confirmLabel: 'Quit',
-          cancelLabel: 'Cancel',
-          danger: true
-        })
-        quitMock().sendQuitResponse(confirmed)
-      }
-
-      expect(mockShowConfirm).toHaveBeenCalledWith({
-        title: 'Unsaved changes',
-        message: 'You have unsaved changes. Discard and quit?',
-        confirmLabel: 'Quit',
-        cancelLabel: 'Cancel',
-        danger: true
-      })
-    })
-
-    it('shows dialog when terminal activity exists', async () => {
-      const blocked: QuitBlockedState = {
-        hasDirtyEditors: false,
-        hasTerminalActivity: true,
-        isBlocked: true
-      }
-
-      mockCheckQuitBlocked.mockResolvedValue(blocked)
-      mockBuildQuitConfirmMessage.mockReturnValue({
-        title: 'Active terminal session',
-        message: 'Terminal shows recent activity. Stop it and quit?'
-      })
-
-      const state = await checkQuitBlocked()
-
-      if (state.isBlocked) {
-        const { title, message } = buildQuitConfirmMessage(state)
-        await mockShowConfirm({
-          title,
-          message,
-          confirmLabel: 'Quit',
-          cancelLabel: 'Cancel',
-          danger: true
-        })
-      }
-
-      expect(mockShowConfirm).toHaveBeenCalledWith({
-        title: 'Active terminal session',
-        message: 'Terminal shows recent activity. Stop it and quit?',
-        confirmLabel: 'Quit',
-        cancelLabel: 'Cancel',
-        danger: true
-      })
-    })
-
-    it('shows combined dialog when both conditions exist', async () => {
-      const blocked: QuitBlockedState = {
-        hasDirtyEditors: true,
-        hasTerminalActivity: true,
-        isBlocked: true
-      }
-
-      mockCheckQuitBlocked.mockResolvedValue(blocked)
-      mockBuildQuitConfirmMessage.mockReturnValue({
-        title: 'Unsaved changes and active terminal',
-        message:
-          'You have unsaved changes and an active terminal session. Discard changes and quit?'
-      })
-
-      const state = await checkQuitBlocked()
-
-      if (state.isBlocked) {
-        const { title, message } = buildQuitConfirmMessage(state)
-        await mockShowConfirm({
-          title,
-          message,
-          confirmLabel: 'Quit',
-          cancelLabel: 'Cancel',
-          danger: true
-        })
-      }
-
-      expect(mockShowConfirm).toHaveBeenCalledWith({
-        title: 'Unsaved changes and active terminal',
-        message:
-          'You have unsaved changes and an active terminal session. Discard changes and quit?',
-        confirmLabel: 'Quit',
-        cancelLabel: 'Cancel',
-        danger: true
-      })
-    })
-
-    it('sends proceed=true when user confirms dialog', async () => {
-      const blocked: QuitBlockedState = {
-        hasDirtyEditors: true,
-        hasTerminalActivity: false,
-        isBlocked: true
-      }
-
-      mockCheckQuitBlocked.mockResolvedValue(blocked)
-      mockBuildQuitConfirmMessage.mockReturnValue({
-        title: 'Test',
-        message: 'Test message'
-      })
-      mockShowConfirm.mockResolvedValue(true)
-
-      const state = await checkQuitBlocked()
-
-      if (state.isBlocked) {
-        const { title, message } = buildQuitConfirmMessage(state)
-        const confirmed = await mockShowConfirm({
-          title,
-          message,
-          confirmLabel: 'Quit',
-          cancelLabel: 'Cancel',
-          danger: true
-        })
-        quitMock().sendQuitResponse(confirmed)
-      }
-
-      expect(mockSendQuitResponse).toHaveBeenCalledWith(true)
-    })
-
-    it('sends proceed=false when user cancels dialog', async () => {
-      const blocked: QuitBlockedState = {
-        hasDirtyEditors: true,
-        hasTerminalActivity: false,
-        isBlocked: true
-      }
-
-      mockCheckQuitBlocked.mockResolvedValue(blocked)
-      mockBuildQuitConfirmMessage.mockReturnValue({
-        title: 'Test',
-        message: 'Test message'
-      })
-      mockShowConfirm.mockResolvedValue(false)
-
-      const state = await checkQuitBlocked()
-
-      if (state.isBlocked) {
-        const { title, message } = buildQuitConfirmMessage(state)
-        const confirmed = await mockShowConfirm({
-          title,
-          message,
-          confirmLabel: 'Quit',
-          cancelLabel: 'Cancel',
-          danger: true
-        })
-        quitMock().sendQuitResponse(confirmed)
-      }
-
-      expect(mockSendQuitResponse).toHaveBeenCalledWith(false)
-    })
-
-    it('sends proceed=true on error (fail-safe)', async () => {
-      mockCheckQuitBlocked.mockRejectedValue(new Error('Test error'))
-
-      try {
-        await checkQuitBlocked()
-      } catch {
-        // On error, fail-safe to proceed
-        quitMock().sendQuitResponse(true)
-      }
-
-      expect(mockSendQuitResponse).toHaveBeenCalledWith(true)
+  it.each([true, false])('a busy terminal has its own question; the answer is %s', async (confirmed) => {
+    vi.mocked(checkTerminalBusy).mockResolvedValue(true)
+    dialog.showConfirm.mockResolvedValue(confirmed)
+    expect(await requestQuit()).toEqual([confirmed])
+    expect(dialog.showConfirm).toHaveBeenCalledExactlyOnceWith({
+      title: 'Active terminal session',
+      message: 'Terminal shows recent activity. Stop it and quit?',
+      confirmLabel: 'Quit',
+      cancelLabel: 'Cancel',
+      danger: true
     })
   })
 
-  describe('dialog configuration', () => {
-    it('dialog has "Quit" as confirm label', () => {
-      const confirmLabel = 'Quit'
-      expect(confirmLabel).toBe('Quit')
-    })
-
-    it('dialog has "Cancel" as cancel label', () => {
-      const cancelLabel = 'Cancel'
-      expect(cancelLabel).toBe('Cancel')
-    })
-
-    it('dialog has danger=true', () => {
-      const danger = true
-      expect(danger).toBe(true)
-    })
+  it('with both, Cancel at the terminal question leaves the tab unwritten', async () => {
+    unsavedTab()
+    answer('save')
+    vi.mocked(checkTerminalBusy).mockResolvedValue(true)
+    dialog.showConfirm.mockResolvedValue(false)
+    expect(await requestQuit()).toEqual([false])
+    expect(dialog.showUnsavedChanges).toHaveBeenCalledOnce()
+    expect(events).not.toContain('save')
   })
 
-  describe('integration with helpers', () => {
-    it('calls checkQuitBlocked to determine blocked state', async () => {
-      mockCheckQuitBlocked.mockResolvedValue({
-        hasDirtyEditors: false,
-        hasTerminalActivity: false,
-        isBlocked: false
-      })
+  it('an unexpected error with nothing unsaved lets the app quit, so the user is not stuck', async () => {
+    vi.mocked(checkTerminalBusy).mockRejectedValue(new Error('Test error'))
+    expect(await requestQuit()).toEqual([true])
+    expect(showGlobalToast).not.toHaveBeenCalled()
+  })
 
-      await checkQuitBlocked()
+  it('an unexpected error with unsaved text keeps the app open and says so', async () => {
+    unsavedTab()
+    vi.mocked(checkTerminalBusy).mockRejectedValue(new Error('Test error'))
+    expect(await requestQuit()).toEqual([false])
+    expect(showGlobalToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: 'error', title: 'Erfana did not quit', message: expect.stringContaining('unsaved changes') })
+    )
+    expect(events.at(-1)).toBe('release')
+  })
 
-      expect(mockCheckQuitBlocked).toHaveBeenCalledTimes(1)
-    })
+  it('stops listening when it unmounts', () => {
+    renderHook(() => useQuitHandler()).unmount()
+    expect(unsubscribe).toHaveBeenCalledOnce()
+  })
 
-    it('calls buildQuitConfirmMessage when blocked', async () => {
-      const blocked: QuitBlockedState = {
-        hasDirtyEditors: true,
-        hasTerminalActivity: false,
-        isBlocked: true
-      }
+  /** What main heard about this page, in order. */
+  const heard = (): boolean[] => vi.mocked(quitGateway.setQuitListening).mock.calls.map(([listening]) => listening)
 
-      mockBuildQuitConfirmMessage.mockReturnValue({
-        title: 'Test',
-        message: 'Test message'
-      })
+  it('tells main when it starts and stops to listen', () => {
+    const { unmount } = renderHook(() => useQuitHandler())
+    expect(heard()).toEqual([true])
+    unmount()
+    expect(heard()).toEqual([true, false])
+  })
 
-      buildQuitConfirmMessage(blocked)
+  it('listens at the end of the double mount of StrictMode', () => {
+    renderHook(() => useQuitHandler(), { wrapper: StrictMode })
+    expect(heard()).toEqual([true, false, true])
+  })
 
-      expect(mockBuildQuitConfirmMessage).toHaveBeenCalledWith(blocked)
-    })
-
-    it('uses title and message from buildQuitConfirmMessage', async () => {
-      const blocked: QuitBlockedState = {
-        hasDirtyEditors: true,
-        hasTerminalActivity: false,
-        isBlocked: true
-      }
-
-      mockBuildQuitConfirmMessage.mockReturnValue({
-        title: 'Custom Title',
-        message: 'Custom Message'
-      })
-
-      const result = buildQuitConfirmMessage(blocked)
-
-      expect(result.title).toBe('Custom Title')
-      expect(result.message).toBe('Custom Message')
-    })
+  it('a re-render with new dialog functions does not stop listening, which would end an open question', async () => {
+    const { rerender } = renderHook(() => useQuitHandler())
+    const { showConfirm } = dialog
+    try {
+      dialog.showConfirm = vi.fn().mockResolvedValue(false)
+      rerender()
+      expect(heard()).toEqual([true])
+      expect(unsubscribe).not.toHaveBeenCalled()
+      vi.mocked(checkTerminalBusy).mockResolvedValue(true)
+      await act(async () => vi.mocked(quitGateway.onQuitRequested).mock.calls[0][0]({ reason: 'close' }))
+      expect(dialog.showConfirm).toHaveBeenCalledOnce()
+    } finally {
+      dialog.showConfirm = showConfirm
+    }
   })
 })

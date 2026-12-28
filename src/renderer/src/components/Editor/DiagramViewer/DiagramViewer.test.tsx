@@ -6,7 +6,7 @@
  * Tests for DiagramViewer component:
  * - Rendering behavior (reads from useDiagramViewerStore)
  * - SVG content display
- * - Closing mechanisms (button, backdrop) - Note: Escape intentionally removed
+ * - Closing mechanisms (button, backdrop, Escape)
  * - Toolbar elements
  * - Accessibility attributes
  * - Focus management
@@ -177,15 +177,39 @@ describe('DiagramViewer', () => {
       })
     })
 
-    it('does NOT close viewer when Escape key is pressed (floating close button only)', () => {
+    it('closes the viewer when Escape is pressed (DT-063)', () => {
       setupStore({ isOpen: true, svgContent: mockSvgContent })
       render(<DiagramViewer />)
 
       fireEvent.keyDown(document, { key: 'Escape' })
 
-      // Escape should NOT close the viewer - use X button instead
+      expect(useDiagramViewerStore.getState().isOpen).toBe(false)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('keeps the viewer open for an Escape that something else already took', () => {
+      setupStore({ isOpen: true, svgContent: mockSvgContent })
+      render(<DiagramViewer />)
+
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      event.preventDefault()
+      fireEvent(document, event)
+
       expect(useDiagramViewerStore.getState().isOpen).toBe(true)
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+
+    it('leaves Escape to the edit panel while that is open', () => {
+      setupStore({ isOpen: true, svgContent: mockSvgContent })
+      render(<DiagramViewer />)
+      const panel = document.body.appendChild(document.createElement('div'))
+      panel.className = 'chat-panel'
+
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(useDiagramViewerStore.getState().isOpen).toBe(true)
+
+      panel.remove()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(useDiagramViewerStore.getState().isOpen).toBe(false)
     })
 
     it('calls closeViewer when backdrop is clicked', async () => {

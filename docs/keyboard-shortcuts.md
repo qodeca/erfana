@@ -21,7 +21,7 @@ The search store is one for the window. `useActivePanelSearch` therefore opens F
 
 ## Application menu
 
-The three zoom items are explicit accelerators, not Electron zoom roles: `menu.ts` builds them with `zoomItem()` and routes each through `setPreviewZoomHandler` – a focused HTML preview takes the step first, otherwise the focused window's own web contents is zoomed (the header comment in `menu.ts` explains why `role: 'zoomIn'` cannot be used). **Reload** and **Force Reload** are routed the same way, through `setPreviewReloadHandler`: with the built-in roles, Cmd/Ctrl+R on a preview reloaded Erfana and closed the project. **File > New Window** (`CmdOrCtrl+Shift+N`) and **File > New browser tab** (`CmdOrCtrl+T`) are the other explicit accelerators. **File > Open project** and **Change project** (`menuProjectItems.ts`) have none; one of the two shows, depending on whether the window has a project. Everything else uses Electron's standard roles (the macOS app menu's about/hide/hide-others/unhide/quit, undo/redo, cut/copy/paste/select-all, `toggleDevTools`, fullscreen, minimize, the Window-menu `zoom` role, `front` on macOS, and quit/close on Windows and Linux), so those accelerators are whatever Electron assigns.
+The three zoom items are explicit accelerators, not Electron zoom roles: `menu.ts` builds them with `zoomItem()` and routes each through `setPreviewZoomHandler` – a focused HTML preview takes the step first, otherwise the focused window's own web contents is zoomed (the header comment in `menu.ts` explains why `role: 'zoomIn'` cannot be used). **Reload** and **Force Reload** are routed the same way, through `setPreviewReloadHandler`: with the built-in roles, Cmd/Ctrl+R on a preview reloaded Erfana and closed the project. **File > New Window** (`CmdOrCtrl+Shift+N`) and **File > New browser tab** (`CmdOrCtrl+T`) are the other explicit accelerators. **File > Open project** and **Change project** (`menuProjectItems.ts`) have none; one of the two shows, depending on whether the window has a project. **Undo**, **Redo** and **Select All** (`menuEditItems.ts`) are Erfana's own items with the roles' labels and keys, because the roles do not reach the source editor: picked in the menu, the item also sends `app-menu:editCommand` to the window ([IPC patterns](./ipc-patterns.md)). Everything else uses Electron's standard roles (the macOS app menu's about/hide/hide-others/unhide/quit, cut/copy/paste, `toggleDevTools`, fullscreen, minimize, the Window-menu `zoom` role, `front` on macOS, and quit/close on Windows and Linux), so those accelerators are whatever Electron assigns.
 
 ## Active-panel gate
 
@@ -34,7 +34,13 @@ therefore takes an `enabled` flag, and `SourceCodePanel` and `MarkdownPreviewPan
 wire it to the panel's dockview active state
 (`useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)`, which follows `onDidActiveChange`). Any future panel-level shortcut needs the same gate. The Window menu's `close` role exists only on Windows and Linux (`menu.ts`); it is a window-level binding on a different surface.
 
+## Open dialogs
+
+**Shortcuts stop behind an open dialog.** `modalShortcutGate.ts`, installed in `main.tsx`, is the first bubble-phase `keydown` listener on `window`. While a dialog or Settings is open it stops Cmd and Ctrl chords, so a key pressed in a dialog never acts on the tab behind it. A context menu does not count. A shortcut that listens in the capture phase runs before the gate and must ask `isModalOpen()` itself, as `useSearchKeyboard.ts` does.
+
 ## HTML preview
+
+**Cmd/Ctrl+W** closes the active preview tab from both places: `usePreviewCloseKey.ts` listens on `window` while the focus is in Erfana's own controls, and main forwards the key from inside the page.
 
 The running page is a native view that swallows every key, so the preview's shortcuts reach Erfana two ways: main forwards a closed list from inside the page (`PREVIEW_FORWARDED_SHORTCUTS` in `src/main/services/preview/previewInputForward.ts`, sent as `preview:forwardedShortcut` and routed by `usePreviewFindShortcuts`), and the panel root handles the Back and Forward keys while focus is in the panel's own chrome – its toolbar, find bar or banner (`usePreviewNavigation`).
 
@@ -76,7 +82,7 @@ In the built-in browser, **Shift+F10** and the **Menu key** are the pick `menu` 
 
 ## Image viewer
 
-The image panel handles its own keys in `imageViewer.logic.ts`; the [user-facing bindings](./user-guide/reference/keyboard-shortcuts.md#image-and-diagram-viewers) live in the guide. The implementation uses `0` for 100% and `F` for Fit. Full-screen exit is handled by Escape.
+The image panel handles its own keys in `imageViewer.logic.ts`; the [user-facing bindings](./user-guide/reference/keyboard-shortcuts.md#image-and-diagram-viewers) live in the guide. The implementation uses `0` for 100% and `F` for Fit. Full-screen exit is handled by Escape. The full-screen diagram viewer (`DiagramViewer.tsx`) closes on Escape too, unless its edit panel is open.
 
 ## Dialog shortcuts
 

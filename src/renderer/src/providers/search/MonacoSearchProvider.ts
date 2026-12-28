@@ -50,6 +50,7 @@ const MATCH_DECORATION: monaco.editor.IModelDecorationOptions = {
 const CURRENT_MATCH_DECORATION: monaco.editor.IModelDecorationOptions = {
   isWholeLine: false,
   className: 'search-match-current-decoration',
+  inlineClassName: 'search-match-current-text',
   overviewRuler: {
     color: 'var(--color-brand-lime)',
     position: 2 // monaco.editor.OverviewRulerLane.Center
@@ -60,8 +61,7 @@ const CURRENT_MATCH_DECORATION: monaco.editor.IModelDecorationOptions = {
  * Monaco Editor search provider.
  *
  * Implementation notes:
- * - Uses model.findMatches() for performant regex-based search
- * - Escapes special characters in query for literal search
+ * - Uses model.findMatches() with isRegex off, so the query is searched as typed
  * - Uses deltaDecorations() for efficient highlight management
  * - Caches match data for navigation to avoid re-querying model
  */
@@ -104,7 +104,7 @@ export class MonacoSearchProvider implements SearchProvider {
   /**
    * Execute search against Monaco editor content.
    *
-   * @param query - Search term (special chars will be escaped)
+   * @param query - Search term, matched as literal text
    * @param options - Search options (caseSensitive, wholeWord)
    * @returns Array of search matches
    */
@@ -123,15 +123,12 @@ export class MonacoSearchProvider implements SearchProvider {
     }
 
     try {
-      // Escape special regex characters for safe literal search
-      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
       // Use Monaco's findMatches API
       // Parameters: searchString, searchOnlyEditableRange, isRegex, matchCase, wordSeparators, captureMatches
       const matches = model.findMatches(
-        escapedQuery,
+        query,
         true, // searchOnlyEditableRange
-        false, // isRegex (false - we escaped special chars for literal search)
+        false, // isRegex: false searches for the text as typed, so nothing is escaped
         options.caseSensitive,
         options.wholeWord ? 'boundary' : null, // wordSeparators
         false // captureMatches
@@ -142,6 +139,9 @@ export class MonacoSearchProvider implements SearchProvider {
         range: m.range,
         text: model.getValueInRange(m.range)
       }))
+
+      // Nothing to highlight, so updateCurrentMatch never replaces the last search's marks
+      if (matches.length === 0) this.clearHighlights()
 
       logger.debug('MonacoSearchProvider: Search complete', {
         query,
@@ -163,7 +163,7 @@ export class MonacoSearchProvider implements SearchProvider {
         query,
         options
       })
-      this.cachedMatches = []
+      this.clearHighlights()
       return []
     }
   }

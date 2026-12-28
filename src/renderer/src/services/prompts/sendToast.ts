@@ -6,7 +6,7 @@
  * terminal panel – showing it starts a terminal when it has none. A toast
  * with a button stays until it is closed (`ToastContext`).
  */
-import { showGlobalToast } from '../../components/Toast/toastService'
+import { dismissGlobalToasts, showGlobalToast } from '../../components/Toast/toastService'
 import { useActivityBarStore } from '../../stores/useActivityBarStore'
 import { TOAST_DURATION } from '../../../../shared/constants'
 import type { SendProblem } from './sendWords'
@@ -19,13 +19,19 @@ export function openTerminalPanel(): void {
   useActivityBarStore.getState().setActivePanel('terminal', 'right')
 }
 
-/** Show `problem` as a toast; nothing for `null` (the prompt was sent). */
+const PROMPT_SEND_TOPIC = 'prompt-send'
+
+/** Show `problem` as a toast; `null` (the prompt was sent) takes away the toasts of earlier problems. */
 export function showSendProblem(problem: SendProblem | null): void {
-  if (problem === null) return
+  if (problem === null) {
+    dismissGlobalToasts(PROMPT_SEND_TOPIC)
+    return
+  }
   showGlobalToast({
     title: problem.title,
     message: problem.message,
     type: problem.type,
+    topic: PROMPT_SEND_TOPIC,
     duration: problem.type === 'error' ? TOAST_DURATION.ERROR : TOAST_DURATION.WARNING,
     ...(problem.action === 'openTerminal' ? { action: { label: OPEN_TERMINAL_LABEL, onClick: openTerminalPanel } } : {})
   })

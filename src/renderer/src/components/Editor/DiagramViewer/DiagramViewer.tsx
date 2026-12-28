@@ -294,6 +294,13 @@ export function DiagramViewer() {
         return
       }
 
+      // As in the image viewer. An open edit panel keeps Esc for itself and its terminal.
+      if (e.key === 'Escape' && !e.defaultPrevented && document.querySelector('.chat-panel') === null) {
+        e.preventDefault()
+        closeViewer()
+        return
+      }
+
       const action = getKeyboardAction({
         key: e.key,
         ctrlKey: e.ctrlKey,
@@ -318,13 +325,12 @@ export function DiagramViewer() {
           e.preventDefault()
           handleFitToView()
           break
-        // Note: 'close' action removed - use X button instead
       }
     }
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, handleZoomIn, handleZoomOut, handleReset, handleFitToView])
+  }, [isOpen, closeViewer, handleZoomIn, handleZoomOut, handleReset, handleFitToView])
 
   // Apply dimension-based zoom (fixes pixelation - issue #31)
   // Scales SVG width/height for native vector rendering at any size

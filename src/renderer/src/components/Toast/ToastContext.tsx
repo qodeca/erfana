@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react'
-import { subscribeGlobalToasts } from './toastService'
-import { resolveToastDuration } from './toastDwell'
+import { createContext, useContext, useState, useCallback, ReactNode, useEffect, useLayoutEffect } from 'react'
+import { hasBridgeMethod } from '../../services/bridgePresence'
+import { fileGateway } from '../../services/fileGateway'
+import { subscribeGlobalToasts, subscribeToastDismissals } from './toastService'
+import { PERSIST, resolveToastDuration } from './toastDwell'
 import { addToStack, focusedToastId } from './toastStack'
 
 /**
@@ -39,6 +41,8 @@ export interface Toast {
    * (shown as "×3"); absent or 1 for a single occurrence. See `toastStack.ts`.
    */
   count?: number
+  /** What the toast is about; `dismissGlobalToasts(topic)` takes it away once that is solved. */
+  topic?: string
 }
 
 interface ToastContextType {
@@ -97,6 +101,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     })
     return () => unsubscribe()
   }, [showToast])
+
+  useEffect(
+    () => subscribeToastDismissals((topic) => setToasts((prev) => prev.filter((toast) => toast.topic !== topic))),
+    []
+  )
+
+  // A toast that stays until closed is about the project it was raised in, so it goes when that project does. Not on
+  // the first open (`oldPath` null): a start-up error must stay. A layout effect, so this listener is registered before
+  // the ones in passive effects: "Project Closed", raised by one of them for the same event, is added after this.
+  useLayoutEffect(() => {
+    if (!hasBridgeMethod('file', 'onProjectChanged')) return
+    return fileGateway.onProjectChanged(({ oldPath, newPath }) => {
+      if (oldPath === null || oldPath === newPath) return
+      setToasts((prev) => prev.filter((toast) => toast.duration !== PERSIST))
+    })
+  }, [])
 
   return (
     <ToastContext.Provider value={{ toasts, showToast, removeToast }}>

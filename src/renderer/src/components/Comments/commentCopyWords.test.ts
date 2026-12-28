@@ -270,10 +270,10 @@ describe('commentCopyWords', () => {
     expect(HTML_WORDS.showInPreview).toBe('Show in preview')
     expect(HTML_WORDS.notFoundTag).toBe('Not found')
     expect(HTML_WORDS.drawerNone).toBe(
-      'No comments yet. Select some text and right-click, or turn on Select mode and click a section.'
+      'No comments yet. Turn on Select mode, then click a section or select some text.'
     )
     expect(MARKDOWN_WORDS.drawerNone).toBe(
-      'No comments yet. Select some text and right-click, or turn on Select mode and click a paragraph.'
+      'No comments yet. Turn on Select mode, then click a paragraph or select some text.'
     )
     expect(HTML_WORDS.modeTooltip(true)).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
   })

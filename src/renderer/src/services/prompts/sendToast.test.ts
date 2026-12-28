@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const toast = vi.hoisted(() => ({ showGlobalToast: vi.fn() }))
+const toast = vi.hoisted(() => ({ showGlobalToast: vi.fn(), dismissGlobalToasts: vi.fn() }))
 const activity = vi.hoisted(() => ({ setActivePanel: vi.fn() }))
 vi.mock('../../components/Toast/toastService', () => toast)
 vi.mock('../../stores/useActivityBarStore', () => ({ useActivityBarStore: { getState: () => activity } }))
@@ -13,9 +13,15 @@ import { sendProblem } from './sendWords'
 describe('showSendProblem', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows nothing for a sent prompt', () => {
+  it('shows nothing for a sent prompt, and takes away the message of an earlier problem', () => {
+    showSendProblem(sendProblem('noTerminal'))
+    const { topic } = toast.showGlobalToast.mock.calls[0][0] as { topic?: string }
+    expect(topic).toEqual(expect.any(String))
+    expect(toast.dismissGlobalToasts).not.toHaveBeenCalled()
+
     showSendProblem(null)
-    expect(toast.showGlobalToast).not.toHaveBeenCalled()
+    expect(toast.showGlobalToast).toHaveBeenCalledOnce()
+    expect(toast.dismissGlobalToasts).toHaveBeenCalledExactlyOnceWith(topic)
   })
 
   it('T1 is an error toast without a button', () => {

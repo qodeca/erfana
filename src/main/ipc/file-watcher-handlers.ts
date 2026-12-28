@@ -47,6 +47,7 @@ import { fileWatcherService, type FileWatcherService } from '../services/FileWat
 import { logger } from '../services/LoggingService'
 import { restoreParentDirectory } from '../services/file/restoreParentDirectory'
 import { fileStamper, type FileStamper } from '../services/freshness/fileStamp'
+import { keepByteOrderMark } from '../services/freshness/keepByteOrderMark'
 import { probeFile } from '../services/freshness/probeFile'
 import { readText } from '../services/freshness/textRead'
 import { textWriter } from '../services/freshness/textWrite'
@@ -218,7 +219,8 @@ function registerConfinedChannels(session: ProjectSession, deps: Required<Omit<F
         }
         try {
           if (createParentDirs) await restoreParentDirectory(filePath)
-          return await textWriter.write(filePath.real, content, { expectedStamp, stamper })
+          const text = await keepByteOrderMark(filePath.real, content, stamper)
+          return await textWriter.write(filePath.real, text, { expectedStamp, stamper })
         } catch (error) {
           logger.error('Error writing file', redactedLogError(error))
           throw error

@@ -7,6 +7,8 @@ Markdown Input
     ↓
 remarkGfm (GitHub Flavored Markdown), plus remarkBreaks when editor.preserveLineBreaks is on
     ↓
+remarkUntrustedMarkers (keep the marker lines of a capture file as text)
+    ↓
 remark-rehype (Convert to HTML AST)
     ↓
 rehypeRaw (Parse embedded HTML, preserve line info)

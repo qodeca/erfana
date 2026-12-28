@@ -9,11 +9,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect, useImperativeHandle } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TEST_IDS } from '../../constants/testids'
+import { handOverTabView } from '../../services/tabViewHandover'
 import { fileTabProps, installFileTab, type FileTabHarness } from './__test-utils__/fileTabHarness'
 import { SourceCodePanel, type SourceCodePanelParams } from './SourceCodePanel'
 
 vi.mock('monaco-editor', () => ({}))
 const reveal = vi.hoisted(() => vi.fn())
+/** The cursor, selection and scroll place of the editor on screen, and what an editor was put back to. */
+const view = vi.hoisted(() => ({ now: { cursorState: ['line 40'] }, restored: vi.fn() }))
+/** What a format button did to the editor, in order. */
+const steps = vi.hoisted(() => [] as string[])
 interface EditorStandInProps {
   value: string
   wrapLines?: boolean
@@ -23,8 +28,16 @@ vi.mock('../Editor/CodeEditor', async () => {
   const { forwardRef } = await import('react')
   return {
     CodeEditor: forwardRef<unknown, EditorStandInProps>(function EditorStandIn({ value, wrapLines, onEditorMount }, ref) {
-      const editor = { getValue: () => value, deltaDecorations: () => [], updateOptions: () => {} }
-      useImperativeHandle(ref, () => ({ getEditor: () => editor, setPositionAndReveal: reveal }))
+      const editor = {
+        getValue: () => value,
+        deltaDecorations: () => [],
+        updateOptions: () => {},
+        saveViewState: () => view.now,
+        restoreViewState: view.restored,
+        pushUndoStop: () => steps.push('stop'),
+        focus: () => steps.push('focus')
+      }
+      useImperativeHandle(ref, () => ({ getEditor: () => editor, setPositionAndReveal: reveal, formatBold: () => steps.push('edit') }))
       // Monaco mounts once, after the panel's first render of the file.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       useEffect(() => onEditorMount?.(editor), [])
@@ -42,6 +55,8 @@ describe('SourceCodePanel', () => {
   let tab: FileTabHarness
   beforeEach(() => {
     reveal.mockClear()
+    view.restored.mockClear()
+    steps.length = 0
     tab = installFileTab(PATH, CODE)
   })
   afterEach(() => tab.restore())
@@ -68,6 +83,25 @@ describe('SourceCodePanel', () => {
   it('opens at the line and column it was asked for', async () => {
     render(<SourceCodePanel {...props({ initialLine: 12, initialColumn: 3 })} />)
     await waitFor(() => expect(reveal).toHaveBeenCalledExactlyOnceWith(12, 3))
+  })
+
+  it('keeps the cursor and the scroll place when its file is renamed, and a file opened later starts at the top', async () => {
+    const renamed = '/project/app.py'
+    tab.disk.write(renamed, CODE, { silent: true })
+    const old = render(<SourceCodePanel {...props()} />)
+    await editor()
+    expect(view.restored).not.toHaveBeenCalled()
+
+    handOverTabView('editor', PATH, renamed)
+    old.unmount()
+    const next = render(<SourceCodePanel {...props({ filePath: renamed })} />)
+    await editor()
+    expect(view.restored).toHaveBeenCalledExactlyOnceWith(view.now)
+
+    next.unmount()
+    render(<SourceCodePanel {...props({ filePath: renamed })} />)
+    await editor()
+    expect(view.restored).toHaveBeenCalledOnce()
   })
 
   it('stays at the top when no line was asked for', async () => {
@@ -97,6 +131,18 @@ describe('SourceCodePanel', () => {
     render(<SourceCodePanel {...props()} />)
     await editor()
     expect(screen.queryByRole('button', { name: 'Open preview' })).toBeNull()
+  })
+
+  it('makes a format button one undo step of its own, and gives the focus back to the text', async () => {
+    const path = '/project/notes.md'
+    tab.disk.write(path, 'word\n', { silent: true })
+    render(<SourceCodePanel {...props({ filePath: path })} />)
+    await editor()
+    steps.length = 0
+
+    fireEvent.click(screen.getByRole('button', { name: /^Bold/ }))
+
+    expect(steps).toEqual(['stop', 'edit', 'stop', 'focus'])
   })
 
   it('OD-03 nothing of comments in the source of a commented Markdown file: the raw block, and no tool, count or icon', async () => {

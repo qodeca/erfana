@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Native page dialogs in v1 (025-FR-058, Q6): the `Page` domain goes on so
+ * Page message boxes and the hang probe (025-FR-058): the `Page` domain goes on so
  * dialog events pause the hang probe; a refusal is logged, never thrown.
  */
 import { describe, expect, it, vi } from 'vitest'

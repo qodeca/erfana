@@ -15,6 +15,7 @@ import type { BrowserTabEventDeps } from '../../../services/browser/browserTabEv
 import { useActivityBarStore } from '../../../stores/useActivityBarStore'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { promptDraftKey, usePromptDraftStore } from '../../../stores/usePromptDraftStore'
+import { getFilePanelId, getSourcePanelId } from '../../../utils/openFileInPanel'
 
 const seen = vi.hoisted(() => ({
   onReady: undefined as ((event: DockviewReadyEvent) => void) | undefined,
@@ -106,6 +107,22 @@ describe('EditorAreaSplitPanel – a tab that closes', () => {
     removed({ id: 'editor-a' })
     expect(drafts.get(gone)).toBe('')
     expect(drafts.get(stays)).toBe('words of b')
+  })
+
+  it.each([
+    ['source code', 'editor', getSourcePanelId, getFilePanelId],
+    ['Markdown preview', 'markdownPreview', getFilePanelId, getSourcePanelId]
+  ])('a %s tab whose file was renamed takes the drafts kept under the new name, not those of the other tab of that file', (_name, contentComponent, own, other) => {
+    const { removed } = ready()
+    const drafts = usePromptDraftStore.getState()
+    const gone = promptDraftKey(own('/p/new.md'), '1-2', 'ask')
+    const stays = promptDraftKey(other('/p/new.md'), '1-2', 'ask')
+    drafts.set(gone, 'words of this tab')
+    drafts.set(stays, 'words of the other tab')
+    removed({ id: 'tab-of-the-old-name', params: { filePath: '/p/new.md' }, view: { contentComponent } })
+    expect(drafts.get(gone)).toBe('')
+    expect(drafts.get(stays)).toBe('words of the other tab')
+    drafts.clear(stays)
   })
 
   it('closes the page in main when it was a browser tab', () => {

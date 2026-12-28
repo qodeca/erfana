@@ -285,6 +285,7 @@ export const PreviewFailureSchema = z
       'missing-local-file',
       'path-escape',
       'excluded-path',
+      'secret-file',
       'asset-too-large',
       'unsupported-asset-type',
       'csp-missing',

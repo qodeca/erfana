@@ -40,9 +40,9 @@ export async function listNameConflicts(folderPath: string, itemName: string): P
 }
 ```
 
-**Replace** takes the item under the name it really has on the disk (`pickReplaced`), and the moved item keeps its own name. The old item first gets a hidden name in the same folder (`file/replaceEntry.ts`). It is deleted only after the move worked, and goes back when the move fails. The tree leaves out the hidden names of a running move or Replace; one that a crash left behind (`.erfana-check-old-…`, or `.erfana-check-copy-…` for a half-made copy) is shown from the next start on, so the user can find it (`file/hiddenName.ts`). When several items differ only in letter case, the move is refused.
+**Replace** takes the item under the name it really has on the disk (`pickReplaced`), and the moved item keeps its own name. The new item first moves into the folder under a hidden name (`file/replaceViaTrash.ts`). Then the old item goes to the Trash (Windows: the Recycle Bin), and the new item gets the name. When the old item cannot go to the Trash, the new item goes back and the move is refused. The tree leaves out the hidden names of a running move or Replace; one that a crash left behind (`.erfana-check-old-…`, or `.erfana-check-copy-…` for a half-made copy) is shown from the next start on, so the user can find it (`file/hiddenName.ts`). When several items differ only in letter case, the move is refused.
 
-**Move conflicts**: a pasted cut shows the "Replace Item" confirm dialog; a drag-drop move does not ask and fails with an error toast
+**Move conflicts**: a pasted cut and a drag both show the "Replace Item" confirm dialog
 **Copy conflicts**: Automatic numbering (file.md → file (1).md → file (2).md)
 
 ### Project Root Protection
@@ -64,7 +64,7 @@ Cannot drag the project root folder itself.
 | Drop in its own folder | `isSameFolderMove(sourcePath, targetParent)` (renderer, `ProjectTree/dropTarget.ts`) | None – the drop ends quietly, no toast |
 | Same location | `sourcePath === targetPath` (main) | "Source and target paths are the same" |
 | Root protection | `sourcePath === projectPath` (renderer), `isProjectRoot(sourcePath)` (main) | "Cannot move project root" (renderer toast); "Cannot move the project root directory" (main) |
-| Move conflict | `checkNameConflict()` | Paste: "Replace Item" dialog; drag: "An item with this name already exists" toast |
+| Move conflict | `checkNameConflict()` | None – the "Replace Item" dialog asks |
 | Copy conflict | `checkNameConflict()` | Auto-numbered name |
 | Copy overflow | `copyNumber > MAX_COPY_ATTEMPTS` (1000) | "Cannot create more than 1000 copies with the same name" |
 
@@ -141,7 +141,7 @@ export class SymlinkDetector {
 }
 ```
 
-`FileService.moveItem` / `copyItem` call `checkPath(sourcePath)` and return `{ path, isSymlink: toOptionalFlag(isSymlink) }`; the renderer uses the flag for its "Symlink Moved / Copied" toast.
+`FileService.moveItem` / `copyItem` call `checkPath(sourcePath)` and return `{ path, isSymlink: toOptionalFlag(isSymlink) }`; the renderer uses the flag for its warning toast: "Symlink Moved" after a move, "Link copied as a file" after a copied link to a file, "Symlink Copied" after a copied link to a folder.
 
 **Behavior**:
 - Copy: a link to a folder is copied as a link; a link to a file is copied as the file's content (the `file:copyItem` handler in `file-handlers.ts`)

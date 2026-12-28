@@ -27,6 +27,7 @@ import { claudeStatusBridge } from './claudeStatusBridge'
 import { previewCommentsBridge } from './previewCommentsBridge'
 import { fileCommentsBridge } from './fileCommentsBridge'
 import { menuLayerBridge } from './menuLayerBridge'
+import { appMenuBridge } from './appMenuBridge'
 import type { FileNode, FileStats } from '../shared/ipc/file-schema'
 
 export type { FileNode, FileStats }
@@ -165,6 +166,9 @@ const api = {
 
   // Menus and toasts drawn above a live page (#530 D14, see menuLayerBridge.ts)
   menuLayer: menuLayerBridge,
+
+  // Edit menu commands the window runs itself (see appMenuBridge.ts)
+  appMenu: appMenuBridge,
 
   // Quit confirmation operations (see quitBridge.ts)
   quit: quitBridge,

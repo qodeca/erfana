@@ -8,6 +8,7 @@
  * compiles it.
  */
 import type { Api } from '../../../preload/index'
+import type { AppMenuBridge } from '../../../shared/ipc/app-menu-schema'
 import type { BrowserBridge } from '../../../shared/ipc/browser-schema'
 import type { CameraBridge } from '../../../shared/ipc/camera-schema'
 import type { ClipboardBridge } from '../../../shared/ipc/clipboard-schema'
@@ -19,6 +20,7 @@ import type { PdfBridge } from '../../../shared/ipc/pdf-schema'
 import type { PreviewBridge } from '../../../shared/ipc/preview-bridge-types'
 import type { previewGateway } from './previewGateway'
 import type { TranscriptionBridge, WhisperBridge } from '../../../shared/ipc/transcription-schema'
+import type { appMenuGateway } from './appMenuGateway'
 import type { browserGateway } from './browserGateway'
 import type { cameraGateway } from './cameraGateway'
 import type { docxGateway, pdfGateway } from './documentExportGateway'
@@ -82,6 +84,7 @@ export type WindowApiChecks = [
   Assert<Equal<typeof pdfGateway, PdfBridge>>,
   Assert<Equal<typeof docxGateway, DocxBridge>>,
   Assert<Equal<typeof imageExportGateway, ImageExportBridge>>,
+  Assert<Equal<typeof appMenuGateway, AppMenuBridge>>,
   Assert<Equal<typeof browserGateway, BrowserBridge>>,
   Assert<Equal<typeof markdownImageGateway, MarkdownImageBridge>>,
   Assert<Equal<typeof previewGateway, PreviewBridge>>,

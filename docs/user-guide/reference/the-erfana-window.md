@@ -28,7 +28,7 @@ The two tooltips are shown together only for this picture; in the app they appea
 
 ## Tabs
 
-**What they do:** Open files appear as tabs. A modified tab shows an unsaved marker; source code, Markdown preview and image tabs show **(deleted)** when their files disappear from disk. **How to reach them:** Select a tab; select its close control or middle-select it to close. Right-click for **Close**, **Close Others**, or **Close All**. A tab with unsaved changes asks before closing.
+**What they do:** Open files appear as tabs. A modified tab shows an unsaved marker; source code, Markdown preview and image tabs show **(deleted)** when their files disappear from disk. **How to reach them:** Select a tab; select its close control or middle-select it to close. Right-click for **Close**, **Close Others**, or **Close All**. A tab with unsaved changes asks before closing: **Save**, **Don't save** or **Cancel**. When not all tabs fit, the **Hidden tabs** button at the end of the strip lists the ones that are not fully in view. A tab follows its file when you rename or move the file in the project tree.
 
 ![Screenshot of the tab context menu with Close, Close Others, and Close All.](../images/the-window/tab-menu.png)
 

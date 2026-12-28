@@ -7,7 +7,7 @@
  * control – Don't save – and Enter would throw the edits away.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { UnsavedChangesDialog } from './UnsavedChangesDialog'
@@ -16,12 +16,15 @@ import type { UnsavedChangesDialogConfig } from './types'
 /** BaseDialog's FOCUS_DELAY_MS (10 ms), with headroom. */
 const PAST_FOCUS_DELAY_MS = 20
 
-function renderDialog(variant: UnsavedChangesDialogConfig['variant']) {
+function renderDialog(
+  variant: UnsavedChangesDialogConfig['variant'],
+  config: Partial<UnsavedChangesDialogConfig> = {}
+) {
   const onSelect = vi.fn()
   const onCancel = vi.fn()
   render(
     <UnsavedChangesDialog
-      config={{ id: 'u1', fileName: 'pricing.html', variant }}
+      config={{ id: 'u1', fileName: 'pricing.html', variant, ...config }}
       zIndex={10001}
       onSelect={onSelect}
       onCancel={onCancel}
@@ -91,6 +94,16 @@ describe('UnsavedChangesDialog', () => {
       expect(onSelect).toHaveBeenCalledTimes(1)
     })
 
+    it.each(['Save', 'Cancel', "Don't save"])('a held Enter does not press %s', (name) => {
+      const { onSelect, onCancel } = renderDialog('save')
+      const button = screen.getByRole('button', { name })
+      // fireEvent returns false when the default – the press – was prevented
+      expect(fireEvent.keyDown(button, { key: 'Enter', repeat: true })).toBe(false)
+      expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true)
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(onCancel).not.toHaveBeenCalled()
+    })
+
     it("Don't save answers discard", async () => {
       const user = userEvent.setup()
       const { onSelect } = renderDialog('save')
@@ -150,6 +163,13 @@ describe('UnsavedChangesDialog', () => {
       expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     })
 
+    it('of the tab itself: says that the version on disk stays, also when the app quits', () => {
+      renderDialog('conflict', { closes: 'this' })
+      expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+        'pricing.html changed on disk while this tab had unsaved changes to it. If you discard your changes, the version on disk stays.'
+      )
+    })
+
     it('puts first focus on Cancel', async () => {
       renderDialog('conflict')
 
@@ -168,6 +188,49 @@ describe('UnsavedChangesDialog', () => {
 
       await user.click(screen.getByRole('button', { name: 'Discard my changes' }))
       expect(onSelect).toHaveBeenCalledWith('discard')
+    })
+  })
+
+  describe('several files', () => {
+    const files = (count: number) => ({
+      fileName: `${count} files`,
+      fileNames: Array.from({ length: count }, (_, index) => `${index + 1}.md`),
+      closes: 'this' as const
+    })
+
+    it('save: names the files in the body', () => {
+      renderDialog('save', files(2))
+      expect(screen.getByRole('dialog', { name: 'Save changes to 2 files?' })).toHaveAccessibleDescription(
+        "These files have changes that are not saved: 1.md, 2.md. If you don't save, the changes are lost."
+      )
+    })
+
+    it('conflict: names the files, and says that the versions on disk stay', () => {
+      renderDialog('conflict', files(2))
+      expect(screen.getByRole('dialog', { name: 'Discard your changes to 2 files?' })).toHaveAccessibleDescription(
+        'These files changed on disk while their tabs had unsaved changes: 1.md, 2.md. If you discard your changes, the versions on disk stay.'
+      )
+    })
+
+    it('save: says which of them changed on disk and cannot be saved here', () => {
+      renderDialog('save', { ...files(3), changedOnDisk: ['3.md'] })
+      expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+        "These files have changes that are not saved: 1.md, 2.md, 3.md. If you don't save, the changes are lost. 3.md also changed on disk and cannot be saved here."
+      )
+    })
+
+    it('shortens a list of 30 names', () => {
+      renderDialog('save', files(30))
+      expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+        "These files have changes that are not saved: 1.md, 2.md, 3.md and 27 more. If you don't save, the changes are lost."
+      )
+    })
+
+    it('one name keeps the text for one file', () => {
+      renderDialog('save', { fileName: 'a.md', fileNames: ['a.md'], closes: 'this' })
+      expect(screen.getByRole('dialog', { name: 'Save changes to a.md?' })).toHaveAccessibleDescription(
+        "a.md has changes that are not saved. If you don't save, the changes are lost."
+      )
     })
   })
 })

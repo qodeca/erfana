@@ -30,6 +30,7 @@ import { logger } from '../utils/logger'
 import { recordTreeReadMs } from '../utils/treeReadTiming'
 import { noteProjectGeneration } from '../services/projectGeneration'
 import { useLatestRef } from './useLatestRef'
+import { reportRefreshFailure } from './projectRefreshFailure'
 import { confinementCodeFromMessage } from '../../../shared/ipc/confinement'
 import {
   createCoalescingRunner,
@@ -50,11 +51,9 @@ import {
   createOpenErrorMessage,
   createCloseErrorMessage,
   createLoadErrorMessage,
-  formatErrorForState,
   createProjectChangedLogMessage,
   createCallbackWarningMessage,
   createNewProjectTreeErrorLog,
-  createRefreshErrorLog,
   createOpenProjectErrorLog,
   createCloseProjectErrorLog,
   isTreeReadCurrent,
@@ -317,7 +316,6 @@ export function useProjectManagement(
         transition.settle(projectChanged)
       }
     } catch (err) {
-      setError(formatErrorForState(err))
       logger.error(createOpenProjectErrorLog(), err instanceof Error ? err : undefined)
       showGlobalToast({
         type: 'error',
@@ -364,7 +362,6 @@ export function useProjectManagement(
         transition.settle(projectChanged)
       }
     } catch (err) {
-      setError(formatErrorForState(err))
       logger.error(createCloseProjectErrorLog(), err instanceof Error ? err : undefined)
       showGlobalToast({
         type: 'error',
@@ -417,9 +414,8 @@ export function useProjectManagement(
         transition.settle(projectChanged)
       }
     } catch (err) {
-      setError(formatErrorForState(err))
       logger.error(createOpenProjectErrorLog(), err instanceof Error ? err : undefined)
-      // Re-throw to allow caller-specific handling (e.g., stale project removal)
+      // Re-throw: the caller shows the message, and may do more (e.g., stale project removal)
       throw err
     } finally {
       setIsSwitchingProject(false)
@@ -456,7 +452,7 @@ export function useProjectManagement(
       })
     } catch (err) {
       if (generation === refreshGenerationRef.current) {
-        logger.error(createRefreshErrorLog(), err instanceof Error ? err : undefined)
+        reportRefreshFailure(err)
       } else {
         logger.debug('[useProjectManagement] File tree refresh failed for a project no longer open')
       }

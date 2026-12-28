@@ -33,6 +33,7 @@ export type PreviewFrameRefusalType = Extract<
   | 'frame-remote'
   | 'frame-escape'
   | 'frame-excluded'
+  | 'secret-file'
   | 'frame-too-deep'
   | 'frame-over-limit'
   | 'frame-link-blocked'

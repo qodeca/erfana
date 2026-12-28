@@ -12,8 +12,13 @@
 
 import * as fs from 'fs'
 import * as path from 'path'
-import type { ElectronApplication } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
 import { test, expect } from './fixtures/index'
+import { DialogPage } from './pages/dialog.page'
+import { KeyboardHelper } from './pages/keyboard.helper'
+import { MonacoPage } from './pages/monaco.page'
+import { ProjectTreePage } from './pages/project-tree.page'
+import { TabBarPage } from './pages/tab-bar.page'
 import { TerminalPage } from './pages/terminal.page'
 import { appMainLogPath, LogTail } from './fixtures/logTail'
 import { APP_EXIT_TIMEOUT_MS } from './fixtures/isolation'
@@ -116,5 +121,53 @@ test.describe('quit shutdown', () => {
 
     await expectShutdownRanToTheEnd(log, exited)
     expectEveryBeforeQuitPrevented(beforeQuits())
+  })
+})
+
+/**
+ * The whole way of the question about unsaved text: main asks the window, the window shows the box, and the answer
+ * goes back to main. The unit tests replace the message between the two, so only this sees it when that is lost –
+ * main then quits at once and the text is gone.
+ */
+test.describe('quit with unsaved text', () => {
+  const BEFORE = '# Notes\n\nFirst words.\n'
+  test.use({ testProjectFiles: { 'notes.md': BEFORE } })
+
+  /** Leaves unsaved text in the source tab of notes.md, then asks the app to quit, as the menu does. */
+  async function quitWithUnsavedText(app: ElectronApplication, page: Page): Promise<DialogPage> {
+    const tree = new ProjectTreePage(page)
+    const monaco = new MonacoPage(page, new KeyboardHelper(page))
+    await tree.runContextMenuAction(tree.fileRow('notes.md'), 'Open as source')
+    await monaco.waitForReady()
+    await monaco.placeCursorAfter('First words.')
+    await page.keyboard.insertText(' Unsaved words.')
+    await expect(new TabBarPage(page).dirtyDot('notes.md')).toBeVisible()
+    void app.evaluate(async ({ app: electronApp }) => {
+      await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
+      return electronApp.quit()
+    }).catch(() => undefined)
+    const dialog = new DialogPage(page)
+    await dialog.waitForUnsavedChanges('notes.md')
+    return dialog
+  }
+
+  test('Save writes the text, then the app exits', async ({ appWithTestProject: app, windowWithTestProject: page, testProject }) => {
+    const exited = whenExited(app)
+    const file = path.join(testProject.path, 'notes.md')
+    const dialog = await quitWithUnsavedText(app, page)
+    expect(fs.readFileSync(file, 'utf-8'), 'nothing is written before the answer').toBe(BEFORE)
+
+    await dialog.answerUnsavedChanges('Save')
+    await exited
+    expect(fs.readFileSync(file, 'utf-8')).toBe('# Notes\n\nFirst words. Unsaved words.\n')
+  })
+
+  test('Cancel keeps the app and the text', async ({ appWithTestProject: app, windowWithTestProject: page }) => {
+    const dialog = await quitWithUnsavedText(app, page)
+
+    await dialog.answerUnsavedChanges('Cancel')
+    await dialog.waitForClosed()
+    await expect(page.locator('.monaco-editor .view-lines')).toContainText('Unsaved words.')
+    expect(app.process().exitCode).toBeNull()
   })
 })

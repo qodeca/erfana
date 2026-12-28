@@ -26,6 +26,12 @@ export interface FoundInPageResult {
   finalUpdate: boolean
 }
 
+/** An isolated world of its own, so the page's scripts cannot see or change the call. */
+const FIND_WORLD_ID = 992
+
+/** How long a new find waits for the page to drop its caret: a busy page must not hold the find. */
+export const CARET_DROP_TIMEOUT_MS = 250
+
 /** The `WebContents` find surface this controller uses. Structural for tests. */
 export interface PreviewFindContents {
   findInPage(
@@ -33,6 +39,8 @@ export interface PreviewFindContents {
     options: { forward: boolean; findNext: boolean; matchCase: boolean }
   ): number
   stopFindInPage(action: 'clearSelection' | 'keepSelection' | 'activateSelection'): void
+  /** Absent only in tests: a page always has it. */
+  executeJavaScriptInIsolatedWorld?(worldId: number, scripts: { code: string }[]): Promise<unknown>
   on(
     event: 'found-in-page',
     listener: (event: unknown, result: FoundInPageResult) => void
@@ -71,6 +79,9 @@ export class PreviewFindController implements IPreviewFindController {
   private readonly onCount: (count: PreviewFindCount) => void
   private readonly listener: (event: unknown, result: FoundInPageResult) => void
   private disposed = false
+  /** The new query that waits for the page's selection to go; a newer request replaces it. */
+  private waiting: (() => void) | null = null
+  private waitTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(wc: PreviewFindContents, onCount: (count: PreviewFindCount) => void) {
     this.wc = wc
@@ -93,23 +104,55 @@ export class PreviewFindController implements IPreviewFindController {
       this.clearHighlights()
       return
     }
-    // Electron's `findNext` means "begin a new find session": true for a
-    // query's first request, false for a step to the next or previous match
-    // (`FindInPageOptions`). Ours means the opposite – step within the current
-    // session – so it is inverted here, at the one Electron boundary. Passed
-    // through unchanged, every fresh query was a step in a session that did not
-    // exist, and Chromium reported no matches (#124, WI-25).
-    this.wc.findInPage(text, {
-      forward: options.forward,
-      findNext: !options.findNext,
-      matchCase: options.matchCase
-    })
+    const run = (): void => {
+      this.stopWaiting()
+      // Electron's `findNext` means "begin a new find session": true for a
+      // query's first request, false for a step to the next or previous match
+      // (`FindInPageOptions`). Ours means the opposite – step within the current
+      // session – so it is inverted here, at the one Electron boundary. Passed
+      // through unchanged, every fresh query was a step in a session that did not
+      // exist, and Chromium reported no matches (#124, WI-25).
+      this.wc.findInPage(text, {
+        forward: options.forward,
+        findNext: !options.findNext,
+        matchCase: options.matchCase
+      })
+    }
+    if (options.findNext) {
+      // A step needs its session: a query that still waits starts now
+      this.waiting?.()
+      run()
+      return
+    }
+    // Chromium starts a new session at the page's selection – the caret a click
+    // left counts – so a first find could begin at "5 of 60". `stopFindInPage`
+    // and `unselect` both leave that caret, so the page itself drops it.
+    this.wc.stopFindInPage('clearSelection')
+    const cleared = this.wc.executeJavaScriptInIsolatedWorld?.(FIND_WORLD_ID, [{ code: 'getSelection()?.removeAllRanges()' }])
+    if (cleared === undefined) {
+      run()
+      return
+    }
+    this.stopWaiting()
+    this.waiting = run
+    const start = (): void => {
+      if (this.waiting === run && !this.disposed) run()
+    }
+    this.waitTimer = setTimeout(start, CARET_DROP_TIMEOUT_MS)
+    void cleared.then(start, start)
+  }
+
+  /** Forget the query that waits, and its time limit. */
+  private stopWaiting(): void {
+    clearTimeout(this.waitTimer)
+    this.waiting = null
   }
 
   clearHighlights(): void {
     if (this.disposed) {
       return
     }
+    this.stopWaiting()
     // Push zero FIRST — stopFindInPage emits no terminating found-in-page.
     this.onCount({ total: 0, activeOrdinal: 0 })
     this.wc.stopFindInPage('clearSelection')
@@ -120,6 +163,7 @@ export class PreviewFindController implements IPreviewFindController {
       return
     }
     this.disposed = true
+    this.stopWaiting()
     this.wc.off('found-in-page', this.listener)
   }
 }

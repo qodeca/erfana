@@ -326,7 +326,7 @@ deterministic, and each is needed:
 The two visual option fixtures on `visualTest` (`e2e/fixtures/index.ts`) default to the old behaviour, so the six core baselines launch exactly as before:
 `visualExtraLaunchArgs` (extra Chromium switches for both visual apps; the browser cases pass `BROWSER_CHROMIUM_ARGS`) and `visualResetRendererStorage`.
 Both visual specs share `assertBaselineExists` from `e2e/utils/visual-baseline.ts`. The browser baselines exist in both sets: darwin (regenerated
-2026-12-25 in the macOS VM) and win32 (2026-11-08, so older than the present toolbar and Select menu: regenerate them on Windows). To choose what gets written, build in e2e mode (`npm run build:e2e`), then pass Playwright's mode yourself:
+2026-12-28 in the macOS VM) and win32 (2026-11-08, so older than the present toolbar and Select menu: regenerate them on Windows). To choose what gets written, build in e2e mode (`npm run build:e2e`), then pass Playwright's mode yourself:
 `npx playwright test --project=visual --update-snapshots=missing` writes only absent baselines and never rewrites an existing one;
 `=changed` also rewrites every existing baseline that fails. Look at every written PNG before committing it.
 
@@ -965,7 +965,7 @@ These variables (mostly `ERFANA_E2E_*`) change behaviour for tests. Most are rea
 - `os-focus-lock.e2e.ts` – the OS-focus lock (`e2e/fixtures/osFocusLock.ts`): shared leases run together, an exclusive one waits for them and keeps new shared requests out while it waits, a lease or mutex left by an exited process is cleared, and a lease that does not come in time fails naming the holder. Launches no app; a private lock directory per test
 - `preview-deferred.e2e.ts` – finding [31]: the Markdown preview follows edits saved from the source code tab (deferred, and debounced for a large document) and ends up showing exactly what was typed, with anchors, link styling, front matter and diagrams
 - `preview-images.e2e.ts` – #71: images referenced from Markdown paint in the preview, asserted on decoded pixels (`naturalWidth`), through the real confinement check and directory watcher
-- `project-switch-unsaved.e2e.ts` – unsaved tabs are saved before a project switch or close; only a tab that cannot be saved reaches the prompt, and "Switch Anyway" leaves it without a late autosave write
+- `project-switch-unsaved.e2e.ts` – unsaved tabs are saved before a project switch or close; only a tab that cannot be saved reaches the prompt, and "Switch anyway" leaves it without a late autosave write
 - `quit-shutdown.e2e.ts` – #305: both ways of quitting run the shutdown to its last log line, with the terminal service disposed first
 - `reduced-motion.e2e.ts` – #96: under `prefers-reduced-motion: reduce` every keyframe animation in the shipped stylesheets runs once and ends at once, while without the preference it still loops
 - `save-after-folder-rename.e2e.ts` – a tab whose folder was renamed outside the app is marked deleted; autosave is skipped while the tab is deleted (the edit stays unsaved, #450) and nothing recreates the folder, and a save in the deleted state (Cmd+S or **Restore file**) writes the file back to its original path

@@ -808,12 +808,12 @@
   "tab-floor-literal": {
     "kind": "count",
     "card": "system/components/tabs/index.html",
-    "label": "tab stylesheets that type the 80px floor",
+    "label": "tab stylesheets that type the 120px floor",
     "dir": "src/renderer/src/components/Tabs",
     "ext": [
       ".css"
     ],
-    "match": "min-width:\\s*80px",
+    "match": "min-width:\\s*calc\\(var\\(--space-20\\) \\* 3\\)",
     "unit": "files"
   },
   "retired-token-stylesheets": {

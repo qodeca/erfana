@@ -59,17 +59,18 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 |---|---|---|---|---|---|
 | APP-S2.1 | 1 | Agent | any | **Batch.** Before the batch, click the end of the text in `one.md`. In one batch: type `switch-save`, click **Change project** in the project header, screenshot. Then choose `.local/erfana-manual/proj-b`. Shell: `grep -c switch-save .local/erfana-manual/proj-a/one.md` | No question of Erfana shows, `proj-b` opens, and the command prints `1` |
 | APP-S2.2 | 1 | Agent | any | **Batch.** Before the batch, click the end of the text in `two.md`. In one batch: type `close-save`, click **Close project**, screenshot. Shell: `grep -c close-save .local/erfana-manual/proj-a/two.md` | The welcome view shows, and the command prints `1` |
-| APP-S2.3 | 1 | Agent | any | Make a **Conflict** in `one.md`. Click **Close project** | The dialog **Unsaved Changes** says **1 tab could not be saved. Discard and close project?** and has **Cancel** and **Close Anyway** |
+| APP-S2.3 | 1 | Agent | any | Make a **Conflict** in `one.md`. Click **Close project** | The dialog **Unsaved changes** says **1 tab could not be saved. Discard and close project?** and has **Cancel** and **Close anyway** |
 | APP-S2.4 | 1 | Agent | any | **After APP-S2.3.** Press <kbd>Enter</kbd> as the first key | The dialog closes, and `proj-a` stays open with the unsaved word in `one.md` |
-| APP-S2.5 | 1 | Agent | any | Make a **Conflict** in `one.md`. Click **Change project**, then **Switch Anyway**. Choose `proj-b`. Shell: `cat .local/erfana-manual/proj-a/one.md` | `proj-b` opens, and the command prints only `from disk` |
-| APP-S2.6 | 1 | Agent | any | Make a **Conflict** in `one.md`. Click **Change project**, then **Switch Anyway**. Click **Cancel** in the system dialog | `proj-a` stays open, and the unsaved word is still in the tab |
+| APP-S2.5 | 1 | Agent | any | Make a **Conflict** in `one.md`. Click **Change project**, then **Switch anyway**. Choose `proj-b`. Shell: `cat .local/erfana-manual/proj-a/one.md` | `proj-b` opens, and the command prints only `from disk` |
+| APP-S2.6 | 1 | Agent | any | Make a **Conflict** in `one.md`. Click **Change project**, then **Switch anyway**. Click **Cancel** in the system dialog | `proj-a` stays open, and the unsaved word is still in the tab |
 | APP-S2.7 | 1 | Agent | any | **After APP-S2.6.** Click **Keep My Version**. Type `again` in `one.md` and wait 4 seconds. Shell: `cat .local/erfana-manual/proj-a/one.md` | The command prints your text with `again`: editing and autosave go on after the cancel |
-| APP-S2.8 | 2 | Agent | any | Start a **Busy terminal**. Click **Close project** | The dialog **Active Terminal Session** says **Terminal shows recent activity. Stop it and close project?** |
+| APP-S2.8 | 2 | Agent | any | Start a **Busy terminal**. Click **Close project** | The dialog **Active terminal session** says **Terminal shows recent activity. Stop it and close project?** |
 | APP-S2.9 | 2 | Agent | any | **After APP-S2.8.** Click **Cancel** and wait 5 seconds. Then press <kbd>Ctrl+C</kbd> in the terminal and type `echo ok` | The project stays open, new lines `tick` came after the cancel, and `ok` is printed |
 | APP-S2.10 | 2 | Agent | any | Click **Change project** and choose `proj-b` | No tab of `proj-a` is left. Only the **Home** tab stays |
 | APP-S2.11 | 3 | Agent | any | **Batch.** Click **Close project**, wait 1 second, screenshot | The message **Project Closed** shows, and the project header says **No project open** |
-| APP-S2.12 | 1 | Agent | mac | Open `proj-gone` and click `README.md`. Shell: `cd .local/erfana-manual && mv proj-gone proj-moved`. Wait 30 seconds | The error **Project Deleted** says **Project folder no longer exists**, and the welcome view shows. **Undo:** Shell: `cd .local/erfana-manual && mv proj-moved proj-gone` |
-| APP-S2.13 | 1 | Agent | mac | Open `proj-gone` and do **Keep unsaved** with `README.md`; type the word `last-word`. Shell: `cd .local/erfana-manual && mv proj-gone proj-moved`. Wait 30 seconds | The same as in APP-S2.12: Erfana closes the project and does not ask. `last-word` is in no file. Write this loss in the results: the owner has not decided if Erfana must ask. **Undo:** Shell: `cd .local/erfana-manual && mv proj-moved proj-gone`, then reset `proj-gone` |
+| APP-S2.12 | 1 | Agent | mac | Open `proj-gone` and click `README.md`. Shell: `cd .local/erfana-manual && mv proj-gone proj-moved`. Wait 30 seconds | The error **Project folder not found** says **It was moved, renamed or deleted, or its drive is not connected.**, and the welcome view shows. **Undo:** Shell: `cd .local/erfana-manual && mv proj-moved proj-gone` |
+| APP-S2.13 | 1 | Agent | mac | Open `proj-gone` and do **Keep unsaved** with `README.md`; type the word `last-word`. Shell: `cd .local/erfana-manual && mv proj-gone proj-moved`. Wait 30 seconds | The error **Project folder not found** says **It was moved, renamed or deleted, or its drive is not connected. Your unsaved changes are still in the editor: copy them, then close the project.** The project stays open, and `last-word` is in the tab. **Undo:** click **Close project** and **Close anyway**, Shell: `cd .local/erfana-manual && mv proj-moved proj-gone`, then reset `proj-gone` |
+| APP-S2.14 | 1 | Agent | mac | Open `proj-gone` and start a **Busy terminal**. Shell: `cd .local/erfana-manual && mv proj-gone proj-moved`. Wait 30 seconds | The error **Project folder not found** says **It was moved, renamed or deleted, or its drive is not connected. A command still runs in the terminal: wait for it or stop it, then close the project.** The project stays open, and new lines `tick` still come. **Undo:** press <kbd>Ctrl+C</kbd> in the terminal, click **Close project** (and confirm if it asks), Shell: `cd .local/erfana-manual && mv proj-moved proj-gone` |
 
 ## APP-S3 – Folders that cannot be a project
 
@@ -124,21 +125,27 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | APP-S6.1 | 2 | Agent | any | Click the close control of the window | The app quits without a question |
-| APP-S6.2 | 1 | Agent | any | Do **Keep unsaved** with `one.md`. Click the close control of the window | The dialog **Unsaved changes** says **You have unsaved changes. Discard and quit?** and has **Cancel** and **Quit** |
-| APP-S6.3 | 1 | Agent | any | **After APP-S6.2.** Press <kbd>Enter</kbd> as the first key | The window stays open, and the word is still in the tab |
+| APP-S6.2 | 1 | Agent | any | Do **Keep unsaved** with `one.md`. Click the close control of the window | The dialog **Save changes to one.md?** has **Don't save** at the left edge, **Cancel** and **Save**. **Save** has the focus ring |
+| APP-S6.3 | 1 | Agent | any | **After APP-S6.2.** Click **Cancel** | The window stays open, and the word is still in the tab |
 | APP-S6.4 | 1 | Agent | any | **After APP-S6.3.** Click the close control again | The same question shows again. Click **Cancel** |
 | APP-S6.5 | 2 | Agent | any | Start a **Busy terminal**. Click the close control of the window | The dialog **Active terminal session** says **Terminal shows recent activity. Stop it and quit?** |
-| APP-S6.6 | 2 | Agent | any | Do **Keep unsaved** with `one.md`. Start a **Busy terminal**. Click the close control of the window | The dialog **Unsaved changes and active terminal** says **You have unsaved changes and an active terminal session. Discard changes and quit?** |
+| APP-S6.6 | 2 | Agent | any | Do **Keep unsaved** with `one.md`. Start a **Busy terminal**. Click the close control of the window, then **Don't save** | First the dialog **Save changes to one.md?** shows. After the click the dialog **Active terminal session** shows |
 | APP-S6.7 | 2 | Agent | any | **After APP-S6.6.** Click **Quit**. Shell: `ls .local/erfana-manual/proj-a/one.md` | The app quits, and the command says "No such file" |
 | APP-S6.8 | 1 | Agent | any | Type `quit-saved` in `two.md` and wait 4 seconds. Quit from the menu. Shell: `grep -c quit-saved .local/erfana-manual/proj-a/two.md` | The app quits without a question, and the command prints `1` |
-| APP-S6.9 | 1 | Agent | any | **Batch.** Before the batch, click the end of the text in `two.md`. In one batch: type `quit-at-once` and quit from the menu. Shell: `cat .local/erfana-manual/proj-a/two.md` | The three old lines are whole. `quit-at-once` is there in full or not at all: both are allowed, because this way to quit does not save first |
-| APP-S6.11 | 1 | Agent | any | Make a **Conflict** in `one.md`. Quit from the menu. Shell: `cat .local/erfana-manual/proj-a/one.md` | The app quits without a question, as the guide says. The command prints `from disk`, and your word is lost |
-| APP-S6.12 | 1 | Agent | any | Terminal: `sleep 987`. Quit from the menu. Wait 10 seconds. Shell: `ps -axo pid,args \| grep '[s]leep 987'` (Windows: `tasklist \| grep -i sleep.exe`) | The app quits without a question, and the command prints nothing: the program ended with the app |
+| APP-S6.9 | 1 | Agent | any | **Batch.** Before the batch, click the end of the text in `two.md`. In one batch: type `quit-at-once`, quit from the menu, screenshot. Then click **Save**. Shell: `cat .local/erfana-manual/proj-a/two.md` | The dialog **Save changes to two.md?** shows. After the click the app quits, and the command prints the three old lines with `quit-at-once` |
+| APP-S6.11 | 1 | Agent | any | Make a **Conflict** in `one.md`. Quit from the menu, look, and click **Discard my changes**. Shell: `cat .local/erfana-manual/proj-a/one.md` | The dialog **Discard your changes to one.md?** has no **Save** and says **If you discard your changes, the version on disk stays.** After the click the app quits, and the command prints only `from disk` |
+| APP-S6.12 | 1 | Agent | any | Terminal: `sleep 987`. Quit from the menu at once and click **Quit** in the question. Wait 10 seconds. Shell: `ps -axo pid,args \| grep '[s]leep 987'` (Windows: `tasklist \| grep -i sleep.exe`) | The question was **Active terminal session**. The command prints nothing: the program ended with the app |
 | APP-S6.10 | 2 | Agent | win | Press <kbd>Alt+F4</kbd> | The app quits without a question |
+| APP-S6.13 | 1 | Agent | any | Do **Keep unsaved** with `one.md`; type the word `kept-at-quit`. Quit from the menu and click **Save**. Shell: `grep -c kept-at-quit .local/erfana-manual/proj-a/one.md` | The app quits, and the command prints `1` |
+| APP-S6.14 | 1 | Agent | any | Do **Keep unsaved** with `one.md` and with `two.md`. Quit from the menu, look, and click **Cancel** | One dialog, **Save changes to 2 files?**, names `one.md` and `two.md`. After **Cancel** the window stays open, and both words are still in their tabs |
+| APP-S6.15 | 1 | Agent | mac | Shell: `chflags uchg .local/erfana-manual/proj-a/two.md`. Type `locked-word` in `two.md` and wait 4 seconds. Quit from the menu and click **Save** | The window stays open. The error **Could not save two.md** says **Erfana stays open, and your changes are still in the tab. Save it in its tab to see the reason.** **Undo:** Shell: `chflags nouchg .local/erfana-manual/proj-a/two.md` |
+| APP-S6.16 | 1 | Agent | any | Do **Keep unsaved** with `one.md`. Click the close control of the window two times, with 3 seconds between the clicks | The window stays open, and one dialog, **Save changes to one.md?**, shows. Click **Cancel** |
+| APP-S6.17 | 1 | Agent | any | Make a **Conflict** in `one.md` and do **Keep unsaved** with `two.md`. Quit from the menu, look, and click **Cancel** | The dialog **Save changes to 2 files?** ends with **one.md also changed on disk and cannot be saved here.** After **Cancel** the window stays open |
+| APP-S6.18 | 2 | Agent | any | Open `x/same.md` and `y/same.md` as source and do **Keep unsaved** with both. Quit from the menu, look, and click **Cancel** | The dialog **Save changes to 2 files?** names `x/same.md` and `y/same.md` |
 
 ## APP-S7 – Tabs
 
-**Start:** `proj-a` is reset and open with `one.md`, `two.md` and `three.md` in three saved tabs, all as source. No other file tab is open. **Covers:** APP-17, MENU-06.
+**Start:** `proj-a` is reset and open with `one.md`, `two.md` and `three.md` in three saved tabs, all as source. No other file tab is open. **Covers:** APP-17, APP-22, MENU-06.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -147,15 +154,20 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | APP-S7.3 | 2 | Agent | any | Click the tab `three.md`. Middle-click the tab `two.md` | `two.md` closes, and `three.md` is still in front |
 | APP-S7.4 | 2 | Agent | any | **Batch.** Before the batch, click the text of `three.md`. In one batch: type `x`, screenshot, wait 4 seconds, screenshot | The first picture has a round dot before the name on the tab. The second one has none |
 | APP-S7.5 | 2 | Agent | any | Shell: `cd .local/erfana-manual/proj-a && rm two.md`. Wait 3 seconds | The tab shows **(deleted)** after the name |
-| APP-S7.6 | 1 | Agent | any | Do **Keep unsaved** with `one.md`. Click the cross of its tab | **Unsaved Changes** says **File "one.md" has unsaved changes. Close anyway?** with **Cancel** and **Close Without Saving** |
+| APP-S7.6 | 1 | Agent | any | Do **Keep unsaved** with `one.md`. Click the cross of its tab | The dialog **Save changes to one.md?** has **Don't save**, **Cancel** and **Save** |
 | APP-S7.7 | 1 | Agent | any | **After APP-S7.6.** Click **Cancel** | The tab stays open with the word |
 | APP-S7.8 | 1 | Agent | any | Do **Keep unsaved** with `one.md`. Middle-click its tab | The question of APP-S7.6 shows: the middle button does not skip it |
 | APP-S7.9 | 2 | Agent | any | Right-click the tab `two.md` | The menu has **Close**, **Close Others** and **Close All** |
 | APP-S7.10 | 2 | Agent | any | Right-click the tab `two.md` and click **Close Others** | Only `two.md` and **Home** stay |
 | APP-S7.11 | 3 | Agent | any | Close `one.md` and `two.md`. Right-click the tab `three.md` | **Close Others** is greyed out |
-| APP-S7.12 | 1 | Agent | any | Do **Keep unsaved** with `one.md` and with `two.md`. Right-click a tab and click **Close All** | One dialog says **2 files have unsaved changes:**, names `one.md` and `two.md`, and has **Close All Without Saving** |
+| APP-S7.12 | 1 | Agent | any | Do **Keep unsaved** with `one.md` and with `two.md`. Right-click a tab and click **Close All** | One dialog, **Save changes to 2 files?**, names `one.md` and `two.md` and has **Don't save**, **Cancel** and **Save** |
 | APP-S7.13 | 1 | Agent | any | **After APP-S7.12.** Click **Cancel** | All three tabs stay open, also the saved `three.md` |
 | APP-S7.14 | 2 | Agent | any | Open the folder `many` and click `01.md` to `15.md`. Go to the tab `01.md`, then to `15.md` | Both tabs can be reached. The editor shows `# 01`, then `# 15` |
+| APP-S7.15 | 1 | Agent | any | Do **Keep unsaved** with `one.md`; type the word `saved-on-close`. Click the cross of its tab and click **Save**. Shell: `grep -c saved-on-close .local/erfana-manual/proj-a/one.md` | The tab closes, and the command prints `1` |
+| APP-S7.16 | 2 | Agent | any | Open the folder `many` and click `01.md` to `15.md`. Click the button **Hidden tabs** at the end of the tab strip | A menu under the button lists the tabs that are not fully in view, with icon and name, in the order of the strip |
+| APP-S7.17 | 2 | Agent | any | **After APP-S7.16.** Click `01.md` in the menu | The tab `01.md` is whole in the strip, and the editor shows `# 01` |
+| APP-S7.18 | 3 | Agent | any | Open the folder `many` and click `01.md` to `15.md`. Focus **Hidden tabs** with the keyboard, press <kbd>Enter</kbd>, then <kbd>Esc</kbd> | The menu opens, then closes, and the focus ring is on **Hidden tabs** |
+| APP-S7.19 | 3 | Agent | any | Shell: `cd .local/erfana-manual/proj-a && cp one.md "two  spaces.md"`. Click the new file in the tree | The label of the tab has both spaces between `two` and `spaces.md`. **Undo:** close the tab and reset `proj-a` |
 
 ## APP-S8 – Messages (toasts)
 
@@ -169,7 +181,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | APP-S8.4 | 2 | Agent | any | Click `one.md` in the tree. Make the error. Press <kbd>Tab</kbd> or <kbd>⇧Tab</kbd> / <kbd>Shift+Tab</kbd> until the cross of the message has focus. Press <kbd>Esc</kbd> | The message closes, and the control that had focus before the message has it again |
 | APP-S8.5 | 3 | Agent | any | **Batch.** Before the batch, learn the place of the message: right-click `two.md`, click **Copy**, screenshot. Wait until it is gone. In one batch: right-click `two.md`, click **Copy**, move the pointer to that place, wait 10 seconds, screenshot | The message **Copied** is still there |
 | APP-S8.6 | 3 | Agent | any | **Batch.** Right-click `two.md`, click **Copy**, move the pointer to the editor, screenshot, wait 6 seconds, screenshot | The first picture has the message **Copied**, the second one has not |
-| APP-S8.7 | 2 | Agent | any | **Batch.** Before the batch, right-click `link.md` and click **Copy**. Right-click the project folder at the top of the tree. In one batch: click **Paste**, wait 7 seconds, screenshot | The warning **Symlink Copied** shows: a warning stays at least 8 seconds |
+| APP-S8.7 | 2 | Agent | any | **Batch.** Before the batch, right-click `link.md` and click **Copy**. Right-click the project folder at the top of the tree. In one batch: click **Paste**, wait 7 seconds, screenshot | The warning **Link copied as a file** shows: a warning stays at least 8 seconds |
 | APP-S8.8 | 3 | Agent | any | Open the folder `bin` and click `1.bin`, `2.bin`, `3.bin`, `4.bin`, `5.bin` and `6.bin`, one by one | Five messages **Could not open file** show, for `2.bin` to `6.bin`. The oldest one, for `1.bin`, is gone |
 
 ## APP-S9 – When a part of the app fails
@@ -209,7 +221,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | MENU-S1.13 | 3 | Agent | any | Press <kbd>⌃⌘F</kbd> / <kbd>F11</kbd> two times, with a look 2 seconds after each | The window fills the screen, then has its old size. The tab `one.md` is still open |
 | MENU-S1.14 | 3 | Agent | any | Click **Window > Minimize** and bring the window back from the Dock or the taskbar. Click **Window > Zoom** (Linux: **Maximize**) | The window hides, comes back, then has another size. **Undo:** make the window 1400 × 900 |
 | MENU-S1.15 | 3 | Agent | mac | Open a window of the file manager over Erfana. Click Erfana in the Dock, then **Window > Bring All to Front** | The Erfana window is in front of the file manager |
-| MENU-S1.16 | 1 | Agent | win | Do **Keep unsaved** with `one.md`. Click **Window > Close** | The dialog **Unsaved changes** says **You have unsaved changes. Discard and quit?** |
+| MENU-S1.16 | 1 | Agent | win | Do **Keep unsaved** with `one.md`. Click **Window > Close** | The dialog **Save changes to one.md?** shows |
 | MENU-S1.17 | 2 | Agent | linux | Open **File**. Click the item that starts with **About** | The menu has **New Window**, **New browser tab**, **Change project**, **About** and **Quit**. The version is the same as on **Home** |
 | MENU-S1.18 | 3 | Agent | linux | Click **Window > Maximize** two times, with a look after each | The window fills the screen, then has its old size |
 | MENU-S1.19 | 2 | Agent | any | Make a **Conflict** in `one.md`. Click **File > Change project** and choose `.local/erfana-manual/proj-b` if the folder window shows. In the question click **Cancel** | Erfana asks about the tab that could not be saved. After **Cancel**, `proj-a` is still open |
@@ -218,6 +230,9 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | MENU-S1.22 | 2 | Agent | any | Do BRW-S12.4 up to the window that opens. Keep that window in front and click **File > Change project**. In the folder window click **Cancel** | The folder window opens for the main window, not for the small one. After **Cancel**, both windows are still open |
 | MENU-S1.23 | 1 | Agent | any | Open **File**, look, and click **Change project**. Choose `.local/erfana-manual/proj-b`. **Undo:** open `proj-a` | The folder window of the system shows. Then `proj-b` opens. **File** has no **Open project** while a project is open |
 | MENU-S1.24 | 1 | Agent | any | Click **Close project**. Open **File**, look, and click **Open project**. Choose `.local/erfana-manual/proj-a` | **File** has **Open project** and no **Change project**. Then `proj-a` opens |
+| MENU-S1.25 | 1 | Agent | win | Open a browser tab with **File > New browser tab** and drag it beside `one.md`, so that both show. Type `undo-me` at the end of `one.md`. Click **Edit > Undo** | `undo-me` goes away in `one.md` |
+| MENU-S1.26 | 1 | Agent | linux | Open a browser tab with **File > New browser tab** and drag it beside `one.md`, so that both show. Type `undo-me` at the end of `one.md`. Click **Edit > Undo** | `undo-me` goes away in `one.md` |
+| MENU-S1.27 | 2 | Agent | any | Click the text of `one.md`. Click **Edit > Select All** | All the text of `one.md` is highlighted |
 
 ## MENU-S2 – Right-click menus of text fields
 
@@ -274,10 +289,10 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| KEY-S2.1 | 2 | Agent | any | Click `three.md` in the tree. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> | One menu opens at the row, and its first item **Open as source** has focus |
+| KEY-S2.1 | 2 | Agent | any | Press <kbd>Tab</kbd> until a row of the tree has focus, then <kbd>↓</kbd> or <kbd>↑</kbd> to `three.md`. (A click opens the file and moves the keys to it.) Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> | One menu opens at the row, and its first item **Open as source** has focus |
 | KEY-S2.2 | 2 | Agent | any | **After KEY-S2.1.** With a look after each: press <kbd>End</kbd>, <kbd>Home</kbd>, <kbd>↓</kbd>, then type `ren` | Focus is on the last item, on **Open as source**, on **Cut**, then on **Rename** |
-| KEY-S2.3 | 2 | Agent | any | Click `three.md` in the tree and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, then <kbd>Esc</kbd>. Open the menu again with the same key and press <kbd>Tab</kbd> | <kbd>Esc</kbd> and <kbd>Tab</kbd> both close the menu, and focus is on the row `three.md` |
-| KEY-S2.4 | 2 | Agent | any | **Batch.** Before the batch, click `three.md` in the tree and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>. Press <kbd>↓</kbd> to **Copy**. In one batch: press <kbd>Space</kbd>, screenshot | The menu closes, and the message **Copied** shows |
+| KEY-S2.3 | 2 | Agent | any | Focus the row `three.md` with the keyboard, as in KEY-S2.1, and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, then <kbd>Esc</kbd>. Open the menu again with the same key and press <kbd>Tab</kbd> | <kbd>Esc</kbd> and <kbd>Tab</kbd> both close the menu, and focus is on the row `three.md` |
+| KEY-S2.4 | 2 | Agent | any | **Batch.** Before the batch, focus the row `three.md` with the keyboard, as in KEY-S2.1, and press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>. Press <kbd>↓</kbd> to **Copy**. In one batch: press <kbd>Space</kbd>, screenshot | The menu closes, and the message **Copied** shows |
 | KEY-S2.5 | 3 | Agent | any | Click a word in the editor, so that nothing is selected. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>. Press <kbd>↓</kbd> to a greyed-out item, then <kbd>Enter</kbd> | The greyed-out item had focus, and the text did not change |
 | KEY-S2.6 | 2 | Agent | any | Press <kbd>Tab</kbd> or <kbd>⇧Tab</kbd> / <kbd>Shift+Tab</kbd> until a file tab has focus. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> | The menu with **Close**, **Close Others** and **Close All** opens |
 | KEY-S2.7 | 2 | Agent | win | Press the <kbd>Menu</kbd> key on a tree row, on a tab, in the editor and in the field of **Create new markdown file**. Close the menu each time | In each of the four places one menu opens, not two |

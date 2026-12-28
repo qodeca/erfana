@@ -36,6 +36,11 @@ describe('stripRows.logic', () => {
     expect(sortStripRows(rows.map(r => ({ row: r }))).map(s => s.row.requestId)).toEqual(['leavePage', 'p1', 'p2', 'hung', 'keyring'])
   })
 
+  it('G-57 puts "another tab asks you to sign in" after the sign-in box and before permissions', () => {
+    const rows = [row('permission'), row('signInWait'), row('pageDialog'), row('signIn')]
+    expect(sortStripRows(rows.map(r => ({ row: r }))).map(s => s.row.kind)).toEqual(['pageDialog', 'signIn', 'signInWait', 'permission'])
+  })
+
   it('guards for 500 ms', () => {
     expect(isGuarded(100, 100 + STRIP_INPUT_GUARD_MS - 1)).toBe(true)
     expect(isGuarded(100, 100 + STRIP_INPUT_GUARD_MS)).toBe(false)
@@ -59,6 +64,9 @@ describe('stripRows.logic', () => {
     expect(dismissDescription('permission')).toBe('Blocks this request until the page reloads')
     expect(escapeAnswer(row('leavePage', { answers: ['leave', 'stay'] }))).toBe('stay')
     expect(escapeAnswer(row('signIn', { answers: ['signIn', 'cancel'] }))).toBe('cancel')
+    // G-57: Esc closes an alert and declines a confirm; it never confirms.
+    expect(escapeAnswer(row('pageDialog', { answers: ['ok'] }))).toBe('ok')
+    expect(escapeAnswer(row('pageDialog', { answers: ['ok', 'cancel'] }))).toBe('cancel')
     expect(escapeAnswer(row('hung', { answers: ['wait', 'reload'] }))).toBeNull()
     expect(stripRowRole('leavePage')).toBe('alertdialog')
     expect(stripRowRole('permission')).toBe('group')

@@ -166,6 +166,14 @@ test.describe('Source code tab', () => {
       await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
       await tree.fileRow('notes.md').click()
       await expect(page.getByTestId(TEST_IDS.EDITOR_PREVIEW)).toBeVisible()
+      // The panels follow the window a moment later: wait until the terminal, the last one, fits in it, and the button rests
+      await expect
+        .poll(async () => {
+          const box = await byTestId(page, TEST_IDS.TERMINAL_INSTANCE).filter({ visible: true }).first().boundingBox()
+          return box === null ? Infinity : Math.round(box.x + box.width)
+        })
+        .toBeLessThanOrEqual(width)
+      await button.click({ trial: true })
       const first = await place()
       expect(first).not.toBe('none')
       for (const name of ['page.html', 'logo.svg']) {

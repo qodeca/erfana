@@ -72,11 +72,12 @@
 }
 
 .mermaid-direction-btn:hover:not(:disabled) {
-  background: var(--color-brand-lime);
+  background: var(--color-bg-hover-solid);
+  color: var(--color-text-emphasis);
 }
 
 .mermaid-direction-btn:active:not(:disabled) {
-  background: var(--color-brand-lime);
+  background: var(--color-bg-selected);
 }
 
 /* Active (current direction) state - both highlighted AND disabled */
@@ -120,11 +121,12 @@
 }
 
 .mermaid-toolbar-expand-btn:hover:not(:disabled) {
-  background: var(--color-brand-lime);
+  background: var(--color-bg-hover-solid);
+  color: var(--color-text-emphasis);
 }
 
 .mermaid-toolbar-expand-btn:active:not(:disabled) {
-  background: var(--color-brand-lime);
+  background: var(--color-bg-selected);
 }
 
 .mermaid-toolbar-expand-btn:disabled {

@@ -244,6 +244,8 @@
 .file-name {
   flex: 1;
   overflow: hidden;
+  /* One line, with every space of the name: two spaces must not look like one */
+  white-space: pre;
   text-overflow: ellipsis;
   color: var(--color-text-emphasis);
 }

@@ -36,6 +36,7 @@ import { BROWSER_CHROMIUM_ARGS, startBrowserFixtureServers, type BrowserFixtureS
 import { AgentTerminal, PickFlow, PICK_WAIT_MS } from './pages/browser-pick-flow.page'
 import { ECHO_AGENT } from './fixtures/browser/echoAgent'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
+import { dismissToastsOver } from './utils/toast'
 import { assertBaselineExists } from './utils/visual-baseline'
 
 /**
@@ -102,6 +103,8 @@ async function closedPort(): Promise<number> {
  * is caught here, not as a pixel diff.
  */
 async function pinPortText(flow: PickFlow, port: number): Promise<void> {
+  // A message leaves by itself after some seconds: never in the picture
+  await dismissToastsOver(flow.panel.window, flow.panel.root)
   await expect(flow.panel.addressBar).not.toBeFocused()
   await flow.panel.root.evaluate(
     (root, [from, to]) => {

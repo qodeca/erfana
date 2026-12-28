@@ -1,11 +1,11 @@
 {
   "limit": 500,
   "files": {
-    "src/main/index.ts": 795,
-    "src/main/ipc/file-handlers.ts": 639,
-    "src/main/ipc/transcription-handlers.ts": 788,
-    "src/main/services/ExternalFileService.ts": 909,
-    "src/main/services/FileService.ts": 1090,
+    "src/main/index.ts": 565,
+    "src/main/ipc/file-handlers.ts": 632,
+    "src/main/ipc/transcription-handlers.ts": 781,
+    "src/main/services/ExternalFileService.ts": 902,
+    "src/main/services/FileService.ts": 1089,
     "src/main/services/GitWatcherService.ts": 794,
     "src/main/services/LocalWhisperService.ts": 947,
     "src/main/services/LoggingService.ts": 623,
@@ -26,15 +26,15 @@
     "src/renderer/src/components/Panels/ImageViewerPanel/imageViewer.logic.ts": 539,
     "src/renderer/src/components/Panels/TerminalPanel.tsx": 872,
     "src/renderer/src/components/Panels/TerminalPanel/hooks/useXtermSession.ts": 665,
-    "src/renderer/src/components/ProjectTree/ProjectTree.tsx": 1611,
-    "src/renderer/src/components/Settings/SettingsOverlay.tsx": 626,
+    "src/renderer/src/components/ProjectTree/ProjectTree.tsx": 1468,
+    "src/renderer/src/components/Settings/SettingsOverlay.tsx": 588,
     "src/renderer/src/constants/testids.ts": 800,
     "src/renderer/src/hooks/useCameraCapture.ts": 688,
     "src/renderer/src/hooks/useExternalFileDrop.ts": 529,
-    "src/renderer/src/hooks/useImport.ts": 528,
-    "src/renderer/src/hooks/useProjectManagement.ts": 513,
+    "src/renderer/src/hooks/useImport.ts": 526,
+    "src/renderer/src/hooks/useProjectManagement.ts": 509,
     "src/renderer/src/utils/filePathLinks.logic.ts": 683,
     "src/shared/constants.ts": 700,
-    "src/shared/errors.ts": 688
+    "src/shared/errors.ts": 679
   }
 }
