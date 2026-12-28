@@ -15,6 +15,16 @@ export interface MarkdownFormatting {
   insertList: (ordered: boolean) => void
 }
 
+/** Where the caret is after `text` is written at the start of `range`. */
+function positionAfter(range: monaco.IRange, text: string): monaco.IPosition {
+  const lines = text.split('\n')
+  const last = lines[lines.length - 1].length
+  return {
+    lineNumber: range.startLineNumber + lines.length - 1,
+    column: lines.length === 1 ? range.startColumn + last : last + 1
+  }
+}
+
 /**
  * The commands for the editor `getEditor` answers at the time of the call; with
  * no editor mounted they do nothing.
@@ -44,20 +54,43 @@ export function markdownFormatting(getEditor: () => monaco.editor.IStandaloneCod
     })
   }
 
+  /** Writes what `make` returns and selects `part` of it, the words to type over; with no `part`, the caret goes to the end. */
+  const insert = (make: (selected: string) => string, part?: (selected: string) => string): void => {
+    let text = ''
+    let picked = ''
+    const before = replaceSelection((selected) => {
+      picked = part?.(selected) ?? ''
+      return (text = make(selected))
+    })
+    if (!before) return
+    const start = picked === '' ? text.length : text.lastIndexOf(picked)
+    const from = positionAfter(before, text.slice(0, start))
+    const to = positionAfter(before, text.slice(0, start + picked.length))
+    getEditor()?.setSelection({
+      startLineNumber: from.lineNumber,
+      startColumn: from.column,
+      endLineNumber: to.lineNumber,
+      endColumn: to.column
+    })
+  }
+
   return {
     formatBold: () => wrapSelection('**'),
     formatItalic: () => wrapSelection('*'),
     formatStrikethrough: () => wrapSelection('~~'),
     formatCode: () => wrapSelection('`'),
     formatCodeBlock: () => void replaceSelection((selected) => `\n\`\`\`\n${selected}\n\`\`\`\n`),
-    insertLink: () => void replaceSelection((selected) => `[${selected || 'link text'}](url)`),
-    insertImage: () => void replaceSelection((selected) => `![${selected || 'image'}](url)`),
-    insertHeading: (level) => void replaceSelection((selected) => `${'#'.repeat(level)} ${selected || 'Heading'}`),
+    insertLink: () => insert((selected) => `[${selected || 'link text'}](url)`, (selected) => (selected ? 'url' : 'link text')),
+    insertImage: () => insert((selected) => `![${selected || 'image'}](url)`, (selected) => (selected ? 'url' : 'image')),
+    insertHeading: (level) =>
+      insert((selected) => `${'#'.repeat(level)} ${selected || 'Heading'}`, (selected) => (selected ? '' : 'Heading')),
     insertList: (ordered) =>
-      void replaceSelection((selected) =>
-        (selected ? selected.split('\n') : ['List item'])
-          .map((line, i) => (ordered ? `${i + 1}. ${line}` : `- ${line}`))
-          .join('\n')
+      insert(
+        (selected) =>
+          (selected ? selected.split('\n') : ['List item'])
+            .map((line, i) => (ordered ? `${i + 1}. ${line}` : `- ${line}`))
+            .join('\n'),
+        (selected) => (selected ? '' : 'List item')
       )
   }
 }

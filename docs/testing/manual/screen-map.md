@@ -160,7 +160,7 @@ All are in the centre of the window over a dimmed, blurred background. A click o
 It fills the window. There is **no list at the left**: all sections are on one page, so scroll.
 
 - **Close settings** (cross): top right, or <kbd>Esc</kbd>.
-- Sections from top to bottom: **Editor**, **Project tree**, **Git status**, **Logging**, **Transcription**, **Import tools**, **HTML preview**, **Comments**.
+- Sections from top to bottom: **Editor**, **Project tree**, **Terminal**, **Git status**, **Logging**, **Transcription**, **Import tools**, **HTML preview**, **Comments**.
 
 ## Mermaid diagram and viewer
 

@@ -14,12 +14,30 @@ export type GlobalToastPayload = {
    * detail is never serialised), so passing a function here is safe.
    */
   action?: ToastAction
+  /** What the toast is about, so {@link dismissGlobalToasts} can take it away once that is solved. */
+  topic?: string
 }
 
 const TOAST_EVENT = 'app:toast'
+const TOAST_DISMISS_EVENT = 'app:toast-dismiss'
 
 export function showGlobalToast(payload: GlobalToastPayload) {
   window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: payload }))
+}
+
+/**
+ * Take away every toast raised with this `topic`, because what it reported is
+ * solved: "Save failed" goes when that file is saved. No-op when none shows.
+ */
+export function dismissGlobalToasts(topic: string): void {
+  window.dispatchEvent(new CustomEvent<string>(TOAST_DISMISS_EVENT, { detail: topic }))
+}
+
+/** Hear {@link dismissGlobalToasts}; returns the unsubscribe. */
+export function subscribeToastDismissals(handler: (topic: string) => void): () => void {
+  const listener = (e: Event): void => handler((e as CustomEvent<string>).detail)
+  window.addEventListener(TOAST_DISMISS_EVENT, listener)
+  return () => window.removeEventListener(TOAST_DISMISS_EVENT, listener)
 }
 
 export function subscribeGlobalToasts(handler: (p: GlobalToastPayload) => void) {

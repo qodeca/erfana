@@ -126,16 +126,24 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const reveal = useHostReveal(adapter, placements)
   const { openedOn } = reveal
 
+  const narrow = useNarrowElement(area, state.drawerOpen)
+
   const toggleMode = useCallback(
     (byKeyboard: boolean) => {
-      const on = !(store.getState().panels.get(panelId)?.mode ?? false)
+      const { mode: wasOn = false, drawerOpen = false } = store.getState().panels.get(panelId) ?? {}
+      const on = !wasOn
       if (on && blocked !== null) return
+      // The full-width list leaves nothing to click: it closes, and focus goes to the preview it uncovers.
+      if (on && narrow && drawerOpen) {
+        store.getState().patch(panelId, { drawerOpen: false })
+        requestAnimationFrame(() => optionsRef.current.scroller?.focus())
+      }
       // C-16: words selected in view – the mode only turns on; the menu acts on them (#530: no chip).
       setMode(on)
       // A keyboard entry focuses the selection's block, else the first block in view, a frame later (C-10, QG-8 UX-03).
       if (on && byKeyboard) requestAnimationFrame(() => void focusFirst.current())
     },
-    [panelId, store, blocked, setMode]
+    [panelId, store, blocked, setMode, narrow, optionsRef]
   )
 
   const openNew = useCallback(
@@ -287,10 +295,12 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const setDrawerOpen = useCallback(
     (open: boolean) => {
       store.getState().patch(panelId, { drawerOpen: open })
+      // The full-width list covers the page, so Select mode has nothing to act on.
+      if (open && narrow) setMode(false)
       if (open) void refreshList()
       else requestAnimationFrame(() => listButtonRef.current?.focus())
     },
-    [panelId, store, refreshList]
+    [panelId, store, refreshList, narrow, setMode]
   )
 
   // #530 slice 7: the dialog's context box pictures the target; focus goes home to the scroller on close.
@@ -310,7 +320,6 @@ export function useCommentOverlayHost(options: CommentOverlayHostOptions): Comme
   const place = useSelectPlace(mode, menu !== null, () => optionsRef.current.home?.() ?? null)
   const { counts, changed } = useMemo(() => toolbarCounts(file), [file])
   const notVisible = useNotVisible(live, adapter, placements, file, scroller)
-  const narrow = useNarrowElement(area, state.drawerOpen)
 
   const toolbar: CommentToolbarToolsProps = {
     mode,

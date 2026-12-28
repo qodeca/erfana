@@ -6,6 +6,27 @@ import { TEST_IDS } from '../../constants/testids'
 import { renderIcon } from '../../utils/iconRegistry'
 import type { UnsavedChangesDialogConfig, UnsavedChangesDialogResult } from './types'
 
+/** The body text, by variant and by the tab that closes. */
+const BODY: Record<
+  UnsavedChangesDialogConfig['variant'],
+  Record<NonNullable<UnsavedChangesDialogConfig['closes']>, (fileName: string) => string>
+> = {
+  save: {
+    other: (fileName) =>
+      `${fileName} is open in another tab with unsaved changes. ` +
+      "Showing it here closes that tab – if you don't save, the changes are lost.",
+    this: (fileName) => `${fileName} has changes that are not saved. If you don't save, the changes are lost.`
+  },
+  conflict: {
+    other: (fileName) =>
+      `${fileName} changed on disk while another tab had unsaved changes to it. ` +
+      'Showing it here closes that tab and keeps the version on disk.',
+    this: (fileName) =>
+      `${fileName} changed on disk while this tab had unsaved changes to it. ` +
+      'Closing the tab keeps the version on disk.'
+  }
+}
+
 /**
  * Props for the {@link UnsavedChangesDialog} component.
  */
@@ -21,8 +42,9 @@ interface UnsavedChangesDialogProps {
 }
 
 /**
- * UnsavedChangesDialog – what to do with another tab's unsaved edits before a
- * preview tab shows that page (issue #124, part 3 §3.6; UX spec §5).
+ * UnsavedChangesDialog – what to do with a tab's unsaved edits before it closes:
+ * another tab's, when a preview tab is about to show that page (issue #124,
+ * part 3 §3.6; UX spec §5), or the tab's own, when the user closes it.
  *
  * Two variants:
  * - `save`: "Save changes to pricing.html?" with Don't save (danger, apart at
@@ -56,7 +78,7 @@ export function UnsavedChangesDialog({
   onSelect,
   onCancel
 }: UnsavedChangesDialogProps): JSX.Element {
-  const { id, fileName, variant } = config
+  const { id, fileName, variant, closes = 'other' } = config
   const isConflict = variant === 'conflict'
   const saveRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -90,11 +112,7 @@ export function UnsavedChangesDialog({
 
       <div className="dialog-body">
         <p id={messageId} className="dialog-message">
-          {isConflict
-            ? `${fileName} changed on disk while another tab had unsaved changes to it. ` +
-              'Showing it here closes that tab and keeps the version on disk.'
-            : `${fileName} is open in another tab with unsaved changes. ` +
-              "Showing it here closes that tab – if you don't save, the changes are lost."}
+          {BODY[variant][closes](fileName)}
         </p>
       </div>
 

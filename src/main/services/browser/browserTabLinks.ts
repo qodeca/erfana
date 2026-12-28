@@ -28,6 +28,8 @@ export interface TabLocalFiles {
 export interface BrowserTabCdpLink {
   /** Shown or hidden: the hang probe runs every second only on a shown tab. */
   setVisible(visible: boolean): void
+  /** The main page waits for a response (`site/pageWaits.ts`): the hang probe pauses. */
+  setLoading?(loading: boolean): void
   detach(): void
   /** The session's device-emulation port (#499); absent without one (the tab is width only at Phone and Tablet). */
   readonly device?: DeviceEmulationPort

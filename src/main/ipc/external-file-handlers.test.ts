@@ -50,7 +50,8 @@ vi.mock('electron', () => ({
     }
   },
   dialog: { showOpenDialog, showSaveDialog: vi.fn() },
-  shell: { showItemInFolder: vi.fn() }
+  // The Trash of the fake system: the item is gone from the project
+  shell: { showItemInFolder: vi.fn(), trashItem: vi.fn(async (path: string) => rmSync(path, { recursive: true })) }
 }))
 
 vi.mock('electron-store', () => {

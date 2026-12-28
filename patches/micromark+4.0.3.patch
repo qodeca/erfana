@@ -1,0 +1,104 @@
+diff --git a/node_modules/micromark/dev/lib/initialize/text.js b/node_modules/micromark/dev/lib/initialize/text.js
+index af0ff9f..962c83d 100644
+--- a/node_modules/micromark/dev/lib/initialize/text.js
++++ b/node_modules/micromark/dev/lib/initialize/text.js
+@@ -114,30 +114,26 @@ function createResolver(extraResolver) {
+ 
+   /** @type {Resolver} */
+   function resolveAllText(events, context) {
+-    let index = -1
+-    /** @type {number | undefined} */
+-    let enter
+-
+-    // A rather boring computation (to merge adjacent `data` events) which
+-    // improves mm performance by 29%.
+-    while (++index <= events.length) {
+-      if (enter === undefined) {
+-        if (events[index] && events[index][1].type === types.data) {
+-          enter = index
+-          index++
+-        }
+-      } else if (!events[index] || events[index][1].type !== types.data) {
+-        // Don’t do anything if there is one data token.
+-        if (index !== enter + 2) {
+-          events[enter][1].end = events[index - 1][1].end
+-          events.splice(enter + 2, index - enter - 2)
+-          index = enter + 2
+-        }
+-
+-        enter = undefined
++    // Erfana patch: merge adjacent `data` events in one pass. Cutting them out one group at a time moves
++    // the rest of the list each time, which froze the preview of a long paragraph with many lines.
++    let read = 0;
++    let write = 0;
++    while (read < events.length) {
++      const enter = events[read];
++      if (enter[1].type !== types.data) {
++        events[write++] = enter;
++        read++;
++        continue;
+       }
++      let stop = read + 2;
++      while (stop < events.length && events[stop][1].type === types.data) stop++;
++      // Don’t do anything if there is one data token.
++      if (stop > read + 2) enter[1].end = events[stop - 1][1].end;
++      events[write++] = enter;
++      if (read + 1 < events.length) events[write++] = events[read + 1];
++      read = stop;
+     }
+-
++    events.length = write;
+     return extraResolver ? extraResolver(events, context) : events
+   }
+ }
+diff --git a/node_modules/micromark/lib/initialize/text.js b/node_modules/micromark/lib/initialize/text.js
+index f9c110b..7ff9492 100644
+--- a/node_modules/micromark/lib/initialize/text.js
++++ b/node_modules/micromark/lib/initialize/text.js
+@@ -105,28 +105,26 @@ function createResolver(extraResolver) {
+ 
+   /** @type {Resolver} */
+   function resolveAllText(events, context) {
+-    let index = -1;
+-    /** @type {number | undefined} */
+-    let enter;
+-
+-    // A rather boring computation (to merge adjacent `data` events) which
+-    // improves mm performance by 29%.
+-    while (++index <= events.length) {
+-      if (enter === undefined) {
+-        if (events[index] && events[index][1].type === "data") {
+-          enter = index;
+-          index++;
+-        }
+-      } else if (!events[index] || events[index][1].type !== "data") {
+-        // Don’t do anything if there is one data token.
+-        if (index !== enter + 2) {
+-          events[enter][1].end = events[index - 1][1].end;
+-          events.splice(enter + 2, index - enter - 2);
+-          index = enter + 2;
+-        }
+-        enter = undefined;
++    // Erfana patch: merge adjacent `data` events in one pass. Cutting them out one group at a time moves
++    // the rest of the list each time, which froze the preview of a long paragraph with many lines.
++    let read = 0;
++    let write = 0;
++    while (read < events.length) {
++      const enter = events[read];
++      if (enter[1].type !== "data") {
++        events[write++] = enter;
++        read++;
++        continue;
+       }
++      let stop = read + 2;
++      while (stop < events.length && events[stop][1].type === "data") stop++;
++      // Don’t do anything if there is one data token.
++      if (stop > read + 2) enter[1].end = events[stop - 1][1].end;
++      events[write++] = enter;
++      if (read + 1 < events.length) events[write++] = events[read + 1];
++      read = stop;
+     }
++    events.length = write;
+     return extraResolver ? extraResolver(events, context) : events;
+   }
+ }

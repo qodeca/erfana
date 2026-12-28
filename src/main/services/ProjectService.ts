@@ -45,6 +45,7 @@ import {
 import { sweepStaleAtomicTemps } from '../utils/atomicTempSweep'
 import { withTimeout, TimeoutError } from '../utils/withTimeout'
 import { FILE_EVENTS } from '../../shared/ipc/file-channels'
+import { refusalCode } from './project/refusalCode'
 import { createSwitchWatchers, type SwitchWatchers } from './project/switchWatchers'
 
 export interface ProjectSwitchResult {
@@ -337,13 +338,12 @@ export class ProjectService {
       await step(validatePath(requestedPath), 'Project path validation')
     } catch (error) {
       if (error instanceof AppError) {
-        const errorMsg = `Security validation failed: ${error.message}`
         return {
           success: false,
           path: oldProjectPath || '',
           action: 'noop',
-          error: errorMsg,
-          errorCode: error.code
+          error: `Security validation failed: ${error.message}`,
+          errorCode: await refusalCode(requestedPath, error.code)
         }
       }
       throw error

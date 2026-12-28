@@ -68,6 +68,14 @@ export class TabFirstDocument {
     return this.priming || this.start !== null
   }
 
+  /**
+   * An empty `<webview>` tab nothing was loaded in yet: whatever its guest loads is the blank document, so the tab is
+   * not loading. The blank document's end tells no state, so a tab that counted it stayed "loading" for good.
+   */
+  get isUntouched(): boolean {
+    return this.deps.startsBlank === true && this.token === 0
+  }
+
   /** Whether `url` is the blank document while it primes, or the guest's own first one. */
   isPrime(url: string): boolean {
     return this.isPriming && url === PRIME_URL

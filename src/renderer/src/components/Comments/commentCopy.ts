@@ -255,7 +255,7 @@ export function tooLongText(count: number): string {
 /** Sentences both previews share with one `{kind}` slot (D-04, A-02, A-08, C-16): `noun` "element" / "list item", `clickTarget` "an element" / "a paragraph". */
 export const KIND_COPY = {
   drawerNone: (clickTarget: string): string =>
-    `No comments yet. Select some text and right-click, or turn on ${SELECT_MODE_NAME} and click ${clickTarget}.`
+    `No comments yet. Turn on ${SELECT_MODE_NAME}, then click ${clickTarget} or select some text.`
 } as const
 
 /** "Delete this comment from {file}? If the file is in git, old versions still keep it." */

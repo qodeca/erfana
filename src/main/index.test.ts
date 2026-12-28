@@ -331,6 +331,7 @@ describe('Main Process - Window Creation', () => {
     // Mock GlobalSettingsService
     vi.doMock('./services/GlobalSettingsService', () => ({
       globalSettingsService: {
+        takeResetNotice: vi.fn(() => null),
         initialize: vi.fn(() => Promise.resolve()),
         getSettings: vi.fn(() => ({ logging: { level: 'info', console: true } })),
         getSetting: vi.fn((key: string) => {

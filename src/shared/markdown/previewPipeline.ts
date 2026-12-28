@@ -27,6 +27,7 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified, type PluggableList } from 'unified'
+import { remarkUntrustedMarkers } from './remarkUntrustedMarkers'
 
 /**
  * YAML frontmatter at the very start of the text: `---`, the YAML, `---`.
@@ -72,8 +73,8 @@ export const PREVIEW_SANITIZE_SCHEMA = {
   }
 }
 
-const REMARK_PLUGINS_BASE: PluggableList = [remarkGfm]
-const REMARK_PLUGINS_WITH_BREAKS: PluggableList = [remarkGfm, remarkBreaks]
+const REMARK_PLUGINS_BASE: PluggableList = [remarkGfm, remarkUntrustedMarkers]
+const REMARK_PLUGINS_WITH_BREAKS: PluggableList = [remarkGfm, remarkBreaks, remarkUntrustedMarkers]
 
 /**
  * The remark plugins, by the "preserve line breaks" setting. Module-level
@@ -98,6 +99,7 @@ export const PREVIEW_PIPELINE_STEPS = [
   'remark-parse',
   'remark-gfm',
   'remark-breaks (when the setting is on)',
+  'remarkUntrustedMarkers (capture marker lines as text)',
   'remark-rehype (allowDangerousHtml)',
   'rehype-raw',
   'rehype-sanitize (PREVIEW_SANITIZE_SCHEMA)'

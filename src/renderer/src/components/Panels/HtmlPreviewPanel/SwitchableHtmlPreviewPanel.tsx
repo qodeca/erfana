@@ -20,7 +20,7 @@ import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
 import { useSettingsStore } from '../../../stores/useSettingsStore'
 import { openAsSource } from '../../../utils/openFileInPanel'
 import { PreviewBanner } from './components'
-import { usePreviewReloadKey, useReportActivePreview } from './hooks'
+import { usePreviewCloseKey, usePreviewReloadKey, useReportActivePreview } from './hooks'
 import { HtmlPreviewPanel, type HtmlPreviewPanelParams } from './HtmlPreviewPanel'
 
 /** User-facing copy (sentence case); the switch is named as Settings names it. */
@@ -64,5 +64,6 @@ export function SwitchableHtmlPreviewPanel(props: IDockviewPanelProps<HtmlPrevie
   // Unknown (settings not loaded yet) counts as on, as in the settings section: main refuses the open if it is off.
   const enabled = useGlobalSettingsStore(state => state.settings?.htmlPreview?.enabled ?? true)
   useReportActivePreview(props.api, props.params?.panelId || props.api?.id)
+  usePreviewCloseKey(props.api)
   return enabled ? <HtmlPreviewPanel {...props} /> : <PreviewOff {...props} />
 }

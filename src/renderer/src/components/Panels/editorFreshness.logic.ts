@@ -51,6 +51,19 @@ export function openFailureReason(reply: Exclude<TextReadReply, { status: 'ok' }
   }
 }
 
+/** What to do about a file that has the wrong kind of content or size, by the reason above. */
+const FAILURE_ADVICE: ReadonlyArray<readonly [RegExp, string]> = [
+  [/could not be opened: it is too large to show here/, 'Open it in another app, or split it into smaller files'],
+  [/could not be opened: it does not contain text/, 'Open it in another app'],
+  [/could not be opened: it uses a text encoding/, 'Save it as UTF-8 in another app, then try again'],
+  [/could not be opened: it is (?:not a regular file|outside the project)/, 'Open it in another app']
+]
+
+/** The advice under a load error; `message` is the whole sentence, with its {@link openFailureReason}. */
+export function openFailureAdvice(message: string): string {
+  return FAILURE_ADVICE.find(([reason]) => reason.test(message))?.[1] ?? 'Check that the file still exists and can be read'
+}
+
 /** Answers that may be gone a moment later: a file moving while read, a lock. */
 function isPassing(reply: TextReadReply): boolean {
   return reply.status === 'busy' || reply.status === 'unreadable'

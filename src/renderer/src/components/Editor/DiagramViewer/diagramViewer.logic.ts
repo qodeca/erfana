@@ -38,7 +38,6 @@ export function getKeyboardAction(event: KeyEventInfo): ViewerKeyAction {
       case 'f':
       case 'F':
         return 'fit'
-      // Note: Escape no longer closes viewer - use X button instead
       default:
         return 'none'
     }

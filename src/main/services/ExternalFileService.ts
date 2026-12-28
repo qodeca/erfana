@@ -17,20 +17,20 @@
  */
 
 import { basename, dirname, extname, isAbsolute } from 'path'
-import { randomUUID } from 'crypto'
-import { lstat, stat, realpath, copyFile, rename, rm, access, constants } from 'fs/promises'
+import { lstat, stat, realpath, copyFile, rm, access, constants } from 'fs/promises'
 import type { Stats } from 'fs'
 import { validateSymlink, isSystemDirectory } from '../utils/pathSecurity'
 import { AppError, ErrorCode, ERROR_MESSAGES } from '../../shared/errors'
 import { logger } from './LoggingService'
 import { redactPath, redactedLogError } from '../utils/redactUserInput'
 import { childPath } from '../utils/childPath'
-import { ATOMIC_TEMP_PREFIX } from '../utils/atomicWrite'
 import { normaliseResolved } from '../utils/pathCompare'
 import type { MoveAnswer, MoveConfirmer } from './ExternalMoveConfirmer'
 import { externalSourceGrants as defaultGrants, type ExternalSourceGrants } from './ExternalSourceGrants'
 import type { IFileService } from '../interfaces/IFileService'
 import { fileService as defaultFileService } from './FileService'
+import { removeToTrash, type EntryRemover } from './file/entryRemoval'
+import { replaceWithCopy } from './file/replaceWithCopy'
 import type {
   ExternalFileValidateResponse,
   ExternalFileCopyResponse,
@@ -42,9 +42,6 @@ import type {
 function redactedMessage(error: unknown): string {
   return redactedLogError(error)?.message ?? String(error)
 }
-
-/** Errors a rename gives when another program holds the destination open */
-const RENAME_BUSY_CODES: ReadonlySet<string> = new Set(['EPERM', 'EBUSY', 'EACCES'])
 
 /** Maximum number of auto-numbered copies (e.g., file.md, file (1).md, ... file (999).md) */
 const MAX_COPY_ATTEMPTS = 1000
@@ -141,7 +138,13 @@ export class ExternalFileService implements IExternalFileService {
   private grants: ExternalSourceGrants
   private moveConfirmer: MoveConfirmer | null
 
-  constructor(fileService?: IFileService, grants?: ExternalSourceGrants, moveConfirmer?: MoveConfirmer) {
+  /** @param trashReplaced - Takes the file a Replace removes; without it that file is overwritten for good */
+  constructor(
+    fileService?: IFileService,
+    grants?: ExternalSourceGrants,
+    moveConfirmer?: MoveConfirmer,
+    private readonly trashReplaced?: EntryRemover
+  ) {
     this.moveConfirmer = moveConfirmer ?? null
     // M4: Compose with FileService for file operations
     this.fileService = fileService || defaultFileService
@@ -809,10 +812,8 @@ export class ExternalFileService implements IExternalFileService {
   }
 
   /**
-   * Write the copy. A new name is created exclusively. Replacing an existing name
-   * writes to a temporary name in the same folder first (also exclusively) and
-   * renames it over the old entry, so a link or a hard link at that name is
-   * replaced, never written through.
+   * Write the copy. A new name is created exclusively. An existing file is
+   * replaced through a temporary name and goes to the trash (`file/replaceWithCopy`).
    */
   private async copyInto(
     sourcePath: string,
@@ -833,26 +834,18 @@ export class ExternalFileService implements IExternalFileService {
       await copyFile(sourcePath, targetPath, constants.COPYFILE_EXCL)
       return
     }
-    const temporary = childPath(dirname(targetPath), `${ATOMIC_TEMP_PREFIX}${randomUUID()}`)
-    let renaming = false
-    try {
-      await copyFile(sourcePath, temporary, constants.COPYFILE_EXCL)
-      await this.assertFolderUnchanged(targetPath, folder)
-      renaming = true
-      await rename(temporary, targetPath)
-    } catch (error) {
-      await rm(temporary, { force: true }).catch(() => undefined)
-      const code = (error as NodeJS.ErrnoException).code
-      if (renaming && code !== undefined && RENAME_BUSY_CODES.has(code)) {
-        // The error text names the temporary file; the log keeps its redacted form
-        logger.warn('Replace blocked', { error: redactedMessage(error), code })
-        throw new AppError(
-          `Could not replace ${basename(targetPath)} – it may be open in another program.`,
-          ErrorCode.EXTERNAL_FILE_COPY_FAILED
-        )
-      }
-      throw error
+    if (existing.isDirectory()) {
+      throw new AppError(
+        `"${basename(targetPath)}" is a folder in the project, so a file cannot replace it.`,
+        ErrorCode.EXTERNAL_FILE_COPY_FAILED
+      )
     }
+    await replaceWithCopy({
+      sourcePath,
+      targetPath,
+      trash: this.trashReplaced,
+      recheck: () => this.assertFolderUnchanged(targetPath, folder)
+    })
   }
 
   /**
@@ -902,7 +895,7 @@ export function createExternalFileService(
   fileService?: IFileService,
   grants?: ExternalSourceGrants
 ): IExternalFileService {
-  return new ExternalFileService(fileService, grants)
+  return new ExternalFileService(fileService, grants, undefined, removeToTrash)
 }
 
 // Singleton instance for backward compatibility

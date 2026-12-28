@@ -21,6 +21,8 @@ export interface SourceCodeToolbarProps {
   readonly currentFile: EditorFile
   /** The editor the formatting buttons write to. */
   readonly editorRef: React.RefObject<MonacoEditorHandle | null>
+  /** Runs a formatting button's edit; the tab gives the keyboard back to the editor after it. */
+  readonly runEdit?: (edit: () => void) => void
   readonly isAutoSaving: boolean
   readonly isReloading: boolean
   /** Long lines break at the edge of the pane, in this tab. */
@@ -67,7 +69,7 @@ const FORMAT_BUTTONS: readonly FormatButton[] = [
     testId: TEST_IDS.TOOLBAR_BTN_LIST_ORDERED, run: (editor) => editor.insertList(true) }
 ]
 
-function formattingActions(editorRef: SourceCodeToolbarProps['editorRef']): ToolbarAction[] {
+function formattingActions({ editorRef, runEdit = (edit) => edit() }: SourceCodeToolbarProps): ToolbarAction[] {
   return FORMAT_BUTTONS.map((button) => {
     const shortcut = button.shortcutKey ? formatShortcut(button.shortcutKey, { mod: true }) : undefined
     return {
@@ -81,7 +83,7 @@ function formattingActions(editorRef: SourceCodeToolbarProps['editorRef']): Tool
       className: 'toolbar-btn',
       onSelect: () => {
         const editor = editorRef.current
-        if (editor) button.run(editor)
+        if (editor) runEdit(() => button.run(editor))
       }
     }
   })
@@ -90,7 +92,7 @@ function formattingActions(editorRef: SourceCodeToolbarProps['editorRef']): Tool
 /** The toolbar of the source code tab. */
 export function SourceCodeToolbar(props: SourceCodeToolbarProps): JSX.Element {
   const { currentFile, editorRef, isAutoSaving, isReloading, wrapLines, onToggleWrapLines, onOpenPreview } = props
-  const formatting = isMarkdownFile(currentFile.path) ? formattingActions(editorRef) : []
+  const formatting = isMarkdownFile(currentFile.path) ? formattingActions(props) : []
 
   const entries: ToolbarEntry[] = [
     ...formatting,

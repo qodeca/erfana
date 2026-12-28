@@ -20,7 +20,7 @@
   align-items: center;
   justify-content: space-between;
   height: 41px;
-  min-width: 80px;
+  min-width: calc(var(--space-20) * 3);
   max-width: 300px;
   padding: 0 var(--space-2) 0 var(--space-6);
   box-sizing: border-box;
@@ -144,14 +144,14 @@
 .dockview-theme-dark .dv-tab:has(.image-tab) {
   padding: 0 !important;
   flex: 1 1 auto !important;
-  min-width: 80px !important;
+  min-width: calc(var(--space-20) * 3) !important;
   max-width: 300px !important;
 }
 
 .dockview-theme-dark .dv-default-tab:has(.image-tab) {
   padding: 0 !important;
   width: auto !important;
-  min-width: 80px !important;
+  min-width: calc(var(--space-20) * 3) !important;
   max-width: 300px !important;
   flex: 1 1 auto !important;
 }

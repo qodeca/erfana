@@ -130,8 +130,8 @@ export function MarkdownPreviewPanel(props: IDockviewPanelProps<MarkdownPreviewP
       setBaseline(stamp)
       comments.prefetch(path) // 024-NFR-001: main reads the comments while the page renders
       setFile({ path, content, modified: false })
-    },
-    onFailed: (message) => showToast({ title: 'Could not open file', message, type: 'error', duration: 8000 })
+    }
+    // A failed read is not silent: the tab shows `loadError` in place of the page
   })
 
   const isDeleted = watch.isFileDeleted

@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o. */
+/* The shared menu, bounded: there is no limit to the number of tabs or to the length of a page title. */
+.tab-overflow-menu {
+  max-width: calc(var(--space-20) * 8);
+  max-height: calc(100vh - var(--header-height) * 2);
+  overflow-y: auto;
+}
+
+.tab-overflow-menu .context-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

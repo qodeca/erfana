@@ -15,6 +15,12 @@ import { EntryGoneError, EntryInUseError, probeEntryAccess } from './entryProbe'
 /** Removes one already-checked entry. A link is removed as a link. */
 export type EntryRemover = (entryPath: string) => Promise<void>
 
+/**
+ * Puts the entry in the Recycle Bin / Trash. The module is loaded on use,
+ * because it needs Electron's shell.
+ */
+export const removeToTrash: EntryRemover = async (entryPath) => (await import('./trashEntry')).trashEntry(entryPath)
+
 /** Permanently removes a file (or a link to one). */
 export const removeFilePermanently: EntryRemover = (filePath) => rm(filePath)
 

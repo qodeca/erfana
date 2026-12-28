@@ -37,7 +37,10 @@ import {
   openBrowserTab,
   type BrowserPanelParams
 } from '../../../utils/openBrowserTab'
+import { useActiveTabInView } from '../hooks/useActiveTabInView'
 import { useTabOverflowOccluder } from '../hooks/useTabOverflowOccluder'
+import { isModalOpen } from '../../../utils/modalShortcutGate'
+import { TabOverflowMenu } from './TabOverflowMenu'
 import { TEST_IDS } from '../../../constants/testids'
 import { WELCOME_PANEL_ID } from '../../../constants/panels'
 
@@ -173,6 +176,7 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
   const areaRef = useRef<HTMLDivElement>(null)
   // The list of tabs that do not fit opens over the page area: a native page steps aside.
   useTabOverflowOccluder(areaRef)
+  useActiveTabInView(areaRef)
   useEffect(
     () =>
       mountBrowserTabEvents({
@@ -183,7 +187,7 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
         // App menu → New browser tab. From Ctrl/Cmd+T only while focus is in the editor
         // area (or nowhere), so a terminal or another panel keeps the key (025-FR-014).
         newTabCommand: (byKey) => {
-          if (byKey && !focusInEditorArea(areaRef.current)) return
+          if (byKey && (isModalOpen() || !focusInEditorArea(areaRef.current))) return
           openBrowserTab(useProjectStore.getState().dockviewApi)
         }
       }),
@@ -293,6 +297,7 @@ export const EditorAreaSplitPanel = (props: ISplitviewPanelProps): JSX.Element =
         // start/end events; OverlayGuardService already consumes that kind.
         disableDnd
       />
+      <TabOverflowMenu areaRef={areaRef} />
     </div>
   )
 }

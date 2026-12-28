@@ -50,6 +50,8 @@ import { logNodePtyBinding } from './utils/logNodePtyBinding'
 import { announceEngineIdentity } from './services/engine/engineIdentity'
 import { browserEngineArgs, webviewTagEnabled, webviewWindowPreferences } from './services/browser/webview/webviewMode'
 import { createQuitGuard } from './utils/quitGuard'
+import { cancelRelaunch, relaunchIfRequested } from './utils/relaunchRequest'
+import { MIN_WINDOW_SIZE } from './utils/mainWindowSize'
 import { disposeWithin } from './utils/disposeWithin'
 import { armLastResortExit, LAUNCHER_WAIT_MS, runQuitSequence, waitBounded } from './utils/quitSequence'
 import { QUIT_TRACE_FILE, startConptyHostReaper } from './services/conptyHostReaper'
@@ -104,6 +106,8 @@ if (newWindowArgIndex !== -1) {
 // Quit confirmation state
 let isQuitting = false
 let mainWindowRef: BrowserWindow | null = null
+/** True while the main window reports that it does not answer: it cannot show the quit question then. */
+let mainWindowHung = false
 
 /**
  * How long the close flow waits for the renderer's `quit:confirmResponse`
@@ -203,6 +207,7 @@ function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
+    ...MIN_WINDOW_SIZE,
     show: false,
     autoHideMenuBar: true,
     title: windowTitle,
@@ -232,6 +237,13 @@ function createWindow(): BrowserWindow {
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
+  })
+
+  mainWindow.on('unresponsive', () => {
+    mainWindowHung = true
+  })
+  mainWindow.on('responsive', () => {
+    mainWindowHung = false
   })
 
   // Handle window close with confirmation
@@ -454,6 +466,13 @@ app.whenReady().then(async () => {
       'Your saved settings could not be loaded, so default settings are in use. Your settings file is not changed until you change a setting, and a copy of it is kept first.'
     )
   }
+  const resetNotice = globalSettingsService.takeResetNotice()
+  if (resetNotice !== null) {
+    startupDetailsSaved =
+      writeCrashFallbackLine('[crash] startup-settings-reset', new Error('Global settings file was damaged; defaults written')) ||
+      startupDetailsSaved
+    startupProblems.push(resetNotice)
+  }
 
   // Initialize logging service (after global settings so level is loaded).
   // On failure the service has already switched itself to console logging.
@@ -590,6 +609,7 @@ app.whenReady().then(async () => {
         app.quit()
       } else {
         isQuitting = false
+        cancelRelaunch() // the user stays: a later quit must not start the app again
       }
     } catch (error) {
       logger.error('Error during quit', error instanceof Error ? error : undefined)
@@ -697,12 +717,32 @@ function handleShutdownException(err: unknown): void {
   )
 }
 
+/**
+ * Sends a quit from the menu, the keyboard, the Dock or a restart through the window's close handler, so it asks
+ * about unsaved text and a busy terminal like the close button does (DT-002). The confirmed answer destroys the
+ * window before it quits, so that second `before-quit` finds no window and goes on.
+ *
+ * @returns true when the window was asked, or its question is still open; false when nobody can answer: no window,
+ * a dead page, or a second quit while the window hangs
+ */
+function askBeforeQuit(): boolean {
+  if (mainWindowRef === null || isRendererGone(mainWindowRef)) return false
+  if (isQuitting) return !mainWindowHung
+  mainWindowRef.close()
+  return true
+}
+
 app.on('before-quit', (event): Promise<void> | undefined => {
+  if (!quitGuard.isShuttingDown() && askBeforeQuit()) {
+    event.preventDefault()
+    return
+  }
   // Always prevented: Electron emits a second before-quit when the quit-confirm handler
   // destroys the window (window-all-closed -> app.quit()). Letting that one through
   // quits 1 ms after the shutdown started, before any disposer finishes (#305). The
   // only way out is app.exit(0), which runQuitSequence always reaches.
   if (!quitGuard.handleBeforeQuit(event)) return
+  relaunchIfRequested()
   // app.exit(0) below skips `will-quit`, so a running LibreOffice probe is killed here.
   killActiveLibreOfficeProbes()
 

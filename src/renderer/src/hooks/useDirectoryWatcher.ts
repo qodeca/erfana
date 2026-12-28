@@ -40,6 +40,8 @@ import { logger } from '../utils/logger'
 import { getTreeReadMs, resetTreeReadTiming } from '../utils/treeReadTiming'
 import { directoryWatchGateway } from '../services/directoryWatchGateway'
 import { useLatestRef } from './useLatestRef'
+import { useProjectStore } from '../stores/useProjectStore'
+import { showGlobalToast } from '../components/Toast/toastService'
 
 interface UseDirectoryWatcherOptions {
   projectPath: string | null
@@ -126,6 +128,19 @@ export function useDirectoryWatcher({
 
     // Listen for project deletion
     const unsubscribeDeleted = directoryWatchGateway.onProjectDeleted(() => {
+      // Closing the project drops its tabs, and text that is not saved has no
+      // folder to go to: keep the project open until the user has copied it.
+      // Close project then asks before it discards anything.
+      if (useProjectStore.getState().hasDirtyEditors()) {
+        showGlobalToast({
+          type: 'error',
+          title: 'Project Deleted',
+          message:
+            'Project folder no longer exists. Your unsaved changes are still in the editor: copy them, then close the project.',
+          duration: 0
+        })
+        return
+      }
       onProjectDeletedRef.current()
     })
 

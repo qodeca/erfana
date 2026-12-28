@@ -419,6 +419,7 @@ export const StripRowSchema = z
       'popupBlocked',
       'download',
       'signIn',
+      'signInWait',
       'pageDialog',
       'leavePage',
       'hung',

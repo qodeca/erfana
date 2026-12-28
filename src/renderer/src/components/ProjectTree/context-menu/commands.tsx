@@ -21,6 +21,9 @@ import type { ReactNode } from 'react'
 import type { IMenuItem, MenuContext, FileNode, FileNodeDirectory, FileNodeFile } from './types'
 import { isMacOS, isWindows } from '../../../utils/platform'
 import { getDirname } from '../../../utils/fileUtils'
+import { formatPasteFailure, loggableError } from '../../../utils/errorUtils'
+import { logger } from '../../../utils/logger'
+import { shownFolder } from './nameCheck'
 import { CLIPBOARD_ICON_NAMES, clipboardIcon, clipboardShortcut } from '../../ContextMenu/clipboardMenuItems'
 import type { MenuIconName } from '../../../../../shared/menuLayer/menuIconNames'
 
@@ -96,6 +99,35 @@ export class CopyCommand extends CommandBase {
 }
 
 /**
+ * Asks before a move takes the place of an item in the target folder – the one
+ * question for a pasted cut and for a drag inside the tree.
+ *
+ * @param targetPath - The folder the item goes to
+ * @returns `free` when nothing is in the way, or the check failed: main then refuses a taken name
+ */
+export async function askToReplace(
+  { api, dialogs }: { api: Pick<MenuContext['api'], 'checkConflict'>; dialogs: Pick<MenuContext['dialogs'], 'showConfirm'> },
+  targetPath: string,
+  item: { name: string; type: FileNode['type'] | null }
+): Promise<'free' | 'replace' | 'cancel'> {
+  try {
+    if (!(await api.checkConflict({ targetParentPath: targetPath, itemName: item.name }))) return 'free'
+    const itemTypeLabel = item.type === 'directory' ? 'folder' : 'file'
+    const confirmed = await dialogs.showConfirm({
+      title: 'Replace Item',
+      message: `A ${itemTypeLabel} named "${item.name}" already exists in the target folder. Do you want to replace it?`,
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      danger: true
+    })
+    return confirmed ? 'replace' : 'cancel'
+  } catch (error) {
+    logger.warn('Name check before a move failed', { error: loggableError(error)?.message })
+    return 'free'
+  }
+}
+
+/**
  * Paste command - executes clipboard operation into target directory
  * Handles conflict detection for cut (move) operations
  */
@@ -115,32 +147,19 @@ export class PasteIntoDirectoryCommand extends CommandBase {
   }
 
   async execute(): Promise<void> {
-    const { clipboard, dialogs } = this.ctx
+    const { clipboard } = this.ctx
     const targetPath = this.targetPath()
-
-    // Pre-check conflicts only for CUT (move) to mirror current behavior
-    const sourceItemName = clipboard.itemName
-    const sourceItemType = clipboard.itemType
+    // Read before the paste: a cut that worked empties the clipboard
+    const isMove = clipboard.getOperation() === 'cut'
     let replaceExisting = false
 
-    if (sourceItemName && clipboard.getOperation() === 'cut') {
-      try {
-        const hasConflict = await this.ctx.api.checkConflict({ targetParentPath: targetPath, itemName: sourceItemName })
-        if (hasConflict) {
-          const itemTypeLabel = sourceItemType === 'directory' ? 'folder' : 'file'
-          const confirmed = await dialogs.showConfirm({
-            title: 'Replace Item',
-            message: `A ${itemTypeLabel} named "${sourceItemName}" already exists in the target folder. Do you want to replace it?`,
-            confirmLabel: 'Replace',
-            cancelLabel: 'Cancel',
-            danger: true
-          })
-          if (!confirmed) return
-          replaceExisting = true
-        }
-      } catch {
-        // Fall through to normal paste; backend will enforce safety
-      }
+    // Only a move asks; a copy gets a free name of its own
+    if (isMove && clipboard.itemPath && clipboard.itemName) {
+      // Cut and pasted where it already is: nothing to do. Both paths come from the tree, in one spelling
+      if (getDirname(clipboard.itemPath) === targetPath) return
+      const answer = await askToReplace(this.ctx, targetPath, { name: clipboard.itemName, type: clipboard.itemType })
+      if (answer === 'cancel') return
+      replaceExisting = answer === 'replace'
     }
 
     try {
@@ -155,14 +174,14 @@ export class PasteIntoDirectoryCommand extends CommandBase {
       if (result.success) {
         this.ctx.onGitRefresh?.()
         if (result.isSymlink) {
-          const op = clipboard.getOperation() === 'cut' ? 'Moved' : 'Copied'
+          const op = isMove ? 'Moved' : 'Copied'
           this.ctx.toast({
             type: 'warning',
             title: `Symlink ${op}`,
             message: `Warning: You ${op.toLowerCase()} a symbolic link. The target file remains at its original location.`
           })
         } else {
-          const opLabel = clipboard.getOperation() === 'cut' ? 'moved' : 'copied'
+          const opLabel = isMove ? 'moved' : 'copied'
           const replacedLabel = replaceExisting ? ' and replaced existing item' : ''
           this.ctx.toast({
             type: 'success',
@@ -174,7 +193,7 @@ export class PasteIntoDirectoryCommand extends CommandBase {
         this.ctx.toast({
           type: 'error',
           title: 'Error',
-          message: result.error || 'Failed to paste'
+          message: formatPasteFailure(result.error)
         })
       }
     } catch (err) {
@@ -261,7 +280,8 @@ abstract class RenameCommandBase<T extends FileNodeFile | FileNodeDirectory> ext
 
     try {
       await this.ctx.withWatcherPause(async () => {
-        await this.ctx.api.rename({ oldPath: node.path, newName })
+        const rename = (): Promise<string> => this.ctx.api.rename({ oldPath: node.path, newName })
+        await (this.ctx.renameWithTabs ? this.ctx.renameWithTabs(node.path, rename) : rename())
         await this.ctx.refreshProjectTree()
       })
       this.ctx.onGitRefresh?.()
@@ -303,15 +323,14 @@ export class NewFileInDirectoryCommand extends CommandBase {
   icon = <FilePlus size={14} strokeWidth={2} />
   iconName: MenuIconName = 'file-plus'
 
-  constructor(ctx: MenuContext, node: FileNodeDirectory) {
+  /** @param onCreated - Gets the new file's path once the tree shows it; the toolbar opens it */
+  constructor(ctx: MenuContext, node: FileNodeDirectory, private readonly onCreated?: (filePath: string) => void) {
     super(ctx, node)
   }
 
   async execute(): Promise<void> {
     const parentPath = (this.node as FileNodeDirectory).path
-    const relative = this.ctx.projectPath
-      ? parentPath.replace(this.ctx.projectPath, '') || '/'
-      : '/'
+    const relative = shownFolder(parentPath, this.ctx.projectPath)
 
     const name = await this.ctx.dialogs.showNewFile({
       title: 'Create New File',
@@ -323,10 +342,12 @@ export class NewFileInDirectoryCommand extends CommandBase {
     if (!name) return
 
     try {
-      await this.ctx.withWatcherPause(async () => {
-        await this.ctx.api.createFile({ dirPath: parentPath, name })
+      const filePath = await this.ctx.withWatcherPause(async () => {
+        const created = await this.ctx.api.createFile({ dirPath: parentPath, name })
         await this.ctx.refreshProjectTree()
+        return created
       })
+      this.onCreated?.(filePath)
       this.ctx.onGitRefresh?.()
     } catch (err) {
       const msg = this.ctx.formatFileOperationError(err, 'create')
@@ -349,9 +370,7 @@ export class NewFolderInDirectoryCommand extends CommandBase {
 
   async execute(): Promise<void> {
     const parentPath = (this.node as FileNodeDirectory).path
-    const relative = this.ctx.projectPath
-      ? parentPath.replace(this.ctx.projectPath, '') || '/'
-      : '/'
+    const relative = shownFolder(parentPath, this.ctx.projectPath)
 
     const name = await this.ctx.dialogs.showNewFolder({
       title: 'Create New Folder',

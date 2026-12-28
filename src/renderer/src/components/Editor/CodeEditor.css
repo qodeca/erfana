@@ -44,5 +44,10 @@
 
 .search-match-current-decoration {
   background-color: var(--color-brand-lime);
+}
+
+/* On the text itself (`inlineClassName`): the box above is drawn behind it. Three
+   classes, to win over the token colours and Monaco's bracket colours. */
+.monaco-markdown-editor .monaco-editor .search-match-current-text {
   color: var(--color-brand-black);
 }

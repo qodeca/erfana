@@ -149,8 +149,12 @@ export interface WhisperDownloadProgress {
  * @see Issue #111 - Local Whisper transcription backend
  */
 export interface WhisperBridge {
-  /** Download the whisper.cpp binary if it is not there yet; `cancelled` after `cancelDownload`. */
-  ensureBinary(): Promise<{ success: boolean; path?: string; error?: string; cancelled?: boolean }>
+  /**
+   * Download the whisper.cpp binary if it is not there yet; `cancelled` after
+   * `cancelDownload`. Name the `model` you fetch right after it, and the
+   * progress of both calls counts towards the size of the two together.
+   */
+  ensureBinary(model?: WhisperModel): Promise<{ success: boolean; path?: string; error?: string; cancelled?: boolean }>
   /**
    * Download a model if it is not there yet; progress arrives through
    * `onDownloadProgress`, and `cancelled` is set after `cancelDownload`.

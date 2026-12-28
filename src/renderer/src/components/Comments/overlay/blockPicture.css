@@ -7,9 +7,14 @@
  * unreadable). A block that overflows the frame starts at its start edge; one
  * that fits stays centred (auto margins collapse to 0 on overflow). It never
  * takes the pointer.
+ *
+ * The copy also wears `.markdown-preview` and `.markdown-preview-content`, whose
+ * stylesheet may load after this one. Both classes are named in each selector so
+ * that these rules win in any order: the page's own padding is taller than one
+ * line of text and pushed it out of the picture.
  */
 
-.erf-block-picture {
+.erf-block-picture.markdown-preview {
   flex: none;
   box-sizing: border-box;
   margin: auto;
@@ -18,7 +23,8 @@
   pointer-events: none;
 }
 
-.erf-block-picture__content {
+.erf-block-picture__content.markdown-preview-content {
+  max-width: none;
   margin: 0;
   padding: 0;
 }

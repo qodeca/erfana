@@ -50,6 +50,7 @@ export function NewFolderDialog({ config, zIndex, onSubmit, onCancel }: NewFolde
       parentPath={parentPath}
       inputPlaceholder={placeholder}
       existingNames={existingNames}
+      isNameTaken={config.isNameTaken}
       zIndex={zIndex}
       onSubmit={onSubmit}
       onCancel={onCancel}

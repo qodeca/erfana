@@ -38,7 +38,7 @@ When a case fails, bring its start state back and run it one more time. If it fa
 | SMK-S1.12 | 1 | Agent | any | Terminal: `echo http://127.0.0.1:8129/external`. Click the address in the output line | A browser tab of Erfana shows **External page** |
 | SMK-S1.13 | 1 | Agent | any | Click `guide.md`, then **Export to PDF**. Save it as `.local/erfana-manual/exports/guide.pdf`. Shell: `head -c 5 .local/erfana-manual/exports/guide.pdf` | The command prints `%PDF-` |
 | SMK-S1.14 | 1 | Agent | any | Click `guide.md`, then **Export to Word**. Save it as `.local/erfana-manual/exports/guide.docx`. Shell: `head -c 2 .local/erfana-manual/exports/guide.docx` | The command prints `PK` |
-| SMK-S1.15 | 1 | Agent | any | Click the gear at the bottom of the left activity bar. Scroll to the end of the page | These sections show, each with at least one control: **Editor**, **Project tree**, **Git status**, **Logging**, **Transcription**, **Import tools**, **HTML preview**, **Comments** |
+| SMK-S1.15 | 1 | Agent | any | Click the gear at the bottom of the left activity bar. Scroll to the end of the page | These sections show, each with at least one control: **Editor**, **Project tree**, **Terminal**, **Git status**, **Logging**, **Transcription**, **Import tools**, **HTML preview**, **Comments** |
 | SMK-S1.16 | 1 | Agent | any | Open `.local/erfana-manual/proj-b` with **Change project** in the project header. Terminal: `pwd` | The tree shows only `README.md`, the tabs of `smoke` are closed, and the path ends with `proj-b` |
 
 ## Test data

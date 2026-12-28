@@ -87,12 +87,13 @@ function attachInput(tab: BrowserTab, entry: TabEntry, deps: Deps, hooks: TabSer
 }
 
 /** Permission prompts, notices and downloads (`permissions/BrowserSite.ts`). */
-function attachSite(tab: BrowserTab, entry: TabEntry, deps: Deps): void {
+function attachSite(tab: BrowserTab, entry: TabEntry, deps: Deps, hooks: TabServiceHooks): void {
   const { outlet } = entry
   const site = deps.site?.attachTab(tab, {
     strip: (event) => outlet.strip(event),
     notice: (event) => outlet.notice(event),
-    parentWindow: () => (outlet.host.isDestroyed() ? null : outlet.host)
+    parentWindow: () => (outlet.host.isDestroyed() ? null : outlet.host),
+    pageLoading: (loading) => hooks.hang?.setLoading?.(loading)
   })
   if (site === undefined) return
   entry.site = site

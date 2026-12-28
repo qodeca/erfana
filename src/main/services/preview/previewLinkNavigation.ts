@@ -34,6 +34,7 @@ import {
   type LinkModifiers
 } from './previewLinkDisposition'
 import { confinePath } from './previewPathResolve'
+import { PREVIEW_SCHEME } from './previewScheme'
 
 /**
  * How the activation reached us, and therefore how much it is trusted.
@@ -101,14 +102,27 @@ export interface PreviewLinkNavigationDeps {
  *
  * NEVER the full href: it is attacker-controlled, so it is both a leak surface
  * (a `mailto:` body, a query string) and a log-injection surface. Scheme plus
- * host is enough to tell the user which link misbehaved.
+ * host is enough to tell the user which link misbehaved. A link into a preview
+ * root has an internal token for a host, which tells the user nothing: it is
+ * named by its project-relative path, as a missing file is.
  */
 function describeLink(href: string): string {
   try {
     const url = new URL(href)
+    if (url.protocol === `${PREVIEW_SCHEME}:`) return decodedPath(url.pathname) || '/'
     return url.host === '' ? url.protocol : `${url.protocol}//${url.host}`
   } catch {
     return '(unparseable link)'
+  }
+}
+
+/** A URL path as a project-relative path for display; as written when an escape in it is malformed. */
+function decodedPath(pathname: string): string {
+  const relPath = pathname.replace(/^\/+/, '')
+  try {
+    return decodeURIComponent(relPath)
+  } catch {
+    return relPath
   }
 }
 

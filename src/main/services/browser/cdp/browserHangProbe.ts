@@ -15,7 +15,9 @@
  * Suspended – no probe, and a probe in flight forgotten – while any reason
  * holds: frozen (025-FR-028), a JavaScript dialog or `beforeunload` prompt
  * pending (the page's script is legitimately blocked), the view off-screen
- * behind the pick menu, or the session detached.
+ * behind the pick menu, a main-frame load still waiting for its response
+ * (the engine holds the probe back until then, `site/pageWaits.ts`), or the
+ * session detached.
  *
  * **Wait** ({@link BrowserHangProbe.wait}) closes the notice; it shows again
  * after another 5 s if the same probe is still unanswered (025-FR-056).
@@ -26,7 +28,7 @@ export const HANG_PROBE_INTERVAL_VISIBLE_MS = 1000
 export const HANG_PROBE_INTERVAL_HIDDEN_MS = 5000
 export const HANG_THRESHOLD_MS = 5000
 
-export type HangProbeSuspension = 'frozen' | 'dialog' | 'beforeunload' | 'offScreen' | 'detached'
+export type HangProbeSuspension = 'frozen' | 'dialog' | 'beforeunload' | 'offScreen' | 'loading' | 'detached'
 
 /**
  * - `hung`: show "This page is not responding".

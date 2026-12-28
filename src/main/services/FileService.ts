@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { readdir, readFile, writeFile, stat, realpath, mkdir, cp, copyFile } from 'fs/promises'
+import { readdir, readFile, writeFile, stat, realpath, mkdir, cp, copyFile, rename as renameEntry } from 'fs/promises'
 import type { Dirent } from 'fs'
-import { join, extname, basename, relative, sep, resolve as resolvePath } from 'path'
+import { join, extname, basename, dirname, relative, sep, resolve as resolvePath } from 'path'
 import type { IFileService } from '../interfaces/IFileService'
 import { SymlinkDetector } from '../utils/SymlinkDetector'
 import { assertValidUserFilename } from '../utils/validateFilename'
@@ -24,12 +24,14 @@ import { redactPath } from '../utils/redactUserInput'
 import { logger } from './LoggingService'
 import { atomicWriteText } from '../utils/atomicWrite'
 import { IMAGE_EXTENSIONS, readImage } from './file/imageRead'
-import { removeFilePermanently, removeTreePermanently, type EntryRemover } from './file/entryRemoval'
+import { removeFilePermanently, removeToTrash, removeTreePermanently, type EntryRemover } from './file/entryRemoval'
 import { assertNotIntoItself, assertReplaceKeepsSource } from './file/moveGuards'
 import { isTemporaryName } from './file/hiddenName'
 import { moveEntry } from './file/moveEntry'
 import { listNameConflicts, pickReplaced } from './file/nameConflict'
 import { replaceEntry } from './file/replaceEntry'
+import { replaceViaTrash } from './file/replaceViaTrash'
+import { isOwnNameInOtherCase } from './file/letterCaseRename'
 import { childPath } from '../utils/childPath'
 import { createConcurrencyLimit, type ConcurrencyLimit } from '../utils/concurrencyLimit'
 import { createFindByNameGate, startFindByName, type FindByNameResult } from './file/findByName'
@@ -294,6 +296,8 @@ export class FileService implements IFileService {
   // key → readId of the walk now running, for the "joined" log line
   private readonly activeReadIds = new Map<string, number>()
   private readSequence = 0
+  /** @param trashReplaced - Takes the item a Replace removes; without it that item is deleted for good */
+  constructor(private readonly trashReplaced?: EntryRemover) {}
 
   /**
    * Set custom hidden patterns (called by ProjectService after loading settings)
@@ -813,7 +817,6 @@ export class FileService implements IFileService {
     return await readImage(filePath, knownVersion)
   }
 
-
   async createFile(dirPath: string, fileName: string): Promise<string> {
     // Strip path separators FIRST — prevents `../../etc/passwd` style traversal
     // before `join()`. Sibling methods `createFolder` and `rename` already do
@@ -946,15 +949,11 @@ export class FileService implements IFileService {
     // #161: validate reserved names, forbidden chars, etc. (platform-aware).
     assertValidUserFilename(newName)
 
-    // Get the directory and construct new path
-    const { dirname } = await import('path')
-    const parentDir = dirname(oldPath)
-    const newPath = childPath(parentDir, newName)
-
+    const newPath = childPath(dirname(oldPath), newName)
     // Check if already exists
     try {
       await stat(newPath)
-      throw new Error(`"${newName}" already exists`)
+      if (!(await isOwnNameInOtherCase(oldPath, newPath))) throw new Error(`"${newName}" already exists`)
     } catch (error) {
       // File/folder doesn't exist - good, we can rename
       const code = (error as { code?: unknown }).code
@@ -963,9 +962,7 @@ export class FileService implements IFileService {
       }
     }
 
-    // Perform the rename
-    const { rename } = await import('fs/promises')
-    await rename(oldPath, newPath)
+    await renameEntry(oldPath, newPath)
 
     return newPath
   }
@@ -979,8 +976,8 @@ export class FileService implements IFileService {
 
   /**
    * Move a file or folder to a new parent directory (`file/moveEntry`)
-   * @param replaceExisting - If true, replace the item at the target; it is deleted only
-   *   after the move worked, and a failed move leaves it there (`file/replaceEntry`)
+   * @param replaceExisting - If true, replace the item at the target; a failed move
+   *   leaves it there (`file/replaceViaTrash`, or `file/replaceEntry` without a trash)
    */
   async moveItem(sourcePath: string, targetParentPath: string, newName?: string, replaceExisting?: boolean): Promise<{ path: string; isSymlink?: boolean }> {
     // Validate source exists and check if it's a symlink
@@ -996,9 +993,7 @@ export class FileService implements IFileService {
       throw new Error('Target must be a directory')
     }
 
-    // Construct final target path
     const targetPath = childPath(targetParentPath, finalName)
-
     // Prevent moving to the same location
     if (sourcePath === targetPath) {
       throw new Error('Source and target paths are the same')
@@ -1018,12 +1013,15 @@ export class FileService implements IFileService {
       throw new Error(`An item named "${finalName}" already exists in the target location`)
     }
 
-    const move = (): Promise<void> => moveEntry(sourcePath, targetPath, sourceStats.isDirectory())
+    const isDirectory = sourceStats.isDirectory()
+    const move = (): Promise<void> => moveEntry(sourcePath, targetPath, isDirectory)
     if (conflicts.length > 0) {
       // Under the name it has on the disk
       const existingItemPath = childPath(targetParentPath, pickReplaced(conflicts, finalName))
       await assertReplaceKeepsSource(sourcePath, existingItemPath)
-      await replaceEntry(existingItemPath, move)
+      const trash = this.trashReplaced
+      if (trash) await replaceViaTrash({ sourcePath, targetPath, existingPath: existingItemPath, isDirectory, trash })
+      else await replaceEntry(existingItemPath, move)
     } else {
       await move()
     }
@@ -1082,7 +1080,8 @@ export class FileService implements IFileService {
  * Enables dependency injection and testing
  */
 export function createFileService(): IFileService {
-  return new FileService()
+  // The tree's Delete uses the same trash (#486)
+  return new FileService(removeToTrash)
 }
 
 // Singleton instance for backward compatibility

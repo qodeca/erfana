@@ -67,7 +67,7 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
   const isActive = useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)
   const isVisible = useDockviewValue(api, DOCKVIEW_PANEL_VISIBLE)
   const editorRef = useRef<MonacoEditorHandle>(null)
-  const { showConfirm } = useDialog()
+  const { showConfirm, showUnsavedChanges } = useDialog()
 
   const document = useSourceDocument({ api, filePath: params?.filePath, panelId, editorRef, isVisible })
   const { currentFile, loadError, watch, save, isUnsaved, onEditorMount } = document
@@ -81,6 +81,16 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
   const searchProvider = useSourceSearch(editorRef, { filePath: currentFile?.path, active: isActive })
   const menu = useEditorContextMenu({ editorRef })
 
+  // A format button took the focus with the click: give it back, so the next key goes to the text.
+  // The undo stops make the edit its own step: undo takes back the format, not the words typed before it.
+  const runToolbarEdit = (edit: () => void): void => {
+    const editor = editorRef.current?.getEditor()
+    editor?.pushUndoStop()
+    edit()
+    editor?.pushUndoStop()
+    editor?.focus()
+  }
+
   const closeTab = (): void => api.close()
   useKeyboardShortcuts({
     panelId: panelId ?? api.id,
@@ -88,6 +98,7 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
     onClose: closeTab,
     isModified: isUnsaved,
     showConfirm,
+    showUnsavedChanges,
     fileName: currentFile ? fileName : null,
     enabled: isActive
   })
@@ -121,6 +132,7 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
             <SourceCodeToolbar
               currentFile={currentFile}
               editorRef={editorRef}
+              runEdit={runToolbarEdit}
               isAutoSaving={document.isAutoSaving}
               isReloading={watch.isReloading}
               wrapLines={wrapLines}
@@ -133,7 +145,8 @@ export function SourceCodePanel(props: IDockviewPanelProps<SourceCodePanelParams
             fileName={fileName}
             handlers={{
               restore: () => void save('user'),
-              close: () => void closeUnsavedTab({ panelId: panelId ?? api.id, isUnsaved: isUnsaved(), fileName, showConfirm, close: closeTab }),
+              close: () =>
+                void closeUnsavedTab({ panelId: panelId ?? api.id, isUnsaved: isUnsaved(), fileName, showConfirm, showUnsavedChanges, close: closeTab }),
               'reload-from-disk': () => void watch.reloadFromDisk(),
               'keep-local': watch.keepLocal,
               'dismiss-conflict': watch.dismissConflict,

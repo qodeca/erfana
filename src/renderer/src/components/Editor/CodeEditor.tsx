@@ -13,6 +13,8 @@ import { getMonacoLanguage } from '../../utils/monacoLanguage'
 import { disableWorkerLanguageServices } from '../../utils/monacoLanguageServices'
 import { createEditorValueSync, type EditorValueSync } from '../../utils/monacoValueSync'
 import { isKeyboardMenuEcho, markKeyboardMenuOpen } from '../ContextMenu/contextMenuKey'
+import { installEditMenuCommands } from './editMenuCommands'
+import { EDITOR_PADDING } from './editorPadding'
 import { markdownFormatting, type MarkdownFormatting } from './markdownFormatting'
 import './CodeEditor.css'
 
@@ -25,6 +27,31 @@ loader.config({ monaco })
 // constructed in this bundle (no MonacoEnvironment). Turn them off once, here,
 // leaving the main-thread tokenizer (syntax highlighting) intact. Idempotent.
 disableWorkerLanguageServices(monaco)
+
+// Edit > Undo, Redo and Select All of the app menu, once for every editor
+installEditMenuCommands(monaco)
+
+/** Languages people write prose in; an unknown file type is plain text too. */
+const PROSE_LANGUAGES: ReadonlySet<string> = new Set(['markdown', 'mdx', 'plaintext'])
+
+/**
+ * Signs of normal typography that Monaco takes for a mistyped ASCII sign and
+ * draws a box around: dashes, hyphens, quotation marks, primes, minus and times.
+ * Prose is full of them; in code they can be a mistake, so there the box stays.
+ * Invisible and look-alike characters keep their box everywhere.
+ */
+const PROSE_TYPOGRAPHY: Readonly<Record<string, true>> = Object.fromEntries(
+  Array.from('\u2010\u2011\u2012\u2013\u2018\u2019\u201a\u2039\u203a\u2032\u2212\u00d7', (sign) => [sign, true as const])
+)
+
+/**
+ * The last line a selection holds text of: one that ends at the start of a line
+ * (a whole line marked) takes nothing from that line.
+ */
+function lastSelectedLine(selection: monaco.IRange): number {
+  const { startLineNumber, endLineNumber, endColumn } = selection
+  return endColumn === 1 && endLineNumber > startLineNumber ? endLineNumber - 1 : endLineNumber
+}
 
 /**
  * Context menu event payload for editor right-click handling.
@@ -195,13 +222,18 @@ export const CodeEditor = forwardRef<MonacoEditorHandle, CodeEditorProps>(
         minimap: { enabled: false }, // Disabled per user request
         fontSize: 13, // Reduced from 14 for more compact view
         lineHeight: 20, // Reduced from 24 for tighter line spacing
-        padding: { top: 8, bottom: 8 }, // Reduced from 16 for less padding
+        padding: EDITOR_PADDING,
         scrollBeyondLastLine: false,
         renderWhitespace: 'selection',
         rulers: [], // Removed vertical ruler lines
         bracketPairColorization: { enabled: true },
         contextmenu: false, // Disable Monaco's built-in context menu (use our custom EditorContextMenu)
-        occurrencesHighlight: 'off' // Disable word highlighting on click
+        occurrencesHighlight: 'off', // Disable word highlighting on click
+        // In prose no list opens by itself: Enter would take its word instead of
+        // making a new line. Monaco's suggest key still opens it. Code keeps the list.
+        ...(PROSE_LANGUAGES.has(getMonacoLanguage(latestRef.current.filePath ?? ''))
+          ? { quickSuggestions: false, unicodeHighlight: { allowedCharacters: PROSE_TYPOGRAPHY } }
+          : {})
       })
 
       // Handle selection changes; an empty text says that nothing is selected any more
@@ -269,7 +301,7 @@ export const CodeEditor = forwardRef<MonacoEditorHandle, CodeEditorProps>(
             y,
             selectedText,
             startLine: hasSelection ? selection!.startLineNumber : cursorLine,
-            endLine: hasSelection ? selection!.endLineNumber : cursorLine
+            endLine: hasSelection ? lastSelectedLine(selection!) : cursorLine
           })
         }
       }

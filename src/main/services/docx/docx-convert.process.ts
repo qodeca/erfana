@@ -33,7 +33,12 @@ const CONVERSION_OPTIONS = {
     heading5: { keepNext: true, keepLines: true, spacing: { before: 160, after: 40 } },
     heading6: { keepNext: true, keepLines: true, spacing: { before: 120, after: 40 } }
   },
-  table: { row: { cantSplit: true }, addSpacingAfter: false }
+  table: {
+    row: { cantSplit: true },
+    // The library ignores the stylesheet in the document shell. 6 eighths of a point = 1px, in the PDF export's grey
+    borderOptions: { size: 6, stroke: 'single', color: 'CCCCCC' },
+    addSpacingAfter: false
+  }
 } as const
 
 /** Normalise whatever HTMLtoDOCX returns (Buffer/ArrayBuffer/Blob) into a Uint8Array. */

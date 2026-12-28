@@ -69,7 +69,7 @@ export interface ConflictDialogResult {
  * Configuration for the unsaved-changes prompt (issue #124, part 3 §3.6).
  *
  * Shown when showing a page in a preview tab would close another tab that has
- * unsaved edits to that page.
+ * unsaved edits to that page, and when the user closes a tab with unsaved edits.
  */
 export interface UnsavedChangesDialogConfig {
   /** Unique identifier (auto-generated if not provided) */
@@ -82,6 +82,11 @@ export interface UnsavedChangesDialogConfig {
    * "Discard my changes" and Cancel are offered.
    */
   variant: 'save' | 'conflict'
+  /**
+   * The tab the answer closes, for the body text: `other` (the default) is
+   * another tab showing the page, `this` is the tab the user is closing.
+   */
+  closes?: 'this' | 'other'
 }
 
 /**
@@ -236,6 +241,11 @@ export interface RenameDialogConfig extends BaseDialogConfig {
   parentPath: string
   /** Existing sibling names to check for duplicates */
   existingNames?: string[]
+  /**
+   * Asks whether the name is taken, before the dialog closes. A taken name is an
+   * inline error and the typed name stays; a check that fails lets the name through.
+   */
+  isNameTaken?: (name: string) => Promise<boolean>
 }
 
 /**
@@ -249,6 +259,11 @@ export interface NewFileDialogConfig extends BaseDialogConfig {
   inputPlaceholder?: string
   /** Existing sibling names to check for duplicates */
   existingNames?: string[]
+  /**
+   * Asks whether the name is taken, before the dialog closes. A taken name is an
+   * inline error and the typed name stays; a check that fails lets the name through.
+   */
+  isNameTaken?: (name: string) => Promise<boolean>
 }
 
 /**
@@ -262,6 +277,11 @@ export interface NewFolderDialogConfig extends BaseDialogConfig {
   inputPlaceholder?: string
   /** Existing sibling names to check for duplicates */
   existingNames?: string[]
+  /**
+   * Asks whether the name is taken, before the dialog closes. A taken name is an
+   * inline error and the typed name stays; a check that fails lets the name through.
+   */
+  isNameTaken?: (name: string) => Promise<boolean>
 }
 
 // Custom dialog configuration for advanced use cases

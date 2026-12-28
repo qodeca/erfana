@@ -74,6 +74,8 @@ export interface TabAuthDeps {
   readonly strip: Pick<TabStrip, 'ask'>
   readonly store: Promise<BrowserCredentialStore>
   readonly display: OriginDisplay
+  /** The question for the tab's main page opened for `url`, or ended (`null`). */
+  readonly onMainQuestion?: (url: string | null) => void
 }
 
 interface PendingRemember {
@@ -103,6 +105,8 @@ export class TabAuth {
   private readonly lastUsername = new Map<string, string>()
   private readonly pending = new Map<string, PendingRemember>()
   private open = true
+  /** Bumped by {@link forget}: a question asked before it must not send the sign-in saved then. */
+  private forgets = 0
 
   constructor(private readonly deps: TabAuthDeps) {}
 
@@ -141,6 +145,14 @@ export class TabAuth {
     this.pending.delete(url)
     if (statusCode === null || statusCode === 401 || !this.open) return
     void this.deps.store.then((store) => store.set(remembered.key, remembered.credentials))
+  }
+
+  /** The saved sign-ins were cleared (025-FR-023): nothing the user typed or saved before is offered, sent or saved. */
+  forget(): void {
+    this.forgets += 1
+    this.lastUsername.clear()
+    this.autoSent.clear()
+    this.pending.clear()
   }
 
   /** The tab closed. */
@@ -191,9 +203,12 @@ export class TabAuth {
       remember: store.persistence === 'saved' ? 'available' : 'noKeyring'
     })
     spec.remembered = store.persistence
-    this.deps.strip.ask(spec, (outcome) =>
-      this.answered(outcome, { key, id, url: details.url, saved: offerSaved ? saved : undefined, store, callback })
-    )
+    const forgets = this.forgets
+    if (isMain) this.deps.onMainQuestion?.(details.url)
+    this.deps.strip.ask(spec, (outcome) => {
+      if (isMain) this.deps.onMainQuestion?.(null)
+      this.answered(outcome, { key, id, url: details.url, saved: offerSaved && forgets === this.forgets ? saved : undefined, store, callback })
+    })
   }
 
   private boxSpec(origin: string, topUrl: string, isMain: boolean, signIn: NonNullable<StripRow['signIn']>): PromptSpec {

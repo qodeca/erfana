@@ -123,8 +123,11 @@
    state (C-21). Blocked (a field is empty, the source is unsaved) is the
    card's blocked state: the label AND the fill are dimmed, never the button
    itself, so the focus ring keeps full strength – the Permission band card's
-   rule. */
+   rule. `opacity: 1` takes off Dialog.css's dim of the whole button, which
+   would come on top of these. The primary's dark label is not dimmed: on the
+   dimmed fill it then looks as every other disabled main button does. */
 .erf-comment-window .dialog-btn[aria-disabled='true'] {
+  opacity: 1;
   cursor: default;
   transform: none;
 }
@@ -133,6 +136,9 @@
 }
 .erf-comment-window .dialog-btn[aria-disabled='true']:not([aria-busy='true']) > span {
   opacity: var(--opacity-disabled);
+}
+.erf-comment-window .dialog-btn-primary[aria-disabled='true']:not([aria-busy='true']) > span {
+  opacity: 1;
 }
 .erf-comment-window .dialog-btn-primary[aria-disabled='true']:not([aria-busy='true']),
 .erf-comment-window .dialog-btn-primary[aria-disabled='true']:not([aria-busy='true']):hover,

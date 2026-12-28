@@ -388,7 +388,7 @@ export class BrowserTab {
       title: failed === null ? this.title : '',
       canGoBack: history.canGoBack(),
       canGoForward: history.canGoForward(),
-      loading: this.contents.isLoading(),
+      loading: !this.firstDocument.isUntouched && this.contents.isLoading(),
       zoomPercent: 100,
       widthPreset: this.deviceMode.chosen,
       ...(this.deviceMode.applied !== 'full' && this.deviceMode.drawnScale < 1 ? { fitScale: this.deviceMode.drawnScale } : {}),

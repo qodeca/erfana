@@ -51,12 +51,29 @@ const MIN_SIZES = {
 const TERMINAL_MAX = 1200
 const TERMINAL_EXPANDED_MAX = Number.MAX_SAFE_INTEGER
 
+/**
+ * Tell the split view its new width now, and keep the project panel's width.
+ *
+ * The right activity bar comes and goes with the project, so the room for the
+ * panels changes at each open and close. Left to dockview's own resize observer,
+ * which runs later, that change was shared out in proportion: the terminal lost
+ * a few pixels at each open, and the smaller width was then saved.
+ */
+function fitToContainer(api: SplitviewApi, container: HTMLElement | null): void {
+  if (!container) return
+  const left = api.getPanel('left-sidebar')
+  const leftWidth = left?.api.isVisible ? left.api.width : null
+  api.layout(container.clientWidth, container.clientHeight)
+  if (left && leftWidth !== null) left.api.setSize({ size: leftWidth })
+}
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
 export function AppDockLayout() {
   const splitviewApiRef = useRef<SplitviewApi | null>(null)
   const dockviewApiRef = useRef<DockviewApi | null>(null)
+  const splitviewContainerRef = useRef<HTMLDivElement>(null)
   const terminalResizeDisposeRef = useRef<(() => void) | null>(null)
   // Terminal-expand bookkeeping: prior terminal width (to restore) and a guard so the
   // programmatic resize during expand/restore is not persisted as the user's width.
@@ -209,18 +226,21 @@ export function AppDockLayout() {
     if (projectPath) {
       // Add terminal panel if project is loaded and panel doesn't exist
       if (!existingPanel) {
+        fitToContainer(splitviewApiRef.current, splitviewContainerRef.current)
         const terminalPanel = splitviewApiRef.current.addPanel({
           id: 'terminal-panel',
           component: 'terminalPanel',
           minimumSize: MIN_SIZES.rightSidebar,
-          maximumSize: TERMINAL_MAX
+          maximumSize: TERMINAL_MAX,
+          // Added at its saved width: without a size dockview first shares the
+          // room out evenly, which also widens the project panel
+          size: useActivityBarStore.getState().rightWidth
         })
-        // Read rightWidth non-reactively so persisting a drag (onDidDimensionsChange →
+        // rightWidth is read non-reactively above, so persisting a drag (onDidDimensionsChange →
         // setSidebarWidth) does not re-trigger this effect — calling setVisible on the
         // already-visible terminal mid-drag invokes splitview.setViewVisible, whose
         // unconditional distributeEmptySpace + layoutViews + saveProportions tail steals
         // the sash from the user's pointer. See PR #200 expand-effect for the same fix.
-        terminalPanel.api.setSize({ size: useActivityBarStore.getState().rightWidth })
         terminalPanel.api.setVisible(rightActivePanel === 'terminal')
 
         // Listen to resize events for the new panel
@@ -236,6 +256,8 @@ export function AppDockLayout() {
           )
             return
           const newWidth = terminalPanel.api.width
+          // A hidden panel reports 0: that is not a width to come back to
+          if (newWidth < MIN_SIZES.rightSidebar) return
           logger.info(`📏 Terminal panel resized: ${newWidth}px`)
           setSidebarWidth(newWidth, 'right')
         }
@@ -259,6 +281,7 @@ export function AppDockLayout() {
         terminalResizeDisposeRef.current?.()
         terminalResizeDisposeRef.current = null
         splitviewApiRef.current.removePanel(existingPanel)
+        fitToContainer(splitviewApiRef.current, splitviewContainerRef.current)
       }
     }
   }, [isSplitviewReady, projectPath, rightActivePanel, setSidebarWidth])
@@ -395,7 +418,7 @@ export function AppDockLayout() {
         onPanelClick={(panelId) => handleActivityBarClick(panelId, 'left')}
         projectPath={projectPath}
       />
-      <div className="app-dock-content">
+      <div ref={splitviewContainerRef} className="app-dock-content">
         <SplitviewReact
           components={splitviewComponents}
           onReady={handleSplitviewReady}

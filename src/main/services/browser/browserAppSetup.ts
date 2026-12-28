@@ -194,6 +194,7 @@ function attachTabCdp(contents: WebContents): TabCdpLink | null {
   registerPickSession(contents, cdp)
   return {
     setVisible: (visible) => cdp.hangProbe.setVisible(visible),
+    setLoading: (loading) => (loading ? cdp.hangProbe.suspend('loading') : cdp.hangProbe.resume('loading')),
     detach: () => cdp.detach(),
     onHang: (listener) => cdp.on('hang', listener),
     waitHang: () => cdp.hangProbe.wait(),

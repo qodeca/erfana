@@ -27,6 +27,7 @@ import {
   escapeAnswer,
   HUNG_EXPLANATION,
   isGranting,
+  isOnlyClose,
   isGuarded,
   originLine,
   queueCount,
@@ -145,7 +146,7 @@ export function StripRow({ row, since: shownSince, onAnswer, onLeavingWithFocus 
   const remembered = rememberedText(row)
   const iconDismiss = dismissIsIcon(row.kind) && row.answers.includes('dismiss')
   const buttons = row.answers.filter(a => !(iconDismiss && a === 'dismiss'))
-  const firstSafe = buttons.find(a => !isGranting(a))
+  const firstSafe = buttons.find(a => !isGranting(a) || isOnlyClose(row))
   const dialog = row.kind === 'pageDialog'
 
   return (

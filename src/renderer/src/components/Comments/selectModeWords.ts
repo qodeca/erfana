@@ -29,7 +29,7 @@ const CLICK_TARGET = 'a paragraph'
  * @param clickTarget - What a click is taught to land on: "a paragraph", "a section".
  */
 export function selectDrawerNone(clickTarget: string): string {
-  return `No comments yet. Select some text and right-click, or turn on ${SELECT_MODE_NAME} and click ${clickTarget}.`
+  return `No comments yet. Turn on ${SELECT_MODE_NAME}, then click ${clickTarget} or select some text.`
 }
 
 /** A target as the mode tab and the menu header name it. */

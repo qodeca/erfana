@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { WebContents } from 'electron'
 import { dirname, normalize, sep } from 'path'
+import { logger } from './LoggingService'
 import { settingsService } from './SettingsService'
 import { PauseController } from '../utils/PauseController'
 import {
@@ -12,6 +13,7 @@ import {
   type FileChangeEvent
 } from './watcher'
 import { DirectoryWatcherEvents } from './watcher/DirectoryWatcherEvents'
+import { RootPresencePoll } from './watcher/RootPresencePoll'
 import type {
   DirectoryWatcherServiceOptions,
   PathsRemovedListener,
@@ -36,6 +38,18 @@ export {
 } from './watcher/directoryWatchTypes'
 
 export class DirectoryWatcherService extends DirectoryWatcherEvents {
+  /**
+   * The watch stays open after the notice: the window may keep the project open
+   * for its unsaved text, and closing the project ends the watch anyway.
+   */
+  private readonly rootPresence = new RootPresencePoll(
+    () => this.watchedDirectories.keys(),
+    (dirPath) => {
+      logger.warn('Watched project folder no longer exists')
+      this.notifyWebContents(dirPath, 'directory-watch:project-deleted', { dirPath })
+    }
+  )
+
   constructor(options: DirectoryWatcherServiceOptions = {}) {
     super(options)
   }
@@ -128,6 +142,7 @@ export class DirectoryWatcherService extends DirectoryWatcherEvents {
     this.switchVersion++
     this.safeLog('👁️  Stopping all directory watchers...')
     this.healthLogger.stop()
+    this.rootPresence.stop()
     this.emfileLogger.reset()
     this.resyncLogger.reset()
 
@@ -260,6 +275,7 @@ export class DirectoryWatcherService extends DirectoryWatcherEvents {
 
     // Start health logger on first watch
     this.healthLogger.start()
+    this.rootPresence.start()
   }
 
   /**
@@ -392,6 +408,7 @@ export class DirectoryWatcherService extends DirectoryWatcherEvents {
   async dispose(): Promise<void> {
     this.isDisposing = true // Set flag FIRST to stop all event processing
     this.healthLogger.stop()
+    this.rootPresence.stop()
     this.emfileLogger.reset()
     this.resyncLogger.reset()
     this.safeLog('👁️  Disposing all directory watchers...')

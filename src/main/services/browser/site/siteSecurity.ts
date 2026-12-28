@@ -10,7 +10,8 @@
  *   path and shared by that project's tabs.
  * - **Per tab**: the tab's `certificate-error` goes to its
  *   {@link TabCertificates}, its `login` to its {@link TabAuth}; main-frame
- *   navigation events keep both current. The tab's `destroyed` – or the
+ *   navigation events keep both current, and tell {@link PageWaits} what the
+ *   page waits for. The tab's `destroyed` – or the
  *   link's `detach` – removes every listener.
  */
 import { randomUUID } from 'node:crypto'
@@ -23,6 +24,7 @@ import { TabAuth, type AuthChallenge, type AuthDetails, type LoginCallback, type
 import { TabCertificates, type CertificateAnswerResult, type CertificateLike, type TabCertificateState } from './browserCertificates'
 import { BrowserCertificateStore } from './certificateStore'
 import { BrowserCredentialStore, type CredentialCrypto } from './credentialStore'
+import { PageWaits, type PageWaitTab } from './pageWaits'
 
 /** What the security handlers need of a tab; the optional parts are `BrowserTab`'s. */
 export interface SecurityTabRef {
@@ -52,6 +54,8 @@ export interface TabSecurityLink {
   /** `browser-tab:certificate`, after the handler checked the sender owns the tab. */
   answerCertificate(decisionId: string, proceed: boolean): CertificateAnswerResult
   requestCompleted(url: string, statusCode: number | null): void
+  /** The final response of the tab's main page began. */
+  mainResponseStarted(): void
   detach(): void
 }
 
@@ -70,11 +74,17 @@ interface NavigationDetails {
 export class SiteSecurity {
   private readonly certificateStores = new Map<string, Promise<BrowserCertificateStore>>()
   private readonly credentialStores = new Map<string, Promise<BrowserCredentialStore>>()
+  /** The open tabs' sign-in handlers, with their project: clearing reaches what they hold in memory. */
+  private readonly auths = new Map<TabAuth, string>()
+  private readonly waits: PageWaits
 
-  constructor(private readonly deps: SiteSecurityDeps) {}
+  constructor(private readonly deps: SiteSecurityDeps) {
+    this.waits = new PageWaits(deps.newId)
+  }
 
   /** Attach the handlers of a new tab, before its first page loads. */
-  attachTab(ref: SecurityTabRef, strip: Pick<TabStrip, 'ask'>): TabSecurityLink {
+  attachTab(ref: SecurityTabRef, strip: Pick<TabStrip, 'ask'>, waitTab?: PageWaitTab): TabSecurityLink {
+    const waits = waitTab === undefined ? null : this.waits.attachTab(waitTab)
     const contents = ref.contents
     const certificates = new TabCertificates({
       tab: {
@@ -92,8 +102,10 @@ export class SiteSecurity {
       tab: { contents, hasPendingUserNavigation: () => ref.hasPendingUserNavigation?.() ?? false },
       strip,
       store: this.credentialStore(ref.projectRoot),
-      display: this.deps.display
+      display: this.deps.display,
+      onMainQuestion: (url) => waits?.asking(url)
     })
+    this.auths.set(auth, ref.projectRoot)
     const onCertificate = (
       event: { preventDefault(): void },
       url: string,
@@ -107,12 +119,20 @@ export class SiteSecurity {
     const onStart = (details: NavigationDetails): void => {
       if (!details.isMainFrame || details.isSameDocument === true) return
       auth.mainNavigation(details.url)
+      waits?.loading(details.url)
       certificates.navigationStarted()
     }
     const onRedirect = (details: NavigationDetails): void => {
-      if (details.isMainFrame) auth.mainNavigation(details.url)
+      if (!details.isMainFrame) return
+      auth.mainNavigation(details.url)
+      waits?.loading(details.url)
     }
-    const onCommit = (_event: unknown, url: string): void => certificates.committed(url)
+    const onCommit = (_event: unknown, url: string): void => {
+      waits?.settled()
+      certificates.committed(url)
+    }
+    // Every other end of a load: failed, stopped, or turned into a download.
+    const onStop = (): void => waits?.settled()
     const onFail = (_event: unknown, _code: number, _description: string, url: string, isMainFrame: boolean): void => {
       if (isMainFrame) certificates.loadFailed(url)
     }
@@ -122,7 +142,8 @@ export class SiteSecurity {
       ['did-start-navigation', onStart],
       ['did-redirect-navigation', onRedirect],
       ['did-navigate', onCommit],
-      ['did-fail-load', onFail]
+      ['did-fail-load', onFail],
+      ['did-stop-loading', onStop]
     ]
     const emitter = contents as unknown as {
       on(name: string, listener: (...args: never[]) => void): void
@@ -136,6 +157,8 @@ export class SiteSecurity {
       attached = false
       certificates.detach()
       auth.detach()
+      this.auths.delete(auth)
+      waits?.detach()
       if (contents.isDestroyed()) return
       for (const [name, listener] of events) emitter.off(name, listener)
       emitter.off('destroyed', detach)
@@ -144,6 +167,9 @@ export class SiteSecurity {
     return {
       answerCertificate: (decisionId, proceed) => (attached ? certificates.answer(decisionId, proceed) : 'unknown'),
       requestCompleted: (url, statusCode) => auth.requestCompleted(url, statusCode),
+      mainResponseStarted: () => {
+        if (attached) waits?.settled()
+      },
       detach
     }
   }
@@ -156,8 +182,11 @@ export class SiteSecurity {
 
   /** Forget the saved sign-ins of the project at `projectRoot` (025-FR-023). Never rejects. */
   async clearCredentials(projectRoot: string): Promise<void> {
-    const store = this.credentialStores.get(projectRoot)
-    if (store !== undefined) await (await store).clear()
+    const store = await this.credentialStores.get(projectRoot)
+    // The store forgets at once and then writes: in the same tick, so no question can still take the old sign-in.
+    const cleared = store?.clear()
+    for (const [auth, root] of this.auths) if (root === projectRoot) auth.forget()
+    await cleared
   }
 
   private certificateStore(projectRoot: string): Promise<BrowserCertificateStore> {

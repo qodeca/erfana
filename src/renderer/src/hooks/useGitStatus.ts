@@ -239,7 +239,7 @@ export function useGitStatus({
   useEffect(() => {
     if (!projectPath || !enabled) {
       clear()
-      return
+      return undefined
     }
 
     // Clear old project's status before fetching new project
@@ -249,6 +249,12 @@ export function useGitStatus({
     // Initial load - bypass cooldown
     // Use ref to get latest executeRefresh without adding to deps (Issue #74 review fix)
     executeRefreshRef.current?.(true)
+
+    // The project closes, or the tree is mounted anew for another one: an answer
+    // still on its way must not fill the shared store again.
+    return () => {
+      currentProjectRef.current = null
+    }
   }, [projectPath, enabled, clear])
 
   // Subscribe to directory changes for auto-refresh

@@ -27,8 +27,9 @@
 .erf-context-box__picture {
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* safe: a picture larger than the frame starts at its top left, not at its empty middle */
+  align-items: safe center;
+  justify-content: safe center;
   inline-size: calc(var(--space-24) * 3.5);
   block-size: calc(var(--space-24) * 2);
   overflow: hidden;

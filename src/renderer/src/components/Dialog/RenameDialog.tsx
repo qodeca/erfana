@@ -64,6 +64,7 @@ export function RenameDialog({ config, zIndex, onSubmit, onCancel }: RenameDialo
       parentPath={parentPath}
       currentName={currentName}
       existingNames={existingNames}
+      isNameTaken={config.isNameTaken}
       zIndex={zIndex}
       onSubmit={onSubmit}
       onCancel={onCancel}

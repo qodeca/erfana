@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
-/** Which window a menu item acts on. */
-import { BrowserWindow, type BaseWindow } from 'electron'
+/** Which window a menu item acts on, and how the item was run. */
+import { BrowserWindow, type BaseWindow, type KeyboardEvent } from 'electron'
 import { appWebContentsKind } from './ipc/appWebContents'
 
 const isMainWindow = (window: BrowserWindow): boolean =>
@@ -26,4 +26,15 @@ export function mainWindowOf(target: BaseWindow | undefined): BrowserWindow | nu
   const window = target instanceof BrowserWindow ? target : BrowserWindow.getFocusedWindow()
   if (window !== null) return isMainWindow(window) ? window : null
   return frontMainWindow()
+}
+
+/**
+ * Whether a menu item was run by its key and not picked in the menu. Electron
+ * sets `triggeredByAccelerator` for every run without a mouse button, so an item
+ * picked with the arrows and Enter has it too – but no modifier key.
+ *
+ * @param event - The click event; `undefined` when code runs the item
+ */
+export function pressedAsKey(event: KeyboardEvent | undefined): boolean {
+  return event?.triggeredByAccelerator === true && (event.metaKey === true || event.ctrlKey === true)
 }

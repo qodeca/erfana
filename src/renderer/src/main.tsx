@@ -6,11 +6,15 @@ import './index.css'
 import App from './App'
 import { RootErrorBoundary } from './components/RootErrorBoundary/RootErrorBoundary'
 import { installGlobalErrorTrail } from './utils/installGlobalErrorTrail'
+import { installModalShortcutGate } from './utils/modalShortcutGate'
 
 // Before the route branch on purpose: the overlay window gets a trail too, and
 // it is the window with no recovery UI, so the log is its only evidence
 // (#60 §2.3).
 installGlobalErrorTrail()
+
+// Before the first render: it must be the first key listener on `window`.
+installModalShortcutGate()
 
 /**
  * Mount the area-select overlay instead of the main app when this renderer

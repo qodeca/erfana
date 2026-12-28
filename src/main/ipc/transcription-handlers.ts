@@ -22,6 +22,7 @@
  * @see Issue #75 - Media import with transcription
  * @see Issue #111 - Local Whisper transcription backend
  */
+import type { WebContents } from 'electron'
 import { writeFile, mkdir } from 'fs/promises'
 import { join, basename, extname, isAbsolute, normalize } from 'path'
 import { TRANSCRIPTION_CHANNELS } from '../../shared/ipc/transcription-channels'
@@ -40,6 +41,7 @@ import { transcriptionService } from '../services/TranscriptionService'
 import { localWhisperService } from '../services/LocalWhisperService'
 import { whisperModelManager } from '../services/WhisperModelManager'
 import type { ProgressCallback } from '../services/WhisperModelManager'
+import { binaryProgress, modelProgress } from '../services/whisperSetupProgress'
 import { audioMetadataService } from '../services/AudioMetadataService'
 import { audioExtractionService } from '../services/AudioExtractionService'
 import type { SegmentedExtractionResult } from '../services/AudioExtractionService'
@@ -79,6 +81,19 @@ const runningDownloads = new Set<DownloadRequest>()
 /** Result of a whisper download; `cancelled` marks a user cancel, not an error to show */
 type WhisperDownloadResult = { success: boolean; path?: string; error?: string; cancelled?: boolean }
 const DOWNLOAD_CANCELLED: WhisperDownloadResult = { success: false, cancelled: true, error: 'Download cancelled' }
+
+/** Sends download progress to the window that asked, while it lives. */
+function progressSender(webContents: WebContents): ProgressCallback {
+  return (progress) => {
+    try {
+      if (!webContents.isDestroyed()) {
+        webContents.send(TRANSCRIPTION_CHANNELS.WHISPER_DOWNLOAD_PROGRESS, progress)
+      }
+    } catch {
+      // WebContents may be destroyed during download
+    }
+  }
+}
 
 /** Start tracking a whisper ensure request; `release` stops tracking it. */
 function trackDownload(): { request: DownloadRequest; release: () => void } {
@@ -628,29 +643,19 @@ export function registerTranscriptionHandlers(): void {
   )
 
   /**
-   * Ensure whisper.cpp binary is downloaded
+   * Ensure whisper.cpp binary is downloaded. A `model` fetched right after it
+   * counts in the progress, so that the number only goes up.
    *
    * Streams download progress to renderer via WHISPER_DOWNLOAD_PROGRESS channel.
    */
   registerHandle(
     TRANSCRIPTION_CHANNELS.WHISPER_ENSURE_BINARY,
-    async (event): Promise<WhisperDownloadResult> => {
-      const webContents = event.sender
-
-      const onProgress: ProgressCallback = (progressData) => {
-        try {
-          if (!webContents.isDestroyed()) {
-            webContents.send(TRANSCRIPTION_CHANNELS.WHISPER_DOWNLOAD_PROGRESS, progressData)
-          }
-        } catch {
-          // WebContents may be destroyed during download
-        }
-      }
-
+    async (event, model?: unknown): Promise<WhisperDownloadResult> => {
+      const nextModel = WhisperModelSchema.safeParse(model).data
       const download = trackDownload()
       try {
         const path = await whisperModelManager.ensureBinary({
-          onProgress,
+          onProgress: binaryProgress(progressSender(event.sender), nextModel),
           signal: download.request.controller.signal
         })
         return { success: true, path }
@@ -673,18 +678,6 @@ export function registerTranscriptionHandlers(): void {
       event,
       model: string
     ): Promise<WhisperDownloadResult> => {
-      const webContents = event.sender
-
-      const onProgress: ProgressCallback = (progressData) => {
-        try {
-          if (!webContents.isDestroyed()) {
-            webContents.send(TRANSCRIPTION_CHANNELS.WHISPER_DOWNLOAD_PROGRESS, progressData)
-          }
-        } catch {
-          // WebContents may be destroyed during download
-        }
-      }
-
       const parsed = WhisperModelSchema.safeParse(model)
       if (!parsed.success) {
         return { success: false, error: `Invalid whisper model: ${model}` }
@@ -693,7 +686,7 @@ export function registerTranscriptionHandlers(): void {
       const download = trackDownload()
       try {
         const path = await whisperModelManager.ensureModel(parsed.data, {
-          onProgress,
+          onProgress: modelProgress(progressSender(event.sender), parsed.data),
           signal: download.request.controller.signal
         })
         return { success: true, path }

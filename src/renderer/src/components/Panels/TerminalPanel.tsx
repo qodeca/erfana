@@ -62,6 +62,7 @@ import { TerminalStatusContent } from './TerminalPanel/components/TerminalStatus
 import { ClaudeStatusBar } from './TerminalPanel/components/ClaudeStatusBar'
 import { useOptionalDialog } from '../Dialog/DialogContext'
 import { getRestartRisk, buildRestartConfirm } from './TerminalPanel/restartGuard'
+import { hasShellEnded, showShellEnded } from './TerminalPanel/shellEnded'
 import { createOutputAcker } from './TerminalPanel/outputAck'
 import type { TerminalState } from './TerminalPanel/types'
 import { fileGateway } from '../../services/fileGateway'
@@ -393,7 +394,7 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
       if (data.terminalId === terminalId) {
         logger.info(`Terminal exited with code ${data.exitCode}`)
         useTerminalStore.getState().clearActivity(terminalId)
-        // Optionally restart or show exit message
+        if (terminalIdRef.current === terminalId) showShellEnded(xtermRef.current) // a teardown emptied the ref
       }
     })
 
@@ -415,7 +416,7 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
       unsubscribeExit()
       unsubscribeError()
     }
-  }, [terminalId, wrapOnDataHandler, nudgeClaudeStatus, warmupUntilRef, onDataListenerAttached, onDataListenerDetached, setError])
+  }, [terminalId, wrapOnDataHandler, nudgeClaudeStatus, warmupUntilRef, terminalIdRef, onDataListenerAttached, onDataListenerDetached, setError])
 
   // Fit on panel drag, window resize, show/hide and another text size
   const fontSize = useTerminalFontSize(xtermRef, terminalId)
@@ -493,7 +494,6 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
 
     return startPollingWatcher()
   }, [scrollLocked, startPollingWatcher])
-
 
   /**
    * Click handler for the screen-capture button.
@@ -595,7 +595,7 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
     if (restartInProgressRef.current) return
     restartInProgressRef.current = true
     try {
-      const risk = await getRestartRisk(terminalIdRef.current)
+      const risk = hasShellEnded(xtermRef.current) ? null : await getRestartRisk(terminalIdRef.current)
       if (risk !== null && showConfirm) {
         const confirmed = await showConfirm(buildRestartConfirm(risk))
         if (!confirmed) return

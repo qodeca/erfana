@@ -29,9 +29,13 @@ import { formatTabTitle } from '../../utils/tabTitle'
 import type { EditorFile } from '../Editor/fileTab/types'
 import type { MonacoEditorHandle } from '../Editor/CodeEditor'
 import { useToast } from '../Toast/ToastContext'
+import { dismissGlobalToasts } from '../Toast/toastService'
 import { shouldAutosave } from './autosaveGate'
 import { holdEditorScroll, readEditorText, saveTriggerFor } from './editorFreshness.logic'
 import { extractFileName, settleSavedFile, shouldRecreateParentDirs, shouldToastSaveError, trackSaveInFlight, type SaveTrigger } from './fileTabPanel.logic'
+
+/** The "Save failed" toast of one file, taken away when a later save of it works. */
+const saveFailedTopic = (path: string): string => `save-failed:${path}`
 
 /** Options of {@link useSourceDocument}. */
 export interface SourceDocumentOptions {
@@ -189,6 +193,9 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
         return 'blocked'
       }
 
+      // The file is on disk now: an earlier "Save failed" no longer holds
+      dismissGlobalToasts(saveFailedTopic(currentFile.path))
+
       // Step 4: settle the file state in one update. If the user typed
       // during the async write, the buffer is ahead of what was written: keep
       // the buffer's text and stay modified. One update, so React never
@@ -221,7 +228,7 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
       if (trigger !== 'registry') {
         const message = formatSaveError(error, extractFileName(currentFile.path))
         if (shouldToastSaveError(trigger, message, lastSaveErrorRef.current)) {
-          showToast({ title: 'Save failed', message, type: 'error', duration: 8000 })
+          showToast({ title: 'Save failed', message, type: 'error', duration: 8000, topic: saveFailedTopic(currentFile.path) })
         }
         lastSaveErrorRef.current = message
       }
@@ -251,15 +258,23 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
   // Read-only during an autosave hold, including an editor that mounts
   // while the hold is active – see onEditorMount
   const readOnlyHold = useEditorReadOnlyHold(() => editorRef.current?.getEditor())
+  const holdReadOnly = useCallback(() => {
+    const release = readOnlyHold.hold()
+    return () => {
+      release()
+      // Monaco's "Cannot edit in read-only editor" stays until the caret moves: close it with the hold
+      editorRef.current?.getEditor()?.trigger?.('erfana', 'leaveEditorMessage', null)
+    }
+  }, [readOnlyHold, editorRef])
   // ...and while the file cannot be shown: the buffer is the last good read (#478 F1)
-  useEffect(() => (isReadOnlyBlocked ? readOnlyHold.hold() : undefined), [isReadOnlyBlocked, readOnlyHold])
+  useEffect(() => (isReadOnlyBlocked ? holdReadOnly() : undefined), [isReadOnlyBlocked, holdReadOnly])
 
   useEditorSaveRegistration(panelId, () => handleSave('registry'), externalChangeDetected || isReadOnlyBlocked, () => {
     // A hold stops autosave for real (no re-arming by typing or the modified
     // effect) and makes the editor read-only, so nothing new can be typed
     // between a flush and the end of the hold.
     const releaseAutoSave = holdAutoSave()
-    const releaseReadOnly = readOnlyHold.hold()
+    const releaseReadOnly = holdReadOnly()
     return () => {
       releaseReadOnly()
       releaseAutoSave()
@@ -283,10 +298,8 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
       openedGenerationRef.current = generation
       setBaseline(stamp)
       setCurrentFile({ path: filePath, content, modified: false })
-    },
-    // Never fail silently: without this the tab read "No file open"
-    onFailed: (message) =>
-      showToast({ title: 'Could not open file', message, type: 'error', duration: 8000 })
+    }
+    // A failed read is not silent: the tab shows `loadError` in place of the text
   })
 
   /**

@@ -7,6 +7,7 @@ import { MonacoSearchProvider, PreviewSearchProvider } from '../../../../provide
 import { useLatestRef } from '../../../../hooks/useLatestRef'
 import { useSearchStore } from '../../../../stores/useSearchStore'
 import type { MonacoEditorHandle } from '../../CodeEditor'
+import { EDITOR_PADDING } from '../../editorPadding'
 
 /** What both finds need to know of their tab. */
 export interface TabSearchOptions {
@@ -37,10 +38,34 @@ function useTabSearch(
   useEffect(() => () => provider.dispose(), [provider])
 }
 
+/** Empty room above the first line while Find is open, in px: the find bar's height and its gaps (fileTabPanel.css). */
+const FIND_BAR_ROOM = 54
+
+/**
+ * While Find is open, the text starts below the find bar, so that a match on the
+ * first lines can be seen. A tab that is scrolled down keeps its lines in place.
+ */
+function useRoomForFindBar(editorRef: RefObject<MonacoEditorHandle>, active: boolean): void {
+  const isShown = useSearchStore((state) => state.isOpen) && active
+  useEffect(() => {
+    const editor = editorRef.current?.getEditor()
+    if (!isShown || !editor) return undefined
+    const extra = FIND_BAR_ROOM - EDITOR_PADDING.top
+    const move = (padding: { top: number; bottom: number }, by: number): void => {
+      const top = editor.getScrollTop()
+      editor.updateOptions({ padding })
+      if (top > 0) editor.setScrollTop(Math.max(top + by, 0))
+    }
+    move({ ...EDITOR_PADDING, top: FIND_BAR_ROOM }, extra)
+    return () => move(EDITOR_PADDING, -extra)
+  }, [isShown, editorRef])
+}
+
 /** Find in the source code tab. @returns the provider its find bar searches with */
 export function useSourceSearch(editorRef: RefObject<MonacoEditorHandle>, tab: TabSearchOptions): MonacoSearchProvider {
   const provider = useMemo(() => new MonacoSearchProvider(editorRef), [editorRef])
   useTabSearch(provider, tab, editorRef)
+  useRoomForFindBar(editorRef, tab.active)
   return provider
 }
 

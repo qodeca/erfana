@@ -20,6 +20,7 @@ import type { MarkdownPreviewHandle } from '../../MarkdownPreview'
 import type { EditorFile } from '../types'
 import { pdfGateway, docxGateway } from '../../../../services/documentExportGateway'
 import { htmlWithoutCommentAttributes, stripCommentAttributes } from '../../../Comments/overlay/commentContentAttrs'
+import { formatExportError } from './exportErrorText'
 import { useUnsavedWordsBeforeExport } from './useUnsavedWordsBeforeExport'
 
 // Re-export EditorFile for consumers who import from this module
@@ -215,7 +216,7 @@ export function useExportHandlers(
         // Show error (but not for cancelled exports - user intentionally cancelled)
         showToast({
           title: 'Export failed',
-          message: result.error || 'Unknown error',
+          message: formatExportError(result.error),
           type: 'error',
           duration: 5000
         })
@@ -225,7 +226,7 @@ export function useExportHandlers(
       logger.error('PDF export failed', error instanceof Error ? error : undefined)
       showToast({
         title: 'Export failed',
-        message: error instanceof Error ? error.message : 'Unknown error',
+        message: formatExportError(error instanceof Error ? error.message : undefined),
         type: 'error',
         duration: 5000
       })
@@ -325,7 +326,7 @@ export function useExportHandlers(
         // Show error (but not for cancelled exports - user intentionally cancelled)
         showToast({
           title: 'Export failed',
-          message: result.error || 'Unknown error',
+          message: formatExportError(result.error),
           type: 'error',
           duration: 5000
         })
@@ -335,7 +336,7 @@ export function useExportHandlers(
       logger.error('DOCX export failed', error instanceof Error ? error : undefined)
       showToast({
         title: 'Export failed',
-        message: error instanceof Error ? error.message : 'Unknown error',
+        message: formatExportError(error instanceof Error ? error.message : undefined),
         type: 'error',
         duration: 5000
       })

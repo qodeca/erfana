@@ -12,10 +12,11 @@
  *   every window open stays denied.
  * - **Leave-page prompt** (`leavePage.ts`): armed by the tab before every
  *   load the user starts, and asked when the user closes the tab.
+ * - **Page message boxes** (`pageDialogRow.ts`): `alert` and `confirm` as a row, not a box over Erfana.
  * - **Right-click menu** (`contextMenu/TabContextMenu.ts`).
  *
- * Strip answers go to the "Pop-up blocked" row first, then the leave-page
- * prompt; `null` when neither owns the row.
+ * Strip answers go to the "Pop-up blocked" row first, then a page message,
+ * then the leave-page prompt; `null` when none owns the row.
  */
 import type { WebContents } from 'electron'
 import type { BrowserSurface } from '../surface/BrowserSurface'
@@ -28,6 +29,7 @@ import type { BrowserPopups, TabPopupLink } from '../popups/BrowserPopups'
 import { TabContextMenu, type ContextActionResult, type ContextMenuEvent, type MenuActions } from '../contextMenu/TabContextMenu'
 import type { ContextAction } from '../contextMenu/contextMenuItems'
 import { LeavePageGuard, type LeaveOutcome } from './leavePage'
+import { PageDialogRow, type DialogContents } from './pageDialogRow'
 
 /** What the extras need of a `BrowserTab`. */
 export interface ExtrasTab {
@@ -71,6 +73,7 @@ export interface TabPageExtrasSetup {
 export class TabPageExtras {
   private readonly popups: TabPopupLink | null
   private readonly leave: LeavePageGuard
+  private readonly dialogs: PageDialogRow
   private readonly menu: TabContextMenu
   private readonly contents: WebContents
   private readonly onNewDocument = (): void => this.popups?.newDocument()
@@ -92,6 +95,14 @@ export class TabPageExtras {
       emit: (e) => outlet.strip(e),
       requester: () => requesterOf(contents.getURL(), setup.resolveDomain),
       forceClose: () => outlet.forceClose(),
+      newId: setup.newRowId
+    })
+    this.dialogs = new PageDialogRow({
+      tabId: tab.id,
+      contents: contents as unknown as DialogContents,
+      clock: setup.clock,
+      emit: (e) => outlet.strip(e),
+      requester: (url) => requesterOf(url, setup.resolveDomain),
       newId: setup.newRowId
     })
     this.menu = new TabContextMenu({
@@ -117,17 +128,19 @@ export class TabPageExtras {
 
   /** Arm the leave-page prompt before a load the user started; `outcome` hears of the prompt (#499). Returns the disarm. */
   arm(repeat: () => void, outcome?: LeaveOutcome): () => void {
+    this.dialogs.dismiss()
     return this.leave.arm(repeat, outcome)
   }
 
   /** The user closes the tab: the page may ask to stay. */
   closeByUser(): void {
+    this.dialogs.dismiss()
     this.leave.closeByUser()
   }
 
   /** A strip answer; `null` when neither row is `requestId`. */
   answerStrip(requestId: string, answer: StripAnswer): AnswerResult | null {
-    return this.popups?.answerStrip(requestId, answer) ?? this.leave.answer(requestId, answer)
+    return this.popups?.answerStrip(requestId, answer) ?? this.dialogs.answer(requestId, answer) ?? this.leave.answer(requestId, answer)
   }
 
   /** `browser-tab:contextAction` on this tab. */
@@ -139,6 +152,7 @@ export class TabPageExtras {
   detach(): void {
     this.popups?.detach()
     this.leave.detach()
+    this.dialogs.detach()
     this.menu.detach()
     if (!this.contents.isDestroyed()) this.contents.removeListener('did-navigate', this.onNewDocument)
   }

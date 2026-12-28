@@ -66,6 +66,8 @@ export interface TabSiteOutlet {
   notice(event: NoticeEvent): void
   /** The window a modal dialog belongs to; `null` once it closed. */
   parentWindow(): unknown
+  /** The main page waits for a response, or no longer does (`site/pageWaits.ts`). */
+  pageLoading?(loading: boolean): void
 }
 
 /** What the tab service holds for an attached tab. */
@@ -154,7 +156,12 @@ export class BrowserSite implements SessionSiteHooks {
       load,
       permissions: null,
       open: true,
-      security: this.security.attachTab(ref, strip),
+      security: this.security.attachTab(ref, strip, {
+        tabId: ref.id,
+        projectRoot: ref.projectRoot,
+        emit: (e) => outlet.strip(e),
+        setLoading: (loading) => outlet.pageLoading?.(loading)
+      }),
       ready: this.storeFor(ref.projectRoot).then((store) => {
         const permissions = new TabPermissions({ strip, store, display: this.display })
         entry.permissions = permissions
@@ -279,6 +286,11 @@ export class BrowserSite implements SessionSiteHooks {
   /** A request of a tab's page ended (`site/siteRequestHooks.ts`): a remembered sign-in waits for this. */
   requestCompleted(contentsId: number, url: string, statusCode: number | null): void {
     this.tabs.get(contentsId)?.security.requestCompleted(url, statusCode)
+  }
+
+  /** The response of a tab's main page began: the page no longer waits for the network. */
+  mainResponseStarted(contentsId: number): void {
+    this.tabs.get(contentsId)?.security.mainResponseStarted()
   }
 
   /** Forget the certificate exceptions of the project at `projectRoot` (025-FR-021, 025-FR-023). Never rejects. */

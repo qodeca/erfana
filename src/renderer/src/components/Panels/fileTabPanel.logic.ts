@@ -7,13 +7,14 @@
  * @module fileTabPanel.logic
  */
 
+import { isBlockHeader } from '../../../../shared/comments/blocks'
 import { getBasename } from '../../utils/fileUtils'
 
 /**
  * Document statistics calculated from content
  */
 export interface DocumentStats {
-  /** Total word count */
+  /** Total word count, without the comments Erfana keeps in the file */
   words: number
   /** Total character count including whitespace */
   characters: number
@@ -23,6 +24,33 @@ export interface DocumentStats {
   lines: number
   /** Estimated reading time in minutes (based on 200 WPM) */
   readingTimeMinutes: number
+}
+
+const COMMENT_OPEN = '<!--'
+const COMMENT_CLOSE = '-->'
+
+/**
+ * The text without Erfana's own comment blocks: they are notes about the
+ * document, hidden on its page, and one holds more words than a short document.
+ * Any other HTML comment stays. A block with no end is left in.
+ */
+function withoutErfanaComments(content: string): string {
+  let kept = ''
+  let from = 0
+  let open = content.indexOf(COMMENT_OPEN)
+  while (open !== -1) {
+    const text = open + COMMENT_OPEN.length
+    const close = content.indexOf(COMMENT_CLOSE, text)
+    if (close === -1) break
+    const end = close + COMMENT_CLOSE.length
+    if (isBlockHeader(content.slice(text, close))) {
+      // A space, so that the words before and after the block do not join
+      kept += `${content.slice(from, open)} `
+      from = end
+    }
+    open = content.indexOf(COMMENT_OPEN, end)
+  }
+  return kept + content.slice(from)
 }
 
 /**
@@ -61,7 +89,7 @@ export function calculateStats(content: string | null | undefined): DocumentStat
   const charactersNoSpaces = content.replace(/\s/g, '').length
 
   // Count words (split by whitespace and filter empty strings)
-  const words = content
+  const words = withoutErfanaComments(content)
     .trim()
     .split(/\s+/)
     .filter((word) => word.length > 0).length

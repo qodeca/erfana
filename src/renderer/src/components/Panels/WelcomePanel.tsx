@@ -5,7 +5,7 @@ import { Folder, Clock, X, FileInput, FolderOpen, Replace } from 'lucide-react'
 import { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useOpenProjectByPath, useProjectManagementContext } from '../../context/ProjectManagementContext'
-import { isProjectNotFoundError, getUserFriendlyMessage, getDisplayMessage } from '../../../../shared/errors'
+import { AppError, ErrorCode, errorCodeInMessage, getUserFriendlyMessage, getDisplayMessage } from '../../../../shared/errors'
 import { showErrorToast, showSuccessToast, showWarningToast } from '../../utils/toastHelpers'
 import { formatRelativeTime } from '../../utils/timeFormatting'
 import { useImport } from '../../hooks/useImport'
@@ -242,7 +242,10 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
     } catch (error) {
       logger.error('Failed to open project:', error instanceof Error ? error : undefined)
 
-      const isNotFound = isProjectNotFoundError(error)
+      // A refusal from main is a plain Error with the code marked on its message.
+      // PATH_NOT_ACCESSIBLE is not "gone": that folder exists, so its row stays.
+      const code = error instanceof AppError ? error.code : errorCodeInMessage(error)
+      const isNotFound = code === ErrorCode.PROJECT_NOT_FOUND
       const userMessage = getDisplayMessage(error)
       const errorMessage = isNotFound
         ? 'Project no longer exists at this location. It has been removed from recent projects.'
@@ -298,7 +301,7 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
       <div ref={areaRef} className="welcome-panel">
         <div ref={boxRef} className="welcome-content">
           <h2>Welcome to ERFANA v{__APP_VERSION__}</h2>
-          <p>Open a project folder to start editing</p>
+          {!projectPath && <p>Open a project folder to start editing</p>}
 
           <div className="welcome-actions">
             {/* Open/Change project — mirrors the Project Tree toolbar button.
@@ -409,7 +412,9 @@ export function WelcomePanel(_props: IDockviewPanelProps) {
                             </span>
                           )}
                         </div>
-                        <div id={pathId} className="recent-project-path">{project.path}</div>
+                        <div id={pathId} className="recent-project-path">
+                          <bdi dir="ltr">{project.path}</bdi>
+                        </div>
                       </div>
                       <div id={timeId} className="recent-project-time">
                         {formatRelativeTime(project.lastOpened)}
