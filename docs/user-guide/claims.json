@@ -13922,7 +13922,7 @@
       "quote": "`clip: PAGE_CLIP`, a 1280x800 rectangle",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/visual-regression.e2e.ts:122",
+      "source": "e2e/visual-regression.e2e.ts:123",
       "match": "const PAGE_CLIP = { x: 0, y: 0, width: 1280, height: 800 } as const"
     },
     {
@@ -14377,7 +14377,7 @@
       "quote": "now both mask `TERMINAL_INSTANCE` (xterm canvas only)",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/visual-regression.e2e.ts:161",
+      "source": "e2e/visual-regression.e2e.ts:162",
       "match": "byTestId(page, TEST_IDS.TERMINAL_INSTANCE),"
     },
     {
@@ -21303,7 +21303,7 @@
       "quote": "(the suite has 6 today; the sixth has not been tried on CI)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/visual-regression.e2e.ts:255",
+      "source": "e2e/visual-regression.e2e.ts:258",
       "match": "imageViewerVisualTest('(f) narrow panel toolbar'",
       "note": "The visual suite now has 6 tests (a)–(f); the page said 5 as if current"
     },
@@ -21535,7 +21535,7 @@
       "quote": "Neither the functional `electron` suite nor the 6 visual screenshot tests (`e2e/visual-regression.e2e.ts`) run on CI",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/visual-regression.e2e.ts:255",
+      "source": "e2e/visual-regression.e2e.ts:258",
       "match": "imageViewerVisualTest('(f) narrow panel toolbar'",
       "note": "Was 5 visual tests; the suite has 6"
     },
@@ -54962,7 +54962,7 @@
       "quote": "Item 5 is still open; item 6 was not in v0.13.0 and landed later, on 2026-09-04",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/visual-regression.e2e.ts:273",
+      "source": "e2e/visual-regression.e2e.ts:276",
       "match": "toHaveScreenshot('image-viewer-toolbar-narrow.png')",
       "note": "Said items 5 and 6 remain unreleased; item 6 (win32 baselines) is committed under e2e/screenshots, so only item 5 is open"
     },

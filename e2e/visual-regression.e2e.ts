@@ -30,6 +30,7 @@ import {
 import { writeImageFixtures, IMAGE_FIXTURES } from './fixtures/images/generateImageFixtures'
 import { ImageViewerNarrowPage } from './pages/image-viewer-narrow.page'
 import { TabBarPage } from './pages/tab-bar.page'
+import { dismissToastsOver } from './utils/toast'
 import { assertBaselineExists } from './utils/visual-baseline'
 
 /**
@@ -179,6 +180,8 @@ visualTest.describe('Visual regression – with project', () => {
     await terminal.open(page)
 
     await stabilizeEditor(page)
+    // "Project Opened" names a folder that differs on each run, and leaves by itself
+    await dismissToastsOver(page, byTestId(page, TEST_IDS.TOAST_CONTAINER))
 
     const masks = [
       page.locator('.minimap'),

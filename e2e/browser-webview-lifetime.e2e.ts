@@ -150,11 +150,11 @@ test.describe('S4 attach once and guest lifetime', () => {
       // A reload leaves the window on the Welcome tab with no project open: open it again from Recent Projects.
       const recent = window.locator(`[data-testid^="${TEST_IDS.WELCOME_RECENT_PROJECT}-"]`).filter({ has: window.locator('.recent-project-name') }).first()
       await expect(recent).toBeVisible({ timeout: WAIT_MS })
+      const project = await recent.locator('.recent-project-name').innerText()
       await recent.click()
-      await expect(window.locator('[title="No project open"]')).toHaveCount(0, { timeout: WAIT_MS })
-      // The next open needs the project's editor area: wait for its tree, as a project open does (CI saw one
-      // reopened window add no page in 15 s, run 50939610277 – not seen locally in 20 runs).
-      await expect(window.getByTestId(TEST_IDS.PROJECT_TREE)).toBeVisible({ timeout: WAIT_MS })
+      // The project's name in the tree says that it is open. Its opening closes every editor tab, so a tab opened
+      // before that goes too: "No project open" was already away 50 ms before (CI run 50939610277, and the macOS VM).
+      await expect(window.getByTestId(TEST_IDS.PROJECT_TREE).getByTitle(project, { exact: true })).toBeVisible({ timeout: WAIT_MS })
       expect((await guestState(app)).alive).not.toContain(guestId)
     }
   })
