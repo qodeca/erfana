@@ -7,6 +7,7 @@
 # The .deb goes into Ubuntu 24.04 with apt, the .rpm into Fedora 45 with dnf. The package must bring every library
 # the app needs, so it goes in alone and is checked first; the test tools (a virtual screen, a window manager, a key
 # sender) follow. Then smoke.mjs drives the installed app as a normal user, with the Chromium sandbox on.
+# Last, the package is removed and must leave nothing behind.
 # Reports: .local/verify-packages/<system>/. Run build.sh first.
 #
 # Podman without root is the default: Chromium's sandbox is made of user namespaces, and rootless Podman lets a program
@@ -73,7 +74,16 @@ if [ "${1:-}" = "--inside" ]; then
   id "$uid" >/dev/null 2>&1 || useradd -u "$uid" tester
   mkdir -p /home/tester && chown -R "$uid:$uid" /home/tester /work
   setpriv --reuid "$uid" --regid "$uid" --clear-groups env HOME=/home/tester bash "$SELF" --as-user "$system"
-  exit
+  smoke=$?
+
+  # Removing the package must take the whole app with it, empty folders too.
+  if [ "$system" = ubuntu ]; then apt-get remove -y erfana; else dnf remove -y erfana; fi >/tmp/remove.log 2>&1 \
+    || { tail -40 /tmp/remove.log; exit 1; }
+  for left in /opt/Erfana /usr/bin/erfana /usr/share/applications/erfana.desktop; do
+    if [ -e "$left" ] || [ -L "$left" ]; then echo "left behind after removal: $left"; exit 1; fi
+  done
+  echo "removal: nothing left behind"
+  exit "$smoke"
 fi
 
 ENGINE="${ERFANA_CONTAINER_ENGINE:-podman}"
