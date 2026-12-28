@@ -53045,7 +53045,7 @@
       "quote": "`realpath` resolves symlinks but not hardlinks",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/previewPathResolve.ts:349",
+      "source": "src/main/services/preview/previewPathResolve.ts:353",
       "match": "const realTarget = await realpath(candidate)"
     },
     {

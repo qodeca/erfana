@@ -340,6 +340,10 @@ export async function resolveConfined(
     // only past 2^53 would compare equal.
     const lst = await lstat(candidate, { bigint: true })
     if (lst.dev !== st.dev || lst.ino !== st.ino) {
+      // Windows has no O_NOFOLLOW: there a link opens in step 8e and is found out here
+      if (await linksToSecret(realRoot, candidate)) {
+        return refusedRequest('secret')
+      }
       return { ok: false, status: 403, reason: 'path-escape' }
     }
 

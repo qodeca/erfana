@@ -356,6 +356,8 @@ async function setPanelWidth(app: ElectronApplication, panel: Locator, width: nu
         const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible())
         if (win === undefined) throw new Error('No visible window')
         const [w, h] = win.getContentSize()
+        // A narrow panel comes from wide sidebars too; here only the window changes, below its own smallest size
+        win.setMinimumSize(1, 1)
         win.setContentSize(w - d, h)
       }, delta)
     }

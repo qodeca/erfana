@@ -29,10 +29,16 @@
  * Device mode (engine plan A5, 025-FR-012): at Phone and Tablet, and in the width-only fit, main places the
  * page smaller than the page area, centred, as it places a native view; it sends where the element goes in its
  * clip (`browser-tab:fit`) and {@link PageHostLayer.fit} puts it there. `null` fills the clip again.
+ *
+ * A frozen page (it waits in `alert` or `confirm`, or it hangs) draws nothing, and on Linux the engine then keeps
+ * the page's old place for the mouse: the row that came above the page is on screen, but a click on it goes to the
+ * page and is lost (measured on Linux x64, 17 of 40 runs). Drawing the window again does not help; taking the page
+ * out of the picture and back does. So a frozen page that moves is hidden for two frames ({@link PageHostLayer.freeze}).
  */
 import type { BrowserRect } from '../../../../../shared/ipc/browser-tab-schema'
 import { browserTabGateway } from '../../browserTabGateway'
 import { logger } from '../../../utils/logger'
+import { isMacOS } from '../../../utils/platform'
 import { watchErfanaDrags } from './pageHostDrags'
 import './pageHostLayer.css'
 
@@ -58,6 +64,8 @@ export interface PageHostLayer {
   place(tabId: string, rect: BrowserRect, shown: boolean): void
   /** Put tab `tabId`'s element at `page` inside its clip (CSS px), or fill the clip (`null`); kept for a tab not yet adopted. */
   fit(tabId: string, page: BrowserRect | null): void
+  /** Tab `tabId`'s page is frozen, or no longer: while it is, each move takes it out of the picture for two frames. */
+  freeze(tabId: string, frozen: boolean): void
   /**
    * Forget `panelId`'s page and hide it. An attached page's element stays until main reports its guest gone
    * ({@link gone}); see the S4 note in the code.
@@ -113,7 +121,9 @@ export function createPageHostLayer(
   timersOf: () => Pick<Window, 'setTimeout' | 'clearTimeout'> = () => window,
   claimFocus: () => void = () => undefined,
   listenFit: (apply: (tabId: string, page: BrowserRect | null) => void) => void = () => undefined,
-  elementFocus: ElementFocusLink = { report: () => undefined, listen: () => undefined }
+  elementFocus: ElementFocusLink = { report: () => undefined, listen: () => undefined },
+  /** Whether the engine keeps a frozen page's old place for the mouse here; macOS does not. */
+  keepsOldPlace: () => boolean = () => false
 ): PageHostLayer {
   let root: HTMLElement | null = null
   let listening = false
@@ -181,6 +191,26 @@ export function createPageHostLayer(
     return true
   }
 
+  /** The tabs whose page is frozen. */
+  const frozen = new Set<string>()
+
+  /** Take a frozen page that moved out of the picture for two frames, so that the mouse finds its new place. */
+  const redraw = (clip: HTMLElement): void => {
+    const doc = docOf()
+    const view = doc.defaultView
+    if (view === null) return
+    const page = clip.querySelector<HTMLElement>('webview')
+    const hadFocus = page !== null && doc.activeElement === page
+    clip.dataset.redraw = 'true'
+    view.requestAnimationFrame(() =>
+      view.requestAnimationFrame(() => {
+        delete clip.dataset.redraw
+        // A hidden element loses the focus; nothing else took it meanwhile.
+        if (hadFocus && (doc.activeElement === null || doc.activeElement === doc.body)) page.focus()
+      })
+    )
+  }
+
   /** Removed pages whose guest main has not reported gone yet, by tab: each takes its element out. */
   const leaving = new Map<string, () => void>()
 
@@ -235,6 +265,7 @@ export function createPageHostLayer(
       // The tab is closing: nobody is left to tell.
       if (focusedTab === entry.tabId) focusedTab = null
       fits.delete(entry.tabId)
+      frozen.delete(entry.tabId)
     }
     const clip = entry.clip
     if (!entry.attached) {
@@ -302,6 +333,7 @@ export function createPageHostLayer(
       const panelId = panelOfTab.get(tabId)
       const entry = panelId === undefined ? undefined : byPanel.get(panelId)
       if (entry === undefined) return
+      const before = entry.shownAt
       const style = entry.clip.style
       style.left = `${rect.x}px`
       style.top = `${rect.y}px`
@@ -309,6 +341,14 @@ export function createPageHostLayer(
       style.height = `${rect.height}px`
       entry.clip.dataset.shown = String(shown)
       entry.shownAt = shown && rect.width > 0 && rect.height > 0 ? { ...rect } : null
+      const after = entry.shownAt
+      if (before === null || after === null || !frozen.has(tabId) || !keepsOldPlace()) return
+      if ((['x', 'y', 'width', 'height'] as const).some((side) => before[side] !== after[side])) redraw(entry.clip)
+    },
+
+    freeze: (tabId, on) => {
+      if (on && panelOfTab.has(tabId)) frozen.add(tabId)
+      else frozen.delete(tabId)
     },
 
     remove,
@@ -344,5 +384,7 @@ export const pageHostLayer: PageHostLayer = createPageHostLayer(
     listen: (focus) => {
       browserTabGateway.onFocusElement((event) => focus(event.tabId))
     }
-  }
+  },
+  // Measured on Linux; Windows is not measured, and there the two frames do no harm.
+  () => !isMacOS()
 )

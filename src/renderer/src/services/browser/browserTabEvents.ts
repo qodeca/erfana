@@ -41,6 +41,7 @@ import { showDownloadNotice } from './browserDownloadNotices'
 import { browserStill, CONTEXT_MENU_STILL_HOLDER, PICK_STILL_HOLDER } from './browserStill'
 import { ensureMenuLayerStatus, menuLayerReady } from '../menuLayer/menuLayerStatus'
 import { browserPageInDom } from './pageHost/pagesInDom'
+import { pageHostLayer } from './pageHost/pageHostLayer'
 
 /** Mirror one pick event, and move the still image with the capture. */
 function applyPick(event: PickEvent): void {
@@ -102,6 +103,9 @@ export function mountBrowserTabEvents(deps: BrowserTabEventDeps): () => void {
     }),
     browserTabGateway.onStrip(event => {
       useBrowserChromeStore.getState().applyStrip(event)
+      // Before the row moves the page: a page behind one of these rows does not draw (`pageHostLayer.ts`)
+      const rows = useBrowserChromeStore.getState().rows.get(event.tabId) ?? []
+      pageHostLayer.freeze(event.tabId, rows.some(({ row }) => row.kind === 'pageDialog' || row.kind === 'hung'))
     }),
     browserTabGateway.onFindResult(event => {
       useBrowserChromeStore.getState().applyFind(event)

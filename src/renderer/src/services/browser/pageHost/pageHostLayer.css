@@ -26,6 +26,11 @@
   visibility: visible;
 }
 
+/* A frozen page that moved, for two frames: the engine then learns where its clicks go (`redraw`, pageHostLayer.ts). */
+.erf-page-host__clip[data-redraw='true'] {
+  visibility: hidden;
+}
+
 .erf-page-host[data-dragging='true'] .erf-page-host__clip {
   pointer-events: none;
 }

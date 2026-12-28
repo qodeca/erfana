@@ -46,6 +46,7 @@ import { useBrowserChromeStore } from '../../stores/useBrowserChromeStore'
 import { useBrowserTabStore } from '../../stores/useBrowserTabStore'
 import { useBrowserPickStore } from '../../stores/useBrowserPickStore'
 import { usePromptDraftStore } from '../../stores/usePromptDraftStore'
+import { pageHostLayer } from './pageHost/pageHostLayer'
 
 function emit(name: string, event: unknown): void {
   listeners.get(name)?.(event as never)
@@ -70,6 +71,25 @@ function deps(patch: Partial<BrowserTabEventDeps> = {}): BrowserTabEventDeps {
 }
 
 describe('mountBrowserTabEvents', () => {
+  it('marks a page behind a message or a hang as frozen, and no longer when the row goes', () => {
+    const freeze = vi.spyOn(pageHostLayer, 'freeze')
+    mountBrowserTabEvents(deps())
+    const add = (requestId: string, kind: string): void =>
+      emit('strip', { tabId: 'browser-tab-1', op: 'add', row: { requestId, kind, text: 'x', answers: ['dismiss'], takesFocus: false } })
+    add('r1', 'keyring')
+    expect(freeze).toHaveBeenLastCalledWith('browser-tab-1', false)
+    for (const kind of ['pageDialog', 'hung']) {
+      add('r2', kind)
+      expect(freeze).toHaveBeenLastCalledWith('browser-tab-1', true)
+      emit('strip', { tabId: 'browser-tab-1', op: 'withdraw', requestId: 'r2' })
+      expect(freeze).toHaveBeenLastCalledWith('browser-tab-1', false)
+    }
+    emit('strip', { tabId: 'browser-tab-1', op: 'withdraw', requestId: 'r1' })
+    expect(freeze).toHaveBeenLastCalledWith('browser-tab-1', false)
+    freeze.mockRestore()
+    useBrowserChromeStore.getState().dropTab('browser-tab-1')
+  })
+
   it('feeds strip rows, find results and the page menu into the chrome store; tabClosed and the menu command to the window', async () => {
     const d = deps()
     mountBrowserTabEvents(d)

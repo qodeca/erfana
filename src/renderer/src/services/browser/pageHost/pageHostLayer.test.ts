@@ -323,3 +323,72 @@ describe('pageHostLayer device fit (engine plan A5)', () => {
     expect(listenFit).toHaveBeenCalledOnce()
   })
 })
+
+// Regression: on Linux a click on the row above a page that waits in `confirm` went to the page and was lost
+describe('a frozen page that moves', () => {
+  const at = (y: number): { x: number; y: number; width: number; height: number } => ({ x: 0, y, width: 300, height: 200 })
+  const open = async (keepsOldPlace: boolean): Promise<{ layer: PageHostLayer; clip: HTMLElement }> => {
+    const layer = createPageHostLayer(undefined, undefined, undefined, undefined, undefined, () => keepsOldPlace)
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    layer.place('browser-tab-1', at(20), true)
+    return { layer, clip: clipOf('browser-panel-1')! }
+  }
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('leaves the picture for two frames, and only when it moved', async () => {
+    const { layer, clip } = await open(true)
+    layer.freeze('browser-tab-1', true)
+    layer.place('browser-tab-1', at(20), true)
+    expect(clip.dataset.redraw).toBeUndefined()
+    layer.place('browser-tab-1', at(90), true)
+    expect(clip.dataset.redraw).toBe('true')
+    vi.advanceTimersToNextFrame()
+    expect(clip.dataset.redraw).toBe('true')
+    vi.advanceTimersToNextFrame()
+    expect(clip.dataset.redraw).toBeUndefined()
+  })
+
+  it('stays in the picture when it is not frozen, no longer frozen, or the engine needs no help', async () => {
+    const { layer, clip } = await open(true)
+    layer.place('browser-tab-1', at(50), true)
+    expect(clip.dataset.redraw).toBeUndefined()
+    layer.freeze('browser-tab-1', true)
+    layer.freeze('browser-tab-1', false)
+    layer.place('browser-tab-1', at(90), true)
+    expect(clip.dataset.redraw).toBeUndefined()
+    document.body.innerHTML = ''
+    const other = await open(false)
+    other.layer.freeze('browser-tab-1', true)
+    other.layer.place('browser-tab-1', at(90), true)
+    expect(other.clip.dataset.redraw).toBeUndefined()
+  })
+
+  it('gets the focus back when the two frames took it, and leaves it where the user put it', async () => {
+    const { layer, clip } = await open(true)
+    const page = pageOf('browser-panel-1')!
+    page.tabIndex = 0
+    layer.freeze('browser-tab-1', true)
+    page.focus()
+    layer.place('browser-tab-1', at(90), true)
+    page.blur()
+    vi.advanceTimersToNextFrame()
+    vi.advanceTimersToNextFrame()
+    expect(document.activeElement).toBe(page)
+    const field = document.body.appendChild(document.createElement('input'))
+    layer.place('browser-tab-1', at(20), true)
+    field.focus()
+    vi.advanceTimersToNextFrame()
+    vi.advanceTimersToNextFrame()
+    expect(document.activeElement).toBe(field)
+    expect(clip.dataset.redraw).toBeUndefined()
+  })
+})

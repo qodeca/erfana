@@ -634,8 +634,8 @@ describe('file:* path checks', () => {
     })
 
     // Regression: the service copies a file link's target, so without the handler's own look the answer said nothing
-    it.skipIf(process.platform === 'win32')('a copied file link is reported as a link; a plain file and a plain folder are not', async () => {
-      symlinkSync(path.join(root, 'a.md'), path.join(root, 'alias.md'))
+    it('a copied file link is reported as a link; a plain file and a plain folder are not', async () => {
+      symlinkSync(path.join(root, 'a.md'), path.join(root, 'alias.md'), 'file')
       mkdirSync(path.join(root, 'plain-folder'))
       const target = path.join(root, 'sub')
       expect(await invoke('file:copyItem', path.join(root, 'alias.md'), target)).toEqual({ path: path.join(target, 'alias.md'), isSymlink: true })
