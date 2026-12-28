@@ -135,7 +135,7 @@ img.erf-brw-tab__icon {
 .dockview-theme-dark .dv-tab:has(.erf-brw-tab),
 .dockview-theme-dark .dv-default-tab:has(.erf-brw-tab) {
   padding: 0 !important;
-  flex: 1 1 0 !important;
+  flex: 1 1 auto !important;
   min-width: 80px !important;
   max-width: 300px !important;
 }

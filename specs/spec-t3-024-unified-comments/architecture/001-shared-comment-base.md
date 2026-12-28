@@ -112,6 +112,7 @@ All shipped comment code is HTML-specific. Three facts constrain the split:
 | `usePreviewComments`, `PreviewCommentsLayer`, `commentLive` | split: shared `useComments.ts` and `CommentsHost.tsx`; the HTML parts become `HtmlPreviewPanel/comments/htmlCommentSource.ts` | S + H | Page-driven drafts, still images and main-driven mode changes exist only in HTML |
 | `useDrawerSheet` | stays | H | It hides the native view behind a full-width drawer (`usePreviewCoveredStore`) |
 | `services/preview/commentGateway.ts` and **new** `services/comments/fileCommentGateway.ts` | both implement one `CommentSource` interface | H / S | HTML is addressed per view, through page draft tokens. Text previews are addressed per file |
+| **Added since** `sourceTabCheck` (1) | `src/renderer/src/services/comments/` | S | After a comment write, the source code tabs of the file look at the disk |
 | **Added since** `CommentWindowShell`, `CommentStepper`, `CommentWordsPicker`, `DamagedBlockView`, `ThreadStatus`, `CommentDrawerRow`, `CommentDrawerSort`, `useNarrowPanel`, `CommentRemovedNote`, `commentRemovedOutside`, `commentCarriedDrafts`, `commentDockPlacement`, `commentCopyWords`, `commentWindowCopy`, `commentWindowStates`, `commentWords`, `useThreadSession` (16) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `selectModeWords`, `commentLimitWords` (2) | `src/renderer/src/components/Comments/` | S | – |
 | **Added since** `previewCommentRequests`, `usePreviewDraftKeepAlive` (2; `previewNewOnThread` was removed in #530) | stay in `HtmlPreviewPanel/comments/` | H | A page draft token and the window it opens, and its keep-alive, exist only because the HTML page picks in another process |
@@ -216,7 +217,7 @@ export interface PreviewCommentAdapter {
 | `file-comment:save` | `add`: `{ panelId, filePath, target: PickedTarget, sel?, text, view }`. Thread ops: the same branch as HTML (`fileKey`, `threadKey \| blockKey`, `rawHash`, `op`, …) → `{ ok, threadKey } \| { ok: false, code, reason }` |
 | `file-comment:changed` (event) | `{ panelId, filePath, stamp }` |
 
-- `bufferText` is used only to **show** comments while the buffer differs from disk (C-09). Writes always re-read the disk.
+- `bufferText` was used only to **show** comments while the buffer differed from disk (C-09). It was removed on 2026-12-26 with the split views: the preview tab shows the file on the disk. Writes always re-read the disk.
 - `CommentFileView`, the thread-op schema and `CommentSaveResult` move to `src/shared/ipc/comment-common-schema.ts`, so both families share one definition.
 - Handlers: `registerHandle` → `isTrustedSender` (as `image-export:run`) → strict zod. `filePath` goes through the confinement wrapper. The author comes from settings in main. The parse worker gets a `kind` id, never a path (`commentJobDocs.ts:11-13`).
 - `window.api.fileComments` is added to the **main-window** preload (`src/preload/index.ts`). Update the surface snapshot.

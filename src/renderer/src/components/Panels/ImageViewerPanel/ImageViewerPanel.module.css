@@ -22,6 +22,8 @@
   width: 100%;
   background: var(--color-bg-primary);
   overflow: hidden;
+  /* The toolbar's narrow row below asks this element how wide the panel is. */
+  container-type: inline-size;
 }
 
 /* ============================================
@@ -88,14 +90,39 @@
   flex-shrink: 0;
 }
 
+/*
+ * Narrow row: only the empty space gives way, every control stays.
+ *
+ * 433px is what the longest row (an SVG, with Open as source) needs once its
+ * texts have given all their room; with this space it needs 397px, and the
+ * editor area can be 400px wide. Both measured in the app. The space after the
+ * last button stays: Open as source stands at the same place in every tab. A literal, because a
+ * container condition cannot read a custom property.
+ */
+@container (width < 433px) {
+  .toolbar {
+    padding-inline-start: var(--space-3);
+  }
+
+  .toolbarSpacer {
+    min-width: var(--space-3);
+  }
+
+  .toolbarSeparator {
+    margin-inline: var(--space-2);
+  }
+}
+
 /* ============================================
  * Metadata Section
  * ============================================ */
 
 .toolbarMetadata {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
+  /* A block of text, not a flex box: only then does the ellipsis show where the details are cut. */
+  display: block;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
   /* UX-8: the metadata group is what gives way in a narrow split layout, so the
      status slot never shifts the zoom controls sideways mid-click.
 
@@ -109,9 +136,11 @@
   text-overflow: ellipsis;
 }
 
+.metadataItem + .metadataItem {
+  margin-inline-start: var(--space-4);
+}
+
 .metadataItem {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
   white-space: nowrap;
   /* Override dockview's inherited user-select: none (issue #211). */
   user-select: text;
@@ -125,6 +154,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Open as source stands in the row itself, not in a cluster that keeps its width */
+  flex-shrink: 0;
   width: var(--btn-height-md);
   height: var(--input-height-sm);
   padding: 0;
@@ -407,6 +438,11 @@
   text-overflow: ellipsis;
   /* Override dockview's inherited user-select: none (issue #211). */
   user-select: text;
+}
+
+/* Nothing to say: its room goes to the details. The margin stays, so a message moves no zoom control (UX-8). */
+.statusSlot:empty {
+  flex-basis: 0;
 }
 
 /* ============================================

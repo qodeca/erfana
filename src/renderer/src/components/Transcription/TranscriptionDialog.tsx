@@ -30,8 +30,7 @@ import { TEST_IDS } from '../../constants/testids'
 import type { TranscriptionLanguage } from '../../../../shared/ipc/transcription-schema'
 import { ErrorCode } from '../../../../shared/errors'
 import { BaseDialog } from '../Dialog/BaseDialog'
-import { getBasename } from '../../utils/fileUtils'
-import { getFilePanelId } from '../../utils/openFileInPanel'
+import { openFileInPanel } from '../../utils/openFileInPanel'
 import { triggerOrganizePrompt } from '../../hooks/useImport'
 import { useTerminalPortalOptional } from '../../context/TerminalPortalContext'
 import { logger } from '../../utils/logger'
@@ -201,26 +200,7 @@ export function TranscriptionDialog(): JSX.Element | null {
     // Auto-open transcript file in editor (AC-022)
     try {
       const dockviewApi = useProjectStore.getState().dockviewApi
-      if (dockviewApi) {
-        const panelTitle = getBasename(outputPath) || 'Transcript'
-        // One source of panel ids (issue #70). The output is always `.md`, so
-        // this resolves to the same `editor-...` id as before.
-        const panelId = getFilePanelId(outputPath)
-
-        let editorPanel = dockviewApi.getPanel(panelId)
-        if (!editorPanel) {
-          editorPanel = dockviewApi.addPanel({
-            id: panelId,
-            component: 'editor',
-            title: panelTitle,
-            tabComponent: 'editorTab',
-            params: { filePath: outputPath, panelId }
-          })
-          useProjectStore.getState().registerEditorPanel(panelId)
-        }
-        editorPanel.api.setActive()
-        editorPanel.group.focus()
-      }
+      if (dockviewApi) openFileInPanel(dockviewApi, outputPath)
     } catch {
       logger.warn('Failed to auto-open transcript file')
     }

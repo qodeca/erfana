@@ -10,6 +10,8 @@ import { act, renderHook } from '@testing-library/react'
 import { Terminal, type ILinkHandler, type IBufferRange } from '@xterm/xterm'
 import type { DockviewApi } from 'dockview'
 import { useProjectStore } from '../../../../stores/useProjectStore'
+import { useGlobalSettingsStore } from '../../../../stores/useGlobalSettingsStore'
+import { globalSettings } from '../../../../test-utils/globalSettings'
 import { useXtermSession, type UseXtermSessionOptions } from './useXtermSession'
 
 const { openBrowserTabAt, mayOpen, openInPanel, warningToast, errorToast } = vi.hoisted(() => ({
@@ -39,6 +41,7 @@ vi.mock('@xterm/xterm', () => ({
       clear: vi.fn(),
       onData: vi.fn(() => ({ dispose: vi.fn() })),
       attachCustomKeyEventHandler: vi.fn(),
+      options: {},
       attachCustomWheelEventHandler: vi.fn()
     }
   })
@@ -103,6 +106,16 @@ beforeEach(() => {
       resolveFileLink
     }
   }
+})
+
+describe('the text size', () => {
+  it('is the one from Settings before the terminal opens, so the first letters have it', async () => {
+    useGlobalSettingsStore.setState({ settings: globalSettings({ terminalPanel: { fontSize: 18 } }) })
+    await startedLinkHandler()
+    const xterm = vi.mocked(Terminal).mock.results.at(-1)?.value as { options: { fontSize?: number } }
+    expect(xterm.options.fontSize).toBe(18)
+    useGlobalSettingsStore.setState({ settings: null })
+  })
 })
 
 describe('a click on a web hyperlink', () => {

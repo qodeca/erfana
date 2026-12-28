@@ -295,15 +295,24 @@ export async function visibleText(page: Page, clip: Rect, masks: Rect[] = []): P
 }
 
 /**
- * Draw a control's tooltip for a shot. Every tooltip in the app is a native
- * `title`, which macOS draws outside the page, so neither a page screenshot
- * nor `capturePage()` holds it, and `screencapture` needs Screen Recording
- * permission this capture does not have. The box shows the control's own
- * `title` text, placed where macOS puts a tooltip (below the pointer), and is
- * removed after the shot (`removeDrawnTooltips`). Rows that use it say so in
- * their manifest state.
+ * Show a control's tooltip for a shot.
+ *
+ * A toolbar control with the app's own tooltip (`data-tip`) is hovered, and the
+ * app draws the bubble. Any other control has a native `title`, which macOS
+ * draws outside the page, so neither a page screenshot nor `capturePage()`
+ * holds it, and `screencapture` needs Screen Recording permission this capture
+ * does not have. For those the box shows the control's own `title` text, placed
+ * where macOS puts a tooltip (below the pointer), and is removed after the shot
+ * (`removeDrawnTooltips`). Rows that use it say so in their manifest state.
  */
 export async function drawTitleTooltip(page: Page, target: Locator, id: string): Promise<Locator> {
+  if ((await target.getAttribute('data-tip')) !== null) {
+    await clearToasts(page) // `shot` clears them too, and that click would take the pointer off the control
+    await target.hover()
+    const bubble = page.getByTestId('app-tooltip')
+    await expect(bubble).toBeVisible()
+    return bubble
+  }
   const title = await target.getAttribute('title')
   if (!title) throw new Error(`no title to draw for ${target.toString()}`)
   await target.hover()

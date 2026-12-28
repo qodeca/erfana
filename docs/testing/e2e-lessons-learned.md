@@ -196,8 +196,9 @@ The observable-state gate is strictly more robust: it waits for the specific DOM
 Dockview keeps **every** opened panel mounted. A background tab is not a torn-down
 component – it is a live React tree with live effects and live global listeners.
 
-`MarkdownEditorPanel` mounts `useKeyboardShortcuts`, which registers on `window`.
-With N tabs open, that is N listeners, and one keypress was handled N times: a
+`SourceCodePanel` and `MarkdownPreviewPanel` mount `useKeyboardShortcuts`, which
+registers on `window`. With N tabs open, that is N listeners, and before the gate
+below one keypress was handled N times: a
 single `Cmd/Ctrl+W` closed every tab, and a single `Cmd/Ctrl+S` wrote every open
 buffer to disk – including files the user never chose to save.
 

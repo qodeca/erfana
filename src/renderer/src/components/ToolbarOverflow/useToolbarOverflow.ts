@@ -25,7 +25,7 @@ import { computeOverflow, FULL_LAYOUT, sameLayout, type OverflowLayout } from '.
 /** The attribute each button's slot carries, naming the action it holds. */
 export const SLOT_ID_ATTRIBUTE = 'data-overflow-id'
 
-/** Marks a slot whose content never moves; its value is `pinned` or `spacer`. */
+/** Marks a slot whose content never moves; its value is `pinned`, `yields` or `spacer`. */
 export const SLOT_KIND_ATTRIBUTE = 'data-overflow-kind'
 
 /** Cache keys for the row's fixed parts, outside any action id space. */
@@ -85,11 +85,11 @@ function inlineChrome(element: HTMLElement | null): number {
 
 /**
  * The width a slot counts for: a button as drawn (null while not drawn),
- * pinned content as drawn even when 0, a spacer at its minimum.
+ * pinned content as drawn even when 0, a spacer and yielding words at their minimum.
  */
 function slotWidth(slot: HTMLElement): number | null {
   const kind = slot.getAttribute(SLOT_KIND_ATTRIBUTE)
-  if (kind === 'spacer') return px(getComputedStyle(slot).minWidth)
+  if (kind === 'spacer' || kind === 'yields') return px(getComputedStyle(slot).minWidth)
   if (kind === 'pinned') return slot.getBoundingClientRect().width
   return displayedWidth(slot)
 }

@@ -3,7 +3,7 @@
 /**
  * Save an editor tab by its panel id (issue #124, part 3 §3.6).
  *
- * Saving lives inside `MarkdownEditorPanel.handleSave`, which reads the Monaco
+ * Saving lives inside `SourceCodePanel.handleSave`, which reads the Monaco
  * buffer and runs the autosave guards (#124 autosave work). Nothing outside the
  * panel could reach it, but the preview move coordinator must save ANOTHER
  * tab's buffer when the user answers "Save" in the unsaved-changes prompt. Each
@@ -32,6 +32,14 @@
  */
 import { useProjectStore } from '../stores/useProjectStore'
 
+/**
+ * What became of a {@link EditorSaveEntry.saveIfUnchanged}: `saved` – on disk;
+ * `blocked` – not written, and the tab's notice asks the user what to do (the
+ * file changed or was deleted on disk, or the tab cannot show it); `failed` –
+ * the write failed.
+ */
+export type SaveIfUnchangedResult = 'saved' | 'blocked' | 'failed'
+
 /** What one mounted editor tab offers the registry. */
 export interface EditorSaveEntry {
   /**
@@ -40,6 +48,15 @@ export interface EditorSaveEntry {
    * @returns `true` when the write succeeded, `false` when it did not
    */
   save(): Promise<boolean>
+  /**
+   * Write the tab's buffer under the rules of an autosave: only while the file
+   * is still the version the tab read, and never for a deleted file. For a save
+   * the user did not ask for by name. Optional: a tab without it cannot be
+   * saved this way.
+   *
+   * @returns What became of it; no toast is shown
+   */
+  saveIfUnchanged?(): Promise<SaveIfUnchangedResult>
   /**
    * Whether the tab is in its "changed on disk" conflict state, where a save
    * would overwrite a newer file and must not be offered.
@@ -62,6 +79,12 @@ export interface EditorSaveEntry {
    * @returns A promise that never rejects
    */
   whenSaveSettled?(): Promise<void>
+  /**
+   * Compare the tab with its file on disk now: a tab without edits takes a
+   * newer text, a tab with edits goes into its "changed on disk" conflict.
+   * Optional: a tab without it hears of a change from its watch alone.
+   */
+  checkDisk?(): void
 }
 
 /** Options for {@link editorSaveRegistry.flushAll}. */
@@ -165,6 +188,37 @@ export const editorSaveRegistry = {
   },
 
   /**
+   * Save the tab's buffer under the rules of an autosave (see
+   * `EditorSaveEntry.saveIfUnchanged`).
+   *
+   * @param panelId - The editor tab's dockview panel id
+   * @returns The tab's answer; `failed` for an unknown id, a tab that cannot
+   *   save this way, or a save that throws
+   */
+  async saveIfUnchanged(panelId: string): Promise<SaveIfUnchangedResult> {
+    try {
+      return (await entries.get(panelId)?.saveIfUnchanged?.()) ?? 'failed'
+    } catch {
+      // As in `save`: the panel logs its own write failures.
+      return 'failed'
+    }
+  },
+
+  /**
+   * Resolve once a save of the tab that is already in flight has finished.
+   *
+   * @param panelId - The editor tab's dockview panel id
+   * @returns A promise that never rejects; done at once for an unknown id
+   */
+  async whenSaveSettled(panelId: string): Promise<void> {
+    try {
+      await entries.get(panelId)?.whenSaveSettled?.()
+    } catch {
+      // Only a wait; the save itself reports its own outcome.
+    }
+  },
+
+  /**
    * Whether the tab is in its "changed on disk" conflict state.
    *
    * @param panelId - The editor tab's dockview panel id
@@ -263,13 +317,8 @@ export const editorSaveRegistry = {
     const isDirty = (panelId: string): boolean => useProjectStore.getState().dirtyPanelIds.has(panelId)
 
     const flushTab = async (panelId: string): Promise<FlushOutcome> => {
-      const entry = entries.get(panelId)
-      if (!entry) return 'failed'
-      try {
-        await entry.whenSaveSettled?.()
-      } catch {
-        // Only a wait; the save below reports its own outcome.
-      }
+      if (!entries.has(panelId)) return 'failed'
+      await editorSaveRegistry.whenSaveSettled(panelId)
       // The save that was in flight may have cleaned the tab.
       if (!isDirty(panelId)) return 'saved'
       if (options.skipConflicts && editorSaveRegistry.hasConflict(panelId)) return 'conflicted'
@@ -295,6 +344,15 @@ export const editorSaveRegistry = {
       })
     )
     return result
+  },
+
+  /**
+   * Have the tab look at its file on disk now (see `EditorSaveEntry.checkDisk`).
+   *
+   * @param panelId - The editor tab's dockview panel id; an unknown id does nothing
+   */
+  checkDisk(panelId: string): void {
+    entries.get(panelId)?.checkDisk?.()
   },
 
   /**

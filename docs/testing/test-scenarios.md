@@ -37,7 +37,7 @@ For manual tests of the whole app on a real screen, see [manual test scenarios](
 **Verify**:
 - Project tree renders
 - Folders expand/collapse
-- Clicking .md opens in center editor
+- Clicking .md opens its preview in the center
 - Tab shows filename
 
 **MCP**: `app_launch` → `wait_for_selector(.project-tree)` → `click` folder → `click` file → `screenshot` → `evaluate` tab state
@@ -49,27 +49,27 @@ For manual tests of the whole app on a real screen, see [manual test scenarios](
 **Goal**: Verify toolbar buttons insert correct markdown
 
 **Verify**:
-- Toolbar visible in Editor/Split modes
+- Buttons visible in the source code tab, not in the preview
 - Bold button: `**text**`
 - Italic: `*text*`
 - Code: `` `text` ``
 - Heading: `# text`
 
-**MCP**: `app_launch` → `click_by_text("README.md")` → `click` toolbar buttons → `evaluate` editor content → `screenshot`
+**MCP**: `app_launch` → `click_by_text("README.md")` → `click` **Open as source** → `click` toolbar buttons → `evaluate` editor content → `screenshot`
 
-### 4. View mode switching
+### 4. Source code tab and Markdown preview
 
-*Automated: `e2e/markdown-toolbar.e2e.ts`*
+*Automated: `e2e/markdown-toolbar.e2e.ts` and `e2e/source-code-tab.e2e.ts`*
 
-**Goal**: Test Editor/Split/Preview mode toggling
+**Goal**: Go from the preview of a Markdown file to its source and back
 
 **Verify**:
-- Buttons toggle correctly
-- Editor Only: Monaco visible, preview hidden
-- Split View: Both visible, scroll sync active
-- Preview Only: Preview visible, Monaco hidden
+- A click on the file opens the preview, with no editor
+- **Open as source** opens a second tab with the text in Monaco
+- **Open preview** goes back to the first tab; no third tab opens
+- Text typed in the source shows in the preview after the save
 
-**MCP**: `app_launch` → open file → `click` view buttons → `evaluate` panel visibility → `screenshot` each mode
+**MCP**: `app_launch` → open file → `click` **Open as source** → `type` text → `click` **Open preview** → `evaluate` preview content → `screenshot` each tab
 
 ### 5. Auto-Save
 
@@ -83,7 +83,7 @@ For manual tests of the whole app on a real screen, see [manual test scenarios](
 - Indicator clears
 - File persisted on disk
 
-**MCP**: `app_launch` → open file → `type` changes → `evaluate` dirty state → wait past the 2000 ms debounce (about 2.5 s) → `evaluate` the indicator cleared → `fs_read_file` verify content
+**MCP**: `app_launch` → open file as source → `type` changes → `evaluate` dirty state → wait past the 2000 ms debounce (about 2.5 s) → `evaluate` the indicator cleared → `fs_read_file` verify content
 
 ## Interaction scenarios
 
@@ -135,11 +135,11 @@ For manual tests of the whole app on a real screen, see [manual test scenarios](
 **Goal**: Verify the document statistics bar under the editor (word/char count)
 
 **Verify**:
-- Stats appear in the `DocumentStatsBar` footer of the editor panel
+- Stats appear in the `DocumentStatsBar` footer of the source code tab and the preview
 - Update on typing
 - Accurate counts
 
-**MCP**: `app_launch` → open file → `type` text → `wait` debounce → `evaluate` stat values
+**MCP**: `app_launch` → open file as source → `type` text → `wait` debounce → `evaluate` stat values
 
 ### 10. Panel protection
 

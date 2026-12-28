@@ -18,7 +18,7 @@ import type { IDockviewPanelProps } from 'dockview'
 
 import { useGlobalSettingsStore } from '../../../stores/useGlobalSettingsStore'
 import { useSettingsStore } from '../../../stores/useSettingsStore'
-import { openFileInPanel } from '../../../utils/openFileInPanel'
+import { openAsSource } from '../../../utils/openFileInPanel'
 import { PreviewBanner } from './components'
 import { usePreviewReloadKey, useReportActivePreview } from './hooks'
 import { HtmlPreviewPanel, type HtmlPreviewPanelParams } from './HtmlPreviewPanel'
@@ -47,7 +47,7 @@ function PreviewOff({ api, containerApi, params }: IDockviewPanelProps<HtmlPrevi
       <PreviewBanner
         message={COPY.off}
         actionLabel={COPY.openAsSource}
-        onAction={() => openFileInPanel(containerApi, params.filePath, { kind: 'editor' })}
+        onAction={() => openAsSource(containerApi, params.filePath)}
         secondaryAction={{ label: COPY.openSettings, onAction: () => useSettingsStore.getState().openSettings({ section: 'html-preview' }) }}
       />
     </div>

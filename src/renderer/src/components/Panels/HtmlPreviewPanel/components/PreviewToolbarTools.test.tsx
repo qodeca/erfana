@@ -59,6 +59,42 @@ describe('PreviewToolbarTools', () => {
     expect(children[2]).toBe(screen.getByTestId(EXPORT))
   })
 
+  it('puts Open as source last, after a rule of its own, and opens the source on a press', async () => {
+    const onOpenAsSource = vi.fn()
+    const { container } = render(<PreviewToolbarTools onOpenAsSource={onOpenAsSource} onOpenInBrowser={vi.fn()} onExportPdf={vi.fn()} />)
+    const button = screen.getByRole('button', { name: 'Open as source' })
+    expect(container.lastElementChild).toBe(button)
+    expect(button.previousElementSibling).toHaveClass('erf-band__separator')
+    await userEvent.click(button)
+    expect(onOpenAsSource).toHaveBeenCalledOnce()
+  })
+
+  it('marks the rule of the tools a narrow row hides, so it leaves with them and one rule stays', () => {
+    const css = readFileSync(resolve(__dirname, 'PreviewNavControls.css'), 'utf8')
+    const narrow = /@container \(width < 510px\) \{([\s\S]*?)\n\}/.exec(css)?.[1]
+    expect(narrow).toContain('.erf-band .erf-band__separator--outside')
+
+    const { container } = render(<PreviewToolbarTools onExportPdf={vi.fn()} onOpenAsSource={vi.fn()} />)
+    const rules = [...container.querySelectorAll('.erf-band__separator')]
+    expect(rules.map((rule) => rule.classList.contains('erf-band__separator--outside'))).toEqual([true, false])
+  })
+
+  it('tightens the row only in front of its last button, so Open as source keeps its place', () => {
+    const css = readFileSync(resolve(__dirname, 'PreviewNavControls.css'), 'utf8')
+    expect(css).toMatch(/\.erf-band \.erf-band__bar \{\s*padding-inline-start: var\(--space-3\);\s*\}/)
+    expect(css).not.toMatch(/\.erf-band__bar \{[^}]*padding-inline(-end)?:/)
+  })
+
+  it('keeps the only rule in a narrow row when Open as source is the only tool', () => {
+    const { container } = render(<PreviewToolbarTools onOpenAsSource={vi.fn()} />)
+    expect(container.querySelector('.erf-band__separator')).not.toHaveClass('erf-band__separator--outside')
+  })
+
+  it('draws one rule, not two, when Open as source is the only tool', () => {
+    const { container } = render(<PreviewToolbarTools onOpenAsSource={vi.fn()} />)
+    expect(container.querySelectorAll('.erf-band__separator')).toHaveLength(1)
+  })
+
   it('025-AC-010 puts Open in browser tab before Open in default browser, named after the file', async () => {
     const onOpenInBrowserTab = vi.fn()
     const { container } = render(
@@ -132,14 +168,14 @@ describe('PreviewToolbarTools', () => {
     expect(onOpenInBrowser).not.toHaveBeenCalled()
   })
 
-  it('names Export to PDF and Find exactly as the narrow and minimal tiers of PreviewNavControls.css match them', () => {
+  it('names Export to PDF, both open-in-browser tools and Find exactly as the narrow and minimal tiers of PreviewNavControls.css match them', () => {
     // Those tiers hide the buttons by `[aria-label='…']`, so rewording either
     // would silently leave it on a row too narrow for it. Read the names off
     // the rendered buttons, not from a copy here, so the test follows the code.
     render(
       <>
         <PreviewFindTool onFind={vi.fn()} />
-        <PreviewToolbarTools onExportPdf={vi.fn()} />
+        <PreviewToolbarTools onExportPdf={vi.fn()} onOpenInBrowser={vi.fn()} onOpenInBrowserTab={vi.fn()} previewFileName="index.html" onOpenAsSource={vi.fn()} />
       </>
     )
     const find = screen.getByTestId('preview-band-find').getAttribute('aria-label')
@@ -150,11 +186,20 @@ describe('PreviewToolbarTools', () => {
     const css = readFileSync(resolve(__dirname, 'PreviewNavControls.css'), 'utf8')
     const tier = (width: number): string | undefined =>
       new RegExp(`@container \\(width < ${width}px\\) \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1]
-    const narrow = tier(446)
-    const minimal = tier(378)
-    expect(narrow, 'the width < 446px block is missing').toBeDefined()
-    expect(minimal, 'the width < 378px block is missing').toBeDefined()
+    const narrow = tier(510)
+    const minimal = tier(400)
+    expect(narrow, 'the width < 510px block is missing').toBeDefined()
+    expect(minimal, 'the width < 400px block is missing').toBeDefined()
     expect(narrow).toContain(`.erf-band__tool[aria-label='${exportPdf}']`)
+    expect(narrow).toContain(`.erf-band__tool[aria-label='${screen.getByTestId(OPEN).getAttribute('aria-label')}']`)
+    const browserTab = screen.getByTestId('preview-band-open-in-browser-tab').getAttribute('aria-label')
+    expect(browserTab?.endsWith('in a browser tab')).toBe(true)
+    expect(narrow).toContain(`.erf-band__tool[aria-label$='in a browser tab']`)
+    // The allowed count outlasts the first step: it still shows at the default window size (about 580px)
+    expect(tier(604)).not.toContain('erf-band__chip-allowed')
+    expect(tier(576)).toContain('erf-band__chip-allowed')
+    // The way to the source is on the row at every width
+    expect(css).not.toContain('Open as source\'')
     // Find outlasts the comment tools: it stays at every width the editor area
     // can have (minimum 400px), and leaves only in the minimal tier (P7 e2e,
     // html-preview-bounds.e2e.ts clicks it at the minimum width).

@@ -20,8 +20,6 @@
 import { z } from 'zod'
 import { codePointLength, ANCHOR_ID_MAX_CHARS, ANCHOR_PATH_MAX_CHARS } from '../comments/format'
 import { SEL_CONTEXT_MAX_CHARS, SEL_EXACT_MAX_CHARS } from '../comments/anchorSel'
-import { utf8Length } from '../comments/encoding'
-import { MARKDOWN_COMMENT_MAX_BYTES } from '../markdownComments/markdownLimits'
 import { PREVIEW_LIMITS } from '../preview-limits'
 import {
   COMMENT_PATH_MAX_CHARS,
@@ -45,14 +43,6 @@ import {
 import { COMMENT_DRAFT_TOKEN_PATTERN, CommentSaveSettledSchema } from './preview-comment-schema'
 import { PanelIdSchema } from './preview-schema'
 
-/**
- * Characters (and UTF-8 bytes) of the editor's unsaved text sent for display:
- * the largest file any kind of this family parses – Markdown's limit (C18),
- * not the 25 MB comment file limit, so a renderer cannot make main encode
- * and hand the worker text no kind would parse. A kind added to the family
- * with a larger limit raises this (shared code cannot read main's registry).
- */
-export const FILE_COMMENT_BUFFER_MAX_CHARS = MARKDOWN_COMMENT_MAX_BYTES
 /** Highest 1-based source line a pick may name. */
 export const FILE_COMMENT_LINE_MAX = 10_000_000
 /** Highest ordinal a pick may name: which target with its tag on its first line. */
@@ -109,20 +99,9 @@ export type PickedTargetRequest = z.infer<typeof PickedTargetSchema>
 // Renderer → main
 // ---------------------------------------------------------------------------
 
-/**
- * `file-comment:list`. `bufferText` – the editor's unsaved text – is parsed for
- * display only, while it differs from the file; a write always re-reads the disk.
- */
+/** `file-comment:list`: main reads the file itself; the renderer never sends its text. */
 export const FileCommentListRequestSchema = z
-  .object({
-    panelId: PanelIdSchema,
-    filePath: FilePathSchema,
-    bufferText: z
-      .string()
-      .max(FILE_COMMENT_BUFFER_MAX_CHARS)
-      .refine(text => utf8Length(text) <= FILE_COMMENT_BUFFER_MAX_CHARS, { message: 'too large' })
-      .optional()
-  })
+  .object({ panelId: PanelIdSchema, filePath: FilePathSchema })
   .strict()
 export type FileCommentListRequest = z.infer<typeof FileCommentListRequestSchema>
 

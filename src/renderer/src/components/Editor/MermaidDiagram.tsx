@@ -12,7 +12,6 @@ import { useTerminalPortalOptional } from '../../context/TerminalPortalContext'
 import { scheduleScrollIfNeeded } from '../../utils/promptScrollScheduler.logic'
 import { logger } from '../../utils/logger'
 import { useIdleDebouncedValue } from '../../hooks/useIdleDebouncedValue'
-import { useLatestRef } from '../../hooks/useLatestRef'
 import { PreviewWorkContext } from './previewWork'
 
 /**
@@ -175,14 +174,11 @@ export function MermaidDiagram({
   }, [])
 
   // Render diagram whenever code changes
-  // The line range only labels the 'mermaid:rendered' event: read it through a
-  // ref so a range shift (an edit above the diagram) does not redraw it.
-  const lineRangeRef = useLatestRef({ startLine, endLine })
+  // The line range is not a dependency: a range shift (an edit above the diagram) does not redraw it
   useEffect(() => {
     if (!containerRef.current) {
       return
     }
-    const { startLine: drawStartLine, endLine: drawEndLine } = lineRangeRef.current
 
     const token = ++drawTokenRef.current
     const isCurrent = (): boolean => token === drawTokenRef.current
@@ -223,17 +219,6 @@ export function MermaidDiagram({
 
         setIsLoading(false)
         setDrawnCode(code)
-
-        // Dispatch a custom event to inform preview that mermaid finished rendering
-        // Bubble so listeners on preview container can catch it
-        const target = containerRef.current
-        if (target) {
-          const event = new CustomEvent('mermaid:rendered', {
-            bubbles: true,
-            detail: { startLine: drawStartLine, endLine: drawEndLine, ok: true }
-          })
-          target.dispatchEvent(event)
-        }
       } catch (err) {
         // A newer draw has started; its outcome is the one to show.
         if (!isCurrent()) return
@@ -247,20 +232,11 @@ export function MermaidDiagram({
         setError(cleanMessage)
         setIsLoading(false)
         setDrawnCode(code)
-
-        // Notify listeners even on error so scroll map can stabilize
-        if (containerRef.current) {
-          const event = new CustomEvent('mermaid:rendered', {
-            bubbles: true,
-            detail: { startLine: drawStartLine, endLine: drawEndLine, ok: false }
-          })
-          containerRef.current.dispatchEvent(event)
-        }
       }
     }
 
     renderDiagram()
-  }, [code, lineRangeRef])
+  }, [code])
 
   const handleExpandClick = () => {
     if (svgContent && filePath) {

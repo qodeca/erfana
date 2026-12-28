@@ -216,14 +216,20 @@ describe('deviceEmulationPort', () => {
     await expect(port.readFacts()).resolves.toBeNull()
   })
 
-  it('passes the detach on, and the probe state through', async () => {
+  it.each([
+    ['other', false],
+    ['target closed', true]
+  ])('passes the detach on: for "%s" the page is closing is %s', async (reason, targetClosed) => {
     const { contents, port } = setup()
     const seen = vi.fn()
     port.onDetached(seen)
-    expect(typeof port.probe.isRunning).toBe('boolean')
-    contents.debugger.emitDetach('other')
+    contents.debugger.emitDetach(reason)
     await flush()
-    expect(seen).toHaveBeenCalledTimes(1)
+    expect(seen).toHaveBeenCalledExactlyOnceWith(targetClosed)
+  })
+
+  it('passes the probe state through', () => {
+    expect(typeof setup().port.probe.isRunning).toBe('boolean')
   })
 })
 

@@ -6,7 +6,6 @@
  * `window.api.fileComments` bridge replaced by mocks and the panel reduced to
  * what `useMarkdownComments` needs.
  */
-import { useState } from 'react'
 import { expect, vi, type Mock } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
@@ -22,7 +21,6 @@ import { DialogProvider } from '../../../Dialog'
 import { DialogManager } from '../../../Dialog/DialogManager'
 import { ToastProvider } from '../../../Toast/ToastContext'
 import { MarkdownPreview } from '../../MarkdownPreview'
-import type { ViewMode } from '../../MarkdownEditorPanel/types'
 import { useMarkdownComments, type UseMarkdownCommentsOptions } from '../useMarkdownComments'
 import { SearchBar } from '../../../Search'
 import type { SearchProvider } from '../../../../providers/search'
@@ -144,7 +142,9 @@ export async function findCommentDialog(kind: keyof typeof COMMENT_DIALOG_TITLE,
   return found as unknown as HTMLElement
 }
 
-export const PANEL_ID = 'editor-notes'
+export const PANEL_ID = 'markdown-notes'
+/** The source code tab of the same file: the tab that can hold unsaved edits. */
+export const SOURCE_PANEL_ID = 'editor-notes'
 export const FILE_PATH = '/project/notes.md'
 export const DRAFT_TOKEN = '0123456789abcdef'.repeat(2)
 export const RAW_HASH = 'a'.repeat(64)
@@ -255,9 +255,9 @@ export function resetStores(): void {
 /** Props for {@link Harness}. */
 export interface HarnessProps {
   readonly content: string
-  readonly viewMode?: ViewMode
-  readonly onViewMode?: (mode: ViewMode) => void
-  /** The panel's re-read after a comment save (`MarkdownEditorPanel` passes its reload). */
+  /** Opens the source code tab, at a line. */
+  readonly onOpenSource?: (line: number) => void
+  /** The panel's re-read after a comment save (`MarkdownPreviewPanel` passes its reload). */
   readonly onFileWritten?: () => void
   /** dockview draws this tab. */
   readonly isVisible?: boolean
@@ -280,15 +280,12 @@ const NO_SEARCH = {
 } as unknown as SearchProvider
 
 /** The panel, reduced: tools, band, and the pane with the preview and the overlay. */
-export function Harness({ content, viewMode = 'preview', onViewMode = () => {}, onFileWritten, isVisible = true, panelApi, withFind = false, isActivePanel = true }: HarnessProps): React.JSX.Element {
-  const [editorRef] = useState(() => ({ current: null }))
+export function Harness({ content, onOpenSource = () => {}, onFileWritten, isVisible = true, panelApi, withFind = false, isActivePanel = true }: HarnessProps): React.JSX.Element {
   const comments = useMarkdownComments({
     panelId: PANEL_ID,
     filePath: FILE_PATH,
     content,
-    viewMode,
-    setViewMode: onViewMode,
-    editorRef,
+    openSource: onOpenSource,
     isActivePanel,
     isVisible,
     ...(panelApi === undefined ? {} : { panelApi }),
@@ -303,13 +300,11 @@ export function Harness({ content, viewMode = 'preview', onViewMode = () => {}, 
         {comments.tools}
       </div>
       {comments.band}
-      {viewMode !== 'editor' && (
-        <div className="preview-pane" data-testid="harness-pane">
-          {withFind && <SearchBar provider={NO_SEARCH} />}
-          <MarkdownPreview content={content} filePath={FILE_PATH} />
-          {viewMode === 'preview' && comments.overlay}
-        </div>
-      )}
+      <div className="preview-pane" data-testid="harness-pane">
+        {withFind && <SearchBar provider={NO_SEARCH} />}
+        <MarkdownPreview content={content} filePath={FILE_PATH} />
+        {comments.overlay}
+      </div>
       </div>
       {/* The prompt dialogs a Select-menu item opens (#509 F9). */}
       <DialogManager />

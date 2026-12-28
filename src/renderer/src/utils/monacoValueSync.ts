@@ -25,7 +25,7 @@
  * The module holds no React state and no `monaco-editor` value import, so it
  * is unit-testable with a plain fake model.
  *
- * @see ../components/Editor/MonacoMarkdownEditor.tsx
+ * @see ../components/Editor/CodeEditor.tsx
  */
 
 import type * as monaco from 'monaco-editor'

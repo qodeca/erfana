@@ -6,10 +6,9 @@
  *
  * Narrows the editor area with real splitter drags (the project tree and the
  * terminal widened as far as the dock allows, leaving the editor at its
- * minimum), then checks each Markdown toolbar action: either its button is
- * whole inside the toolbar, or the toolbar's "More actions" (…) menu lists it.
- * Then narrows a Mermaid diagram – first by the split view, then to a narrow
- * column – and checks its direction and fullscreen actions the same way.
+ * minimum), then checks each action of the source code tab and of the preview:
+ * either its button is whole inside the toolbar, or the toolbar's "More actions"
+ * (…) menu lists it. Then narrows a Mermaid diagram to a narrow column and checks its direction and fullscreen actions the same way.
  *
  * The contract is the Toolbar overflow card
  * (docs/design-system/system/patterns/toolbar-overflow, decided 2026-11-03);
@@ -45,8 +44,8 @@ const DOC = [
   ''
 ].join('\n')
 
-/** Every Markdown toolbar action in the split views (formatting shown), left to right. */
-const MARKDOWN_ACTIONS = [
+/** Every action of the source code tab of a Markdown file, left to right. */
+const SOURCE_ACTIONS = [
   TEST_IDS.TOOLBAR_BTN_BOLD,
   TEST_IDS.TOOLBAR_BTN_ITALIC,
   TEST_IDS.TOOLBAR_BTN_STRIKETHROUGH,
@@ -57,12 +56,17 @@ const MARKDOWN_ACTIONS = [
   TEST_IDS.TOOLBAR_BTN_LIST,
   TEST_IDS.TOOLBAR_BTN_LIST_ORDERED,
   TEST_IDS.TOOLBAR_BTN_SEARCH,
-  TEST_IDS.VIEW_MODE_BTN_EDITOR,
-  TEST_IDS.VIEW_MODE_BTN_SPLIT_HORIZONTAL,
-  TEST_IDS.VIEW_MODE_BTN_SPLIT,
-  TEST_IDS.VIEW_MODE_BTN_PREVIEW,
+  TEST_IDS.TOOLBAR_BTN_WRAP_LINES,
+  TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW
+]
+
+/** Every action of the Markdown preview, left to right. */
+const PREVIEW_ACTIONS = [
+  TEST_IDS.TOOLBAR_BTN_SEARCH,
+  TEST_IDS.TOOLBAR_BTN_FULL_WIDTH,
   TEST_IDS.TOOLBAR_BTN_EXPORT_PDF,
-  TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX
+  TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX,
+  TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE
 ]
 
 /** A flowchart's actions: five directions, then fullscreen. */
@@ -94,11 +98,18 @@ test.describe('Editor toolbar overflow (#461)', () => {
     await tree.fileRow('diagram.md').click()
     await tabs.waitForTab('diagram.md')
     await panel.waitForReady()
-    // Split vertical: the formatting buttons show, and the preview (with the diagram) is half the editor.
-    await panel.setViewMode('split')
     await terminal.open()
 
-    await test.step('narrow the editor to the dock minimum → every Markdown action reachable', async () => {
+    // At a width where nothing overflows; in a narrow row "…" takes the corner
+    await test.step('Open as source and Open preview are in one corner', async () => {
+      const left = async (id: string): Promise<number> => (await page.getByTestId(id).boundingBox())?.x ?? Number.NaN
+      const toSource = await left(TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE)
+      await panel.openAsSource()
+      await expect(bars.moreButton(bars.sourceToolbar())).toHaveCount(0)
+      expect(Math.abs((await left(TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW)) - toSource)).toBeLessThanOrEqual(1)
+    })
+
+    await test.step('narrow the editor to the dock minimum → every action of the source code tab reachable', async () => {
       const projectTree = page.locator(`[data-testid="${TEST_IDS.PROJECT_TREE}"]`)
       const terminalPanel = page.locator(`[data-testid="${TEST_IDS.TERMINAL_PANEL}"]`)
       await bars.dragPanelEdge(projectTree, 'right', DRAG_FAR_PX)
@@ -107,32 +118,40 @@ test.describe('Editor toolbar overflow (#461)', () => {
         .poll(async () => (await panel.content().boundingBox())?.width ?? Number.POSITIVE_INFINITY)
         .toBeLessThanOrEqual(EDITOR_NARROW_MAX_PX)
 
-      // Sixteen 32 px buttons do not fit in 400 px: some must have moved.
-      await expect(bars.moreButton(bars.markdownToolbar())).toBeVisible()
-      const reach = await bars.reachability(bars.markdownToolbar(), MARKDOWN_ACTIONS)
+      // Twelve 32 px buttons with their separators do not fit in 400 px: some must have moved.
+      await expect(bars.moreButton(bars.sourceToolbar())).toBeVisible()
+      const reach = await bars.reachability(bars.sourceToolbar(), SOURCE_ACTIONS)
       expect(unreachable(reach), JSON.stringify(reach)).toEqual([])
       expect(Object.values(reach)).toContain('menu')
-      // Rightmost first: the exports go before Bold does.
-      expect(reach[TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX]).toBe('menu')
+      // Rightmost first – but the way to the preview is raised, so it stays in its corner.
+      expect(reach[TEST_IDS.TOOLBAR_BTN_WRAP_LINES]).toBe('menu')
+      expect(reach[TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW]).toBe('row')
       expect(reach[TEST_IDS.TOOLBAR_BTN_BOLD]).toBe('row')
       // The live region never moves.
-      await expect(bars.markdownToolbar().getByRole('status')).toHaveCount(1)
+      await expect(bars.sourceToolbar().getByRole('status')).toHaveCount(1)
     })
 
-    await test.step('keyboard: ↑ opens on the last item, Esc returns to …, the view mode is a checked item', async () => {
-      const more = bars.moreButton(bars.markdownToolbar())
+    await test.step('keyboard: ↑ opens on the last item, Esc returns to …, a switch is a checked item', async () => {
+      const more = bars.moreButton(bars.sourceToolbar())
       await more.focus()
       await page.keyboard.press('ArrowUp')
       await expect(bars.menu()).toBeVisible()
       await expect(more).toHaveAttribute('aria-expanded', 'true')
-      await expect(bars.menuItem('Export to Word')).toBeFocused()
-      await expect(bars.menuItem('Split vertical')).toHaveAttribute('aria-checked', 'true')
+      await expect(bars.menuItem('Wrap lines')).toBeFocused()
+      await expect(bars.menuItem('Wrap lines')).toHaveAttribute('aria-checked', 'false')
       await page.keyboard.press('Escape')
       await expect(bars.menu()).toHaveCount(0)
       await expect(more).toBeFocused()
     })
 
-    await test.step('the diagram in the split view → every Mermaid action reachable', async () => {
+    await test.step('the preview, as narrow → every action reachable, Open as source still in the row', async () => {
+      await panel.openPreview()
+      const reach = await bars.reachability(bars.markdownToolbar(), PREVIEW_ACTIONS)
+      expect(unreachable(reach), JSON.stringify(reach)).toEqual([])
+      expect(reach[TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE]).toBe('row')
+    })
+
+    await test.step('the diagram in the preview → every Mermaid action reachable', async () => {
       const toolbar = bars.mermaidToolbar()
       await bars.mermaidGroup(toolbar).hover()
       await expect(toolbar).toBeVisible()

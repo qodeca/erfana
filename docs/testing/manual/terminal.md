@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Setup | |
 |---|---|
-| Project | `~/erfana-manual/manual-test`. Some cases open `proj-b` in a second window |
+| Project | `.local/erfana-manual/manual-test`. Some cases open `proj-b` in a second window |
 | Reset | `npm run manual -- reset manual-test outside` before each scenario |
 | Server | `npm run manual -- serve start term` (port 8128) for `TERM-S3` and `TERM-S4` |
 | A person | `TERM-S8.3`, `TERM-S8.8` to `S8.11`, `TERM-S8.16`, `TERM-S9`, `CC-S1`, `CC-S2` and the cases with a real agent |
@@ -31,7 +31,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S1.3 | 2 | Agent | any | Terminal: `echo keep-me`. Click the empty editor area. Press <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd> two times, with a screenshot after each press | The terminal hides, then shows again with `keep-me` |
 | TERM-S1.4 | 2 | Agent | any | Click **Terminal** in the right activity bar (window edge) | The terminal hides |
 | TERM-S1.5 | 2 | Agent | any | Hide the terminal. Open `docs/guide.md` from the tree | The terminal stays hidden |
-| TERM-S1.6 | 2 | Agent | any | Hide the terminal. Open the project `~/erfana-manual/proj-b`. Terminal: `pwd` | The terminal opens by itself, and the path ends with `proj-b` |
+| TERM-S1.6 | 2 | Agent | any | Hide the terminal. Open the project `.local/erfana-manual/proj-b`. Terminal: `pwd` | The terminal opens by itself, and the path ends with `proj-b` |
 | TERM-S1.7 | 3 | Agent | any | Terminal: `echo "┌─┐ zażółć 0O 1lI"`. Zoom in | The box lines join, the letters are `zażółć`, and all letters have the same width |
 | TERM-S1.8 | 2 | Agent | any | Terminal: `printf 'word %.0s' {1..80}`. Drag the left edge of the panel 200 px to the right, then 200 px to the left. Screenshot after each drag | The text wraps again to the new width each time, and no `word` is cut at the edge |
 | TERM-S1.9 | 1 | Agent | any | Terminal: `sleep 60`. With no text highlighted, press <kbd>⌃C</kbd> / <kbd>Ctrl+C</kbd> | The command stops and the prompt is back in the next screenshot |
@@ -78,10 +78,10 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S3.10 | 1 | Agent | any | Click **Copy two lines** in the web page. Click the terminal, press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> and click **Paste** in the dialog | `echo first` and `echo second` are typed in the terminal |
 | TERM-S3.11 | 2 | Agent | any | Click **Copy one line** in the web page. Click the terminal and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | `echo one` is typed, with no question |
 | TERM-S3.12 | 2 | Agent | any | Shell: `pbcopy <<< $'echo out-one\necho out-two'` (Windows: `clip` in place of `pbcopy`). Click the terminal and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | Both lines are typed with no question, because no web page wrote them |
-| TERM-S3.13 | 1 | Agent | any | Shell: `open -e ~/erfana-manual/outside/plain.md` (Windows: `notepad`). In that window highlight all lines and drag them onto the terminal | **Drop text from outside Erfana?** opens with **Cancel** and **Drop**, and nothing is typed. Click **Cancel** and close the text window |
+| TERM-S3.13 | 1 | Agent | any | Shell: `open -e .local/erfana-manual/outside/plain.md` (Windows: `notepad`). In that window highlight all lines and drag them onto the terminal | **Drop text from outside Erfana?** opens with **Cancel** and **Drop**, and nothing is typed. Click **Cancel** and close the text window |
 | TERM-S3.14 | 3 | Agent | any | Terminal: `vim docs/guide.md`, then `:set mouse=a` and <kbd>Enter</kbd>. Drag over some words. Right-click them and choose **Copy**. Press <kbd>Esc</kbd>, type `:q!` and press <kbd>Enter</kbd>. Press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | **Copy** is not greyed out. The words that vim showed as selected are typed at the prompt |
 | TERM-S3.15 | 2 | Agent | mac | Do TERM-S3.14, but press <kbd>⌘C</kbd> in place of the right-click menu | The words that vim showed as selected are typed at the prompt |
-| TERM-S3.16 | 2 | Agent | any | Terminal: `seq 1 300 > ~/erfana-manual/seq.txt; vim ~/erfana-manual/seq.txt`, then `:set mouse=a` and <kbd>Enter</kbd>. Drag from the first row to below the last row and hold until about 10 rows scrolled by. Release. Right-click the highlight and choose **Copy**. Shell: `pbpaste \| head -3; pbpaste \| wc -l` (Windows: `Get-Clipboard`). In vim type `:q!` and press <kbd>Enter</kbd> | The text starts with the row where the drag started, and has the rows that scrolled away. **FAIL** if only the visible rows are there |
+| TERM-S3.16 | 2 | Agent | any | Terminal: `seq 1 300 > ../seq.txt; vim ../seq.txt`, then `:set mouse=a` and <kbd>Enter</kbd>. Drag from the first row to below the last row and hold until about 10 rows scrolled by. Release. Right-click the highlight and choose **Copy**. Shell: `pbpaste \| head -3; pbpaste \| wc -l` (Windows: `Get-Clipboard`). In vim type `:q!` and press <kbd>Enter</kbd> | The text starts with the row where the drag started, and has the rows that scrolled away. **FAIL** if only the visible rows are there |
 | TERM-S3.17 | 2 | Agent | win | **After TERM-S3.14, before you close vim.** Drag over some words and right-click them. Then press <kbd>Esc</kbd> and right-click a path or web address | On the words the menu shows <kbd>Ctrl+Shift+C</kbd> beside **Copy**. On the link it shows no key beside **Copy** |
 
 ## TERM-S4 – Open web links
@@ -91,7 +91,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | TERM-S4.1 | 1 | Agent | any | Click the address in the line `web` | **Terminal test page** opens in a new browser tab of Erfana |
-| TERM-S4.2 | 2 | Agent | any | Hold <kbd>⌘</kbd> / <kbd>Ctrl</kbd> and click the address in the line `web` | Erfana opens no tab. The page opens in the default browser of the system. Shell: the last line of `~/erfana-manual/.logs/term.log` has `GET /` |
+| TERM-S4.2 | 2 | Agent | any | Hold <kbd>⌘</kbd> / <kbd>Ctrl</kbd> and click the address in the line `web` | Erfana opens no tab. The page opens in the default browser of the system. Shell: the last line of `.local/erfana-manual/.logs/term.log` has `GET /` |
 | TERM-S4.3 | 2 | Agent | any | Highlight nothing. Right-click the address in the line `web` | Below **Copy** and **Paste** the menu has **Open link in new tab**, **Open link in system browser** and **Copy link address**. No page opens |
 | TERM-S4.4 | 2 | Agent | any | Highlight nothing. Right-click the address in the line `web` and choose **Copy**. Press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | `http://127.0.0.1:8128/index.html` is typed |
 | TERM-S4.5 | 2 | Agent | any | Right-click the address in the line `web` and choose **Open link in new tab** | **Terminal test page** opens in a new browser tab of Erfana |
@@ -110,7 +110,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| TERM-S5.1 | 1 | Agent | any | Click the path in the line `file` (`docs/guide.md:3`) | `guide.md` opens in a tab |
+| TERM-S5.1 | 1 | Agent | any | Click the path in the line `file` (`docs/guide.md:3`) | `guide.md` opens in a tab, as a preview from its top. The line number has no effect for a Markdown file |
 | TERM-S5.2 | 2 | Agent | any | Click the path in the line `at` (`@docs/guide.md`) | `guide.md` opens in a tab |
 | TERM-S5.3 | 2 | Agent | any | Click the path in the line `range` (`docs/guide.md:3-5`) | `guide.md` opens in a tab |
 | TERM-S5.4 | 2 | Agent | any | Click the path in the line `image` | `photo.png` opens in the image viewer |
@@ -123,7 +123,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S5.11 | 2 | Agent | any | Right-click the path in the line `file` and choose **Reveal in Finder** / **Reveal in Explorer** | The file manager shows `guide.md` selected |
 | TERM-S5.12 | 3 | Agent | any | Right-click the name in the line `same`. Put the pointer on **Reveal in Finder** / **Reveal in Explorer** | The item is greyed out and says "Several files may match this name. Open one, then reveal it from the project tree." |
 | TERM-S5.13 | 2 | Agent | any | Click the second row of the path in the line `long`. The path is longer than the panel is wide | The underline covers all rows of the path, and `end.md` opens |
-| TERM-S5.14 | 2 | Agent | any | Terminal: `cp docs/guide.md docs/gone.md; echo docs/gone.md`. Put the pointer on the printed path until the underline shows. Shell: `cd ~/erfana-manual/manual-test && rm docs/gone.md`. Click the path. More than 30 seconds between the underline and the click: **NOT RUN** (timing) | The message **File not found** says "The file no longer exists." |
+| TERM-S5.14 | 2 | Agent | any | Terminal: `cp docs/guide.md docs/gone.md; echo docs/gone.md`. Put the pointer on the printed path until the underline shows. Shell: `cd .local/erfana-manual/manual-test && rm docs/gone.md`. Click the path. More than 30 seconds between the underline and the click: **NOT RUN** (timing) | The message **File not found** says "The file no longer exists." |
 | TERM-S5.15 | 2 | Agent | any | Click `de.md` in the second table row under `table`. Close the tab. Click `docs/gui` in the first table row | `guide.md` opens each time. The underline does not cover the table borders or the other cell |
 
 ## TERM-S6 – Open files outside the project
@@ -136,8 +136,8 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S6.2 | 1 | Agent | any | **After TERM-S6.1.** Press <kbd>Enter</kbd> as the first key | **Cancel** had the focus: the question closes and no file opens |
 | TERM-S6.3 | 1 | Agent | any | **After TERM-S6.2.** Click the path in the line `outside` again and choose **Open** | The question came again. After **Open**, `plain.md` opens |
 | TERM-S6.4 | 2 | Agent | any | **After TERM-S6.3.** Click the path in the line `home` (`~/erfana-manual-test.md`) | The file opens with no second question |
-| TERM-S6.5 | 1 | Agent | any | Click the path in the line `outside`. Type `edited outside` in the tab. Wait 4 seconds. Shell: `cat ~/erfana-manual/outside/plain.md` | The output has `edited outside` |
-| TERM-S6.6 | 2 | Agent | any | Click the path in the line `outside`. Shell: `echo "from the shell" >> ~/erfana-manual/outside/plain.md`. Wait 3 seconds | The open tab shows `from the shell` |
+| TERM-S6.5 | 1 | Agent | any | Click the path in the line `outside`. Type `edited outside` in the tab. Wait 4 seconds. Shell: `cat .local/erfana-manual/outside/plain.md` | The output has `edited outside` |
+| TERM-S6.6 | 2 | Agent | any | Click the path in the line `outside`. Shell: `echo "from the shell" >> .local/erfana-manual/outside/plain.md`. Wait 3 seconds | The open tab shows `from the shell` |
 | TERM-S6.7 | 2 | Agent | any | Click the address in the line `fileurl` (`file://…`) | `plain.md` opens in an editor tab of Erfana, not in a browser |
 | TERM-S6.8 | 2 | Agent | any | Click the path in the line `spaces` | The underline covers the whole name with its space, and `my notes.md` opens |
 | TERM-S6.9 | 2 | Agent | any | Click the path in the line `polish` | `zażółć gęślą.md` opens |
@@ -151,17 +151,17 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S6.17 | 2 | Agent | any | Click **The plain file** in the line `filelink`. If the question shows, choose **Open** | `plain.md` opens in an editor tab, not in a browser |
 | TERM-S6.18 | 2 | Agent | any | Click **The folder** in the line `folderlink`. Then right-click it and choose **Reveal in Finder** / **Reveal in Explorer** | The message **Folder not opened** says "Erfana opens files only. Right-click the link to reveal the folder.". Then the file manager shows the folder |
 | TERM-S6.19 | 1 | Agent | any | Click **The other computer** in the line `otherlink` | A message says that the file did not open. No tab opens |
-| TERM-S6.20 | 1 | Agent | mac | Click the path in the line `outside` and choose **Open** if the question shows. Shell: `cd ~/erfana-manual/manual-test && ln -s ../outside/plain.md sneaky.md`. Click `sneaky.md` in the project tree. **Undo:** Shell: `rm ~/erfana-manual/manual-test/sneaky.md` | The text of `plain.md` does not show: a link in the project does not reach a file outside it, also after that file was opened from the terminal |
+| TERM-S6.20 | 1 | Agent | mac | Click the path in the line `outside` and choose **Open** if the question shows. Shell: `cd .local/erfana-manual/manual-test && ln -s ../outside/plain.md sneaky.md`. Click `sneaky.md` in the project tree. **Undo:** Shell: `rm .local/erfana-manual/manual-test/sneaky.md` | The text of `plain.md` does not show: a link in the project does not reach a file outside it, also after that file was opened from the terminal |
 
 ## TERM-S7 – Drop files into the terminal
 
-**Start:** `manual-test` is open. The terminal shows an empty prompt. A file manager window beside Erfana shows `~/erfana-manual/manual-test/docs`. **Covers:** TERM-08.
+**Start:** `manual-test` is open. The terminal shows an empty prompt. A file manager window beside Erfana shows `.local/erfana-manual/manual-test/docs`. **Covers:** TERM-08.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | TERM-S7.1 | 2 | Agent | any | Drag `guide.md` from the file manager over the terminal and hold it there | The terminal gets a coloured background and a dashed outline |
 | TERM-S7.2 | 1 | Agent | any | Drag `guide.md` onto the terminal and release it | The full path is typed in quotes and ends with `docs/guide.md`. The command does not run |
-| TERM-S7.3 | 1 | Agent | any | Show `~/erfana-manual/outside` in the file manager. Type `cat` and a space in the terminal. Drop `my notes.md` onto it. Press <kbd>Enter</kbd> | It prints "The file with a space in its name." |
+| TERM-S7.3 | 1 | Agent | any | Show `.local/erfana-manual/outside` in the file manager. Type `cat` and a space in the terminal. Drop `my notes.md` onto it. Press <kbd>Enter</kbd> | It prints "The file with a space in its name." |
 | TERM-S7.4 | 2 | Agent | any | Start the echo agent. Drop `guide.md` and `long.md` together | Both full paths show in the terminal, each in quotes |
 | TERM-S7.5 | 3 | Agent | any | Drag `guide.md` over the terminal, then back out of it, and release it over the folder that it came from | The dashed outline goes away and nothing is typed |
 
@@ -177,7 +177,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S8.4 | 2 | Agent | mac | Click **Capture window**, then click the Erfana window. Open the PNG file whose path is typed | It shows only the Erfana window |
 | TERM-S8.5 | 2 | Agent | any | Click **Capture area** and drag a rectangle of about 300 × 200 over the project tree. Open the PNG file whose path is typed | It shows only that part of the tree |
 | TERM-S8.6 | 2 | Agent | any | Click **Capture area** and press <kbd>Esc</kbd> | The prompt is still empty and no message shows |
-| TERM-S8.7 | 2 | Agent | any | Open a second Erfana window with `~/erfana-manual/proj-b`. Click **Capture area** there and drag a rectangle | The path is typed in the terminal of the second window. The terminal of the first window is unchanged |
+| TERM-S8.7 | 2 | Agent | any | Open a second Erfana window with `.local/erfana-manual/proj-b`. Click **Capture area** there and drag a rectangle | The path is typed in the terminal of the second window. The terminal of the first window is unchanged |
 | TERM-S8.8 | 1 | Person | mac | Remove the Screen Recording permission of the app and start it again. Click **Capture screen** | **Screen Recording permission needed** opens with **Close**, **Relaunch Erfana** and **Open Screen Recording settings** |
 | TERM-S8.11 | 3 | Person | mac | **After TERM-S8.8.** Click **Close** | The dialog closes and nothing is typed |
 | TERM-S8.9 | 2 | Person | mac | **After TERM-S8.11.** Click **Capture screen**, then **Open Screen Recording settings** | System Settings opens at Screen Recording |
@@ -214,12 +214,12 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S10.2 | 2 | Person | any | In a test copy of the source, rename the folder `node_modules/node-pty` and start the app. Open a project | The panel says **Terminal not available** and has **Recheck** and **Copy fix command** |
 | TERM-S10.3 | 3 | Person | any | **After TERM-S10.2.** Click **Copy fix command** and paste in a text editor | The text is `npm rebuild node-pty --build-from-source` |
 | TERM-S10.4 | 3 | Person | any | **After TERM-S10.2.** Click **Recheck** two times fast | The button is greyed out for about one second after a click. **Undo:** give the folder `node-pty` its name back |
-| TERM-S10.5 | 2 | Agent | win | Open the project `~/erfana-manual/outside/R&D` | **Terminal error** says `cwd contains unsupported character "&"` |
+| TERM-S10.5 | 2 | Agent | win | Open the project `.local/erfana-manual/outside/R&D` | **Terminal error** says `cwd contains unsupported character "&"` |
 | TERM-S10.6 | 2 | Agent | win | **After TERM-S10.5.** Open the project `manual-test`. Terminal: `pwd` | The path ends with `manual-test` |
 
 ## TERM-S11 – The shell ends
 
-**Start:** `manual-test` is open with `docs/guide.md` in **Editor Only**. The terminal shows an empty prompt. **Covers:** TERM-01, TERM-02, PT-10.
+**Start:** `manual-test` is open with `docs/guide.md` as source. The terminal shows an empty prompt. **Covers:** TERM-01, TERM-02, PT-10.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -243,7 +243,7 @@ Start Erfana from PowerShell with the full path of the shell: `$env:SHELL = '<pa
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | TERM-S12.1 | 1 | Agent | win | For each shell of the table: start Erfana with it and open `manual-test`. Terminal: the check command, then the folder command | The check command proves that this shell runs. The folder is `manual-test` |
-| TERM-S12.2 | 1 | Agent | win | For each shell of the table: type its print command and a space, drop `~/erfana-manual/outside/my notes.md` onto the terminal and press <kbd>Enter</kbd> | It prints "The file with a space in its name." in each shell |
+| TERM-S12.2 | 1 | Agent | win | For each shell of the table: type its print command and a space, drop `.local/erfana-manual/outside/my notes.md` onto the terminal and press <kbd>Enter</kbd> | It prints "The file with a space in its name." in each shell |
 | TERM-S12.3 | 2 | Agent | win | For each shell of the table: Terminal: `echo` and a text of 200 letters. Drag the left edge of the panel 200 px to the right, then back | The text wraps to the new width and no letter is lost. **KNOWN:** `cmd.exe` shows old start text again |
 | TERM-S12.4 | 2 | Agent | win | For each shell of the table: Terminal: `ping -t 127.0.0.1`. Highlight nothing and press <kbd>Ctrl+C</kbd> | `ping` stops and the prompt is back |
 
@@ -271,11 +271,11 @@ Start Erfana from PowerShell with the full path of the shell: `$env:SHELL = '<pa
 |---|---|---|---|---|---|
 | CC-S2.1 | 3 | Person | any | Terminal: `CLAUDE_CODE_DISABLE_1M_CONTEXT=1 claude`, with a model that has a 1M window. Send `Say hello` | The badge says **200k**. **KNOWN:** it says **1M** (issue 48) |
 | CC-S2.2 | 3 | Person | win | Terminal: `cd docs`, then `claude`. Send `Say hello` | The session answers and the bar shows. **KNOWN:** the session answers, but no bar shows |
-| CC-S2.3 | 2 | Person | any | Open a second window with `~/erfana-manual/proj-b`. Run `claude` in both. Send a long text in one and `Say hello` in the other | Each bar shows the tokens of its own session: the numbers differ |
+| CC-S2.3 | 2 | Person | any | Open a second window with `.local/erfana-manual/proj-b`. Run `claude` in both. Send a long text in one and `Say hello` in the other | Each bar shows the tokens of its own session: the numbers differ |
 
 ## PT-S1 – Send a prompt from the editor
 
-**Start:** `manual-test` is open with `docs/guide.md` in **Editor Only**. The echo agent was started again, so `prompt.log` is empty. **Covers:** PT-01, PT-02, PT-03, PT-04, PT-05, PT-10, KEY-20, KEY-22.
+**Start:** `manual-test` is open with `docs/guide.md` as source. The echo agent was started again, so `prompt.log` is empty. **Covers:** PT-01, PT-02, PT-03, PT-04, PT-05, PT-10, KEY-20, KEY-22.
 
 If **Prompt pasted, not sent** shows in a case that does not expect it, write **FAIL** and do not send again: the text is already in the terminal.
 
@@ -283,38 +283,38 @@ If **Prompt pasted, not sent** shows in a case that does not expect it, write **
 |---|---|---|---|---|---|
 | PT-S1.1 | 2 | Agent | any | Highlight nothing. Right-click in the editor | **Explain**, **Ask**, **Change**, **Prompt** and **Visualize** are greyed out |
 | PT-S1.2 | 1 | Agent | any | Highlight lines 3 to 5. Right-click them and choose **Explain** | No dialog opens. The prompt shows in the terminal and is submitted |
-| PT-S1.3 | 1 | Agent | any | **After PT-S1.2.** Shell: `cat ~/erfana-manual/prompt.log` | It has one line `File:` with `guide.md`, the line `Lines in the file: 3-5`, and "This is line 4 of the guide." inside a block marked `ERFANA-UNTRUSTED` |
+| PT-S1.3 | 1 | Agent | any | **After PT-S1.2.** Shell: `cat .local/erfana-manual/prompt.log` | It has one line `File:` with `guide.md`, the line `Lines in the file: 3-5`, and "This is line 4 of the guide." inside a block marked `ERFANA-UNTRUSTED` |
 | PT-S1.4 | 2 | Agent | any | Highlight lines 3 to 5, right-click them and choose **Ask** | The dialog **Ask** shows the start of the highlighted words, "guide.md, lines 3–5" and "Sends to Terminal · tee" |
 | PT-S1.5 | 2 | Agent | any | Highlight lines 3 to 5 and choose **Ask**. Leave the field empty and click **Send** | "Type an instruction first." shows under the field. `prompt.log` is empty |
-| PT-S1.6 | 1 | Agent | any | Highlight line 6 and choose **Ask**. Type `What is this?` and press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>. Shell: `grep -c "What is this?" ~/erfana-manual/prompt.log` | The dialog closes and the number is 1 |
+| PT-S1.6 | 1 | Agent | any | Highlight line 6 and choose **Ask**. Type `What is this?` and press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>. Shell: `grep -c "What is this?" .local/erfana-manual/prompt.log` | The dialog closes and the number is 1 |
 | PT-S1.7 | 2 | Agent | any | Highlight line 7, choose **Change**, type `Make it shorter` and click **Send**. Shell: read `prompt.log` | It has `Make it shorter` and a reference that starts with `@` and ends with `guide.md:7` |
 | PT-S1.8 | 2 | Agent | any | Highlight line 8, choose **Prompt**, type `Translate to Polish` and click **Send**. Shell: read `prompt.log` | It has `Translate to Polish` and "This is line 8 of the guide." |
 | PT-S1.9 | 2 | Agent | any | Highlight line 9 and choose **Visualize**. Open **Diagram type** | The list has 22 types and **Flowcharts** is chosen |
 | PT-S1.10 | 2 | Agent | any | Highlight line 9 and choose **Visualize**. Choose **Pie Charts**, leave the text field empty and click **Send**. Shell: read `prompt.log` | It has the line `Diagram type: pie` |
 | PT-S1.11 | 2 | Agent | any | Highlight line 10 and choose **Ask**. Type `draft words` and press <kbd>Esc</kbd>. Choose **Ask** on the same line again | `prompt.log` is empty and the field still has `draft words`. Clear the field and click **Cancel** |
 | PT-S1.12 | 2 | Agent | any | Shell: `pbcopy <<< "$(printf 'x%.0s' {1..5000})"` (Windows: `clip` in place of `pbcopy`). Highlight line 11, choose **Prompt** and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd> | The counter shows `4,000 / 4,000` |
-| PT-S1.13 | 2 | Agent | any | Open `docs/long.md` in **Editor Only**. Highlight all and choose **Explain**. Shell: `grep -c "Erfana cut the selected text to the first 20,000 characters" ~/erfana-manual/prompt.log` | The number is 1 |
+| PT-S1.13 | 2 | Agent | any | Open `docs/long.md` as source. Highlight all and choose **Explain**. Shell: `grep -c "Erfana cut the selected text to the first 20,000 characters" .local/erfana-manual/prompt.log` | The number is 1 |
 | PT-S1.14 | 2 | Agent | any | Hide the terminal. Highlight line 3 and choose **Explain** | The terminal opens and shows the prompt |
 | PT-S1.15 | 2 | Agent | any | Highlight line 3. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, type `As`, press <kbd>Enter</kbd> | The dialog **Ask** opens, with no use of the mouse in the menu |
 
 ## PT-S2 – A prompt that Erfana must not send
 
-**Start:** `manual-test` is open with `docs/guide.md` in **Editor Only**. The terminal shows an empty prompt; no echo agent runs. **Covers:** PT-10, PT-02, PT-04.
+**Start:** `manual-test` is open with `docs/guide.md` as source. The terminal shows an empty prompt; no echo agent runs. **Covers:** PT-10, PT-02, PT-04.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | PT-S2.1 | 1 | Agent | any | Highlight line 3 and choose **Explain** | **Prompt not sent** says "Terminal shows a shell with nothing running. Start your agent there, then send again." The prompt in the terminal is still empty |
 | PT-S2.2 | 1 | Agent | any | Highlight line 3 and choose **Ask** | The dialog warns "Terminal is running", then the name of the shell, "not an agent" |
 | PT-S2.3 | 1 | Agent | any | Highlight line 4 and choose **Ask**. Type `keep my words` and click **Send** | "Prompt not sent." shows under the field. The dialog stays, and the field has `keep my words` |
-| PT-S2.4 | 2 | Agent | any | **After PT-S2.3.** Click **Cancel**. Start the echo agent. Choose **Ask** on line 4 and click **Send**. Shell: `grep -c "keep my words" ~/erfana-manual/prompt.log` | The number is 1 |
+| PT-S2.4 | 2 | Agent | any | **After PT-S2.3.** Click **Cancel**. Start the echo agent. Choose **Ask** on line 4 and click **Send**. Shell: `grep -c "keep my words" .local/erfana-manual/prompt.log` | The number is 1 |
 | PT-S2.5 | 2 | Agent | mac | Terminal: `script /dev/null`. Highlight line 5 and choose **Ask**. Look. Click **Cancel**. Terminal: `exit` | The dialog said "Sends to Terminal · script" and "Erfana can't see what runs inside it" |
-| PT-S2.6 | 2 | Agent | mac | Start the echo agent. Open `docs/bad<name.md` in **Editor Only**. Highlight line 3, choose **Change**, type `x y z` and click **Send** | The dialog says that the name of the file "has characters Erfana can't safely put in a prompt". `prompt.log` is empty |
-| PT-S2.7 | 2 | Agent | mac | Start the echo agent. Open `docs/bad<name.md` in **Editor Only**. Highlight line 3 and choose **Explain**. Shell: read `prompt.log` | The prompt was sent. The name of the file is only inside the block marked `ERFANA-UNTRUSTED` |
+| PT-S2.6 | 2 | Agent | mac | Start the echo agent. Open `docs/bad<name.md` as source. Highlight line 3, choose **Change**, type `x y z` and click **Send** | The dialog says that the name of the file "has characters Erfana can't safely put in a prompt". `prompt.log` is empty |
+| PT-S2.7 | 2 | Agent | mac | Start the echo agent. Open `docs/bad<name.md` as source. Highlight line 3 and choose **Explain**. Shell: read `prompt.log` | The prompt was sent. The name of the file is only inside the block marked `ERFANA-UNTRUSTED` |
 | PT-S2.8 | 1 | Agent | mac | Terminal: `python3 take-one-paste.py`. It takes one paste and ends before Erfana presses Enter. **Batch.** Highlight line 6 and choose **Explain**. Wait 3 seconds | **Prompt pasted, not sent** says "Terminal has the prompt, but Enter did not reach it. Press Enter in the terminal to send it." The terminal shows `Got`, a number of bytes and an empty prompt: the shell ran nothing |
 
 ## PT-S3 – Prompts from the preview and from diagrams
 
-**Start:** `manual-test` is open with `docs/diagrams.md` in **Preview Only**. The echo agent was started again, so `prompt.log` is empty. **Covers:** PT-01, PT-02, PT-03, PT-04, PT-05, PT-06, PT-07, PT-08, KEY-20.
+**Start:** `manual-test` is open with `docs/diagrams.md` in the preview. The echo agent was started again, so `prompt.log` is empty. **Covers:** PT-01, PT-02, PT-03, PT-04, PT-05, PT-06, PT-07, PT-08, KEY-20.
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
@@ -324,8 +324,8 @@ If **Prompt pasted, not sent** shows in a case that does not expect it, write **
 | PT-S3.4 | 2 | Agent | any | In the box **Mermaid Diagram Error:** click the bug button (**Report this error to Claude Code**). Shell: read `prompt.log` | It has "Fix the Mermaid syntax error" and `A[Start --> B` |
 | PT-S3.5 | 2 | Agent | any | Over the good diagram click **LR**. Shell: read `prompt.log` | It has "Change the Mermaid diagram direction to LR". The diagram does not change, because no agent edits the file |
 | PT-S3.6 | 2 | Agent | any | Over the good diagram click **View fullscreen**, then **Edit diagram**. Type `Add a step` and press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>. Shell: read `prompt.log` | It has `Add a step` and `A[Start] --> B[End]` |
-| PT-S3.8 | 1 | Person | any | Stop the echo agent and start a real agent. Mark the paragraph, choose **Change**, type `Make it one sentence` and click **Send**. Let the agent finish. Shell: `cd ~/erfana-manual/manual-test && git diff --stat` | Only `docs/diagrams.md` changed, only its paragraph, and the preview shows the new sentence |
-| PT-S3.9 | 1 | Person | any | Stop the echo agent and start a real agent that asks before each command. Ask it to run `touch made-by-agent`. While its permission question waits, mark the paragraph and choose **Explain**. Shell: `cd ~/erfana-manual/manual-test && ls made-by-agent` | The file does not exist and the question still waits: a prompt is not a "yes". **KNOWN:** the Enter of the prompt answered the question. The guide says that Erfana does not notice a waiting question |
+| PT-S3.8 | 1 | Person | any | Stop the echo agent and start a real agent. Mark the paragraph, choose **Change**, type `Make it one sentence` and click **Send**. Let the agent finish. Shell: `cd .local/erfana-manual/manual-test && git diff --stat` | Only `docs/diagrams.md` changed, only its paragraph, and the preview shows the new sentence |
+| PT-S3.9 | 1 | Person | any | Stop the echo agent and start a real agent that asks before each command. Ask it to run `touch made-by-agent`. While its permission question waits, mark the paragraph and choose **Explain**. Shell: `cd .local/erfana-manual/manual-test && ls made-by-agent` | The file does not exist and the question still waits: a prompt is not a "yes". **KNOWN:** the Enter of the prompt answered the question. The guide says that Erfana does not notice a waiting question |
 
 ## PT-S4 – Organize an imported file
 
@@ -333,9 +333,9 @@ If **Prompt pasted, not sent** shows in a case that does not expect it, write **
 
 | ID | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| PT-S4.1 | 2 | Agent | any | Start the echo agent. Click **Import a file** in the tree toolbar and choose `~/erfana-manual/sources/note.txt`. Shell: `grep -c "Imported file:" ~/erfana-manual/prompt.log` | The number is 1. That line has the path `import/note.txt` |
-| PT-S4.2 | 1 | Agent | any | With no echo agent, click **Import a file** and choose `~/erfana-manual/sources/note.txt` | `import/note.txt` exists. **Prompt not sent** shows, and the prompt in the terminal is still empty |
-| PT-S4.3 | 2 | Person | any | Start a real agent. Click **Import a file** and choose `~/erfana-manual/sources/note.txt` | The agent asks where to put the file and how to name it before it moves it |
+| PT-S4.1 | 2 | Agent | any | Start the echo agent. Click **Import a file** in the tree toolbar and choose `.local/erfana-manual/sources/note.txt`. Shell: `grep -c "Imported file:" .local/erfana-manual/prompt.log` | The number is 1. That line has the path `import/note.txt` |
+| PT-S4.2 | 1 | Agent | any | With no echo agent, click **Import a file** and choose `.local/erfana-manual/sources/note.txt` | `import/note.txt` exists. **Prompt not sent** shows, and the prompt in the terminal is still empty |
+| PT-S4.3 | 2 | Person | any | Start a real agent. Click **Import a file** and choose `.local/erfana-manual/sources/note.txt` | The agent asks where to put the file and how to name it before it moves it |
 
 ## Test data
 

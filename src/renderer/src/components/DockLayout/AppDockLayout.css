@@ -192,7 +192,7 @@
 /* Welcome panel styles */
 .welcome-panel {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: flex-end;
   flex: 1;
   width: 100%;
@@ -202,6 +202,8 @@
 }
 
 .welcome-content {
+  /* At the bottom, but a window lower than the panel can still scroll to its top */
+  margin-top: auto;
   text-align: right;
   color: var(--color-text-secondary);
   max-width: 420px;

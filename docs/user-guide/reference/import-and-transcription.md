@@ -45,6 +45,6 @@ The file picker shows the extensions available in this installation. On macOS, w
 
 ## Result and organize prompt
 
-**What it does:** **Done** in the import or transcription dialog opens the Markdown result in the editor. After a single-file import, or when you select **Done**, **Organize Import** is sent and submitted automatically. Erfana opens the terminal if it is closed. With an agent running, the prompt asks it to organize the file and may lead to edits. With only a shell running, Erfana sends nothing and says **Prompt not sent**.
+**What it does:** **Done** in the import or transcription dialog opens the preview of the Markdown result. After a single-file import, or when you select **Done**, **Organize Import** is sent and submitted automatically. Erfana opens the terminal if it is closed. With an agent running, the prompt asks it to organize the file and may lead to edits. With only a shell running, Erfana sends nothing and says **Prompt not sent**.
 
 **How to reach it:** complete a single-file import or select **Done**. Start your agent first if you want it to handle the prompt, and review the result before relying on it.

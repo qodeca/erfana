@@ -9,6 +9,7 @@
  */
 import { useEffect, type RefObject } from 'react'
 import { logger } from '../../utils/logger'
+import { stablePathDigest } from '../../utils/fileUtils'
 import { jumpWhenReady } from './previewAnchor'
 
 /** A request nobody took by then (the file opened without a preview) is dropped. */
@@ -61,7 +62,7 @@ export function useHeadingJumps(
       cancel = jumpWhenReady(previewRef.current, anchorId, (found) => {
         unfinished = null
         if (found) onJumped?.()
-        else logger.warn('Anchor not found after timeout', { anchorId })
+        else logger.warn('Anchor not found after timeout', { anchorDigest: stablePathDigest(anchorId) })
       })
     })
     return () => {

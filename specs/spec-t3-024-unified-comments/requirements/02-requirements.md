@@ -97,6 +97,8 @@ Selection rules, the same in both previews:
 
 *Owner decision (2026-11-01):* the editor stays as it is and OD-03 stands: no comment count there, and no way back from "Open in file" (differences table D-36).
 
+*Owner decision (2026-12-26):* the editor and split views of the Markdown tab are gone. A Markdown file has a preview tab, which has the comments, and a source code tab, which has none. The requirement holds as before: read "editor or split view" as "source code tab". "Open in file" opens the source code tab, and its **Open preview** button is the way back.
+
 **Priority:** Must
 
 **Acceptance Criteria:**
@@ -202,7 +204,7 @@ The pre-save check shall prove this before the file is written. The shared check
 
 ### 024-FR-015: Unsaved Markdown edits pause comments
 
-**Description:** When the Markdown editor holds edits that are not saved to disk, the Markdown Preview shall show the comments-paused state of C-09 and R-12 across the whole surface and shall not write a comment until the edits are saved: Reply, Resolve, New comment and comment mode are disabled, the comment count stays clickable, and a band at the top of the preview offers **Save {file}**. The changed-on-disk conflict variant offers Go to editor and says that comments are hidden in the editor view.
+**Description:** When the Markdown editor holds edits that are not saved to disk, the Markdown Preview shall show the comments-paused state of C-09 and R-12 across the whole surface and shall not write a comment until the edits are saved: Reply, Resolve, New comment and comment mode are disabled, the comment count stays clickable, and a band at the top of the preview offers **Save {file}**. The changed-on-disk conflict variant offers Go to source code and says that the preview shows the version on disk.
 
 **Priority:** Must
 

@@ -74,6 +74,7 @@ function setupMockApi(): void {
   ;(window as unknown as { api: unknown }).api = {
     file: {
       readDirectory: vi.fn(async () => projectFiles()),
+      onOpenProjectCommand: () => () => {},
       onProjectChanged: vi.fn((cb: typeof onProjectChanged) => {
         onProjectChanged = cb
         return () => {}

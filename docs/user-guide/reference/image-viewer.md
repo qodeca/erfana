@@ -18,6 +18,8 @@ The image viewer opens project images in a tab, reports file details, and offers
 
 **What it does:** Opens PNG, JPEG, GIF, WebP, SVG, BMP and ICO. The toolbar shows dimensions, file size, format and last-updated information. **How to reach it:** Select a supported image in the tree, or select a linked image path in the terminal.
 
+An SVG is a picture written as text. Its toolbar ends with **Open as source**, which opens that text in the [source code tab](editor.md#source-code-tab). The button is not there in full screen.
+
 ## Zoom, pan and full screen
 
 **What they do:** Use toolbar zoom and fit controls, the wheel to zoom around the pointer, drag to pan, or double-select to toggle fit and 100%. <kbd>+</kbd> or <kbd>=</kbd> zooms in, <kbd>-</kbd> out, <kbd>0</kbd> resets to 100%, <kbd>F</kbd> fits, arrows pan, and <kbd>Esc</kbd> exits full screen. **How to reach them:** Focus the image tab. **Limits:** <kbd>F</kbd> is Fit, not full screen; <kbd>Home</kbd> does not reset.

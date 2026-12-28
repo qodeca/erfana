@@ -15,7 +15,7 @@ import { useMemo, useCallback } from 'react'
 import { X, XCircle, Trash2 } from 'lucide-react'
 import { useProjectStore } from '../../stores/useProjectStore'
 import { useDialog } from '../Dialog'
-import { closeUnsavedTab } from '../../utils/closeUnsavedTab'
+import { closeAfterQuestion, closeUnsavedTab } from '../../utils/closeUnsavedTab'
 import type { ContextMenuItem } from '../ContextMenu/ContextMenu'
 import {
   getOtherPanelIds,
@@ -48,6 +48,7 @@ export function useTabContextMenu(panelId: string, onMenuClose: () => void): Con
     if (!dockviewApi) return
 
     await closeUnsavedTab({
+      panelId,
       isUnsaved: isPanelDirty(panelId),
       fileName: getFilenameFromPanelId(panelId),
       showConfirm,
@@ -69,14 +70,12 @@ export function useTabContextMenu(panelId: string, onMenuClose: () => void): Con
     const dirtyPanels = getDirtyPanels(otherPanelIds)
     if (dirtyPanels.length > 0) {
       const message = buildDirtyFilesMessage(dirtyPanels)
-      const confirmed = await showConfirm({
-        title: 'Unsaved Changes',
-        message,
-        confirmLabel: 'Close Without Saving',
-        danger: true
+      await closeAfterQuestion({
+        unsavedPanelIds: dirtyPanels,
+        ask: () => showConfirm({ title: 'Unsaved Changes', message, confirmLabel: 'Close Without Saving', danger: true }),
+        close: () => closePanels(dockviewApi, otherPanelIds)
       })
-
-      if (!confirmed) return
+      return
     }
 
     closePanels(dockviewApi, otherPanelIds)
@@ -96,14 +95,12 @@ export function useTabContextMenu(panelId: string, onMenuClose: () => void): Con
     const dirtyPanels = getDirtyPanels(allPanelIds)
     if (dirtyPanels.length > 0) {
       const message = buildDirtyFilesMessage(dirtyPanels)
-      const confirmed = await showConfirm({
-        title: 'Unsaved Changes',
-        message,
-        confirmLabel: 'Close All Without Saving',
-        danger: true
+      await closeAfterQuestion({
+        unsavedPanelIds: dirtyPanels,
+        ask: () => showConfirm({ title: 'Unsaved Changes', message, confirmLabel: 'Close All Without Saving', danger: true }),
+        close: () => closePanels(dockviewApi, allPanelIds)
       })
-
-      if (!confirmed) return
+      return
     }
 
     closePanels(dockviewApi, allPanelIds)

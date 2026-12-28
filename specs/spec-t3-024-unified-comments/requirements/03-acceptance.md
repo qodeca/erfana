@@ -234,7 +234,7 @@
 
 **When:** The user tries to comment, reply and resolve; tests wait on the paused state's test id, never on time.
 
-**Then:** In (a), (b) and (d) the band shows Save {file}, Reply, Resolve, New comment and comment mode are disabled and the count stays clickable; in (d) the conflict variant offers Go to editor; after Save {file} a comment saves normally. In (c) no band shows; a write is refused, and the window says so in one sentence with no dead buttons.
+**Then:** In (a), (b) and (d) the band shows Save {file}, Reply, Resolve, New comment and comment mode are disabled and the count stays clickable; in (d) the conflict variant offers Go to source code; after Save {file} a comment saves normally. In (c) no band shows; a write is refused, and the window says so in one sentence with no dead buttons.
 
 ---
 

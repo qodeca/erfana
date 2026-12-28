@@ -26,5 +26,7 @@ export type {
 export { useTerminalResize } from './useTerminalResize'
 export type { UseTerminalResizeOptions, UseTerminalResizeReturn } from './useTerminalResize'
 
+export { useTerminalFontSize } from './useTerminalFontSize'
+
 export { useTerminalPortal } from './useTerminalPortal'
 export type { UseTerminalPortalOptions, UseTerminalPortalReturn } from './useTerminalPortal'

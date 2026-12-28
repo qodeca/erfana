@@ -158,6 +158,7 @@ exports[`preload surface > window.api.file and window.api.terminal expose the ex
   "moveBatchFromExternal",
   "moveFromExternal",
   "moveItem",
+  "onOpenProjectCommand",
   "onProjectChanged",
   "openProject",
   "openProjectByPath",

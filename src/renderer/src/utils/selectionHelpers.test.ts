@@ -13,7 +13,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { getSelectedText, getEditorSelection, getPreviewSelection } from './selectionHelpers'
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 
 // Mock Monaco editor types
 interface MockSelection {
@@ -71,9 +71,6 @@ function createMockEditorRef(options: {
     insertImage: vi.fn(),
     insertHeading: vi.fn(),
     insertList: vi.fn(),
-    getScrollTop: vi.fn(),
-    setScrollTop: vi.fn(),
-    getTopForLineNumber: vi.fn(),
     setPositionAndReveal: vi.fn(),
     getMonaco: vi.fn(() => null)
   }

@@ -11,7 +11,7 @@
  * purpose, WI-19).
  *
  * `dockview` is mocked to capture the `components` / `tabComponents` props;
- * `MarkdownEditorPanel` is mocked because it transitively imports the
+ * `SourceCodePanel` is mocked because it transitively imports the
  * `monaco-editor` value module, which does not resolve in the renderer test env.
  *
  * @see EditorAreaSplitPanel.tsx
@@ -35,6 +35,11 @@ const captured: {
   leftHeaderActionsComponent?: unknown
 } = {}
 
+/** A panel that draws its file, or breaks on one named "bad". */
+const brokenPanel = vi.hoisted(() => (kind: string, filePath: string): string => {
+  if (filePath.includes('bad')) throw new Error(`the ${kind} panel broke`)
+  return `${kind} of ${filePath}`
+})
 vi.mock('dockview', () => ({
   DockviewReact: (props: {
     components: Record<string, unknown>
@@ -49,10 +54,9 @@ vi.mock('dockview', () => ({
   }
 }))
 
-// MarkdownEditorPanel pulls in monaco-editor (unresolvable in the test env).
-vi.mock('../../Panels/MarkdownEditorPanel', () => ({
-  MarkdownEditorPanel: () => null
-}))
+// SourceCodePanel pulls in monaco-editor (unresolvable in the test env).
+vi.mock('../../Panels/SourceCodePanel', () => ({ SourceCodePanel: ({ params }: { params: { filePath: string } }) => brokenPanel('source', params.filePath) }))
+vi.mock('../../Panels/MarkdownPreviewPanel', () => ({ MarkdownPreviewPanel: ({ params }: { params: { filePath: string } }) => brokenPanel('preview', params.filePath) }))
 
 // The renderer logger has no bridge here; mocked so a run stays quiet.
 const mockLogger = vi.hoisted(() => ({
@@ -136,6 +140,22 @@ describe('EditorAreaSplitPanel registration', () => {
     expect(captured.components).toHaveProperty('imageViewer')
     expect(captured.tabComponents).toHaveProperty('editorTab')
     expect(captured.tabComponents).toHaveProperty('imageTab')
+    expect(captured.components).toHaveProperty('markdownPreview')
+    expect(captured.tabComponents).toHaveProperty('markdownTab')
+  })
+
+  it.each([
+    ['editor', 'source'],
+    ['markdownPreview', 'preview']
+  ])('a broken %s tab breaks alone, and the next file in it shows again', (component, kind) => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    renderInApp()
+    const Panel = captured.components![component] as ComponentType<Record<string, unknown>>
+    const { rerender } = render(<Panel params={{ filePath: '/project/bad.md' }} />)
+    expect(screen.queryByText(/of \/project/)).toBeNull()
+    rerender(<Panel params={{ filePath: '/project/good.md' }} />)
+    expect(screen.getByText(`${kind} of /project/good.md`)).toBeInTheDocument()
+    quiet.mockRestore()
   })
 
   it('registers the browser panel, its tab and the New browser tab tool, and mounts the browser events once', () => {

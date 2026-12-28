@@ -11,7 +11,7 @@ Select text in the editor, or an element in a preview's Select mode, then use it
 
 ## Send a prompt from the editor
 
-1. Select the text to discuss or change.
+1. In the [source code tab](../reference/editor.md#source-code-tab), select the text to discuss or change. From a preview of a text file, **Open as source** takes you there.
 2. Right-click the selection.
 3. Select **Explain**, **Ask**, **Change**, **Prompt**, or **Visualize**.
 4. If a dialog opens, type your instruction and select **Send**, or press <kbd>⌘Enter</kbd> / <kbd>Ctrl+Enter</kbd>.

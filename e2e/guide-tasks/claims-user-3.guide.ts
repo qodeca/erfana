@@ -96,7 +96,7 @@ test.describe('Bold or sidebar (keyboard-shortcuts.md)', () => {
   }) => {
     const tree = byTestId(window, TEST_IDS.PROJECT_TREE)
     await window.getByText('doc.md', { exact: true }).first().click()
-    await window.getByTitle('Editor Only', { exact: true }).first().click()
+    await window.getByRole('button', { name: 'Open as source', exact: true }).click()
     const editor = window.getByRole('textbox', { name: /editor/i }).first()
     await expect(editor).toBeAttached({ timeout: 15_000 })
     await editor.focus()

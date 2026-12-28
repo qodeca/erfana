@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Benchmark: how the Markdown live preview behaves while the user types.
+ * Benchmark: typing in the source code tab of a large Markdown file, with its preview tab open behind it.
  *
  * Not a test – it asserts only that the run was valid (the typed text reached
- * the preview) and records numbers. It is excluded from the normal e2e run and
+ * the document) and records numbers. It is excluded from the normal e2e run and
  * runs only through the env-gated `bench` project:
  *
  * ```sh
@@ -13,8 +13,8 @@
  * ```
  *
  * Each run launches a fresh app on a fresh project holding a deterministic
- * ~3,000-line document (`fixtures/previewBenchDocument.ts`), opens it in split
- * view, waits until the window is quiet, then types 50 characters into Monaco at
+ * ~3,000-line document (`fixtures/previewBenchDocument.ts`), opens its
+ * preview and then its source code tab, waits until the window is quiet, then types 50 characters into Monaco at
  * a fixed cadence and records:
  *
  * - **per keystroke**: the Event Timing API's input-to-next-paint duration for
@@ -121,10 +121,10 @@ for (let run = 1; run <= RUNS; run++) {
     const firstRender = openSamples[0] ?? null
     const lastOpenRender = openSamples[openSamples.length - 1] ?? null
 
-    await panel.setViewMode('split')
-    await monaco.waitForReady()
     // Every diagram rendered = the expensive one-off work is over.
     await expect(panel.previewPane().locator('.mermaid-diagram svg')).toHaveCount(MERMAID_COUNT, { timeout: 60_000 })
+    await panel.openAsSource()
+    await monaco.waitForReady()
 
     // Wait for a quiet main thread – a condition, polled in the page, not a sleep.
     await page.evaluate(
@@ -212,11 +212,11 @@ for (let run = 1; run <= RUNS; run++) {
     const typingWallMs = Date.now() - typingStart
 
     // The run is valid once every keystroke the editor kept has reached the
-    // state the preview renders. Keystrokes can be LOST (the editor briefly
+    // document's state. Keystrokes can be LOST (the editor briefly
     // rolls back to an older buffer under main-thread load and the cursor jumps
     // to the end of the file), so the count of characters that arrived is a
     // result, not a precondition.
-    await expect(panel.previewPane()).toContainText('Typing anchor paragraph. t', { timeout: 30_000 })
+    await expect.poll(readChars, { timeout: 30_000 }).toBeGreaterThan(charsBefore)
     // Let deferred work (link checks, Mermaid, scroll map) finish inside the window.
     await page.evaluate(
       (quietMs) =>
@@ -240,14 +240,14 @@ for (let run = 1; run <= RUNS; run++) {
     )
 
     const charsAfter = await readChars()
-    const typedIntact = (await panel.previewPane().textContent())?.includes(`Typing anchor paragraph. ${TYPED}`) ?? false
-
     const report = await page.evaluate(() => {
       window.__erfanaBench?.stop()
       return window.__erfanaBench?.report() ?? null
     })
     expect(report).not.toBeNull()
     const r = report as RecorderReport
+    await panel.openPreview()
+    const typedIntact = (await panel.previewPane().textContent())?.includes(`Typing anchor paragraph. ${TYPED}`) ?? false
 
     // Per keystroke: the longest Event Timing entry carrying that key's
     // interactionId (keydown/keypress/keyup share one). Keys with no entry

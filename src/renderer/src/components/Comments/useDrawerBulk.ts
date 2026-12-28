@@ -20,12 +20,13 @@
  *
  * @module components/Comments/useDrawerBulk
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { showGlobalToast } from '../Toast/toastService'
 import type { CommentBulkChange, CommentBulkRequest, CommentBulkResult, CommentBulkSettled } from '../../../../shared/ipc/comment-common-schema'
 import type { CommentIdentitySettings } from '../../../../shared/ipc/global-settings-schema'
 import { useCommentDirtyGuard } from '../../hooks/useCommentDirtyGuard'
 import { useLatestRef } from '../../hooks/useLatestRef'
+import { checkSourceTabs } from '../../services/comments/sourceTabCheck'
 import type { CommentListState } from '../../stores/usePreviewCommentStore'
 import { bulkFiles, bulkItems, bulkOutcome, settleBulkFile, type BulkItem, type BulkToast } from './commentBulk'
 import { MD_SURFACE_COPY } from './commentCopyWords'
@@ -95,6 +96,23 @@ export function useDrawerBulk(list: CommentListState, filter: DrawerFilter, host
   const reviewItems = useMemo(() => (step === null ? [] : bulkItems(files, step.change, words)), [files, step, words])
   const review = step !== null && reviewItems.length > 0 && paused === null ? { ...step, items: reviewItems } : null
 
+  /**
+   * The path of every file a run wrote, by its key. The list may show other files by the time a
+   * write ends, and `lastRunRef` is empty once the review is opened again.
+   */
+  const writtenPathsRef = useRef(new Map<string, string>())
+  /** Writes ended: the files' source code tabs and the list both show the text from before them. */
+  const readAgain = useCallback(
+    (fileKeys: Iterable<string>) => {
+      for (const fileKey of fileKeys) {
+        const filePath = writtenPathsRef.current.get(fileKey)
+        if (filePath !== undefined) checkSourceTabs(filePath)
+      }
+      relist()
+    },
+    [relist]
+  )
+
   const onSettled = host?.onSettled
   useEffect(
     () =>
@@ -108,9 +126,9 @@ export function useDrawerBulk(list: CommentListState, filter: DrawerFilter, host
           // The changed-file note only for the file that just ended, so an earlier one is not repeated.
           if (outcome.changed !== null && outcome.changed.fileKey === event.fileKey) toast(outcome.changed.toast)
         }
-        relist()
+        readAgain([event.fileKey])
       }),
-    [onSettled, relist, wordsRef]
+    [onSettled, readAgain, wordsRef]
   )
 
   const reviewing = review !== null && !review.askName
@@ -131,14 +149,17 @@ export function useDrawerBulk(list: CommentListState, filter: DrawerFilter, host
     if (review === null || host === undefined) return
     setBusy(true)
     const { items, change: running } = review
-    const result = await host.run({ change: running, files: bulkFiles(items) })
+    const request = bulkFiles(items)
+    const runKeys = new Set(request.map(file => file.fileKey))
+    for (const file of files) if (runKeys.has(file.fileKey)) writtenPathsRef.current.set(file.fileKey, file.filePath)
+    const result = await host.run({ change: running, files: request })
     setBusy(false)
     lastRunRef.current = { change: running, items, result }
     const outcome = bulkOutcome(running, items.length, result, items, words)
     toast(outcome.summary)
     if (outcome.changed !== null) toast(outcome.changed.toast)
     backToDrawer()
-    relist()
+    readAgain(runKeys)
   }
 
   return {

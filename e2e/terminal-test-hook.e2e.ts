@@ -15,14 +15,17 @@ test.describe('terminal test hook', () => {
 
     expect(await page.evaluate(() => (window.api as Api).testHooks.enabled)).toBe(true)
 
-    const viaHook = await page.evaluate(async () => {
-      const listed = await (window.api as Api).terminal.list()
-      const id = listed.success ? listed.terminals[0]?.id : undefined
-      return id ? (window.__erfanaTest?.terminalText(id) ?? null) : null
-    })
-    const screen = await terminalPage.readScreen()
+    // Two reads of one screen: the shell can draw its prompt again between them, when the first fit changes the size
+    await expect(async () => {
+      const viaHook = await page.evaluate(async () => {
+        const listed = await (window.api as Api).terminal.list()
+        const id = listed.success ? listed.terminals[0]?.id : undefined
+        return id ? (window.__erfanaTest?.terminalText(id) ?? null) : null
+      })
+      const screen = await terminalPage.readScreen()
 
-    expect(viaHook).not.toBeNull()
-    expect(viaHook).toBe(screen.lines.join('\n'))
+      expect(viaHook).not.toBeNull()
+      expect(viaHook).toBe(screen.lines.join('\n'))
+    }).toPass({ timeout: 10_000 })
   })
 })

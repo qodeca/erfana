@@ -8,6 +8,7 @@
  * reference/html-preview.md, reference/troubleshooting.md.
  */
 
+import { TEST_IDS } from '../../../src/renderer/src/constants/testids'
 import { expect, test, type Page } from '@playwright/test'
 import { launch, openProject, type Capture } from '../lib/app'
 import { ProjectTreePage } from '../../../e2e/pages/project-tree.page'
@@ -57,7 +58,13 @@ test('html-preview', async () => {
     await shot(cap, 'html-preview/live-page', { crop: previewPanel(page), pad: 0, native: true })
     const bar = page.locator('.erf-band__bar').filter({ visible: true })
     await expect(bar).toBeVisible()
+    // The whole toolbar: in a narrow panel some buttons hide, so the terminal makes room for this one.
+    const terminalButton = page.getByTestId(TEST_IDS.ACTIVITY_BAR_BTN_TERMINAL)
+    await terminalButton.click()
+    await expect(page.getByTestId('preview-band-export-pdf').filter({ visible: true })).toBeVisible()
     await shot(cap, 'html-preview/toolbar', { crop: bar, pad: 6, native: true })
+    await terminalButton.click()
+    await expect(page.getByTestId(TEST_IDS.TERMINAL_INSTANCE)).toBeVisible()
 
     await openPage(cap, 'site/partners.html')
     const band = page.locator('.erf-band').filter({ visible: true })

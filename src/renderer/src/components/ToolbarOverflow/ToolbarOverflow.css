@@ -89,6 +89,14 @@
   gap: inherit;
 }
 
+/* Words that come and go: useToolbarOverflow counts them at this min-width, so
+   they are cut before a button moves. */
+.erf-toolbar-overflow__pinned--yields {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
 /* A separator travels inside its button's slot, so it moves with the button. */
 .erf-toolbar-overflow__slot--separated {
   align-items: center;

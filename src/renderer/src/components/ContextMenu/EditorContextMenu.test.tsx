@@ -447,6 +447,45 @@ describe('EditorContextMenu Component', () => {
     })
   })
 
+  describe('Prompts that send at once, and Visualize', () => {
+    it('Explain opens no dialog: it sends the selection and closes the menu', async () => {
+      const onClose = vi.fn()
+      renderWithProvider(<EditorContextMenu {...defaultProps} startLine={3} endLine={7} onClose={onClose} />)
+      await userEvent.click(screen.getByText('Explain'))
+
+      await waitFor(() => expect(panelUtils.executePromptTemplate).toHaveBeenCalledExactlyOnceWith('editor-explain', expect.objectContaining({ selectedText: 'const foo = "bar"', fileRef: '@/test/code.ts:3-7' })))
+      expect(mockShowPrompt).not.toHaveBeenCalled()
+      expect(onClose).toHaveBeenCalled()
+    })
+
+    it('Visualize sends the picked diagram type apart from the words', async () => {
+      answerWith(JSON.stringify({ text: 'only the login', dropdown: 'sequenceDiagram' }))
+      renderWithProvider(<EditorContextMenu {...defaultProps} />)
+      await userEvent.click(screen.getByText('Visualize'))
+
+      await waitFor(() => expect(panelUtils.executePromptTemplate).toHaveBeenCalledWith('editor-visualize', expect.objectContaining({ userInput: 'only the login', diagramType: 'sequenceDiagram' }), { showToast: false }))
+    })
+
+    it('Visualize without words sends the diagram type alone', async () => {
+      answerWith(JSON.stringify({ text: '', dropdown: 'flowchart' }))
+      renderWithProvider(<EditorContextMenu {...defaultProps} />)
+      await userEvent.click(screen.getByText('Visualize'))
+
+      await waitFor(() => expect(panelUtils.executePromptTemplate).toHaveBeenCalledWith('editor-visualize', expect.objectContaining({ userInput: undefined, diagramType: 'flowchart' }), { showToast: false }))
+    })
+
+    it('Visualize sends nothing when the answer of its dialog cannot be read', async () => {
+      renderWithProvider(<EditorContextMenu {...defaultProps} />)
+      await userEvent.click(screen.getByText('Visualize'))
+      await waitFor(() => expect(mockShowPrompt).toHaveBeenCalled())
+
+      // `null` closes the dialog: there is no text of the user's to correct.
+      expect(await mockShowPrompt.mock.calls[0][0].send('not json')).toBeNull()
+      await waitFor(() => expect(mockLogger.error).toHaveBeenCalledWith(expect.stringContaining('Failed to parse dropdown result'), expect.any(Error)))
+      expect(panelUtils.executePromptTemplate).not.toHaveBeenCalled()
+    })
+  })
+
   describe('Dialog Cancellation', () => {
     it('should not execute prompt when user cancels', async () => {
       const user = userEvent.setup()

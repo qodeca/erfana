@@ -85,6 +85,7 @@ function setupMockApi(): void {
       readDirectory: vi.fn(async ({ dirPath }: { dirPath: string }) =>
         dirPath === P ? rootListing() : (listing[dirPath]?.() ?? [])
       ),
+      onOpenProjectCommand: () => () => {},
       onProjectChanged: vi.fn((cb: typeof onProjectChanged) => {
         onProjectChanged = cb
         return () => {}

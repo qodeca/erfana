@@ -258,7 +258,7 @@ export function NewCommentView({
     // the write settles, which for a pending answer is after the answer.
     const write = trackCommentWrite(
       { panelId: request.panelId, op: 'add', draftToken, text: result.text },
-      { file, draftKey: key, release: guard.holdForWrite() }
+      { file, filePath: request.file.filePath, draftKey: key, release: guard.holdForWrite() }
     )
     let answer: CommentSaveResult
     try {

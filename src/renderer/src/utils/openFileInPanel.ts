@@ -29,8 +29,8 @@
 import type { DockviewApi, DockviewPanelRenderer, IDockviewPanel } from 'dockview'
 
 import type { FilePanelKind } from '../../../shared/ipc/preview-types'
+import { defaultPanelKind } from './fileKinds'
 import { getBasename, pathsEqual, sanitizeFilePath, stablePathDigest } from './fileUtils'
-import { isImageFile } from './imageUtils'
 import { logger } from './logger'
 import { useProjectStore } from '../stores/useProjectStore'
 
@@ -63,6 +63,7 @@ const PANEL_KIND_DESCRIPTORS: Record<
   }
 > = {
   editor: { idPrefix: 'editor', component: 'editor', tabComponent: 'editorTab' },
+  markdown: { idPrefix: 'markdown', component: 'markdownPreview', tabComponent: 'markdownTab' },
   image: { idPrefix: 'image', component: 'imageViewer', tabComponent: 'imageTab' },
   // NOTE: `htmlPreview` / `htmlPreviewTab` are registered by
   // `EditorAreaSplitPanel` (issue #74, work item 80). Keep these two ids in
@@ -81,7 +82,8 @@ export interface OpenFileInPanelOptions {
    * Extra params merged into the panel params (e.g. `initialLine`,
    * `initialColumn`, or a preview's `linkMode`). Applied to a NEW panel only: a
    * reused panel keeps its own, which is how a reused preview tab keeps its
-   * link mode (part 3 §3.3).
+   * link mode (part 3 §3.3). The one exception is `initialLine`: a source code
+   * tab that takes focus on reuse goes to that line.
    */
   params?: Record<string, unknown>
   /**
@@ -98,8 +100,9 @@ export interface OpenFileInPanelOptions {
   /**
    * The kind of panel to open.
    *
-   * When omitted the kind is derived synchronously from the extension –
-   * `image` for image files, `editor` for everything else. It is **never**
+   * When omitted the kind is derived synchronously from the extension
+   * (`defaultPanelKind`): `image` for image files, `markdown` for Markdown,
+   * `editor` (the source code tab) for everything else. It is **never**
    * `preview` by derivation: a `.html` file only opens as a running preview
    * once {@link resolvePanelKind} has awaited the async eligibility check, and
    * that resolver passes `kind: 'preview'` here explicitly.
@@ -144,7 +147,7 @@ export interface OpenFileInPanelOptions {
  * @param kind - The resolved panel kind.
  * @param filePath - Absolute path to the file.
  * @param variant - Which variant of the id; `0` (the default) is the plain id.
- * @returns `preview-…` / `image-…` / `editor-…` followed by the sanitized path,
+ * @returns `preview-…` / `image-…` / `markdown-…` / `editor-…` followed by the sanitized path,
  *   shortened past the budget to a 150-character head plus a 16-character digest,
  *   then `-v<n>` for a variant above 0.
  */
@@ -165,8 +168,8 @@ const PANEL_ID_PATH_BUDGET = 180
 const PANEL_ID_PATH_KEEP = 150
 
 /**
- * Builds the dockview panel id for a file, choosing between the image viewer
- * and the editor purely from the extension.
+ * Builds the dockview panel id of the tab a file opens in on a plain click,
+ * purely from the extension. For its source code tab: {@link getSourcePanelId}.
  *
  * **This function is deliberately kind-free** – it never returns a `preview-`
  * id. Both of its call sites (a rename close-out and a markdown/doc export
@@ -182,16 +185,22 @@ const PANEL_ID_PATH_KEEP = 150
  * path too, and watches are subscriber-counted.
  *
  * @param filePath - Absolute path to the file.
- * @returns `image-…` for image files, `editor-…` otherwise.
+ * @returns `image-…` for image files, `markdown-…` for Markdown, `editor-…` otherwise.
  *
  * @example
  * ```ts
  * getFilePanelId('/proj/logo.PNG')  // 'image-<hash>'
- * getFilePanelId('/proj/notes.md')  // 'editor-<hash>'
+ * getFilePanelId('/proj/notes.md')  // 'markdown-<hash>'
+ * getFilePanelId('/proj/main.py')   // 'editor-<hash>'
  * ```
  */
 export function getFilePanelId(filePath: string): string {
-  return buildPanelId(isImageFile(filePath) ? 'image' : 'editor', filePath)
+  return buildPanelId(defaultPanelKind(filePath), filePath)
+}
+
+/** The panel id of a file's source code tab, whatever its type previews as. */
+export function getSourcePanelId(filePath: string): string {
+  return buildPanelId('editor', filePath)
 }
 
 /**
@@ -295,7 +304,7 @@ function mintPreviewPanelId(dockviewApi: DockviewApi, filePath: string): string 
  * Opens a file in the right panel type, reusing an existing tab when there is one.
  *
  * Without a `kind` option the routing is synchronous: images open in the image
- * viewer, everything else in the Markdown editor. To open a `.html` file as a
+ * viewer, Markdown in its preview, everything else in the source code tab. To open a `.html` file as a
  * running preview, callers first await {@link resolvePanelKind} (which performs
  * the async eligibility check) and pass the resolved `kind: 'preview'` here.
  * Newly created panels are registered with the project store so they are
@@ -345,10 +354,10 @@ export function openFileInPanel(
   }
 
   // Resolve the kind once. When the caller supplied one (the async preview
-  // path, or an explicit "Open as source") we trust it; otherwise derive
-  // image-vs-editor from the extension – `isImageFile` runs at most once, so
-  // the id prefix, the component and the tab component cannot drift apart.
-  const kind: FilePanelKind = kindOption ?? (isImageFile(filePath) ? 'image' : 'editor')
+  // path, or an explicit "Open as source") we trust it; otherwise derive it
+  // from the extension, once, so the id prefix, the component and the tab
+  // component cannot drift apart.
+  const kind: FilePanelKind = kindOption ?? defaultPanelKind(filePath)
   const descriptor = PANEL_KIND_DESCRIPTORS[kind]
 
   // One file, one preview tab – and the tab that shows it may carry another
@@ -359,7 +368,13 @@ export function openFileInPanel(
       : dockviewApi.getPanel(buildPanelId(kind, filePath))
   if (existing) {
     existing.api.setActive()
-    if (focusOnReuse) existing.group.focus()
+    if (focusOnReuse) {
+      existing.group.focus()
+      // A new object each time, so the same line asked for twice is shown twice
+      if (kind === 'editor' && params.initialLine !== undefined) {
+        existing.api.updateParameters({ jump: { line: params.initialLine, column: params.initialColumn } })
+      }
+    }
     logger.info('Activated existing panel', { filePath, panelId: existing.id })
     return existing
   }
@@ -386,4 +401,16 @@ export function openFileInPanel(
   logger.info('Opened new panel', { filePath, panelId })
 
   return panel
+}
+
+/** "Open as source": the file's text in the source code tab, whatever it previews as. */
+export function openAsSource(
+  dockviewApi: DockviewApi | undefined,
+  filePath: string,
+  line?: number
+): IDockviewPanel | undefined {
+  return openFileInPanel(dockviewApi, filePath, {
+    kind: 'editor',
+    ...(line === undefined ? {} : { params: { initialLine: line } })
+  })
 }

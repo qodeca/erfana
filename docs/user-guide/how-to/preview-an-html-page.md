@@ -12,8 +12,8 @@ Open an HTML file to run its page in Erfana. Approve a remote host only when you
 ## Open and navigate a page
 
 1. Select an HTML file in the project tree. It opens as a running page.
-2. To see the code instead, right-click the file and choose **Open as source**.
-3. Use the preview toolbar: **Back**, **Find**, **Open in default browser** and **Export to PDF**.
+2. To see or edit the code, select **Open as source**, the last button of the preview toolbar. The same item is in the file's right-click menu in the project tree.
+3. Use the other toolbar buttons: **Back**, **Find**, **Open in default browser** and **Export to PDF**.
 4. For a remote host, select the blocked count in the toolbar, such as **1 blocked · 0 allowed**. Then select **Allow**, and **Confirm** only after reviewing the host.
 
 ![Screenshot of a live HTML page in the preview.](../images/html-preview/live-page.png)

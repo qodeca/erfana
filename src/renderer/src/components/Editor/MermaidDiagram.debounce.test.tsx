@@ -61,25 +61,17 @@ describe('MermaidDiagram redraw scheduling', () => {
     expect(initialize.mock.invocationCallOrder[0]).toBeLessThan(renderMock.mock.invocationCallOrder[0])
   })
 
-  it('labels the rendered event with the drawn line range, and a range shift alone does not redraw', async () => {
-    const seen: Array<{ startLine?: number; endLine?: number }> = []
-    const onRendered = (e: Event) => seen.push((e as CustomEvent).detail)
-    document.addEventListener('mermaid:rendered', onRendered)
-    try {
-      const { rerender } = render(<MermaidDiagram code="graph TD; A-->B" startLine={3} endLine={5} />)
-      await flush()
-      expect(seen).toEqual([{ startLine: 3, endLine: 5, ok: true }])
+  it('a range shift alone does not redraw', async () => {
+    const { rerender } = render(<MermaidDiagram code="graph TD; A-->B" startLine={3} endLine={5} />)
+    await flush()
 
-      // An edit above the diagram moves it down without changing its source
-      rerender(<MermaidDiagram code="graph TD; A-->B" startLine={4} endLine={6} />)
-      await act(async () => {
-        vi.advanceTimersByTime(MERMAID_IDLE_DELAY_MS)
-      })
-      await flush()
-      expect(renderMock).toHaveBeenCalledTimes(1)
-    } finally {
-      document.removeEventListener('mermaid:rendered', onRendered)
-    }
+    // An edit above the diagram moves it down without changing its source
+    rerender(<MermaidDiagram code="graph TD; A-->B" startLine={4} endLine={6} />)
+    await act(async () => {
+      vi.advanceTimersByTime(MERMAID_IDLE_DELAY_MS)
+    })
+    await flush()
+    expect(renderMock).toHaveBeenCalledTimes(1)
   })
 
   it('redraws once, with the latest source, after edits pause', async () => {
@@ -118,23 +110,6 @@ describe('MermaidDiagram redraw scheduling', () => {
       releaseFirst({ svg: '<svg data-code="old"></svg>' })
     })
     expect(container.querySelector('.mermaid-diagram svg')?.getAttribute('data-code')).toBe('new')
-  })
-
-  it('reports the line range of the source it drew, not of a newer pending one', async () => {
-    const seen: Array<{ startLine?: number }> = []
-    const { container, rerender } = render(<MermaidDiagram code="A" startLine={10} endLine={12} />)
-    container.addEventListener('mermaid:rendered', (e) => seen.push((e as CustomEvent).detail))
-    await flush()
-
-    // Lines move (text added above) and the code changes: both wait together.
-    rerender(<MermaidDiagram code="B" startLine={20} endLine={22} />)
-    await act(async () => {
-      vi.advanceTimersByTime(MERMAID_IDLE_DELAY_MS)
-    })
-    await flush()
-
-    expect(seen.at(-1)).toMatchObject({ startLine: 20, endLine: 22 })
-    expect(renderMock).toHaveBeenLastCalledWith(expect.any(String), 'B')
   })
 
   it('is busy for a preview flush until the latest source is drawn, and redraws at once on flush', async () => {

@@ -6,10 +6,13 @@
  * settles"; review finding H1).
  */
 import { renderHook, act } from '@testing-library/react'
+import type { DockviewApi } from 'dockview'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
 import type { CommentSaveRequest } from '../../../../shared/ipc/preview-comment-schema'
+import { editorSaveRegistry } from '../../services/editorSaveRegistry'
 import { commentDrafts } from '../../stores/usePreviewCommentStore'
+import { useProjectStore } from '../../stores/useProjectStore'
 import { DRAFT_TOKEN, installCommentsBridge, type FakeCommentsBridge } from '../Panels/HtmlPreviewPanel/comments/__test-helpers__/commentTestKit'
 import {
   PENDING_WRITE_MAX_MS,
@@ -67,6 +70,41 @@ describe('commentPendingWrites', () => {
     write.answered({ ok: true, threadKey: 't9' })
     expect(release).toHaveBeenCalledTimes(1)
     expect(isCommentWritePending(PANEL, DRAFT_TOKEN)).toBe(false)
+  })
+
+  describe('the source code tabs of the written file', () => {
+    const FILE = '/project/index.html'
+    const checkDisk = vi.fn()
+    const otherCheckDisk = vi.fn()
+    const tabOf = (id: string, filePath: string) => ({ id, params: { filePath }, view: { contentComponent: 'editor' } })
+
+    beforeEach(() => {
+      const noSave = { save: async () => false, hasConflict: () => false, holdAutosave: () => () => {} }
+      editorSaveRegistry.register('editor-index', { ...noSave, checkDisk })
+      editorSaveRegistry.register('editor-about', { ...noSave, checkDisk: otherCheckDisk })
+      const panels = [tabOf('editor-index', FILE), tabOf('editor-about', '/project/about.html')]
+      useProjectStore.setState({ dockviewApi: { panels } as unknown as DockviewApi })
+    })
+    afterEach(() => {
+      expect(otherCheckDisk, 'a tab of another file').not.toHaveBeenCalled()
+      editorSaveRegistry.reset()
+      useProjectStore.setState({ dockviewApi: null })
+      vi.clearAllMocks()
+    })
+
+    it('look at the disk once main answered, not before', () => {
+      const write = trackCommentWrite(REPLY, { file: 'index.html', filePath: FILE })
+      expect(checkDisk).not.toHaveBeenCalled()
+      write.answered({ ok: true, threadKey: 't1' })
+      expect(checkDisk).toHaveBeenCalledTimes(1)
+    })
+
+    it('look at the disk when a write answered "still saving" lands, not at that answer', () => {
+      trackCommentWrite(REPLY, { file: 'index.html', filePath: FILE }).answered(PENDING)
+      expect(checkDisk).not.toHaveBeenCalled()
+      fake.emitSettled({ panelId: PANEL, op: 'reply', threadKey: 't1', ok: true })
+      expect(checkDisk).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('H1 a pending answer keeps the hold until main says the write landed – then clears the draft and tells the listeners', () => {

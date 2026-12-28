@@ -36,12 +36,12 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S1.3 | 2 | Agent | any | Click the folder `docs`, then **Create new markdown file**. Type `in-docs.md` and press <kbd>Enter</kbd>. | The dialog says **in /docs**, and `docs/in-docs.md` is on the disk |
 | TREE-S1.4 | 2 | Agent | any | Click `docs`, then **Create new folder**. Type `sub` and press <kbd>Enter</kbd>. | `docs/sub` is in the tree and on the disk |
 | TREE-S1.5 | 1 | Agent | any | Click **Create new markdown file**, type `README.md` and press <kbd>Enter</kbd>. | The dialog stays open and says **A file with this name already exists**. `cat README.md` prints `# Tree test` |
-| TREE-S1.6 | 2 | Agent | any | Start the echo agent. Click **Import a file**, choose `~/erfana-manual/outside/table.pdf`, click **Import**, wait for **Import complete** and click **Done**. | `import/table.md` is in the tree, and on the disk it contains `A table for the import test` |
+| TREE-S1.6 | 2 | Agent | any | Start the echo agent. Click **Import a file**, choose `.local/erfana-manual/outside/table.pdf`, click **Import**, wait for **Import complete** and click **Done**. | `import/table.md` is in the tree, and on the disk it contains `A table for the import test` |
 | TREE-S1.7 | 2 | Agent | any | Click the funnel (**Show Filter Options**) in the panel header, then **Markdown only**. | `README.md` shows; `page.html`, `server.key` and `run.log` do not. The header says **Markdown only**. **Undo:** click **All files** |
 | TREE-S1.8 | 2 | Agent | any | Turn **Markdown only** on, as in TREE-S1.7. Restart Erfana. | The header still says **Markdown only**, and `page.html` does not show. **Undo:** click **All files** |
 | TREE-S1.9 | 3 | Agent | any | Turn **Markdown only** on and open the project `no-md`. | The panel says **No markdown files found**. **Undo:** click **All files** |
 | TREE-S1.10 | 3 | Agent | any | Click the funnel, click **All files** and press <kbd>→</kbd>, then <kbd>←</kbd>. Look after each key. | **Markdown only** is on after the first key, **All files** after the second, and the text **Markdown only** in the header is gone |
-| TREE-S1.11 | 2 | Agent | any | Open the folder `docs`. Shell: `cd ~/erfana-manual/tree-test && echo x > docs/agent.md`. Wait 3 seconds and look. Then `cd ~/erfana-manual/tree-test && rm docs/agent.md`. Wait 3 seconds. | `agent.md` shows in `docs`, then goes away, both without **Refresh** |
+| TREE-S1.11 | 2 | Agent | any | Open the folder `docs`. Shell: `cd .local/erfana-manual/tree-test && echo x > docs/agent.md`. Wait 3 seconds and look. Then `cd .local/erfana-manual/tree-test && rm docs/agent.md`. Wait 3 seconds. | `agent.md` shows in `docs`, then goes away, both without **Refresh** |
 
 ## TREE-S2 – Open files and find your place
 
@@ -54,9 +54,9 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S2.3 | 3 | Agent | any | **After TREE-S2.2.** Click the tab `README.md`. | `docs` and `deep` close again, and `README.md` is underlined |
 | TREE-S2.4 | 2 | Agent | any | Read the tooltip of the warning icon before `.env.example`, then of the one before `server.key`. | Each says **Sensitive file - may contain credentials** |
 | TREE-S2.5 | 2 | Agent | any | Zoom into the row `link.md`. | A chain link icon is before its name. `README.md` has none |
-| TREE-S2.6 | 2 | Agent | any | Right-click `page.html` and click **Open as source**. | A tab with the text `<!doctype html>` opens in the editor |
+| TREE-S2.6 | 2 | Agent | any | Right-click `page.html` and click **Open as source**. | A tab with the icon `<>` shows the text `<!doctype html>` |
 | TREE-S2.7 | 2 | Agent | any | Right-click `page.html` and click **Open in default browser**. | A page with the heading **Page** opens in the web browser of the system. **Undo:** close that browser tab |
-| TREE-S2.8 | 3 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && ls -a`. Then read the first level of the tree. | `ls` prints `.git` and `node_modules`. The tree shows neither |
+| TREE-S2.8 | 3 | Agent | any | Shell: `cd .local/erfana-manual/tree-test && ls -a`. Then read the first level of the tree. | `ls` prints `.git` and `node_modules`. The tree shows neither |
 
 ## TREE-S3 – Right-click menus, rename and reveal
 
@@ -65,14 +65,16 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | TREE-S3.1 | 2 | Agent | any | Restart Erfana, so that nothing is copied. Right-click the folder `docs`. | In order: **Cut**, **Copy**, **New File**, **New Folder**, **Rename**, **Import...**, **Delete**, **Reveal in Finder** / **Reveal in Explorer**. There is no **Paste** |
-| TREE-S3.2 | 2 | Agent | any | Restart Erfana, so that nothing is copied. Right-click `README.md`. | In order: **Cut**, **Copy**, **Rename**, **Delete**, **Reveal in Finder** / **Reveal in Explorer** |
+| TREE-S3.2 | 2 | Agent | any | Restart Erfana, so that nothing is copied. Right-click `README.md`. | In order: **Open as source**, **Cut**, **Copy**, **Rename**, **Delete**, **Reveal in Finder** / **Reveal in Explorer** |
 | TREE-S3.3 | 2 | Agent | any | Right-click `page.html`. | **Open as source** and **Open in default browser** are the first two items |
+| TREE-S3.20 | 1 | Agent | any | Right-click `README.md` and click **Open as source**. | A tab with the icon `<>` shows `# Tree test` with line numbers |
+| TREE-S3.21 | 2 | Agent | any | Shell: `cd .local/erfana-manual/tree-test && printf PK > pack.zip && echo a=1 > plain.toml`. Right-click `pack.zip`, close the menu, then right-click `plain.toml`. | The menu of `plain.toml` starts with **Open as source**. The menu of `pack.zip` does not have it |
 | TREE-S3.4 | 3 | Agent | any | Right-click the project folder's own row `tree-test`. Then right-click `docs`. | **Cut**, **Copy** and **Delete** show a shortcut for `docs` and none for `tree-test` |
-| TREE-S3.5 | 1 | Agent | any | Right-click the project folder's own row, click **Delete** and confirm. | An error message shows, and `ls ~/erfana-manual/tree-test` still prints `README.md` and `docs`. If the folder is gone: `npm run manual -- setup tree-test` |
+| TREE-S3.5 | 1 | Agent | any | Right-click the project folder's own row, click **Delete** and confirm. | An error message shows, and `ls .local/erfana-manual/tree-test` still prints `README.md` and `docs`. If the folder is gone: `npm run manual -- setup tree-test` |
 | TREE-S3.6 | 2 | Agent | any | **Batch.** Right-click `README.md`, click **Rename**, type `GUIDE.md`, press <kbd>Enter</kbd>. | The message says **Item renamed successfully**. `cat GUIDE.md` prints `# Tree test`, and `README.md` is gone from the disk |
 | TREE-S3.7 | 1 | Agent | any | Right-click `docs/a.md`, click **Rename**, type `b.md` and press <kbd>Enter</kbd>. | The dialog stays open and says **A file with this name already exists**. On the disk `docs/a.md` has `text a` and `docs/b.md` has `text b` |
 | TREE-S3.8 | 2 | Agent | any | Rename the folder `docs` to `papers` with its menu. | `docs` is gone from the disk, and `ls papers` prints `a.md`, `b.md`, `clash.md`, `deep`, `erfana-trash.md` and `run.log` |
-| TREE-S3.9 | 1 | Agent | any | Open `docs/a.md` and click **Editor Only**. Rename it in the tree to `a2.md`. Type a word in the old tab and wait 5 seconds. | The old tab shows **a.md (deleted)** and has the word. `ls docs` prints `a2.md` and no `a.md` |
+| TREE-S3.9 | 1 | Agent | any | Open `docs/a.md` as source. Rename it in the tree to `a2.md`. Type a word in the old tab and wait 5 seconds. | The old tab shows **a.md (deleted)** and has the word. `ls docs` prints `a2.md` and no `a.md` |
 | TREE-S3.10 | 2 | Agent | any | Right-click `docs`, click **New File**, type `from-menu` and press <kbd>Enter</kbd>. | `docs/from-menu.md` is on the disk |
 | TREE-S3.11 | 2 | Agent | any | Right-click `docs/a.md` and click **Reveal in Finder** / **Reveal in Explorer**. | The file manager shows the folder `docs` with `a.md` selected. **Undo:** close that window |
 | TREE-S3.12 | 3 | Agent | any | Make the window 700 px high. Right-click the lowest visible row. | All items from **Cut** to the **Reveal** item are inside the window. **Undo:** make the window 1400 × 900 |
@@ -94,14 +96,14 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S4.8 | 1 | Agent | any | Cut `docs/clash.md`, paste into `inbox` and click **Replace**. | `inbox/clash.md` has `clash from docs`, and `docs/clash.md` is gone |
 | TREE-S4.9 | 1 | Agent | any | Cut `docs/a.md`, paste into `docs` and click **Replace** in **Replace Item**. | An error message shows, and `cat docs/a.md` still prints `text a` |
 | TREE-S4.10 | 1 | Agent | any | Cut the folder `docs` and paste into `docs/deep`. | The error says **Cannot move a folder into its own subfolder**, and `git status --short` in `tree-test` prints nothing |
-| TREE-S4.11 | 2 | Agent | any | Copy the folder `docs` and paste into `inbox`. Shell: `cd ~/erfana-manual/tree-test && diff -r docs inbox/docs`. | `diff` prints nothing |
+| TREE-S4.11 | 2 | Agent | any | Copy the folder `docs` and paste into `inbox`. Shell: `cd .local/erfana-manual/tree-test && diff -r docs inbox/docs`. | `diff` prints nothing |
 | TREE-S4.12 | 2 | Agent | any | Focus the row `docs/a.md`. Press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, focus `inbox/clash.md` and press <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | `inbox/a.md` has `text a`: the copy goes to the folder of the focused file |
-| TREE-S4.13 | 2 | Agent | any | Open `docs/a.md` in **Editor Only**. Click the folder `docs`. Highlight `text` in the editor, press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, then <kbd>→</kbd> and <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | The editor shows `texttext a`. `ls docs` prints no new file |
-| TREE-S4.14 | 2 | Agent | any | Copy `docs/a.md`. Shell: `cd ~/erfana-manual/tree-test && rm docs/a.md`. Paste into `inbox`. | An error message shows, and `inbox/a.md` is not on the disk |
+| TREE-S4.13 | 2 | Agent | any | Open `docs/a.md` as source. Click the folder `docs`. Highlight `text` in the editor, press <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd>, then <kbd>→</kbd> and <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>. | The editor shows `texttext a`. `ls docs` prints no new file |
+| TREE-S4.14 | 2 | Agent | any | Copy `docs/a.md`. Shell: `cd .local/erfana-manual/tree-test && rm docs/a.md`. Paste into `inbox`. | An error message shows, and `inbox/a.md` is not on the disk |
 | TREE-S4.15 | 2 | Agent | any | **Batch.** Copy `link.md` and paste into `inbox`. | The warning **Symlink Copied** shows |
 | TREE-S4.16 | 1 | Agent | any | Cut the folder `pack` and paste into `inbox`, which has another `pack`. Read the dialog and press <kbd>Enter</kbd> as the first key. | The dialog said **A folder named "pack" already exists in the target folder. Do you want to replace it?** `pack/new.md` and `inbox/pack/only-here.md` are both still on the disk |
-| TREE-S4.17 | 1 | Agent | any | Cut the folder `pack`, paste into `inbox` and click **Replace**. Shell: `cd ~/erfana-manual/tree-test && ls inbox/pack`. | It prints only `new.md`. The old folder is replaced, not merged: `only-here.md` is deleted for good and is not in the Trash / Recycle Bin |
-| TREE-S4.18 | 1 | Agent | any | Cut the inner folder `nest/nest`, paste into the project folder's own row and click **Replace**. Shell: `cd ~/erfana-manual/tree-test && find . -name keep.md`. | The error says **Cannot replace "nest" because it contains the item you are moving**. The command prints one path: `keep.md` is not lost |
+| TREE-S4.17 | 1 | Agent | any | Cut the folder `pack`, paste into `inbox` and click **Replace**. Shell: `cd .local/erfana-manual/tree-test && ls inbox/pack`. | It prints only `new.md`. The old folder is replaced, not merged: `only-here.md` is deleted for good and is not in the Trash / Recycle Bin |
+| TREE-S4.18 | 1 | Agent | any | Cut the inner folder `nest/nest`, paste into the project folder's own row and click **Replace**. Shell: `cd .local/erfana-manual/tree-test && find . -name keep.md`. | The error says **Cannot replace "nest" because it contains the item you are moving**. The command prints one path: `keep.md` is not lost |
 | TREE-S4.19 | 1 | Agent | any | Copy the folder `pack` and paste into `inbox`. | `inbox/pack (1)/new.md` is on the disk, and `inbox/pack/only-here.md` is still there |
 
 ## TREE-S5 – Drag inside the tree
@@ -123,13 +125,13 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## TREE-S6 – Drop files from Finder or File Explorer
 
-**Start:** `tree-test` is open, `tree-test` and `outside` are reset, the filter is **All files**, `inbox` is open in the tree. A Finder / File Explorer window beside Erfana shows `~/erfana-manual/outside`. "Drop" means: drag from that window. **Covers:** TREE-07, TREE-08.
+**Start:** `tree-test` is open, `tree-test` and `outside` are reset, the filter is **All files**, `inbox` is open in the tree. A Finder / File Explorer window beside Erfana shows `.local/erfana-manual/outside`. "Drop" means: drag from that window. **Covers:** TREE-07, TREE-08.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | TREE-S6.1 | 2 | Agent | any | Drop `in1.md` onto `inbox`. | **Add files** says **Choose how to add "in1.md" to your project:** and offers **Move**, **Copy** and **Import** |
 | TREE-S6.2 | 1 | Agent | any | **After TREE-S6.1.** Click **Copy**. | `in1.md` is in `inbox` and still in `outside` |
-| TREE-S6.3 | 1 | Agent | any | Drop `in2.md` onto `inbox` and click **Move**. | A system box asks **Move "in2.md" into the project?** and names the folder `~/erfana-manual/outside`. The file is still in `outside` |
+| TREE-S6.3 | 1 | Agent | any | Drop `in2.md` onto `inbox` and click **Move**. | A system box asks **Move "in2.md" into the project?** and names a folder that ends with `erfana-manual/outside`. The file is still in `outside` |
 | TREE-S6.4 | 1 | Agent | any | **After TREE-S6.3.** Click **Cancel** in the system box. | `in2.md` is still in `outside` and not in `inbox` |
 | TREE-S6.15 | 1 | Agent | any | Drop `in2.md` onto `inbox` and click **Move**. In the system box press <kbd>Enter</kbd> as the first key. | The box closes. `in2.md` is still in `outside` and not in `inbox` |
 | TREE-S6.5 | 1 | Agent | any | Drop `in2.md` onto `inbox`, click **Move**, and click **Move** in the system box. | `cat inbox/in2.md` prints `two`, and `in2.md` is gone from `outside` |
@@ -154,7 +156,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S7.3 | 1 | Agent | any | Shell on macOS: `find ~/.Trash -name 'erfana-trash*'`, and count the lines. Right-click `docs/erfana-trash.md`, click **Delete**, then **Move to Trash** / **Move to Recycle Bin**. | The file is gone from `docs`. The same command prints one line more. If the system refuses the command, or on Windows, look for the file in the Trash / Recycle Bin window |
 | TREE-S7.4 | 1 | Person | any | **After TREE-S7.3.** Put the file back from the Trash / Recycle Bin. | `docs/erfana-trash.md` shows in the tree again and has the text `delete this file` |
 | TREE-S7.5 | 1 | Agent | any | Right-click the folder `erfana-trash-folder`, click **Delete**, read the dialog and click **Move to Trash** / **Move to Recycle Bin**. | **Delete Folder** said **“erfana-trash-folder” and everything in it**. The folder is gone from the project, and it is in the Trash / Recycle Bin with `one.md` and `two.md` |
-| TREE-S7.6 | 1 | Agent | any | Open `docs/b.md` in **Editor Only**. Delete it in the tree and confirm. Type a word in the tab and wait 5 seconds. | The tab shows **b.md (deleted)** and has the text and the word. `docs/b.md` is not on the disk |
+| TREE-S7.6 | 1 | Agent | any | Open `docs/b.md` as source. Delete it in the tree and confirm. Type a word in the tab and wait 5 seconds. | The tab shows **b.md (deleted)** and has the text and the word. `docs/b.md` is not on the disk |
 | TREE-S7.7 | 1 | Person | any | Copy `tree-test` to a network drive or into WSL and open the copy. Delete `docs/a.md` and confirm. In the second dialog click **Cancel**. | The second dialog was **Delete permanently?**, and `docs/a.md` is still there |
 | TREE-S7.8 | 1 | Person | any | In the same copy delete `docs/a.md`, confirm, and click **Delete permanently**. | `docs/a.md` is gone |
 | TREE-S7.9 | 2 | Agent | win | Terminal: `cd docs`. Delete the folder `docs` in the tree and confirm. | An error says **“docs” is in use – close the programs or terminals using it, then try again.** **Delete permanently?** does not show, and `docs` is still on the disk |
@@ -175,7 +177,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S8.7 | 1 | Agent | any | Open `docs` and focus `docs/a.md`. Press <kbd>⌘⌫</kbd> / <kbd>Delete</kbd>. | **Delete File** shows, with focus on **Cancel** |
 | TREE-S8.8 | 1 | Agent | any | Focus the row `tree-test` with <kbd>Home</kbd>. Press <kbd>⌘⌫</kbd> / <kbd>Delete</kbd>. | No dialog shows, and the project is still on the disk |
 | TREE-S8.9 | 1 | Agent | any | Right-click `README.md` and click **Rename**. Put the text cursor at the end of the name and press <kbd>⌘⌫</kbd> / <kbd>Delete</kbd>. | **Delete File** does not show, and `README.md` is still on the disk. Only the text in the field can change |
-| TREE-S8.10 | 2 | Agent | any | Click the folder `inbox`. Press <kbd>⇧⌘I</kbd> / <kbd>Ctrl+Shift+I</kbd>, choose `~/erfana-manual/outside/in1.md` and click **Copy** in **Add files**. | `cat inbox/in1.md` prints `one` |
+| TREE-S8.10 | 2 | Agent | any | Click the folder `inbox`. Press <kbd>⇧⌘I</kbd> / <kbd>Ctrl+Shift+I</kbd>, choose `.local/erfana-manual/outside/in1.md` and click **Copy** in **Add files**. | `cat inbox/in1.md` prints `one` |
 | TREE-S8.11 | 3 | Agent | any | Close and open the project, so that no folder is selected. Click `README.md` in the tree and press <kbd>⇧⌘I</kbd> / <kbd>Ctrl+Shift+I</kbd>. | No file dialog opens within 2 seconds |
 | TREE-S8.12 | 2 | Agent | any | Open `docs` and focus `docs/b.md`. Press <kbd>⌘⌫</kbd> / <kbd>Delete</kbd> and confirm. Press <kbd>↓</kbd>. | Focus is on a row of the tree near the old place, and the arrow moves it one row |
 | TREE-S8.13 | 2 | Agent | any | Focus `docs`. Press <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd>, press <kbd>↓</kbd> until **Rename** has focus, and press <kbd>Enter</kbd>. | The menu opened at the row, and **Rename Folder** shows with `docs` in the field |
@@ -187,34 +189,34 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | TREE-S9.1 | 2 | Agent | any | Read the bar under the tree. | `main` and **Clean** |
-| TREE-S9.2 | 2 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && echo x >> docs/a.md`. | `a.md` has the badge **M**, the folder `docs` has a dot, and the bar shows `M1` |
-| TREE-S9.3 | 2 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && echo x > docs/new.md`. | `new.md` has the badge **U**, and the bar shows `U1` |
-| TREE-S9.4 | 2 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && echo x >> docs/a.md`. Wait for `M1`. Terminal: `git commit --no-gpg-sign -am test`. | The badge of `a.md` goes away and the bar says **Clean** |
+| TREE-S9.2 | 2 | Agent | any | Shell: `cd .local/erfana-manual/tree-test && echo x >> docs/a.md`. | `a.md` has the badge **M**, the folder `docs` has a dot, and the bar shows `M1` |
+| TREE-S9.3 | 2 | Agent | any | Shell: `cd .local/erfana-manual/tree-test && echo x > docs/new.md`. | `new.md` has the badge **U**, and the bar shows `U1` |
+| TREE-S9.4 | 2 | Agent | any | Shell: `cd .local/erfana-manual/tree-test && echo x >> docs/a.md`. Wait for `M1`. Terminal: `git commit --no-gpg-sign -am test`. | The badge of `a.md` goes away and the bar says **Clean** |
 | TREE-S9.5 | 2 | Agent | any | Terminal: `git switch -c other`. | The bar shows `other` |
 | TREE-S9.6 | 2 | Agent | any | Terminal: `git switch --detach`. | The bar shows **HEAD (detached)** |
-| TREE-S9.9 | 2 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && rm docs/b.md`. | The bar shows `D1` |
-| TREE-S9.10 | 2 | Agent | any | Shell: `cd ~/erfana-manual/tree-test && echo x > docs/new2.md && git add docs/new2.md && git mv docs/a.md docs/moved.md`. | `new2.md` and `moved.md` have the badge **A**, and the bar shows `D1` and `A2`: Erfana shows a move as a deleted and an added file |
-| TREE-S9.11 | 2 | Agent | any | Shell, first line: `cd ~/erfana-manual/tree-test && git switch -c other && echo B > docs/a.md && git commit --no-gpg-sign -am b`. Second line: `cd ~/erfana-manual/tree-test && git switch main && echo A > docs/a.md && git commit --no-gpg-sign -am a && git merge other`. Open `docs/a.md` in **Editor Only**. | `a.md` has the badge **!**, `docs` has a dot, and the bar shows `!1`. The editor shows a line that starts with `<<<<<<<`. **Undo:** Shell: `cd ~/erfana-manual/tree-test && git merge --abort` |
+| TREE-S9.9 | 2 | Agent | any | Shell: `cd .local/erfana-manual/tree-test && rm docs/b.md`. | The bar shows `D1` |
+| TREE-S9.10 | 2 | Agent | any | Shell: `cd .local/erfana-manual/tree-test && echo x > docs/new2.md && git add docs/new2.md && git mv docs/a.md docs/moved.md`. | `new2.md` and `moved.md` have the badge **A**, and the bar shows `D1` and `A2`: Erfana shows a move as a deleted and an added file |
+| TREE-S9.11 | 2 | Agent | any | Shell, first line: `cd .local/erfana-manual/tree-test && git switch -c other && echo B > docs/a.md && git commit --no-gpg-sign -am b`. Second line: `cd .local/erfana-manual/tree-test && git switch main && echo A > docs/a.md && git commit --no-gpg-sign -am a && git merge other`. Open `docs/a.md` as source. | `a.md` has the badge **!**, `docs` has a dot, and the bar shows `!1`. The editor shows a line that starts with `<<<<<<<`. **Undo:** Shell: `cd .local/erfana-manual/tree-test && git merge --abort` |
 | TREE-S9.7 | 3 | Agent | any | Open the project `no-md`, which is not a git project. | There is no bar under the tree and no error message |
 | TREE-S9.8 | 3 | Agent | any | Open the project `git-many`. Read the tooltip of the warning icon in the bar. | **Too many changes - showing first 10,000 files** |
 
 ## TREE-S10 – Hidden, ignored and excluded files
 
-**Start:** Erfana runs, `tree-test` is closed and reset, the filter is **All files**. "Settings `X`" means: with the project closed, Shell: `cd ~/erfana-manual/tree-test && echo 'X' > .erfana/settings.json`, then open the project. **Covers:** TREE-15, TREE-16.
+**Start:** Erfana runs, `tree-test` is closed and reset, the filter is **All files**. "Settings `X`" means: with the project closed, Shell: `cd .local/erfana-manual/tree-test && echo 'X' > .erfana/settings.json`, then open the project. **Covers:** TREE-15, TREE-16.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | TREE-S10.1 | 2 | Agent | any | Settings `{"tree":{"hiddenPatterns":{"mode":"extend","patterns":["notes.tmp"]}}}` | The tree shows neither `notes.tmp` nor `node_modules`. `notes.tmp` is still on the disk |
 | TREE-S10.2 | 2 | Agent | any | Settings `{"tree":{"hiddenPatterns":{"mode":"replace","patterns":["notes.tmp"]}}}` | `node_modules` shows, and `notes.tmp` does not |
 | TREE-S10.3 | 3 | Agent | any | Settings `{"tree":{"hiddenPatterns":{"mode":"extend","patterns":["*.tmp"]}}}` | `notes.tmp` shows: hidden names are exact, and `*` is not a wildcard here |
-| TREE-S10.4 | 2 | Agent | any | Settings `{"watcher":{"ignoreList":{"mode":"extend","patterns":["quiet"]}}}`. Open the folder `quiet`. Shell: `cd ~/erfana-manual/tree-test && echo x > quiet/new.md`. Wait 10 seconds and look. Click **Refresh**. | `quiet/new.md` does not show before **Refresh**, and shows after it |
+| TREE-S10.4 | 2 | Agent | any | Settings `{"watcher":{"ignoreList":{"mode":"extend","patterns":["quiet"]}}}`. Open the folder `quiet`. Shell: `cd .local/erfana-manual/tree-test && echo x > quiet/new.md`. Wait 10 seconds and look. Click **Refresh**. | `quiet/new.md` does not show before **Refresh**, and shows after it |
 | TREE-S10.5 | 2 | Agent | any | Settings `{"files":{"exclude":["inbox","**/*.log"]}}`. Open `docs`. | `inbox`, `run.log` and `docs/run.log` are not in the tree. All three are on the disk |
-| TREE-S10.6 | 2 | Agent | any | Settings `{"files":{"exclude":["inbox"]}}`. Read the git status bar. Shell: `cd ~/erfana-manual/tree-test && echo x >> inbox/clash.md`. Wait 10 seconds. | `inbox` does not show, but the bar goes from `M1` (the settings file) to `M2` |
+| TREE-S10.6 | 2 | Agent | any | Settings `{"files":{"exclude":["inbox"]}}`. Read the git status bar. Shell: `cd .local/erfana-manual/tree-test && echo x >> inbox/clash.md`. Wait 10 seconds. | `inbox` does not show, but the bar goes from `M1` (the settings file) to `M2` |
 | TREE-S10.7 | 2 | Agent | any | Settings `{"files":{"exclude":["deep"]}}`. Open `docs`. | `docs/deep` shows: a plain name means only the first level of the project |
 | TREE-S10.8 | 2 | Agent | any | Settings `{"files":{"exclude":[".erfana","**/*.json"]}}`. Open `.erfana` in the tree. | `.erfana/settings.json` shows |
 | TREE-S10.9 | 2 | Agent | any | Settings `{"files":{"exclude":["inbox"]}}`. Quit your Erfana. Shell: `cd ~/.erfana && cp settings.json settings.before-tree.json`, then `cd ~/.erfana && node -e 'const f=require("fs"),s=JSON.parse(f.readFileSync("settings.json"));s.files={exclude:["docs/deep"]};f.writeFileSync("settings.json",JSON.stringify(s,null,2))'`. Start Erfana, open the project and open `docs`. | The tree shows neither `docs/deep` nor `inbox`. **Undo:** quit your Erfana, then Shell: `cd ~/.erfana && mv settings.before-tree.json settings.json`, and start Erfana again |
 | TREE-S10.10 | 2 | Agent | any | Settings `{"files":{"exclude":["../outside","","inbox"]}}` | The project opens. `inbox` does not show, and `docs` shows |
-| TREE-S10.11 | 3 | Agent | any | Open the project. Shell: `cd ~/erfana-manual/tree-test && echo '{"files":{"exclude":["inbox"]}}' > .erfana/settings.json`. Wait 5 seconds and look. Close and open the project. | `inbox` shows until the project opens again, and not after that |
+| TREE-S10.11 | 3 | Agent | any | Open the project. Shell: `cd .local/erfana-manual/tree-test && echo '{"files":{"exclude":["inbox"]}}' > .erfana/settings.json`. Wait 5 seconds and look. Close and open the project. | `inbox` shows until the project opens again, and not after that |
 
 ## TREE-S11 – Large folders
 
@@ -225,7 +227,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TREE-S11.1 | 2 | Agent | any | Open the folder `flat` (5,000 files). Focus a row, press <kbd>End</kbd> and take a screenshot at once. Press <kbd>Home</kbd> and take a screenshot at once. | The first picture shows `note-5000.md`, the second the row `tree-big`. Neither has empty gaps between rows |
 | TREE-S11.2 | 2 | Agent | any | Open the folder `dist`. | `out1.md`, `out2.md` and `out3.md` show at once. **Loading…** before that is allowed: the folder is read when you open it |
 | TREE-S11.3 | 3 | Agent | any | Close and open the project. Turn **Markdown only** on with the funnel. | `flat` shows, and `dist`, which you did not open, does not. **Undo:** click **All files** |
-| TREE-S11.4 | 2 | Agent | mac | Shell: `cd ~/erfana-manual/tree-big && chmod 000 build`. Open the folder `build` in the tree, then `flat`. | **Could not read this folder** shows under `build`, and the files of `flat` show. **Undo:** Shell: `cd ~/erfana-manual/tree-big && chmod 755 build` |
+| TREE-S11.4 | 2 | Agent | mac | Shell: `cd .local/erfana-manual/tree-big && chmod 000 build`. Open the folder `build` in the tree, then `flat`. | **Could not read this folder** shows under `build`, and the files of `flat` show. **Undo:** Shell: `cd .local/erfana-manual/tree-big && chmod 755 build` |
 | TREE-S11.5 | 2 | Agent | any | Open the project `tree-huge` (60,000 files). Open its last folder `dir-60`. | `file-0001.txt` shows under `dir-60` within 10 seconds |
 | TREE-S11.6 | 2 | Agent | any | Open `flat`. Terminal: `for i in $(seq 1 300); do echo x > flat/new$i.md; sleep 0.1; done`. While it runs, click `note-0001.md`. After the prompt is back, focus a row and press <kbd>Home</kbd>. | `note-0001.md` shows in a tab at once while the command still runs. At the end `new1.md`, `new10.md` and `new100.md` are the first files under `flat`, and `find flat -name 'new*'` prints 300 names |
 | TREE-S11.7 | 1 | Agent | any | Open `tree-test`, `tree-huge` and `tree-big`, one after the other, then click the tab **Home**: they are the first three rows of **Recent Projects**, the last one on top. In one batch call click the row `tree-huge`, wait 1 second and click the row `tree-test`. Look again after 30 seconds. | The panel says `tree-test`, and the tree shows `README.md` and no `dir-01`, both times |

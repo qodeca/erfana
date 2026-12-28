@@ -7,11 +7,11 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 Write a Mermaid code block in Markdown, then use the diagram toolbar to change direction or open the viewer.
 
-**Before you start:** open a Markdown file in **Split Vertical**, **Split Horizontal** or **Preview Only** view.
+**Before you start:** open a Markdown file. Its preview draws the diagrams.
 
 ## View a diagram
 
-1. Add a Mermaid code block to the document.
+1. If the document has no diagram yet, select **Open as source**, add a Mermaid code block, then select **Open preview**.
 2. To change the layout, select a direction button such as **TB** or **LR** in the diagram toolbar. The buttons appear only for diagram types that support a direction. Erfana sends a prompt to the terminal, and the agent there rewrites the block.
 3. Select **View fullscreen** to open the diagram viewer.
 4. Zoom with the mouse wheel or the keys <kbd>+</kbd> and <kbd>-</kbd>. Press <kbd>F</kbd> to fit the diagram to the screen and <kbd>0</kbd> to reset the view.

@@ -81,13 +81,11 @@ test.describe('Third-Party Components E2E', () => {
       // Click on test.md file in project tree to open it
       await clickFileByName(window, 'test.md')
 
-      // Switch to split view mode to show Monaco editor alongside preview.
-      // The app defaults to preview-only mode for .md files, so Monaco is not
-      // mounted until we switch. Wait for the toolbar button (condition-based)
+      // Open the source code tab: a .md file opens as a preview, with no Monaco. Wait for the toolbar button (condition-based)
       // instead of a fixed delay – the button appears once the file is loaded.
-      const splitViewBtn = byTestId(window, TEST_IDS.VIEW_MODE_BTN_SPLIT)
-      await expect(splitViewBtn).toBeVisible({ timeout: 5000 })
-      await splitViewBtn.click()
+      const openAsSource = byTestId(window, TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE)
+      await expect(openAsSource).toBeVisible({ timeout: 5000 })
+      await openAsSource.click()
 
       // Wait for Monaco editor to be fully initialized (textarea ready)
       await monaco.waitForReady(window)
@@ -105,7 +103,8 @@ test.describe('Third-Party Components E2E', () => {
       const newContent = '# Monaco Editor Test\n\nThis content was typed via keyboard!'
       await window.keyboard.insertText(newContent)
 
-      // Get preview pane to verify content appears.
+      // Go to the preview to verify the content appears.
+      await byTestId(window, TEST_IDS.TOOLBAR_BTN_OPEN_PREVIEW).click()
       // Use Playwright's auto-retrying assertion instead of a fixed delay –
       // it polls until the preview renders the typed content or times out.
       const previewPane = byTestId(window, TEST_IDS.EDITOR_PREVIEW)

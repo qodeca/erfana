@@ -12,7 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { TEST_IDS } from '../../../src/renderer/src/constants/testids'
 import { ProjectTreePage } from '../../../e2e/pages/project-tree.page'
-import { launch, openFile, openProject, setViewMode, stubOpenDialog, visible } from '../lib/app'
+import { launch, openFile, openProject, stubOpenDialog, visible } from '../lib/app'
 import { anySelected, drawTitleTooltip, removeDrawnTooltips, shot } from '../lib/shots'
 
 const ROWS = ['export/toolbar-export-buttons', 'import/import-dialog', 'import/imported-file']
@@ -24,7 +24,7 @@ test('export-import', async () => {
   const { page, sandbox: sb } = cap
   try {
     await openProject(cap)
-    await openFile(cap, 'README.md', 'split')
+    await openFile(cap, 'README.md')
     const pdfTip = await drawTitleTooltip(page, visible(page, TEST_IDS.TOOLBAR_BTN_EXPORT_PDF), 'capture-tip-pdf')
     await shot(cap, 'export/toolbar-export-buttons', {
       crop: [visible(page, TEST_IDS.TOOLBAR_BTN_EXPORT_PDF), visible(page, TEST_IDS.TOOLBAR_BTN_EXPORT_DOCX), pdfTip],
@@ -56,7 +56,6 @@ test('export-import', async () => {
     await page.getByTestId(TEST_IDS.PROJECT_TREE_BTN_REFRESH).click()
     await expect(tree.folderRow('import')).toBeVisible()
     await openFile(cap, `import/${created[0]}`)
-    await setViewMode(page, 'split')
     await shot(cap, 'import/imported-file')
   } finally {
     await cap.close()

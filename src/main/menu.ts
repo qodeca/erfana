@@ -15,6 +15,8 @@ import { PREVIEW } from '../shared/constants'
 import { BROWSER_TAB_EVENTS } from '../shared/ipc/browser-tab-channels'
 import { NewTabCommandEventSchema } from '../shared/ipc/browser-tab-chrome-schema'
 import { appWebContentsKind } from './ipc/appWebContents'
+import { followProjectInMenu, projectMenuItems, type FollowedProject } from './menuProjectItems'
+import { mainWindowOf } from './menuTarget'
 
 /**
  * **New browser tab** (spec 025, 025-FR-001; commit 18): told to the window
@@ -26,9 +28,7 @@ import { appWebContentsKind } from './ipc/appWebContents'
  * routers consume Ctrl/Cmd+T first (ADR 0011 decisions 12–13).
  */
 export function sendNewBrowserTab(target: BaseWindow | undefined, byKey: boolean): void {
-  const window = target instanceof BrowserWindow ? target : BrowserWindow.getFocusedWindow()
-  if (window === null || window.isDestroyed() || appWebContentsKind(window.webContents) !== 'main') return
-  window.webContents.send(BROWSER_TAB_EVENTS.newTabCommand, NewTabCommandEventSchema.parse({ byKey }))
+  mainWindowOf(target)?.webContents.send(BROWSER_TAB_EVENTS.newTabCommand, NewTabCommandEventSchema.parse({ byKey }))
 }
 
 /**
@@ -236,6 +236,8 @@ export function createApplicationMenu(): Menu {
             sendNewBrowserTab(window, event.triggeredByAccelerator === true)
           }
         },
+        { type: 'separator' },
+        ...projectMenuItems(),
         ...(!isMac
           ? [
               { type: 'separator' as const },
@@ -288,4 +290,11 @@ export function createApplicationMenu(): Menu {
   ]
 
   return Menu.buildFromTemplate(template)
+}
+
+/** Puts the application menu in place and keeps its project item in step with the open project. */
+export function installApplicationMenu(session: FollowedProject): void {
+  const menu = createApplicationMenu()
+  Menu.setApplicationMenu(menu)
+  followProjectInMenu(menu, session)
 }

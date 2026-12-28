@@ -43,6 +43,11 @@
   letter-spacing: -0.003em;
 }
 
+/* The toolbar's "Full width" switch: the page fills the pane, its padding stays. */
+.markdown-preview--full-width .markdown-preview-content {
+  max-width: none;
+}
+
 /* Headings - compact spacing with reduced top margins */
 .markdown-preview h1 {
   font-family: var(--font-serif);

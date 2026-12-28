@@ -39,7 +39,7 @@ import {
 } from '../../utils/linkProtocols'
 import { logger } from '../../utils/logger'
 import { stablePathDigest } from '../../utils/fileUtils'
-import { textClipboard } from '../../services/textClipboard'
+import { usePreviewCopyShortcut } from './usePreviewCopyShortcut'
 import { TEST_IDS } from '../../constants/testids'
 import { notePreviewRenderStart, notePreviewRenderCommit } from '../../utils/previewRenderTiming'
 import { useIdleDebouncedValue } from '../../hooks/useIdleDebouncedValue'
@@ -47,7 +47,7 @@ import { rehypeCollectLinks, rehypeHeadingIds, rehypeShiftLines } from './previe
 import { ParsedMarkdown } from './markdownBodyParse'
 import { PreviewWorkContext, PreviewWorkTracker } from './previewWork'
 import { LinkTargetCache } from './linkTargetCache'
-import { MarkdownImage, MarkdownImageStoreContext, MARKDOWN_IMAGE_SETTLED_EVENT } from './MarkdownImage'
+import { MarkdownImage, MarkdownImageStoreContext } from './MarkdownImage'
 import { MarkdownImageStore } from './markdownImageStore'
 import './MarkdownPreview.css'
 import { fileGateway } from '../../services/fileGateway'
@@ -72,38 +72,18 @@ export const PREVIEW_MODE_SWITCH_STREAK = 2
 /** Upper bound (ms) on each wait inside `flush()`: the body commit, then the diagrams. */
 export const PREVIEW_FLUSH_TIMEOUT_MS = 5000
 
-/** Why the preview DOM changed, for {@link MarkdownPreviewProps.onRendered}. */
-export interface PreviewRenderedInfo {
-  /** This preview instance's root element (the one to measure) */
-  root: HTMLDivElement
-  /**
-   * `content`: a new version of the document was committed – images in it
-   * may still be loading and diagrams still drawing. `diagram`: a Mermaid
-   * diagram finished drawing (or failed to) and may have changed height.
-   * `image`: a project image (#71) arrived, was refreshed, or was replaced by
-   * its placeholder, and may have changed height.
-   */
-  reason: 'content' | 'diagram' | 'image'
-}
-
 interface MarkdownPreviewProps {
   content: string
   filePath?: string
   className?: string
   onOpenFile?: (filePath: string, anchor?: string) => Promise<void>
   /**
-   * Called whenever this preview's DOM changed. The preview renders behind the
-   * editor (deferred, and debounced for large documents), so a content change
-   * is not a DOM change – anything that measures the preview (scroll sync)
-   * must use this. It carries the root element because the preview remounts
-   * when the view mode changes, which a ref captured earlier would miss.
-   */
-  onRendered?: (info: PreviewRenderedInfo) => void
-  /**
    * Whether the panel is on screen (default true). A hidden preview holds its
    * link re-checks and image reads until it is shown again.
    */
   isVisible?: boolean
+  /** The page fills the pane instead of keeping its reading width (default false) */
+  fullWidth?: boolean
 }
 
 export interface MarkdownPreviewHandle {
@@ -173,7 +153,7 @@ function extractLineRange(node?: unknown): { start: number; end: number } | unde
 
 /**
  * Higher-order component to inject line range attributes
- * Used for synchronized scrolling and accurate source mapping
+ * Used to map the page to source lines (comments, "Open as source")
  * Adds both data-line-start and data-line-end for multi-line elements
  */
 function withLineRange<T extends keyof JSX.IntrinsicElements>(
@@ -285,7 +265,7 @@ function createMarkdownComponents(
   const extractRange = extractLineRange
 
   return {
-  // Inject line range on all block elements for scroll synchronization
+  // Inject line range on all block elements
   p: withRange('p'),
   ul: withRange('ul'),
   ol: withRange('ol'),
@@ -435,7 +415,7 @@ function createMarkdownComponents(
       // Handle anchor-only links (same-document navigation)
       if (isAnchorOnly) {
         const preview = (e.currentTarget as HTMLElement).closest<HTMLElement>('.markdown-preview')
-        if (!jumpToAnchor(preview, anchorIdOf(href))) logger.warn('Anchor not found', { href })
+        if (!jumpToAnchor(preview, anchorIdOf(href))) logger.warn('Anchor not found', { hrefDigest: stablePathDigest(href) })
         return
       }
 
@@ -444,7 +424,7 @@ function createMarkdownComponents(
         try {
           await window.electron.shell.openExternal(href)
         } catch (error) {
-          logger.error('Failed to open external link', error instanceof Error ? error : undefined, { href })
+          logger.error('Failed to open external link', error instanceof Error ? error : undefined, { protocol: href.split(':')[0] })
           onLinkError?.('That link could not be opened.')
         }
         return
@@ -455,7 +435,7 @@ function createMarkdownComponents(
         try {
           await handleInternalLink(href)
         } catch (error) {
-          logger.error('Failed to navigate to internal link', error instanceof Error ? error : undefined, { href })
+          logger.error('Failed to navigate to internal link', error instanceof Error ? error : undefined, { hrefDigest: stablePathDigest(href) })
         }
       }
     }
@@ -507,7 +487,7 @@ function createMarkdownComponents(
 
   // HTML Block Element Support with Line Tracking
   // These components ensure HTML elements parsed by rehypeRaw also get line tracking
-  // for proper scroll synchronization and context menu selection
+  // for comments and context menu selection
 
   /**
    * Generic HTML container wrapper for block-level elements
@@ -621,7 +601,7 @@ const MarkdownBody = memo(function MarkdownBody({
 })
 
 export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreviewProps>(
-  ({ content, filePath, className = '', onOpenFile, onRendered, isVisible = true }, ref) => {
+  ({ content, filePath, className = '', onOpenFile, isVisible = true, fullWidth = false }, ref) => {
     // Outside Select mode the preview's right-click is the basic menu – Copy, Select all (#530 A6).
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null)
     const [resolvedLinks, setResolvedLinks] = useState<ReadonlyMap<string, ResolvedLink | null>>(NO_RESOLUTIONS)
@@ -637,12 +617,10 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
     const previewWork = useMemo(() => ({ tracker: workTracker, flushEpoch }), [workTracker, flushEpoch])
 
     // Latest props for callbacks that must not change identity.
-    const onRenderedRef = useRef(onRendered)
     const contentRef = useRef(content)
     useEffect(() => {
-      onRenderedRef.current = onRendered
       contentRef.current = content
-    }, [onRendered, content])
+    }, [content])
     const { showToast } = useToast()
 
     // DiagramViewer state from store (persists across MermaidDiagram remounts)
@@ -668,8 +646,9 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
     // =======================================================================
     // Render scheduling (finding [31])
     // =======================================================================
-    // The editor and this component get every keystroke; the Markdown body
-    // must not re-parse on each one. Two layers:
+    // The file changes on every autosave and every write of an agent, and this
+    // tab can be on screen beside the source tab or the terminal the user types
+    // in. A re-parse of a large document must not hold up those keys. Two layers:
     //  1. Debounce – only once re-renders have been measured slower than a
     //     frame PREVIEW_MODE_SWITCH_STREAK times in a row (and the document is
     //     not tiny; as many fast ones in a row switch back): the body waits
@@ -879,7 +858,7 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
       [showToast] // Only depend on showToast, not on filePath or onOpenFile
     )
 
-    usePreviewScroll(filePath, previewRef, isVisible)
+    usePreviewScroll(filePath, previewRef, isVisible, fullWidth)
 
     // -----------------------------------------------------------------------
     // flush(): used by export so it never captures a preview that is behind
@@ -942,11 +921,10 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
 
     /**
      * After each committed body render: decide live vs debounced from what the
-     * re-render cost, and tell DOM measurers (scroll sync) the DOM changed.
+     * re-render cost, and publish the links it found.
      * The mount render is ignored for the decision – it includes one-off costs
      * and is never debounced anyway.
      */
-    const bodyCommittedRef = useRef(false)
     const handleBodyCommit = useCallback((durationMs: number, isUpdate: boolean) => {
       if (isUpdate) {
         // Damped: a mode switch needs PREVIEW_MODE_SWITCH_STREAK renders in a row.
@@ -960,18 +938,8 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
           if (fastStreakRef.current >= PREVIEW_MODE_SWITCH_STREAK) setIsLiveRenderSlow(false)
         }
       }
-      // Reported from this component's layout effect below: on mount the
-      // root's ref is attached only after the body's effects have run.
-      bodyCommittedRef.current = true
       publishInternalLinks()
     }, [publishInternalLinks])
-
-    useLayoutEffect(() => {
-      if (!bodyCommittedRef.current) return
-      bodyCommittedRef.current = false
-      const root = previewRef.current
-      if (root) onRenderedRef.current?.({ root, reason: 'content' })
-    })
 
     // Runs after the body's commit callback (a parent's layout effect follows
     // its children's): record what the DOM now shows and release any flush
@@ -982,21 +950,6 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
         if (waiter.target === renderedContent || waiter.target !== contentRef.current) waiter.resolve()
       }
     }, [renderedContent])
-
-    // Diagrams draw after the commit and change height when they do.
-    useEffect(() => {
-      const root = previewRef.current
-      if (!root) return
-      const handler = (): void => onRenderedRef.current?.({ root, reason: 'diagram' })
-      // Images arrive (and refresh) after the commit too (#71)
-      const imageHandler = (): void => onRenderedRef.current?.({ root, reason: 'image' })
-      root.addEventListener('mermaid:rendered', handler)
-      root.addEventListener(MARKDOWN_IMAGE_SETTLED_EVENT, imageHandler)
-      return () => {
-        root.removeEventListener('mermaid:rendered', handler)
-        root.removeEventListener(MARKDOWN_IMAGE_SETTLED_EVENT, imageHandler)
-      }
-    }, [])
 
     const handleContextMenu = (e: React.MouseEvent) => {
       e.preventDefault() // Always prevent default context menu
@@ -1009,31 +962,10 @@ export const MarkdownPreview = forwardRef<MarkdownPreviewHandle, MarkdownPreview
       setContextMenu(null)
     }
 
-    // Keyboard shortcut for copy (Cmd/Ctrl+C)
-    useEffect(() => {
-      const handleKeyDown = async (e: KeyboardEvent) => {
-        // Check for Cmd/Ctrl+C
-        if ((e.metaKey || e.ctrlKey) && e.key === 'c') {
-          // Only handle if selection exists and is within the preview
-          const sel = window.getSelection()
-          if (sel && sel.toString().trim().length > 0 && previewRef.current) {
-            // Check if selection is within the preview element
-            const range = sel.rangeCount > 0 ? sel.getRangeAt(0) : null
-            if (range && previewRef.current.contains(range.commonAncestorContainer)) {
-              e.preventDefault()
-              // Transport errors handled centrally by the service (issue #203).
-              await textClipboard.writeText(sel.toString())
-            }
-          }
-        }
-      }
-
-      document.addEventListener('keydown', handleKeyDown)
-      return () => document.removeEventListener('keydown', handleKeyDown)
-    }, [])
+    usePreviewCopyShortcut(previewRef)
 
     return (
-      <div className={`markdown-preview ${className}`} ref={previewRef} data-testid={TEST_IDS.EDITOR_PREVIEW}>
+      <div className={`markdown-preview ${fullWidth ? 'markdown-preview--full-width ' : ''}${className}`} ref={previewRef} data-testid={TEST_IDS.EDITOR_PREVIEW}>
         <div
           className="markdown-preview-content"
           onContextMenu={handleContextMenu}

@@ -38,6 +38,7 @@ const mockXtermInstance = {
   scrollToBottom: vi.fn(),
   onData: vi.fn().mockReturnValue({ dispose: vi.fn() }),
   attachCustomKeyEventHandler: vi.fn(),
+  options: {},
   attachCustomWheelEventHandler: vi.fn(),
   hasSelection: vi.fn().mockReturnValue(false),
   getSelection: vi.fn().mockReturnValue(''),

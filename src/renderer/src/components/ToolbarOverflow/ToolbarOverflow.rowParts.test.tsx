@@ -21,6 +21,7 @@ let resizeCallbacks: Array<() => void> = []
 function widthOf(element: Element): number {
   if (element.closest('.erf-toolbar-overflow__slot') === element) return BTN
   if (element.classList.contains('erf-toolbar-overflow__more')) return BTN
+  if (element.classList.contains('erf-toolbar-overflow__pinned') && element.textContent === 'Auto-saving...') return 80
   return 0
 }
 
@@ -122,6 +123,18 @@ describe('ToolbarOverflow – row parts (#530 slice 10)', () => {
     expect(c).toHaveFocus()
     fireEvent.click(c)
     expect(runC).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['takes its room from the buttons', false, 1],
+    ['with `yields` gives up its own width first, so no button moves', true, 0]
+  ])('a pinned status text %s', (_name, yields, menus) => {
+    const button = (id: string): ToolbarEntry => ({ id, icon: <svg />, label: id, title: id, onSelect: vi.fn() })
+    const status: ToolbarEntry = { kind: 'pinned', id: 'status', yields, content: <span role="status">Auto-saving...</span> }
+    renderRow({ actions: [button('one'), button('two'), { kind: 'spacer', id: 'gap' }, status, button('three')] })
+    resizeTo(100)
+    expect(screen.queryAllByRole('button', { name: MORE_ACTIONS_LABEL })).toHaveLength(menus)
+    expect(screen.getByRole('status')).toHaveTextContent('Auto-saving...')
   })
 
   it('places … after the last action left in the row, before the spacer and the pinned content', () => {

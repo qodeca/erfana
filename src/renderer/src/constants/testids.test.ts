@@ -122,10 +122,10 @@ describe('TEST_IDS', () => {
       expect(gitIds).toHaveLength(4)
     })
 
-    it('should have 27 Settings Overlay IDs (3 screen-reader ids removed, #440; SETTINGS_IMPORT_TOOLS_LIVE removed, #530; 2 whisper live-region ids removed)', async () => {
+    it('should have 29 Settings Overlay IDs (3 screen-reader ids removed, #440; SETTINGS_IMPORT_TOOLS_LIVE removed, #530; 2 whisper live-region ids removed)', async () => {
       const { TEST_IDS } = await getTestIds()
       const settingsIds = Object.keys(TEST_IDS).filter((k) => k.startsWith('SETTINGS_'))
-      expect(settingsIds).toHaveLength(27)
+      expect(settingsIds).toHaveLength(29)
     })
 
     it('should have 10 Transcription Dialog IDs', async () => {
@@ -346,18 +346,18 @@ describe('TEST_IDS', () => {
       expect(ids).toHaveLength(132)
     })
 
-    it('should have 20 Markdown Toolbar IDs', async () => {
+    it('should have 21 file tab toolbar IDs', async () => {
       const { TEST_IDS } = await getTestIds()
       const ids = Object.keys(TEST_IDS).filter(
         (k) =>
           k.startsWith('MARKDOWN_') ||
+          k.startsWith('SOURCE_CODE_') ||
           k.startsWith('TOOLBAR_BTN_') ||
-          k.startsWith('VIEW_MODE_BTN_') ||
           k === 'MODIFIED_INDICATOR' ||
           k === 'AUTOSAVE_INDICATOR' ||
           k === 'RELOAD_INDICATOR'
       )
-      expect(ids).toHaveLength(20)
+      expect(ids).toHaveLength(21)
     })
   })
 })

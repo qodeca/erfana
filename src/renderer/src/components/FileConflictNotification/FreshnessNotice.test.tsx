@@ -136,6 +136,7 @@ describe('selectNotice – copy and actions per reason', () => {
   it('states the limits the reads enforce, not a second copy (U6)', () => {
     expect(NOTICE_SIZE_LIMIT_MB).toEqual({
       editor: FRESHNESS_LIMITS.editorTextMaxBytes / (1024 * 1024),
+      markdown: FRESHNESS_LIMITS.editorTextMaxBytes / (1024 * 1024),
       image: IMAGE_READ_MAX_BYTES / (1024 * 1024)
     })
   })

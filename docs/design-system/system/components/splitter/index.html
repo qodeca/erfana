@@ -53,11 +53,11 @@
 </p>
 
 <div class="ds-note">
-  <strong>What ships today.</strong> The editor/preview divider (<code>Editor/ResizableDivider.tsx</code>) is a grey bar
-  that turns lime under the pointer. It has <strong>no role, no tab stop, no keyboard and no value</strong> – a keyboard
-  user cannot resize the panes at all, and its target is narrower than the 24 × 24 floor. The README
-  lists it under Open defects; this card is the shape to build against. The dock's sash is a second, separate splitter,
-  with a hit area that is also under the floor.
+  <strong>What ships today.</strong> One splitter: the dock's sash, between the project tree, the editor area and the
+  terminal. dockview draws it and <code>AppDockLayout.css</code> styles it. It is invisible until the pointer is on it or drags it, then lime.
+  It has <strong>no keyboard and no value</strong> – a keyboard user cannot resize the panels – and its hit area is under
+  the 24 × 24 floor. The editor/preview divider this card first described
+  (<code>ResizableDivider.tsx</code>) was removed with the split views on 2026-12-26.
 </div>
 
 <h2 id="states">Every state</h2>
@@ -144,12 +144,11 @@
 
 <h2 id="keyboard">The keyboard contract</h2>
 <p class="ds-muted">The WAI-ARIA window splitter pattern. The value is the share of the <strong>first</strong> pane, in percent.
-<code>aria-valuemin</code> and <code>aria-valuemax</code> are the clamp <code>ResizableDivider.tsx</code> already applies to a drag –
-read from there, not restated here.</p>
+<code>aria-valuemin</code> and <code>aria-valuemax</code> are the smallest and largest size the dock already allows a panel
+(<code>minimumSize</code> and <code>maximumSize</code> in <code>AppDockLayout.tsx</code>) – read from there, not restated here.</p>
 <p class="ds-muted"><strong>One departure from the pattern, on purpose.</strong> The pattern's optional <kbd>Enter</kbd> collapses the
-first pane and restores it. Here <kbd>Enter</kbd> resets the split to 50% instead: the clamp means neither pane may collapse, and
-collapsing is already the view-mode toggles' job (editor only, preview only), so a second way to do it would only disagree with
-them. Reset is the one thing a keyboard user cannot otherwise do in a single key.</p>
+first pane and restores it. Here <kbd>Enter</kbd> resets the default size instead: the clamp means neither pane may collapse, so the splitter
+has nothing to restore. Reset is the one thing a keyboard user cannot otherwise do in a single key.</p>
 <table class="ds-keys">
   <thead><tr><th>Key</th><th>Result</th><th>Focus ends on</th><th>Held by</th></tr></thead>
   <tbody>
@@ -157,24 +156,24 @@ them. Reset is the one thing a keyboard user cannot otherwise do in a single key
     <tr><td><kbd>←</kbd> <kbd>→</kbd> (vertical line), <kbd>↑</kbd> <kbd>↓</kbd> (horizontal)</td><td>Moves the line by 2%. <code>aria-valuenow</code> follows.</td><td>The splitter.</td><td>No app test – no keyboard ships</td></tr>
     <tr><td><kbd>Shift</kbd> + arrow</td><td>Moves by 10%.</td><td>The splitter.</td><td>No app test</td></tr>
     <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>To <code>aria-valuemin</code> and <code>aria-valuemax</code>, the ends of the clamp.</td><td>The splitter.</td><td>No app test</td></tr>
-    <tr><td><kbd>Enter</kbd>, or a double-click</td><td>Back to the default split, 50% – not the pattern's collapse; see above.</td><td>The splitter.</td><td>No app test</td></tr>
-    <tr><td>Drag</td><td>Moves the line, held inside the clamp; the value is saved on release.</td><td>Unchanged.</td><td><code>ResizableDivider.test.tsx</code></td></tr>
-    <tr><td>Screen reader</td><td><code>role="separator"</code>, <code>aria-orientation</code>, <code>aria-valuenow</code>/<code>min</code>/<code>max</code>, <code>aria-valuetext</code> (“Editor 62%”), <code>aria-controls</code> the first pane, and a name (“Resize editor and preview”).</td><td>–</td><td>No app test – no role ships</td></tr>
+    <tr><td><kbd>Enter</kbd>, or a double-click</td><td>Back to the default size – not the pattern's collapse; see above.</td><td>The splitter.</td><td>No app test</td></tr>
+    <tr><td>Drag</td><td>Moves the line, held inside the clamp; the value is saved on release.</td><td>Unchanged.</td><td>No app test – dockview owns the drag</td></tr>
+    <tr><td>Screen reader</td><td><code>role="separator"</code>, <code>aria-orientation</code>, <code>aria-valuenow</code>/<code>min</code>/<code>max</code>, <code>aria-valuetext</code> (“Project tree 25%”), <code>aria-controls</code> the first pane, and a name (“Resize project tree and editor”).</td><td>–</td><td>No app test – no role ships</td></tr>
   </tbody>
 </table>
 
 <div class="ds-note">
   <strong>A pointer that cannot drag.</strong> WCAG 2.2 SC 2.5.7 asks for a way to do with one click what a drag does. The
-  view-mode toggles (editor only, split, preview only) cover the extremes; for the split itself, the splitter's right-click
-  menu offers <em>Reset to 50%</em> and the presets <em>30%</em> and <em>70%</em> (the <a href="../menu/index.html">Menu</a> card).
+  terminal's Maximize button covers one extreme; for the rest, the splitter's right-click menu offers
+  <em>Reset to default</em>, <em>Narrower</em> and <em>Wider</em> (the <a href="../menu/index.html">Menu</a> card).
 </div>
 
 <h2 id="markup">Markup</h2>
 <pre class="ds-code"><code>&lt;div class="erf-splitter" role="separator" tabindex="0"
-     aria-orientation="vertical" aria-label="Resize editor and preview"
-     aria-controls="editor-pane"
-     aria-valuenow="62" aria-valuemin="<var>clamp floor</var>" aria-valuemax="<var>clamp ceiling</var>"
-     aria-valuetext="Editor 62%"&gt;&lt;/div&gt;</code></pre>
+     aria-orientation="vertical" aria-label="Resize project tree and editor"
+     aria-controls="project-tree-pane"
+     aria-valuenow="25" aria-valuemin="<var>clamp floor</var>" aria-valuemax="<var>clamp ceiling</var>"
+     aria-valuetext="Project tree 25%"&gt;&lt;/div&gt;</code></pre>
 <p class="ds-muted">The panes on either side must not be positioned (or must sit in their own stacking context below the
 splitter): the hit area is a positioned <code>::before</code> and wins over static siblings without a z-index, but a
 positioned pane later in the DOM would paint over its right half.</p>
@@ -182,10 +181,8 @@ positioned pane later in the DOM would paint over its right half.</p>
 <section id="defects">
 <h2>Defects this card names</h2>
 <ul class="ds-muted">
-  <li><strong><code>ResizableDivider</code></strong> (<code>Editor/ResizableDivider.tsx</code>, <code>.css</code>) – no role, no tab stop, no
-    keyboard, no value, a target narrower than the 24 × 24 floor, and <code>z-index: var(--z-dropdown)</code> to lift a divider
-    that needs no lifting. Already in the README's Open defects.</li>
-  <li><strong>Dock sash</strong> (<code>AppDockLayout.css</code>) – a literal hit area, below the 24 × 24 floor.</li>
+  <li><strong>Dock sash</strong> (<code>AppDockLayout.css</code>) – no keyboard, no value, and a literal hit area below the
+    24 × 24 floor. The literal is in the README's Open defects.</li>
 </ul>
 </section>
 

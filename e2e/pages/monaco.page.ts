@@ -219,7 +219,7 @@ export class MonacoPage {
     // The textarea exists one React update before the editor is ready:
     // @monaco-editor/react creates it hidden, then calls onMount, which is
     // where the app registers the editor with the test hook
-    // (MonacoMarkdownEditor.tsx). Wait for that too, or a read straight after
+    // (CodeEditor.tsx). Wait for that too, or a read straight after
     // this returns lands in the gap (#493). The hook is the only mount signal,
     // so a launch without it could never pass: say so at once instead of
     // timing out as if the editor were stuck.

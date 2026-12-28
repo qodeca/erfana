@@ -24,8 +24,8 @@
  */
 
 import type { FilePanelKind } from './openFileInPanel'
+import { defaultPanelKind } from './fileKinds'
 import { isHtmlFile } from './fileUtils'
-import { isImageFile } from './imageUtils'
 import { logger } from './logger'
 import { previewGateway } from '../services/previewGateway'
 
@@ -42,8 +42,7 @@ const inFlightResolutions = new Map<string, Promise<FilePanelKind>>()
  * Computes the panel kind for a path, doing the async eligibility round-trip
  * only for HTML files.
  *
- * Non-HTML paths resolve without any IPC – an image is an image and everything
- * else is editor source – so the common case pays no round-trip cost. Only a
+ * Non-HTML paths resolve without any IPC (`defaultPanelKind`) so the common case pays no round-trip cost. Only a
  * `.html`/`.htm` path asks the main process whether it may run.
  *
  * @param filePath - Absolute path to the file.
@@ -51,8 +50,7 @@ const inFlightResolutions = new Map<string, Promise<FilePanelKind>>()
  */
 async function computePanelKind(filePath: string): Promise<FilePanelKind> {
   // Fast, synchronous verdicts first – no needless IPC (§5(a)).
-  if (isImageFile(filePath)) return 'image'
-  if (!isHtmlFile(filePath)) return 'editor'
+  if (!isHtmlFile(filePath)) return defaultPanelKind(filePath)
 
   // HTML: the running preview is gated on the main-side eligibility check.
   // Any failure – ineligible, IPC error, or the bridge being unavailable –
@@ -72,7 +70,7 @@ async function computePanelKind(filePath: string): Promise<FilePanelKind> {
 /**
  * Resolves which {@link FilePanelKind} a file should open in.
  *
- * Images resolve to `'image'`; a `.html`/`.htm` file that passes the main-side
+ * Images resolve to `'image'`, Markdown to `'markdown'`; a `.html`/`.htm` file that passes the main-side
  * `preview:checkEligibility` gate resolves to `'preview'`, otherwise `'editor'`;
  * everything else resolves to `'editor'`. Concurrent calls for the same path
  * share a single resolution (see the module note).

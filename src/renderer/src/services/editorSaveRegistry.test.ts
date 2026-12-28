@@ -56,6 +56,17 @@ describe('editorSaveRegistry', () => {
     await expect(editorSaveRegistry.save('editor-a')).resolves.toBe(false)
   })
 
+  it('has the tab look at the disk by its id; an unknown id, or a tab that cannot, does nothing', () => {
+    const checkDisk = vi.fn()
+    editorSaveRegistry.register('editor-a', { save: vi.fn(), hasConflict: () => false, holdAutosave: noHold, checkDisk })
+    editorSaveRegistry.register('editor-b', { save: vi.fn(), hasConflict: () => false, holdAutosave: noHold })
+    editorSaveRegistry.checkDisk('editor-b')
+    editorSaveRegistry.checkDisk('editor-missing')
+    expect(checkDisk).not.toHaveBeenCalled()
+    editorSaveRegistry.checkDisk('editor-a')
+    expect(checkDisk).toHaveBeenCalledTimes(1)
+  })
+
   it('reports the conflict state, false for an unknown id or a throwing query', () => {
     editorSaveRegistry.register('editor-a', { save: vi.fn(), hasConflict: () => true, holdAutosave: noHold })
     editorSaveRegistry.register('editor-b', {

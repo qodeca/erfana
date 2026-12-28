@@ -8,7 +8,7 @@ import { dialogAnswerOf, failedTextOf, outcomeOf, type DialogSendAnswer } from '
 import { fileLines, promptDialogWords, selectionName } from '../Dialog/dialogWords'
 import type { PromptDialogConfig } from '../Dialog/types'
 import { promptDraftKey } from '../../stores/usePromptDraftStore'
-import { getFilePanelId } from '../../utils/openFileInPanel'
+import { getSourcePanelId } from '../../utils/openFileInPanel'
 import { getBasename } from '../../utils/fileUtils'
 import { SEND_THREW_TEXT } from '../../services/prompts/sendWords'
 import { PROMPT_REGISTRY, getPromptsForArea } from '../../prompts/registry'
@@ -194,7 +194,7 @@ export function EditorContextMenu({
         place: fileLines(getBasename(filePath), startLine, endLine),
         sendsToTerminal: true
       },
-      draftKey: promptDraftKey(getFilePanelId(filePath), `${startLine}-${endLine}`, config.id),
+      draftKey: promptDraftKey(getSourcePanelId(filePath), `${startLine}-${endLine}`, config.id),
       send: sendFromDialog(config)
     }
   }

@@ -28,7 +28,7 @@ import type { PreviewCommentAdapter } from './previewAdapter'
 
 /** One file's comments as the host reads and writes them (`fileCommentGateway`, bound to a panel and a file). */
 export interface RendererCommentSource {
-  readonly list: (bufferText?: string) => Promise<FileCommentListResult>
+  readonly list: () => Promise<FileCommentListResult>
   /**
    * A new draft. With `target` – the pick a window opens on – main also says
    * whether that pick sits in a generated region (W-08), from its own parse;
@@ -48,10 +48,8 @@ export interface CommentOverlayHostOptions {
   readonly filePath: string
   /** Comments are on for this preview (Settings, bridge, file kind). Off: nothing at all. */
   readonly enabled: boolean
-  /** The preview is shown where comments live (Markdown: preview-only view, tab visible). */
+  /** The tab is on screen. Hiding it does not leave comment mode by itself. */
   readonly shown: boolean
-  /** The panel is in the view comments live in, tab shown or not. Leaving it leaves comment mode (024-FR-005); hiding the tab does not. */
-  readonly previewView: boolean
   /** This panel is the active one: the mode shortcut is its own (src/renderer/CLAUDE.md). */
   readonly activePanel: boolean
   readonly adapter: PreviewCommentAdapter
@@ -66,8 +64,6 @@ export interface CommentOverlayHostOptions {
   readonly scrollerLabel: string
   /** Why comments are paused (unsaved editor edits, F-02/F-03), or `null`. */
   readonly paused: string | null
-  /** The editor's text while it differs from the file: listed for display only (C-09). */
-  readonly bufferText?: string
   readonly onOpenInSource: (line: number) => void
 }
 

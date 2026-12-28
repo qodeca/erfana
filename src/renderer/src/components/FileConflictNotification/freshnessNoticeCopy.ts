@@ -11,7 +11,7 @@
  *   deleted > conflict > content unavailable > watch stopped > watch queued > limited
  *
  * Copy is sentence case, names the file, and uses en dashes. The read-only
- * sentence is the editor's only (F1, F33): the image viewer never edits.
+ * sentence is the source code tab's only (F1, F33): the other tabs never edit.
  * Every string is here so tests assert against these constants.
  *
  * @module components/FileConflictNotification/freshnessNoticeCopy
@@ -22,7 +22,7 @@ import { IMAGE_READ_MAX_BYTES } from '../../../../shared/ipc/file-image-schema'
 import { TEST_IDS } from '../../constants/testids'
 
 /** The tab kind the notice is for. */
-export type NoticeTab = 'editor' | 'image'
+export type NoticeTab = 'editor' | 'markdown' | 'image'
 
 /** Which notice. */
 export type NoticeKind = 'deleted' | 'conflict' | 'unavailable' | 'stopped' | 'queued' | 'limited'
@@ -68,6 +68,7 @@ const BYTES_PER_MB = 1024 * 1024
 /** Largest file each tab kind shows (MB), from the limits the reads enforce: editor (Q2), image (`file:readImage`). */
 export const NOTICE_SIZE_LIMIT_MB: Readonly<Record<NoticeTab, number>> = {
   editor: FRESHNESS_LIMITS.editorTextMaxBytes / BYTES_PER_MB,
+  markdown: FRESHNESS_LIMITS.editorTextMaxBytes / BYTES_PER_MB,
   image: IMAGE_READ_MAX_BYTES / BYTES_PER_MB
 }
 

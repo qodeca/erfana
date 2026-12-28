@@ -8,29 +8,17 @@
  *   record and file watch do not hold the 64-watch budget until the window
  *   closes;
  * - the preview's scroller is found after the commit, never by a DOM query
- *   while React renders;
- * - the UTF-8 count of the editor's text runs only while that text is sent
- *   (comments on and paused), never per keystroke otherwise.
- *
- * `encoding` is wrapped only to count `utf8Length` calls.
+ *   while React renders.
  */
 import { act, render, waitFor } from '@testing-library/react'
-import type { DockviewApi } from 'dockview'
-import { useInsertionEffect, useState } from 'react'
+import { useInsertionEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { utf8Length } from '../../../../../shared/comments/encoding'
-import { editorSaveRegistry } from '../../../services/editorSaveRegistry'
 import { useProjectStore } from '../../../stores/useProjectStore'
 import { DialogProvider } from '../../Dialog'
 import { ToastProvider } from '../../Toast/ToastContext'
 import { MarkdownPreview } from '../MarkdownPreview'
 import { useMarkdownComments } from './useMarkdownComments'
 import { FILE_PATH, Harness, PANEL_ID, fileView, installApi, resetStores, setSettings, type FileCommentsMock } from './__test-utils__/harness'
-
-vi.mock('../../../../../shared/comments/encoding', async importOriginal => {
-  const actual = await importOriginal<typeof import('../../../../../shared/comments/encoding')>()
-  return { ...actual, utf8Length: vi.fn(actual.utf8Length) }
-})
 
 const DOC = ['# Plan', '', 'Ship the first slice.', ''].join('\n')
 const SCROLLER = ':scope > .markdown-preview'
@@ -48,14 +36,11 @@ function CommitMarker(): null {
 
 /** The harness's panel with a commit marker inside it. */
 function Probe({ content }: { readonly content: string }): React.JSX.Element {
-  const [editorRef] = useState(() => ({ current: null }))
   const comments = useMarkdownComments({
     panelId: PANEL_ID,
     filePath: FILE_PATH,
     content,
-    viewMode: 'preview',
-    setViewMode: () => {},
-    editorRef,
+    openSource: () => {},
     isActivePanel: true,
     isVisible: true
   })
@@ -72,18 +57,7 @@ function Probe({ content }: { readonly content: string }): React.JSX.Element {
   )
 }
 
-/** Mark the panel's file dirty in the dockview the guard reads, so comments pause and the buffer is sent. */
-function dirtyPanel(): () => void {
-  const panel = { id: PANEL_ID, params: { filePath: FILE_PATH }, view: { contentComponent: 'editor' }, api: { setActive: vi.fn() } }
-  const unregister = editorSaveRegistry.register(PANEL_ID, { save: vi.fn(async () => true), hasConflict: () => false, holdAutosave: vi.fn(() => () => {}) })
-  useProjectStore.setState({
-    dockviewApi: { panels: [panel], getPanel: (id: string) => (id === PANEL_ID ? panel : undefined) } as unknown as DockviewApi,
-    dirtyPanelIds: new Set([PANEL_ID])
-  })
-  return unregister
-}
-
-describe('useMarkdownComments – release, render purity and the buffer count', () => {
+describe('useMarkdownComments – release and render purity', () => {
   let api: FileCommentsMock
 
   beforeEach(() => {
@@ -91,7 +65,6 @@ describe('useMarkdownComments – release, render purity and the buffer count', 
     resetStores()
     api = installApi(fileView())
     setSettings()
-    vi.mocked(utf8Length).mockClear()
   })
   afterEach(() => {
     useProjectStore.setState({ dockviewApi: null, dirtyPanelIds: new Set() })
@@ -135,33 +108,6 @@ describe('useMarkdownComments – release, render purity and the buffer count', 
     } finally {
       Element.prototype.querySelector = real
       phase = 'commit'
-    }
-  })
-
-  it('024-AC-024 typing with comments off, or on and not paused, never counts the buffer\'s UTF-8 bytes', async () => {
-    setSettings(undefined, false)
-    const view = render(<Harness content={DOC} />)
-    view.rerender(<Harness content={`${DOC}a`} />)
-    view.rerender(<Harness content={`${DOC}ab`} />)
-    expect(utf8Length).not.toHaveBeenCalled()
-    view.unmount()
-
-    setSettings()
-    const on = render(<Harness content={DOC} />)
-    await waitFor(() => expect(api.list).toHaveBeenCalled())
-    on.rerender(<Harness content={`${DOC}a`} />)
-    on.rerender(<Harness content={`${DOC}ab`} />)
-    expect(utf8Length).not.toHaveBeenCalled()
-  })
-
-  it('024-AC-016 paused, the buffer is counted and sent for display', async () => {
-    const unregister = dirtyPanel()
-    try {
-      render(<Harness content={DOC} />)
-      await waitFor(() => expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ bufferText: DOC })))
-      expect(utf8Length).toHaveBeenCalledWith(DOC)
-    } finally {
-      unregister()
     }
   })
 })

@@ -305,6 +305,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
     openInBrowser,
     openingInBrowser,
     openInBrowserTab,
+    openAsSource,
     reload,
     limitReachedBanner,
     failedBanner,
@@ -413,6 +414,7 @@ export function HtmlPreviewPanel(props: IDockviewPanelProps<HtmlPreviewPanelPara
             onOpenInBrowser={openInBrowser}
             openingInBrowser={openingInBrowser}
             onOpenInBrowserTab={openInBrowserTab}
+            onOpenAsSource={openAsSource}
             previewFileName={getBasename(filePath)}
             onApprove={approveHost}
             onExpandedChange={setBandExpanded}

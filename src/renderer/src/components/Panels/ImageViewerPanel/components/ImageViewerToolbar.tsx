@@ -11,8 +11,9 @@
  * @module ImageViewerToolbar
  */
 
-import { ZoomIn, ZoomOut, Maximize2, Minimize2, X } from 'lucide-react'
+import { FileCode, ZoomIn, ZoomOut, Maximize2, Minimize2, X } from 'lucide-react'
 
+import { OPEN_AS_SOURCE_LABEL } from '../../../Editor/fileTab/components/markdownToolbarCopy'
 import { TEST_IDS } from '../../../../constants/testids'
 import { ImageViewerExportControls } from './ImageViewerExportControls'
 import { formatDimensions, formatFileSize, formatZoomLevel } from '../imageViewer.logic'
@@ -67,6 +68,8 @@ export interface ImageViewerToolbarProps {
   onExportPdf: () => void
   /** Copy the file on disk to the clipboard as PNG bytes. */
   onCopyImage: () => void
+  /** Opens the file in the source code tab; only for a picture written as text (SVG). */
+  onOpenAsSource?: () => void
   onZoomIn: () => void
   onZoomOut: () => void
   onReset: () => void
@@ -129,6 +132,7 @@ export function ImageViewerToolbar({
   onExportPng,
   onExportPdf,
   onCopyImage,
+  onOpenAsSource,
   onZoomIn,
   onZoomOut,
   onReset,
@@ -260,8 +264,7 @@ export function ImageViewerToolbar({
 
       {/* Export group. Between the zoom cluster and the actions group, so the
           toolbar reads as three regions - how I look at it, what I take away,
-          where I look at it - and the far-right corner stays the full-screen
-          affordance it already was. Both instances render it; ONE hook in the
+          where I look at it. An SVG has one more after them, Open as source. Both instances render it; ONE hook in the
           panel owns the busy state, so the two cannot disagree. */}
       <div className={styles.toolbarSeparator} />
 
@@ -299,6 +302,22 @@ export function ImageViewerToolbar({
           </button>
         )}
       </div>
+
+      {/* Last in every preview's toolbar, so it is always in the same corner */}
+      {onOpenAsSource !== undefined && (
+        <>
+          <div className={styles.toolbarSeparator} />
+          <button
+            className={styles.controlButton}
+            onClick={onOpenAsSource}
+            title={OPEN_AS_SOURCE_LABEL}
+            aria-label={OPEN_AS_SOURCE_LABEL}
+            data-testid={TEST_IDS.TOOLBAR_BTN_OPEN_AS_SOURCE}
+          >
+            <FileCode size={16} strokeWidth={2} />
+          </button>
+        </>
+      )}
     </div>
   )
 }

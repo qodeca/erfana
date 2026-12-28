@@ -40,6 +40,10 @@ interface GlobalSettingsState {
   updateHtmlPreviewCommentsEnabled: (enabled: boolean) => Promise<void>
   /** Markdown Preview comments on/off (`markdownPreview.comments.enabled`, spec 024). */
   updateMarkdownPreviewCommentsEnabled: (enabled: boolean) => Promise<void>
+  /** Whether a Markdown preview starts at full width (`markdownPreview.fullWidth`). */
+  updateMarkdownPreviewFullWidth: (fullWidth: boolean) => Promise<void>
+  /** Text size of the terminal panel in px (`terminalPanel.fontSize`). */
+  updateTerminalFontSize: (fontSize: number) => Promise<void>
   /**
    * The reviewer's identity for HTML Preview comments (app-level only).
    * Resolves `true` when it was stored, `false` when the write was refused
@@ -125,6 +129,15 @@ export const useGlobalSettingsStore = create<GlobalSettingsState>((set, get) => 
 
   updateMarkdownPreviewCommentsEnabled: async (enabled: boolean) => {
     await get()._updateSection('markdownPreview', (current) => ({ ...current, comments: { enabled } }))
+  },
+
+  updateMarkdownPreviewFullWidth: async (fullWidth: boolean) => {
+    await get()._updateSection('markdownPreview', (current) => ({ ...current, fullWidth }))
+  },
+
+  // Read live by the terminal panel, no restart needed
+  updateTerminalFontSize: async (fontSize: number) => {
+    await get()._updateSection('terminalPanel', (current) => ({ ...current, fontSize }))
   },
 
   updateCommentIdentity: async (identity: CommentIdentitySettings) => {

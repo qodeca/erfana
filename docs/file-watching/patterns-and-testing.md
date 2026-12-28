@@ -47,7 +47,7 @@ const createFile = async () => {
 
 Standard pattern for listening to file system events in React components.
 
-No component calls `window.api.fileWatch` directly. A tab follows its file through the shared freshness tracker (#478): `useFreshness` (`src/renderer/src/hooks/useFreshness.ts`) builds one `FreshnessTracker` per tab, and the adapters – `useFileWatcher` (the Markdown editor) and `useFileChangeSubscription` (the image viewer) – supply only the update rule.
+No component calls `window.api.fileWatch` directly. A tab follows its file through the shared freshness tracker (#478): `useFreshness` (`src/renderer/src/hooks/useFreshness.ts`) builds one `FreshnessTracker` per tab, and the adapters – `useFileWatcher` (the source code and Markdown preview tabs) and `useFileChangeSubscription` (the image viewer) – supply only the update rule.
 
 ```typescript
 // hooks/useFileWatcher.ts (simplified) - the editor's rule on the shared tracker

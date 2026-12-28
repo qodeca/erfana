@@ -75,7 +75,7 @@ async function openInEditor(page: Page, app: ElectronApplication, name: string):
   await tree.fileRow(name).click()
   await tabs.waitForTab(name)
   await panel.waitForReady()
-  await panel.setViewMode('editor')
+  await panel.openAsSource()
   await monaco.waitForReady()
   await monaco.focus()
 }

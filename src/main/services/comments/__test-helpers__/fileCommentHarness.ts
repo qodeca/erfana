@@ -97,7 +97,7 @@ export interface FileCommentHarness {
   readonly hasAny: Mock<(realPath: string) => Promise<boolean>>
   caller(windowId?: number): FileCommentCaller
   /** List `rel` in `panelId` of `windowId`; throws when refused, for brevity. */
-  listOk(rel: string, options?: { windowId?: number; panelId?: string; bufferText?: string }): Promise<Extract<FileCommentListResult, { ok: true }>>
+  listOk(rel: string, options?: { windowId?: number; panelId?: string }): Promise<Extract<FileCommentListResult, { ok: true }>>
   /** Open a draft and add a comment on the paragraph starting on `line`. */
   add(rel: string, line: number, text: string, options?: { windowId?: number; panelId?: string; sel?: { exact: string; prefix: string; suffix: string } }): ReturnType<FileCommentService['save']>
 }
@@ -135,8 +135,7 @@ export async function fileCommentHarness(options: HarnessOptions = {}): Promise<
   const listOk: FileCommentHarness['listOk'] = async (rel, opts = {}) => {
     const answer = await service.list(caller(opts.windowId), {
       panelId: opts.panelId ?? PANEL,
-      filePath: project.path(rel),
-      ...(opts.bufferText === undefined ? {} : { bufferText: opts.bufferText })
+      filePath: project.path(rel)
     })
     if (!answer.ok) throw new Error(`list refused: ${answer.code} ${answer.reason ?? ''}`)
     return answer

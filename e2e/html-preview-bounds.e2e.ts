@@ -80,6 +80,22 @@ test.describe('HTML preview – native view bounds (#124 part 1)', () => {
     })
   })
 
+  test('should keep Find and Open as source on the toolbar at the minimum editor width, and drop the ways out of the app', async ({ bounds }) => {
+    await bounds.open()
+    await bounds.squeezeEditor()
+    // The narrow tier of PreviewNavControls.css, which jsdom cannot lay out
+    await expect.poll(async () => (await bounds.editorEdges()).right - (await bounds.editorEdges()).left).toBeLessThan(504)
+    // In the viewport, not only visible: the row scrolls sideways when it does not fit
+    for (const id of ['preview-band-find', 'preview-band-open-as-source']) {
+      await expect(bounds.page.getByTestId(id)).toBeInViewport({ ratio: 1 })
+    }
+    for (const id of ['preview-band-open-in-browser', 'preview-band-open-in-browser-tab', 'preview-band-export-pdf']) {
+      const button = bounds.page.getByTestId(id)
+      await expect(button, 'rendered, so that hidden means the stylesheet hid it').toHaveCount(1)
+      await expect(button).toBeHidden()
+    }
+  })
+
   test.describe('not reproduced – checks', () => {
     test('should keep the page on its placeholder when the window shrinks and grows', async ({ bounds }) => {
       await bounds.open()

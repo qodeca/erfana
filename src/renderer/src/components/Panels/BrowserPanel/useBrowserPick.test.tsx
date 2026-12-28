@@ -15,7 +15,7 @@ const gateway = vi.hoisted(() => ({
 const still = vi.hoisted(() => ({ release: vi.fn() }))
 const send = vi.hoisted(() => ({ sendCapture: vi.fn() }))
 const toasts = vi.hoisted(() => ({ showErrorToast: vi.fn(), showInfoToast: vi.fn() }))
-const files = vi.hoisted(() => ({ openFileInPanel: vi.fn() }))
+const files = vi.hoisted(() => ({ openFileInPanel: vi.fn(), openAsSource: vi.fn() }))
 const prompts = vi.hoisted(() => ({ executePromptTemplate: vi.fn() }))
 const activity = vi.hoisted(() => ({ setActivePanel: vi.fn() }))
 const sendToast = vi.hoisted(() => ({ showSendProblem: vi.fn() }))
@@ -83,7 +83,7 @@ const flush = async (): Promise<void> => {
 describe('useBrowserPick', () => {
   beforeEach(() => {
     for (const fn of Object.values(gateway)) fn.mockReset().mockResolvedValue(undefined)
-    for (const fn of [still.release, send.sendCapture, toasts.showErrorToast, toasts.showInfoToast, files.openFileInPanel, activity.setActivePanel]) fn.mockReset()
+    for (const fn of [still.release, send.sendCapture, toasts.showErrorToast, toasts.showInfoToast, files.openFileInPanel, files.openAsSource, activity.setActivePanel]) fn.mockReset()
   })
   afterEach(() => {
     useBrowserPickStore.getState().forget(TAB)
@@ -813,6 +813,6 @@ describe('useBrowserPick', () => {
     expect(result.current.commentOpen).toBe(true)
     act(() => result.current.openCommentSource('/p/site/page.html', 12))
     expect(gateway.closePick).toHaveBeenCalledWith({ tabId: TAB, captureId: CAPTURE, reason: 'cancel' })
-    expect(files.openFileInPanel).toHaveBeenCalledWith(expect.anything(), '/p/site/page.html', { kind: 'editor', params: { initialLine: 12 } })
+    expect(files.openAsSource).toHaveBeenCalledWith(expect.anything(), '/p/site/page.html', 12)
   })
 })

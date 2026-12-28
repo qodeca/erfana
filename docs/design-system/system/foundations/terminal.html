@@ -73,6 +73,9 @@
   .term__screen { flex: 1 1 auto; margin: 0; padding: var(--space-4); font-family: var(--font-mono);
                   font-size: var(--ds-xterm-font-size); line-height: var(--leading-tight);
                   color: var(--ds-xterm-foreground); white-space: pre-wrap; }
+  /* mockup: app scale – the two ends of the Font size setting, as ratios of the generated default. */
+  .term__screen--min { font-size: calc(var(--ds-xterm-font-size) * 10 / 12); }
+  .term__screen--max { font-size: calc(var(--ds-xterm-font-size) * 2); }
   .term__bar { flex: 0 0 var(--scrollbar-width); display: flex; flex-direction: column; justify-content: flex-start;
                padding-top: var(--space-16); }
   .term__thumb { height: var(--space-24); background: var(--color-gray-700); }
@@ -141,6 +144,10 @@
     4.5:1 on each surface code sits on. That is true today for inline code and front matter in the preview.
     <strong>The direction for the editor</strong> is the same three tokens; today it uses only
     <code>--color-syntax-string</code>, for inline code, and Monaco's own theme colours everything else.</li>
+  <li><strong>The text size is the user's.</strong> Settings &gt; Terminal &gt; Font size offers a short list, from
+    <span data-claim="terminal-font-size-min" title="smallest of TERMINAL_FONT_SIZES in global-settings-schema.ts, px">10</span> to <span data-claim="terminal-font-size-max" title="largest of TERMINAL_FONT_SIZES in global-settings-schema.ts, px">24</span> px, with <span data-claim="terminal-font-size-default" title="DEFAULT_TERMINAL_FONT_SIZE in global-settings-schema.ts, px">12</span> px as the default, and an open terminal
+    changes at once. So nothing in the terminal may assume one text size: colours, the cursor and the scrollbar hold at
+    every size, and only the text and its cells scale. See <a href="#size">the text size</a>.</li>
 </ol>
 
 <h2 id="terminal">The terminal as it ships</h2>
@@ -160,7 +167,20 @@
 </div>
 <p class="ds-muted">A picture, not output: the command and the counts are illustrative. The screen is drawn at the
 <span data-claim="xterm-font-size" title="XTERM_OPTIONS.fontSize in useXtermSession.ts, in px">12</span>px xterm
-ships, and every colour on it is the literal theme value, because that is what the WebGL renderer paints.</p>
+ships as the default, and every colour on it is the literal theme value, because that is what the WebGL renderer paints.</p>
+
+<h3 id="size">The text size is a setting</h3>
+<div class="ds-frames" aria-hidden="true">
+  <figure class="ds-frame"><div class="term__body"><pre class="term__screen term__screen--min"><span class="a-green">~/erfana</span> $ npm test<span class="cur">_</span></pre></div>
+    <figcaption><strong>Smallest</strong> – more columns for wide output.</figcaption></figure>
+  <figure class="ds-frame"><div class="term__body"><pre class="term__screen"><span class="a-green">~/erfana</span> $ npm test<span class="cur">_</span></pre></div>
+    <figcaption><strong>Default</strong> – what a new install shows.</figcaption></figure>
+  <figure class="ds-frame"><div class="term__body"><pre class="term__screen term__screen--max"><span class="a-green">~/erfana</span> $ npm test<span class="cur">_</span></pre></div>
+    <figcaption><strong>Largest</strong> – the same panel, fewer columns; the text wraps sooner.</figcaption></figure>
+</div>
+<p class="ds-muted">The list is <code>TERMINAL_FONT_SIZES</code> in <code>global-settings-schema.ts</code>; an unknown value
+falls back to the default. The panel header, the scrollbar and the menus keep the app's own sizes. The Settings row is
+drawn on the <a href="../../../designs/file-tabs/index.html#settings">File tabs</a> screen (2026-12-26).</p>
 
 <h3 id="parts">Every part, and where its colour comes from</h3>
 <table class="ds-tokens">
@@ -204,7 +224,7 @@ palette becomes tokens.</p>
 
 <h2 id="syntax">Syntax tokens</h2>
 <p class="ds-muted">Three tokens colour code outside the terminal: inline code and front-matter values in the preview
-(<code>MarkdownPreview.css</code>) and the editor (<code>MonacoMarkdownEditor.css</code>).</p>
+(<code>MarkdownPreview.css</code>) and the editor (<code>CodeEditor.css</code>).</p>
 <div class="code-sample" aria-hidden="true">
   Run <span class="inline-code">npm run design</span> after a token change. Front matter:
   <code style="color: var(--color-syntax-keyword)">draft: true</code>,

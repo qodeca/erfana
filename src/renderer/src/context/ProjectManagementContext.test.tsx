@@ -70,10 +70,50 @@ vi.mock('../components/Dialog', () => ({
   })
 }))
 
+/** File > Open project was chosen; `null` while nobody listens. */
+let chooseOpenProject: (() => void) | null = null
+
 describe('ProjectManagementContext', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    ;(window as unknown as { api: unknown }).api = {
+      file: {
+        onOpenProjectCommand: (callback: () => void) => {
+          chooseOpenProject = callback
+          return () => {
+            chooseOpenProject = null
+          }
+        }
+      }
+    }
     capturedOnProjectChanged = null
+  })
+
+  describe('File > Open project', () => {
+    it('opens a project as the button does, not during a switch, and not after the window content is gone', () => {
+      const { rerender, unmount } = render(<ProjectManagementProvider>child</ProjectManagementProvider>)
+      chooseOpenProject?.()
+      expect(mockProjectManagement.handleOpenProject).toHaveBeenCalledOnce()
+
+      mockProjectManagement.isSwitchingProject = true
+      rerender(<ProjectManagementProvider>child</ProjectManagementProvider>)
+      chooseOpenProject?.()
+      mockProjectManagement.isSwitchingProject = false
+      expect(mockProjectManagement.handleOpenProject).toHaveBeenCalledOnce()
+
+      unmount()
+      expect(chooseOpenProject).toBeNull()
+    })
+
+    it('leaves the project alone while a modal dialog is open: its work belongs to that project', () => {
+      render(
+        <ProjectManagementProvider>
+          <div role="dialog" aria-modal="true" />
+        </ProjectManagementProvider>
+      )
+      chooseOpenProject?.()
+      expect(mockProjectManagement.handleOpenProject).not.toHaveBeenCalled()
+    })
   })
 
   describe('window title', () => {

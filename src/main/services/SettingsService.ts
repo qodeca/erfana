@@ -8,8 +8,8 @@
  */
 
 import { Mutex } from 'async-mutex'
-import { access, constants } from 'fs/promises'
 import { MonotonicTimestampGenerator } from './MonotonicTimestampGenerator'
+import { ProjectPathChecker } from './ProjectPathChecker'
 import { RecentProjectsDeduplicator } from './RecentProjectsDeduplicator'
 import { RecentProjectsRepository } from './RecentProjectsRepository'
 import { MAX_RECENT_PROJECTS } from '../../shared/constants'
@@ -67,6 +67,9 @@ export class SettingsServiceError extends Error {
   }
 }
 
+/** Start-up check of the whole recent list; nothing waits for it */
+const STALE_CHECK_TIMEOUT_MS = 5_000
+
 export class SettingsService {
   /**
    * FIXED (Issue #4): Changed from `any` to conceptually `Store<Settings>`
@@ -76,12 +79,13 @@ export class SettingsService {
   private store: StoreLike<Settings> | null
   private storePromise: Promise<StoreLike<Settings>>
 
-  // Mutex for preventing race conditions in recent projects operations
+  // Guards read-change-save of the recent list. Never held during a file check (a drive may hang).
   private recentProjectsMutex = new Mutex()
 
   // REFACTORING (todo014-016): Extract responsibilities to dedicated classes
   private timestampGenerator = new MonotonicTimestampGenerator()
-  private deduplicator = new RecentProjectsDeduplicator()
+  private pathChecker = new ProjectPathChecker()
+  private deduplicator = new RecentProjectsDeduplicator(this.pathChecker)
   private repository: RecentProjectsRepository | null = null
 
   constructor() {
@@ -226,7 +230,7 @@ export class SettingsService {
     }
   }
 
-  // Recent Projects Management (max 5)
+  // Recent Projects Management (max MAX_RECENT_PROJECTS)
 
   async getRecentProjects(): Promise<RecentProject[]> {
     try {
@@ -242,33 +246,37 @@ export class SettingsService {
     }
   }
 
+  /**
+   * Add a project at the front of the recent list, or move it there.
+   *
+   * Entries whose drive does not answer in time are kept and do not hold up
+   * the open (see RecentProjectsDeduplicator).
+   */
   async addRecentProject(path: string, name: string): Promise<void> {
-    // Use mutex to prevent race conditions from parallel project opens
-    const release = await this.recentProjectsMutex.acquire()
     try {
       const repository = await this.ensureRepository()
-      const projects = repository.getAll()
+      const samePaths = await this.findPathsOfSameProject(repository.getAll(), path)
 
-      // REFACTORING (todo014): Use deduplicator for canonical path comparison
-      const filteredProjects = await this.deduplicator.removeDuplicates(projects, path)
+      await this.recentProjectsMutex.runExclusive(() => {
+        // Read again: the list may have changed during the check
+        const otherProjects = repository.getAll().filter((p) => !samePaths.has(p.path))
 
-      // REFACTORING (todo015): Use timestamp generator for monotonic timestamps
-      const timestamp = this.timestampGenerator.generate()
+        // REFACTORING (todo015): Use timestamp generator for monotonic timestamps
+        const timestamp = this.timestampGenerator.generate()
 
-      // REFACTORING (todo016): Use repository for persistence
-      repository.saveLastTimestamp(timestamp)
+        // REFACTORING (todo016): Use repository for persistence
+        repository.saveLastTimestamp(timestamp)
 
-      // Add new entry at the front
-      const newProject: RecentProject = {
-        path, // Store original path (not canonical) for display
-        name,
-        lastOpened: timestamp
-      }
+        // Add new entry at the front
+        const newProject: RecentProject = {
+          path, // Store original path (not canonical) for display
+          name,
+          lastOpened: timestamp
+        }
 
-      // Keep only the most recent projects
-      const updatedProjects = [newProject, ...filteredProjects].slice(0, MAX_RECENT_PROJECTS)
-
-      repository.save(updatedProjects)
+        // Keep only the most recent projects
+        repository.save([newProject, ...otherProjects].slice(0, MAX_RECENT_PROJECTS))
+      })
     } catch (error) {
       logger.error('Failed to add recent project', error instanceof Error ? error : undefined)
       throw new SettingsServiceError(
@@ -276,23 +284,18 @@ export class SettingsService {
         'addRecentProject',
         error instanceof Error ? error : undefined
       )
-    } finally {
-      release()
     }
   }
 
   async removeRecentProject(path: string): Promise<void> {
-    // Use mutex to prevent race conditions
-    const release = await this.recentProjectsMutex.acquire()
     try {
       const repository = await this.ensureRepository()
-      const projects = repository.getAll()
+      const samePaths = await this.findPathsOfSameProject(repository.getAll(), path)
 
-      // REFACTORING (todo014): Use deduplicator for canonical path comparison
-      const filteredProjects = await this.deduplicator.removeDuplicates(projects, path)
-
-      // REFACTORING (todo016): Use repository for persistence
-      repository.save(filteredProjects)
+      await this.recentProjectsMutex.runExclusive(() => {
+        // Read again: the list may have changed during the check
+        repository.save(repository.getAll().filter((p) => !samePaths.has(p.path)))
+      })
     } catch (error) {
       logger.error('Failed to remove recent project', error instanceof Error ? error : undefined)
       throw new SettingsServiceError(
@@ -300,37 +303,52 @@ export class SettingsService {
         'removeRecentProject',
         error instanceof Error ? error : undefined
       )
-    } finally {
-      release()
     }
+  }
+
+  /** `path` itself plus every listed path that leads to the same folder (symlink, letter case) */
+  private async findPathsOfSameProject(
+    projects: RecentProject[],
+    path: string
+  ): Promise<Set<string>> {
+    // REFACTORING (todo014): Use deduplicator for canonical path comparison
+    const others = new Set(await this.deduplicator.removeDuplicates(projects, path))
+    return new Set([path, ...projects.filter((p) => !others.has(p)).map((p) => p.path)])
   }
 
   /**
    * Remove stale projects from recent list (projects that no longer exist)
    *
+   * Only an entry proven gone is removed; one that is out of reach (offline
+   * or unmounted drive, no permission) or does not answer in time stays.
+   *
    * RELIABILITY FIX (todo012): Clean up deleted projects on app startup
    * to free up slots for valid projects
    */
   async cleanupStaleProjects(): Promise<void> {
-    const release = await this.recentProjectsMutex.acquire()
     try {
       const repository = await this.ensureRepository()
       const projects = repository.getAll()
-
-      // Check each project's accessibility in parallel
-      const accessibilityChecks = await Promise.allSettled(
-        projects.map((project) => access(project.path, constants.R_OK | constants.X_OK))
+      const checks = await Promise.all(
+        projects.map((project) => this.pathChecker.check(project.path, STALE_CHECK_TIMEOUT_MS))
       )
+      const gone = projects.filter((_, i) => checks[i].status === 'gone')
+      if (gone.length === 0) return
 
-      // Keep only projects that are still accessible
-      const validProjects = projects.filter((_, i) => accessibilityChecks[i].status === 'fulfilled')
+      await this.recentProjectsMutex.runExclusive(() => {
+        // Read again: the list may have changed during the check. An entry with
+        // another time was opened since then, so its check no longer counts.
+        const current = repository.getAll()
+        const validProjects = current.filter(
+          (p) => !gone.some((g) => g.path === p.path && g.lastOpened === p.lastOpened)
+        )
 
-      // Only write if something changed
-      if (validProjects.length !== projects.length) {
+        // Only write if something changed
+        const removedCount = current.length - validProjects.length
+        if (removedCount === 0) return
         repository.save(validProjects)
-        const removedCount = projects.length - validProjects.length
         logger.info('Cleaned up stale projects from recent list', { removedCount })
-      }
+      })
     } catch (error) {
       logger.error('Failed to cleanup stale projects', error instanceof Error ? error : undefined)
       throw new SettingsServiceError(
@@ -338,8 +356,6 @@ export class SettingsService {
         'cleanupStaleProjects',
         error instanceof Error ? error : undefined
       )
-    } finally {
-      release()
     }
   }
 

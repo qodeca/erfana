@@ -233,11 +233,12 @@ Look at every image a run changed before you commit it. Check that:
 These rows differ from the design's screenshot list, and the guide describes the difference in
 words:
 
-- **Tooltips** (rows 4, 8, 17, 33, 44, 49). Every tooltip in the app is a native `title`. macOS draws
+- **Tooltips.** A toolbar button of the editor and the previews has the app's own tooltip, and the shot
+  shows that one. Every other tooltip is a native `title`. macOS draws
   it outside the page, so neither a page screenshot nor `capturePage()` holds it, and `screencapture`
   needs Screen Recording permission that the capture does not have. `drawTitleTooltip`
   (`lib/shots.ts`) draws a box with the control's own `title` text where macOS puts a tooltip, just
-  for the shot. Row 49 shows two at once, which the app never does. Each row's `state` says so. If
+  for the shot. `the-window/activity-bars` shows two at once, which the app never does. The `state` of each such row says so. If
   the terminal running the capture is ever given Screen Recording permission, real tooltips could be
   taken with `screencapture` instead.
 - **The diagram-type list** (row 13) is a native `<select>`, whose open popup macOS also draws

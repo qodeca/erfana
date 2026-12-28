@@ -230,56 +230,16 @@ const createdFilePath = await withWatcherPause(
 
 ### Preview not updating
 
-**Symptom:** Preview pane shows stale content
+**Symptom:** The Markdown preview does not show an edit made in the source code tab
 
-**Cause:** React key prop missing or incorrect.
-
-**Solution:**
-Ensure `MonacoMarkdownEditor` is keyed by the view mode so it remounts when the layout changes (the file path is passed as a prop, not as the key):
-
-```tsx
-<MonacoMarkdownEditor
-  key={`editor-${viewMode}`}  // Forces remount on view-mode change
-  filePath={currentFile.path}
-  // ...
-/>
-```
-
-**Files:** `src/renderer/src/components/Panels/EditorContentLayout.tsx`
-
----
-
-### Scroll sync not working
-
-**Symptom:** Editor and preview scrolling not synchronized in split view
-
-**Debug Steps:**
-
-1. Check scroll map is built:
-
-   ```typescript
-   // In the renderer debug log, should see (useScrollSync.ts):
-   Scroll map rebuilt: 296 entries
-   ```
-
-2. Verify data-line attributes in preview:
-
-   ```html
-   <p data-line-start="42" data-line-end="42">...</p>
-   ```
-
-**Common Causes:**
-
-- React refs not initialized (check `editorRef.current` and `previewRef.current`)
-- Scroll map empty (not built)
-- View mode not a split view
+**Cause:** The preview shows the file on disk, not the text in the editor, so an edit appears only after it is saved: about 2 seconds after typing stops, or at once with Cmd/Ctrl+S.
 
 **Solution:**
-`useScrollSync` (`src/renderer/src/components/Editor/MarkdownEditorPanel/hooks/useScrollSync.ts`) exposes `rebuildScrollMap()`, which bails out unless both refs are set and the view is a split mode, then rebuilds after a double `requestAnimationFrame`. Ensure it is called after a view-mode or file change:
 
-```typescript
-const { rebuildScrollMap } = useScrollSync({ editorRef, previewRef, viewMode, currentFilePath })
-```
+1. Check the source code tab for the unsaved dot. Autosave waits while a notice above the text says that the file changed on disk, was deleted or cannot be shown; answer the notice first.
+2. If the file on disk is newer than the preview, look for a notice above the preview: it says when live refresh has stopped. See [File watching § Following a file](./file-watching/README.md#following-a-file-the-freshness-capability-478).
+
+**Files:** `src/renderer/src/components/Panels/MarkdownPreviewPanel.tsx`, `src/renderer/src/components/Panels/useSourceDocument.ts`, `src/renderer/src/hooks/useFileWatcher.ts`
 
 ---
 

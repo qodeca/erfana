@@ -84,7 +84,9 @@ export function isHtmlPreviewCommentsEnabled(settings: Pick<GlobalSettings, 'htm
 }
 
 /**
- * Markdown Preview configuration (spec 024). Only its comments switch so far:
+ * Markdown Preview configuration (spec 024). `fullWidth` – "Full
+ * width Markdown preview" in Settings, default off: a preview starts filling its
+ * pane instead of keeping its reading width (its toolbar button changes one tab); read it through {@link isMarkdownPreviewFullWidth}.
  * `markdownPreview.comments.enabled`, "Comments in Markdown preview" in
  * Settings, default on. Lenient, like `htmlPreview.comments`: a missing or
  * malformed block resolves to on instead of tripping the corruption reset that
@@ -96,7 +98,8 @@ export const MarkdownPreviewSettingsSchema = z
     comments: z
       .object({ enabled: z.boolean().catch(true) })
       .catch(() => ({ enabled: true }))
-      .optional()
+      .optional(),
+    fullWidth: z.boolean().optional().catch(undefined)
   })
   .catch(() => ({}))
 export type MarkdownPreviewSettings = z.infer<typeof MarkdownPreviewSettingsSchema>
@@ -104,6 +107,37 @@ export type MarkdownPreviewSettings = z.infer<typeof MarkdownPreviewSettingsSche
 /** Whether Markdown Preview comments are on (`markdownPreview.comments.enabled`, default on). */
 export function isMarkdownPreviewCommentsEnabled(settings: Pick<GlobalSettings, 'markdownPreview'>): boolean {
   return settings.markdownPreview?.comments?.enabled !== false
+}
+
+/** Whether a Markdown preview starts filling its pane (`markdownPreview.fullWidth`, default off). */
+export function isMarkdownPreviewFullWidth(settings: Partial<Pick<GlobalSettings, 'markdownPreview'>> | null): boolean {
+  return settings?.markdownPreview?.fullWidth === true
+}
+
+/** The terminal text sizes Settings offers, in px. */
+export const TERMINAL_FONT_SIZES: readonly number[] = [10, 11, 12, 13, 14, 16, 18, 20, 24]
+export const DEFAULT_TERMINAL_FONT_SIZE = 12
+
+/**
+ * Terminal panel configuration. `fontSize` – "Font size" in Settings > Terminal,
+ * one of {@link TERMINAL_FONT_SIZES}. Lenient: a missing, malformed or unlisted
+ * size resolves to the default instead of tripping the corruption reset. Not
+ * named `terminal`: that key held a setting removed in #440 and is dropped from
+ * old files. Read it through {@link terminalFontSize}.
+ */
+export const TerminalPanelSettingsSchema = z
+  .object({
+    fontSize: z
+      .number()
+      .refine((size) => TERMINAL_FONT_SIZES.includes(size))
+      .optional()
+      .catch(undefined)
+  })
+  .catch(() => ({}))
+
+/** The terminal's text size in px (`terminalPanel.fontSize`, default 12). */
+export function terminalFontSize(settings: Partial<Pick<GlobalSettings, 'terminalPanel'>> | null): number {
+  return settings?.terminalPanel?.fontSize ?? DEFAULT_TERMINAL_FONT_SIZE
 }
 
 /**
@@ -218,6 +252,8 @@ export const GlobalSettingsSchema = z.object({
   htmlPreview: HtmlPreviewSettingsSchema.default(() => ({ enabled: true })),
   /** Markdown Preview configuration (spec 024; lenient, absent means every default) */
   markdownPreview: MarkdownPreviewSettingsSchema.optional(),
+  /** Terminal panel configuration (lenient, absent means every default) */
+  terminalPanel: TerminalPanelSettingsSchema.optional(),
   /**
    * `files.exclude` (Issue #211, design D7). Lenient: a missing or malformed
    * section resolves to `{ exclude: [] }`, so it never triggers the corruption

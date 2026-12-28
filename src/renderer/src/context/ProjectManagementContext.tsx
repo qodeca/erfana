@@ -23,8 +23,10 @@ import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import { useLatestRef } from '../hooks/useLatestRef'
 import { useProjectManagement } from '../hooks/useProjectManagement'
 import type { IUseProjectManagementReturn } from '../interfaces/IProjectManagement'
+import { fileGateway } from '../services/fileGateway'
 import { logger } from '../utils/logger'
 import { getBasename } from '../utils/fileUtils'
+import { isModalDialogOpen } from '../utils/modalDialog'
 
 const ProjectManagementContext = createContext<IUseProjectManagementReturn | null>(null)
 
@@ -64,6 +66,18 @@ export function ProjectManagementProvider({ children }: ProjectManagementProvide
       })
     }
   })
+
+  // File > Open project / Change project runs the same action as the button in the window.
+  // The menu still answers while a modal dialog covers that button, and the dialog's work
+  // (an import, a transcription) belongs to the open project – so then it does nothing.
+  const latest = useLatestRef(projectManagement)
+  useEffect(
+    () =>
+      fileGateway.onOpenProjectCommand(() => {
+        if (!isModalDialogOpen() && !latest.current.isSwitchingProject) void latest.current.handleOpenProject()
+      }),
+    [latest]
+  )
 
   // Drive the OS window title from project state (single per-window owner of
   // projectPath). document.title flows to the native title bar on both

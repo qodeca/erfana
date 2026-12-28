@@ -335,11 +335,11 @@ export const MD_SURFACE_COPY = {
   paused: (file: string): string => `${file} has unsaved changes. Save the file to change comments.`,
   /** F-03 band. */
   pausedConflict: (file: string): string =>
-    `${file} changed outside Erfana. You see your unsaved version here. Go to the editor and choose which version to keep.`,
+    `${file} was changed or deleted outside Erfana, and its source code tab has unsaved changes. Go to the source code tab and choose what to keep.`,
   /** The F-03 reason line in a menu (menu matrix § 3). */
-  pausedConflictReason: (file: string): string => `${file} changed outside Erfana. Go to the editor and choose which version to keep.`,
+  pausedConflictReason: (file: string): string => `${file} was changed or deleted outside Erfana. Go to the source code tab and choose what to keep.`,
   saveFile: (file: string): string => `Save ${file}`,
-  goToEditor: 'Go to editor',
+  goToEditor: 'Go to source code',
   /** C-19.1: the toggle's tooltip while no new comment can be written (#507: Select mode's words). */
   modeUnavailable: SELECT.modeUnavailable,
   /** A-03, #507 D20: the Select-mode tab, which follows focus (`null`: no label, a dialog is open). */

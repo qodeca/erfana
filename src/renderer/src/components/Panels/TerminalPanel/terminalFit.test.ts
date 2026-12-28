@@ -35,6 +35,32 @@ describe('isUsableFit', () => {
   })
 })
 
+describe('a larger text size', () => {
+  it('lowers the floor in step, so 24 px still fits a narrow panel', () => {
+    expect(isUsableFit({ cols: 18, rows: 28 }, 12)).toBe(false)
+    expect(isUsableFit({ cols: 18, rows: 28 }, 24)).toBe(true)
+    expect(isUsableFit({ cols: 9, rows: 28 }, 24)).toBe(false)
+  })
+
+  it('still rejects a collapsed panel at the largest size (#465)', () => {
+    expect(isUsableFit({ cols: 2, rows: 1 }, 24)).toBe(false)
+  })
+
+  it.each([20, 24])('rejects a wide panel that is almost flat at %i px (catches: a row floor of 1)', (size) => {
+    expect(isUsableFit({ cols: 80, rows: 1 }, size)).toBe(false)
+    expect(isUsableFit({ cols: 80, rows: 2 }, size)).toBe(true)
+  })
+
+  it('does not raise the floor for smaller text', () => {
+    expect(isUsableFit({ cols: MIN_FIT_COLS, rows: MIN_FIT_ROWS }, 10)).toBe(true)
+  })
+
+  it('is read from the terminal itself', () => {
+    const xterm = { cols: 80, rows: 24, options: { fontSize: 24 } }
+    expect(fitTerminalIfUsable(makeAddon({ cols: 18, rows: 28 }, xterm), xterm)).toEqual({ cols: 18, rows: 28 })
+  })
+})
+
 describe('fitTerminalIfUsable', () => {
   it('fits and answers the new whole-number size for a usable container', () => {
     const xterm = { cols: 80, rows: 24 }

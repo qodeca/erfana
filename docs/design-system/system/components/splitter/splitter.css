@@ -4,12 +4,10 @@
  * The splitter – the line between two panes that the user drags (or arrows)
  * to share the space between them.
  *
- * PROPOSED – not adopted. The app's version is
- * src/renderer/src/components/Editor/ResizableDivider.tsx and its .css: a
- * coloured bar with no role, no tab stop, no keyboard and no value, and a
- * target under the 24 x 24 floor (an open defect in the design-system README).
- * The dock's own sash (dockview, styled in AppDockLayout.css) is a second
- * splitter, with a hit area that is also under the floor.
+ * PROPOSED – not adopted. The app's one splitter is the dock's sash (drawn by
+ * dockview, styled in AppDockLayout.css): no keyboard, no value, and a hit
+ * area under the 24 x 24 floor. The editor/preview divider was removed with
+ * the split views on 2026-12-26.
  *
  * The shape: a 1px line in the layout, and a 24px hit area drawn by ::before
  * over the panes on either side, so the target meets WCAG 2.2 SC 2.5.8

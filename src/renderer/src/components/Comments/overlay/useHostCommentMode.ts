@@ -4,8 +4,7 @@
  * Comment mode for a renderer-hosted preview: the shared `overlayCore/modeState`
  * rules over `usePreviewCommentStore`, where the mode is kept per panel.
  *
- * The mode belongs to the tab. It goes when the panel leaves the preview-only
- * view (024-FR-005), when comments go, when no new comment can be written
+ * The mode belongs to the tab. It goes when comments go, when no new comment can be written
  * (menu matrix § 2), or – Select mode, #507 "When the mode ends" (plan D23) –
  * when the panel stops being the active one (another tab or panel took over).
  * A re-render of the preview does not end it.
@@ -19,8 +18,8 @@ import { usePanelCommentState, usePreviewCommentStore } from '../../../stores/us
 /** Options for {@link useHostCommentMode}. */
 export interface HostCommentModeOptions {
   readonly panelId: string
-  /** The panel is in its preview view with comments on, tab shown or not. */
-  readonly inPreview: boolean
+  /** Comments are on for the panel's preview, tab shown or not. */
+  readonly enabled: boolean
   /** Why no new comment can be written, or `null`. */
   readonly blocked: string | null
   /** This panel is the active one; losing that ends the mode (D23). */
@@ -35,7 +34,7 @@ export interface HostCommentModeOptions {
  */
 export function useHostCommentMode({
   panelId,
-  inPreview,
+  enabled,
   blocked,
   activePanel
 }: HostCommentModeOptions): (on: boolean) => boolean {
@@ -50,8 +49,8 @@ export function useHostCommentMode({
     [panelId, store]
   )
   useEffect(() => {
-    if (stored && (!inPreview || blocked !== null)) store.getState().patch(panelId, { mode: false })
-  }, [stored, inPreview, blocked, panelId, store])
+    if (stored && (!enabled || blocked !== null)) store.getState().patch(panelId, { mode: false })
+  }, [stored, enabled, blocked, panelId, store])
   // D23: only a change from active to inactive ends it – a panel that was never active keeps what it had.
   const wasActive = useRef(activePanel)
   useEffect(() => {

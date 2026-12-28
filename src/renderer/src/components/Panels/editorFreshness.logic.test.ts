@@ -5,11 +5,11 @@
  * 10 MiB limit on open, words for every file the editor cannot show, and
  * which panel saves are conditional.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { FRESHNESS_LIMITS } from '../../../../shared/freshness/timingProfiles'
 import { installFakeFreshness } from '../../services/freshness/__test__/fakeFreshnessEnvironment'
-import { openFailureReason, readEditorText, saveTriggerFor } from './editorFreshness.logic'
+import { holdEditorScroll, openFailureReason, readEditorText, saveTriggerFor } from './editorFreshness.logic'
 
 const PATH = '/proj/notes.md'
 const env = installFakeFreshness()
@@ -95,5 +95,30 @@ describe('saveTriggerFor', () => {
     ['registry', true, 'explicit']
   ] as const)('%s (deleted: %s) is a %s save', (trigger, deleted, expected) => {
     expect(saveTriggerFor(trigger, deleted)).toBe(expected)
+  })
+})
+
+describe('holdEditorScroll', () => {
+  it('puts the scroll back on the next frame, after the new text moved it', () => {
+    let frame: FrameRequestCallback = () => {}
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => ((frame = run), 1))
+    const at = { top: 120, left: 8 }
+    const editor = {
+      getScrollTop: () => at.top,
+      getScrollLeft: () => at.left,
+      setScrollTop: (top: number) => void (at.top = top),
+      setScrollLeft: (left: number) => void (at.left = left)
+    }
+    const putBack = holdEditorScroll(editor)
+    Object.assign(at, { top: 0, left: 0 })
+    putBack()
+    expect(at).toEqual({ top: 0, left: 0 })
+    frame(0)
+    expect(at).toEqual({ top: 120, left: 8 })
+    vi.unstubAllGlobals()
+  })
+
+  it('does nothing without an editor', () => {
+    expect(() => holdEditorScroll(null)()).not.toThrow()
   })
 })

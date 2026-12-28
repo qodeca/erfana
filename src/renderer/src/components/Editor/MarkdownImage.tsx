@@ -11,12 +11,8 @@
  * - Anything else, and anything the store could not show, renders its alt
  *   text in a placeholder, with the reason as a tooltip.
  *
- * Both a finished image and a placeholder replacing "loading" change the
- * preview's height, so each announces itself with a bubbling
- * {@link MARKDOWN_IMAGE_SETTLED_EVENT}; the preview turns that into an
- * `onRendered` call, which scroll sync re-measures on. While an image is
- * loading it counts as outstanding preview work, so an export's `flush()`
- * waits for it.
+ * While an image is loading it counts as outstanding preview work, so an
+ * export's `flush()` waits for it.
  *
  * @module components/Editor/MarkdownImage
  */
@@ -25,10 +21,8 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
   useSyncExternalStore
 } from 'react'
 import {
@@ -38,9 +32,6 @@ import {
 import { classifyImageSource } from './markdownImageSource'
 import type { MarkdownImageStore, MarkdownImageUnavailableReason, MarkdownImageView } from './markdownImageStore'
 import { PreviewWorkContext } from './previewWork'
-
-/** Bubbles from an image element whose size may just have changed. */
-export const MARKDOWN_IMAGE_SETTLED_EVENT = 'markdown-image:settled'
 
 /** Provided by `MarkdownPreview`: the image store of that preview panel. */
 export const MarkdownImageStoreContext = createContext<MarkdownImageStore | null>(null)
@@ -78,11 +69,6 @@ export interface MarkdownImageProps {
 /** Shown before the store has an answer, or when no store is provided. */
 const NO_STORE_VIEW: MarkdownImageView = Object.freeze({ status: 'unavailable', reason: 'unreadable' })
 
-/** Tell the preview this element may have changed size. */
-function announce(element: Element | null): void {
-  element?.dispatchEvent(new CustomEvent(MARKDOWN_IMAGE_SETTLED_EVENT, { bubbles: true }))
-}
-
 function lineAttributes(lineStart?: number, lineEnd?: number): Record<string, number | undefined> {
   return { 'data-line-start': lineStart, 'data-line-end': lineEnd, 'data-line': lineStart }
 }
@@ -99,16 +85,10 @@ function ImagePlaceholder({
   lineStart?: number
   lineEnd?: number
 }): JSX.Element {
-  const ref = useRef<HTMLSpanElement>(null)
   const message = MARKDOWN_IMAGE_MESSAGES[state]
   const label = alt ? `${alt} – ${message}` : message
-  // A placeholder replacing "loading" (or an image) may change the height
-  useEffect(() => {
-    if (state !== 'loading') announce(ref.current)
-  }, [state])
   return (
     <span
-      ref={ref}
       className="markdown-image-placeholder"
       role="img"
       aria-label={label}
@@ -168,7 +148,6 @@ function ProjectImage({
       width={width}
       height={height}
       data-image-state="ready"
-      onLoad={(event) => announce(event.currentTarget)}
       {...lineAttributes(lineStart, lineEnd)}
     />
   )

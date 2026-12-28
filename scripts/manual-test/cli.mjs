@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 // `npm run manual -- <command>` – the test data, servers and case lists of docs/testing/manual/.
 //
-//   setup [project…]         make the test projects in ~/erfana-manual
+//   setup [project…]         make the test projects in .local/erfana-manual
 //   reset <project…|all>     put projects back to their first state; Erfana can keep them open
 //   check [project…]         compare all data, try all servers; with names, only the files of these projects
 //   serve start|stop|status [name…|all]
@@ -10,7 +10,7 @@
 //   lint                     check that the case tables can be read by this tool
 //   round [name]             start a results file and a state file in .local/manual-test/
 //   backup | restore         keep the settings and saved keys of ~/.erfana
-//   clean                    stop the servers and delete ~/erfana-manual
+//   clean                    stop the servers and delete .local/erfana-manual
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'

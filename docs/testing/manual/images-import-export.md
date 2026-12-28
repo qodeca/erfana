@@ -11,9 +11,9 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | What | How |
 |---|---|
-| Project | Open `~/erfana-manual/manual-test`. The files to import are in `~/erfana-manual/sources`, which you never open as a project |
+| Project | Open `.local/erfana-manual/manual-test`. The files to import are in `.local/erfana-manual/sources`, which you never open as a project |
 | Reset | `npm run manual -- reset manual-test sources exports`, before each scenario and when a row needs a clean `import` folder |
-| Exports | Save every export in `~/erfana-manual/exports`. The reset empties it |
+| Exports | Save every export in `.local/erfana-manual/exports`. The reset empties it |
 | Server | `npm run manual -- serve start remote`, for `EX-S1.10` only |
 | No saved key | `TR-S1` to `TR-S3` only when `npm run manual -- check` prints no `KEY` line. Else write **NOT RUN** (saved key) for all their rows, and never remove or replace that key |
 | Local model | For `TR-S2`: [machine setup, B3](./machine-setup.md#b3-erfana) |
@@ -28,10 +28,10 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Name | Command |
 |---|---|
-| **PDF text** | `npx --no-install lit parse -q --no-ocr ~/erfana-manual/exports/<file>.pdf` |
-| **PDF pages** | `npx --no-install lit screenshot -q -o ~/erfana-manual/exports/pages ~/erfana-manual/exports/<file>.pdf`. It makes one `page_<n>.png` for each page. Look at the pictures |
-| **Word text** | `unzip -p ~/erfana-manual/exports/<file>.docx word/document.xml` |
-| **Word pictures** | `unzip -l ~/erfana-manual/exports/<file>.docx "word/media/?*"`. The last line has the number of pictures; with none it says `0 files` |
+| **PDF text** | `npx --no-install lit parse -q --no-ocr .local/erfana-manual/exports/<file>.pdf` |
+| **PDF pages** | `npx --no-install lit screenshot -q -o .local/erfana-manual/exports/pages .local/erfana-manual/exports/<file>.pdf`. It makes one `page_<n>.png` for each page. Look at the pictures |
+| **Word text** | `unzip -p .local/erfana-manual/exports/<file>.docx word/document.xml` |
+| **Word pictures** | `unzip -l .local/erfana-manual/exports/<file>.docx "word/media/?*"`. The last line has the number of pictures; with none it says `0 files` |
 | **Picture size** | `ffprobe -v error -show_entries stream=width,height -of csv=p=0 <file>` |
 | **Project unchanged** | `npm run manual -- check manual-test` prints `READY` |
 
@@ -48,9 +48,12 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | IMG-S1.3 | 2 | Agent | any | Click `photo.jpg`, `photo.webp` and `photo.bmp`, one by one | Each one shows the same four colours and `1200 x 800`. The formats are `JPEG`, `WebP` and `BMP` |
 | IMG-S1.4 | 2 | Agent | any | Click `anim.gif`. Take two zoomed screenshots, 1 second apart | The two pictures are different |
 | IMG-S1.5 | 2 | Agent | any | Click `logo.svg`. Click **Zoom in** until 500%. Zoom into the edge of the white circle | A green rectangle with a white circle, `200 x 100`. The edge of the circle has no steps |
+| IMG-S1.20 | 1 | Agent | any | Click `logo.svg`. Click **Open as source** in the toolbar | A second tab `logo.svg` with the icon `<>` shows text that starts with `<svg` or `<?xml`. The picture stays in its own tab |
+| IMG-S1.21 | 2 | Agent | any | Click a `.png` file and look at the toolbar | There is no **Open as source** |
 | IMG-S1.6 | 2 | Agent | any | Click `multi.ico` | A small square with the four colours shows, and the format is `ICO` |
 | IMG-S1.7 | 2 | Agent | any | Click `broken.png` | An error text and **Reload** show, in place of the picture |
-| IMG-S1.8 | 3 | Agent | any | Click `photo.png`. Make the editor area narrow until the details at the left are cut | All buttons at the right are still whole, and nothing covers the picture |
+| IMG-S1.22 | 2 | Agent | any | Click `broken.svg`. Click **Open as source** under **Reload** | A second tab `broken.svg` shows the text of the file, which starts with `<svg` |
+| IMG-S1.8 | 3 | Agent | any | Click `photo.png`. Make the editor area narrow until the details at the left are cut | The cut details end with "…". All buttons at the right are still whole, and nothing covers the picture |
 
 ## IMG-S2 – Zoom, move and full screen
 
@@ -77,17 +80,17 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| IMG-S3.1 | 2 | Agent | any | Shell: `cd ~/erfana-manual/manual-test && cp images/other.png images/live.png`. Click nothing | After 2 seconds the picture is plain blue, the toolbar shows `600 x 400`, and the time after **Updated** is new |
-| IMG-S3.13 | 3 | Agent | any | **Batch.** Shell, in the background: `cd ~/erfana-manual/manual-test && sleep 5 && cp images/other.png images/live.png`. Then take screenshots without a pause for 8 seconds | One of them shows **Reloaded from disk** in the toolbar. It is there for 1 second |
-| IMG-S3.2 | 2 | Agent | any | Shell: `cd ~/erfana-manual/manual-test && rm images/live.png` | A banner says "live.png was deleted, renamed or moved on disk." The tab title has **(deleted)** and the picture stays |
-| IMG-S3.3 | 2 | Agent | any | **After IMG-S3.2.** Shell: `cd ~/erfana-manual/manual-test && cp images/other.png images/live.png`. Wait 3 seconds | The banner and **(deleted)** are gone, and the picture is plain blue |
-| IMG-S3.4 | 2 | Agent | any | Shell: `cd ~/erfana-manual/manual-test && rm images/live.png`. Click **Close tab** in the banner | The tab closes |
-| IMG-S3.11 | 2 | Agent | mac | Shell: `cd ~/erfana-manual/manual-test && cp images/other.png images/new.png && chmod 000 images/new.png && mv -f images/new.png images/live.png` | A notice says "live.png cannot be read right now (it may be locked or access is denied). What you see is from the last good read.", with **Reload**. The old picture stays |
-| IMG-S3.12 | 2 | Agent | mac | **After IMG-S3.11.** Shell: `cd ~/erfana-manual/manual-test && chmod 644 images/live.png`. If the notice is there after 3 seconds, click **Reload** | The picture is plain blue and the notice is gone |
-| IMG-S3.5 | 2 | Agent | any | Click `images/small.bmp`. Shell: `cd ~/erfana-manual && cp sources/big.bmp manual-test/images/small.bmp` | A notice says "small.bmp is too large to show here (57.3 MB; limit 50 MB). What you see is from the last good read." The four colours stay |
-| IMG-S3.6 | 3 | Agent | any | **After IMG-S3.5.** Shell: `cd ~/erfana-manual/manual-test && cp images/photo.bmp images/small.bmp`. If the notice is there after 3 seconds, click **Reload** | The toolbar shows `1200 x 800` and the notice is gone |
+| IMG-S3.1 | 2 | Agent | any | Shell: `cd .local/erfana-manual/manual-test && cp images/other.png images/live.png`. Click nothing | After 2 seconds the picture is plain blue, the toolbar shows `600 x 400`, and the time after **Updated** is new |
+| IMG-S3.13 | 3 | Agent | any | **Batch.** Shell, in the background: `cd .local/erfana-manual/manual-test && sleep 5 && cp images/other.png images/live.png`. Then take screenshots without a pause for 8 seconds | One of them shows **Reloaded from disk** in the toolbar. It is there for 1 second |
+| IMG-S3.2 | 2 | Agent | any | Shell: `cd .local/erfana-manual/manual-test && rm images/live.png` | A banner says "live.png was deleted, renamed or moved on disk." The tab title has **(deleted)** and the picture stays |
+| IMG-S3.3 | 2 | Agent | any | **After IMG-S3.2.** Shell: `cd .local/erfana-manual/manual-test && cp images/other.png images/live.png`. Wait 3 seconds | The banner and **(deleted)** are gone, and the picture is plain blue |
+| IMG-S3.4 | 2 | Agent | any | Shell: `cd .local/erfana-manual/manual-test && rm images/live.png`. Click **Close tab** in the banner | The tab closes |
+| IMG-S3.11 | 2 | Agent | mac | Shell: `cd .local/erfana-manual/manual-test && cp images/other.png images/new.png && chmod 000 images/new.png && mv -f images/new.png images/live.png` | A notice says "live.png cannot be read right now (it may be locked or access is denied). What you see is from the last good read.", with **Reload**. The old picture stays |
+| IMG-S3.12 | 2 | Agent | mac | **After IMG-S3.11.** Shell: `cd .local/erfana-manual/manual-test && chmod 644 images/live.png`. If the notice is there after 3 seconds, click **Reload** | The picture is plain blue and the notice is gone |
+| IMG-S3.5 | 2 | Agent | any | Click `images/small.bmp`. Shell: `cd .local/erfana-manual && cp sources/big.bmp manual-test/images/small.bmp` | A notice says "small.bmp is too large to show here (57.3 MB; limit 50 MB). What you see is from the last good read." The four colours stay |
+| IMG-S3.6 | 3 | Agent | any | **After IMG-S3.5.** Shell: `cd .local/erfana-manual/manual-test && cp images/photo.bmp images/small.bmp`. If the notice is there after 3 seconds, click **Reload** | The toolbar shows `1200 x 800` and the notice is gone |
 | IMG-S3.7 | 3 | Agent | any | Close all tabs. Open the 101 pictures of `images/many` from `p001.png` to `p101.png`, 10 clicks in each call. Look at `p101.png` | A notice says "Too many files are open to follow this one live." and that it updates when you switch to it |
-| IMG-S3.8 | 3 | Agent | any | **After IMG-S3.7.** Close the tab `p001.png`. Go back to `p101.png`. Shell: `cd ~/erfana-manual/manual-test && cp images/other.png images/many/p101.png` | The notice is gone, and after 2 seconds the picture is plain blue with no click |
+| IMG-S3.8 | 3 | Agent | any | **After IMG-S3.7.** Close the tab `p001.png`. Go back to `p101.png`. Shell: `cd .local/erfana-manual/manual-test && cp images/other.png images/many/p101.png` | The notice is gone, and after 2 seconds the picture is plain blue with no click |
 | IMG-S3.9 | 3 | Person | any | Open a project on a network drive and open an image | A notice says "Live refresh is limited for files on network drives and WSL." with **Dismiss** |
 | IMG-S3.10 | 2 | Agent | any | Terminal: `echo images/photo.png`. Click the path in the output line | A tab `photo.png` opens in the image viewer |
 
@@ -95,25 +98,26 @@ The same notices for a text file: [editor, ED-S9](./editor.md).
 
 ## EX-S1 – Export Markdown to PDF and Word
 
-**Start:** `docs/export.md` is open in **Split Vertical (Side by Side)**, and `exports` is empty. **Covers:** EX-01
+**Start:** `docs/export.md` is open in the preview, and `exports` is empty. **Covers:** EX-01
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| EX-S1.1 | 1 | Agent | any | **Batch.** Click **Export to PDF**, read the name in the system dialog, go to `~/erfana-manual/exports` and save | The dialog offers `export.pdf`. **PDF exported** says "Saved as export.pdf", and the file is in `exports` |
+| EX-S1.1 | 1 | Agent | any | **Batch.** Click **Export to PDF**, read the name in the system dialog, go to `.local/erfana-manual/exports` and save | The dialog offers `export.pdf`. **PDF exported** says "Saved as export.pdf", and the file is in `exports` |
 | EX-S1.2 | 2 | Agent | any | **After EX-S1.1.** Use **PDF text** and **PDF pages** on `export.pdf` | The text has "Alpha item", "Blue boat", "Harbour", "Market" and "The last words of the export page." The page pictures show dark text on white, a table with lines, the photo with four colours and a diagram with two boxes. Nothing is cut at an edge |
 | EX-S1.3 | 1 | Agent | any | **Batch.** Click **Export to Word** and save in `exports` | **DOCX exported** says "Saved as export.docx", and the file is in `exports` |
 | EX-S1.4 | 2 | Agent | any | **After EX-S1.3.** Use **Word text** and **Word pictures** on `export.docx` | The text has "Alpha item", "Blue boat" and "The last words of the export page." The number of pictures is 2: the photo and the diagram |
 | EX-S1.15 | 3 | Person | any | Export `docs/export.md` to Word and open the file in a word processor | It opens with no repair question. The heading, list, table, photo and diagram are in the order of the page |
 | EX-S1.5 | 2 | Agent | any | **Batch.** Click **Export to PDF**, then **Cancel** in the system dialog | No message shows and `exports` is empty |
-| EX-S1.6 | 2 | Agent | any | Click **Editor Only**. Read the tooltips of both export buttons | Both are greyed out, and both tooltips have "switch to preview or split mode" |
-| EX-S1.7 | 2 | Agent | any | Click **Preview Only**, then **Export to PDF**, and save in `exports`. Use **PDF text** | The text has "The last words of the export page." |
-| EX-S1.8 | 1 | Agent | any | **Batch.** Click at the end of the last line in the editor, type ` NEW-WORDS-77` and click **Export to PDF**. Then save in `exports` and use **PDF text** | The text has `NEW-WORDS-77` |
-| EX-S1.9 | 2 | Agent | any | Shell: `echo old > ~/erfana-manual/exports/export.pdf`. Click **Export to PDF**, save with that name and answer **Replace** / **Yes**. Shell: `head -c 5 ~/erfana-manual/exports/export.pdf` | It prints `%PDF-`. **Project unchanged** prints `READY` |
-| EX-S1.10 | 2 | Agent | any | **Batch.** Open `docs/remote.md` in **Preview Only**. Click **Export to Word** and save in `exports` | **Remote images skipped** says "1 remote image(s) were not embedded (blocked for security)". **Word pictures** says 0 |
-| EX-S1.14 | 2 | Agent | any | **Batch.** Open `docs/export-broken.md` in **Preview Only**: the second diagram shows an error. Click **Export to Word** and save in `exports` | **Diagram conversion warning** says "1 of 2 diagram(s) could not be converted". **Word pictures** says 1, and the text has "Text between." and "Text after." |
-| EX-S1.11 | 2 | Agent | mac | Shell: `cd ~/erfana-manual/exports && echo old > export.pdf && chmod 444 export.pdf`. **Export to PDF**, save with that name and answer **Replace**. Shell: `cat ~/erfana-manual/exports/export.pdf` | **Export failed** shows with a reason, and the command prints `old`. **Undo:** `npm run manual -- reset exports` |
+| EX-S1.16 | 2 | Agent | any | Open `docs/export.md` as source and look at the toolbar | There is no **Export to PDF** and no **Export to Word** |
+| EX-S1.17 | 1 | Agent | any | Open `docs/export.md` as source and in the preview. In the source code tab type `Newest words` at the end, change to the preview at once, click **Export to PDF** and save in `exports`. Use **PDF text** on it. **Undo:** `npm run manual -- reset manual-test` | The PDF has "Newest words", and the source code tab has no unsaved mark |
+| EX-S1.7 | 2 | Agent | any | Scroll the preview to its end, click **Export to PDF**, and save in `exports`. Use **PDF text** | The text has "The last words of the export page." |
+| EX-S1.8 | 1 | Agent | any | Open `docs/export.md` as source. Click at the end of the last line, type ` NEW-WORDS-77` and wait 4 seconds. Click the tab of the preview, click **Export to PDF**, save in `exports` and use **PDF text** | The text has `NEW-WORDS-77` |
+| EX-S1.9 | 2 | Agent | any | Shell: `echo old > .local/erfana-manual/exports/export.pdf`. Click **Export to PDF**, save with that name and answer **Replace** / **Yes**. Shell: `head -c 5 .local/erfana-manual/exports/export.pdf` | It prints `%PDF-`. **Project unchanged** prints `READY` |
+| EX-S1.10 | 2 | Agent | any | **Batch.** Open `docs/remote.md` in the preview. Click **Export to Word** and save in `exports` | **Remote images skipped** says "1 remote image(s) were not embedded (blocked for security)". **Word pictures** says 0 |
+| EX-S1.14 | 2 | Agent | any | **Batch.** Open `docs/export-broken.md` in the preview: the second diagram shows an error. Click **Export to Word** and save in `exports` | **Diagram conversion warning** says "1 of 2 diagram(s) could not be converted". **Word pictures** says 1, and the text has "Text between." and "Text after." |
+| EX-S1.11 | 2 | Agent | mac | Shell: `cd .local/erfana-manual/exports && echo old > export.pdf && chmod 444 export.pdf`. **Export to PDF**, save with that name and answer **Replace**. Shell: `cat .local/erfana-manual/exports/export.pdf` | **Export failed** shows with a reason, and the command prints `old`. **Undo:** `npm run manual -- reset exports` |
 | EX-S1.12 | 2 | Agent | any | Make the editor area narrow until both export buttons are gone from the toolbar. Click **More actions** (…), then **Export to PDF**, and save in `exports` | The menu has **Export to PDF** and **Export to Word**, and `export.pdf` is in `exports` |
-| EX-S1.13 | 2 | Agent | any | Open `docs/export-comment.md` in **Preview Only**: one comment icon shows. Export it to PDF and to Word. Use **PDF text**, **PDF pages** and **Word text** | Both files have "The release ships when every check is green." Neither has "Please review this.", and the page picture has no comment icon |
+| EX-S1.13 | 2 | Agent | any | Open `docs/export-comment.md` in the preview: one comment icon shows. Export it to PDF and to Word. Use **PDF text**, **PDF pages** and **Word text** | Both files have "The release ships when every check is green." Neither has "Please review this.", and the page picture has no comment icon |
 
 ## EX-S2 – Export an HTML page to PDF
 
@@ -136,10 +140,10 @@ The same notices for a text file: [editor, ED-S9](./editor.md).
 | EX-S3.4 | 2 | Agent | any | **Batch.** Open `anim.gif`, click **Export as PNG** and save in `exports` | "Saved as anim.png – first frame of 10". **Picture size** prints `320,240` |
 | EX-S3.5 | 2 | Agent | any | **Batch.** Open `logo.svg`, click **Export as PNG** and save in `exports` | "Saved as logo.png – rendered at 2x (400 x 200)". **Picture size** prints `400,200` |
 | EX-S3.6 | 2 | Agent | any | **Batch.** Open `multi.ico`, click **Export as PNG** and save in `exports` | "Saved as multi.png – 64 x 64 of 2 sizes". **Picture size** prints `64,64` |
-| EX-S3.7 | 1 | Agent | any | Click **Export as PNG**. Save as `~/erfana-manual/manual-test/images/photo.png` and answer **Replace** / **Yes** | **Export failed** says "That would overwrite the image you are exporting", and **Project unchanged** prints `READY` |
+| EX-S3.7 | 1 | Agent | any | Click **Export as PNG**. Save as `.local/erfana-manual/manual-test/images/photo.png` and answer **Replace** / **Yes** | **Export failed** says "That would overwrite the image you are exporting", and **Project unchanged** prints `READY` |
 | EX-S3.8 | 2 | Agent | any | **Batch.** Click **Export as PDF**, then **Cancel** in the system dialog | No message shows and `exports` is empty |
 | EX-S3.9 | 2 | Agent | any | Click **Zoom in** three times, then **Full screen**, then **Export as PNG**, and save in `exports` as `whole.png` | **Picture size** prints `1200,800`, and the file has all four colours |
-| EX-S3.10 | 2 | Agent | any | Open `images/delete-me.png`. Shell: `cd ~/erfana-manual/manual-test && rm images/delete-me.png`. Click **Export as PNG** | **Export failed** says "Could not read this image – it may have been moved or deleted". No system dialog opens |
+| EX-S3.10 | 2 | Agent | any | Open `images/delete-me.png`. Shell: `cd .local/erfana-manual/manual-test && rm images/delete-me.png`. Click **Export as PNG** | **Export failed** says "Could not read this image – it may have been moved or deleted". No system dialog opens |
 
 ## IMP-S1 – Import a document
 
@@ -147,17 +151,17 @@ The same notices for a text file: [editor, ED-S9](./editor.md).
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
-| IMP-S1.1 | 2 | Agent | any | Click **Import a file** and choose `~/erfana-manual/sources/report.pdf` | **Import document** opens with `report.pdf`, `< 0.1 MB` and the type `pdf` |
+| IMP-S1.1 | 2 | Agent | any | Click **Import a file** and choose `.local/erfana-manual/sources/report.pdf` | **Import document** opens with `report.pdf`, `< 0.1 MB` and the type `pdf` |
 | IMP-S1.2 | 2 | Agent | any | Restart Erfana. Click **Import a file** and choose `report.pdf`. Read the options | **Enable OCR text recognition** is on, **OCR language** is **English**, **Generate page screenshots** is off, and **Screenshot DPI** is greyed out at **150 DPI (medium)** |
 | IMP-S1.3 | 2 | Agent | any | Open the dialog for `report.pdf`. Open **OCR language** and count | The list has 31 languages, from **English** to **Vietnamese** |
 | IMP-S1.4 | 2 | Agent | any | Open the dialog for `report.pdf`. Turn OCR off | **OCR language** is greyed out |
 | IMP-S1.5 | 2 | Agent | any | Open the dialog for `report.pdf`. Turn **Generate page screenshots** on. Open **Screenshot DPI** | The choices are 72, 150 and 300 DPI, and a line says "Screenshots will be generated for the first 100 pages only." |
 | IMP-S1.6 | 2 | Agent | any | Open the dialog for `report.pdf`. Click **Cancel** | The dialog closes and there is no folder `import` |
 | IMP-S1.7 | 1 | Agent | any | Open the dialog for `report.pdf`. Turn **Generate page screenshots** on. Click **Import** and wait for the end | **Import complete** shows with a path that ends with `import/report.md` |
-| IMP-S1.8 | 2 | Agent | any | **After IMP-S1.7.** Click **Done**. Shell: `cd ~/erfana-manual/manual-test && grep -c "of 3" import/report.md` | A tab `report.md` opens, and the command prints 3 |
-| IMP-S1.9 | 2 | Agent | any | **After IMP-S1.8.** Shell: `grep -c "Imported file:.*report.md" ~/erfana-manual/prompt.log` | It prints 1: the **Organize Import** prompt was sent one time |
-| IMP-S1.10 | 2 | Agent | any | **After IMP-S1.9.** Shell: `ls ~/erfana-manual/manual-test/import/screenshots/report` | `page-001.png`, `page-002.png` and `page-003.png` |
-| IMP-S1.11 | 1 | Agent | any | **After IMP-S1.10.** Shell: `cd ~/erfana-manual/manual-test && echo my-own-line >> import/report.md`. Import `report.pdf` again. Shell: `cd ~/erfana-manual/manual-test && tail -n 1 import/report.md && ls import` | The last line is still `my-own-line`, and the new text is in `report (1).md` |
+| IMP-S1.8 | 2 | Agent | any | **After IMP-S1.7.** Click **Done**. Shell: `cd .local/erfana-manual/manual-test && grep -c "of 3" import/report.md` | A tab `report.md` opens, and the command prints 3 |
+| IMP-S1.9 | 2 | Agent | any | **After IMP-S1.8.** Shell: `grep -c "Imported file:.*report.md" .local/erfana-manual/prompt.log` | It prints 1: the **Organize Import** prompt was sent one time |
+| IMP-S1.10 | 2 | Agent | any | **After IMP-S1.9.** Shell: `ls .local/erfana-manual/manual-test/import/screenshots/report` | `page-001.png`, `page-002.png` and `page-003.png` |
+| IMP-S1.11 | 1 | Agent | any | **After IMP-S1.10.** Shell: `cd .local/erfana-manual/manual-test && echo my-own-line >> import/report.md`. Import `report.pdf` again. Shell: `cd .local/erfana-manual/manual-test && tail -n 1 import/report.md && ls import` | The last line is still `my-own-line`, and the new text is in `report (1).md` |
 | IMP-S1.12 | 2 | Agent | any | Open the dialog for `report.pdf`. Turn page screenshots on, choose 72 DPI, turn OCR off, click **Cancel**. Open the dialog for `scan.png` | OCR is off, page screenshots are on and the DPI is 72 |
 | IMP-S1.13 | 3 | Agent | any | **After IMP-S1.12.** Restart Erfana. Open the dialog for `report.pdf` | OCR is on, page screenshots are off and the DPI is 150 |
 | IMP-S1.14 | 2 | Agent | any | Import `scan.png` with OCR on and **English**. Click **Done** | `import/scan.md` has "The green lamp costs 42 coins." |
@@ -165,8 +169,8 @@ The same notices for a text file: [editor, ED-S9](./editor.md).
 | IMP-S1.15 | 2 | Agent | any | Open the dialog for `scan.png`. Turn OCR off. Click **Import** | "Document has no text content. Try enabling OCR in import options." with **Retry** and **Dismiss**. There is no folder `import` |
 | IMP-S1.21 | 1 | Agent | any | Import `polish.png` with OCR on and **Polish**. The first use downloads the language data from `github.com`, some MB. Click **Done** | `import/polish.md` has "Zażółć gęślą jaźń" with all Polish letters. **Undo:** development build only: delete the new file `resources/tessdata/pol.traineddata` in the Erfana repository |
 | IMP-S1.22 | 1 | Person | any | Turn the network off. Import `scan.png` with OCR on and a language that this Erfana never used, such as **Turkish** | An error names the missing language data or the network, and there is no folder `import`. **FAIL** when it says only "Document has no text content.": the user cannot know the cause. **Undo:** turn the network on |
-| IMP-S1.16 | 3 | Agent | any | Import `pages.pdf` (101 pages) with page screenshots on. Shell: `cd ~/erfana-manual/manual-test && grep -c "page 101 of 101" import/pages.md && ls import/screenshots/pages` | It prints 1, then the names from `page-001.png` to `page-100.png`, and no `page-101.png` |
-| IMP-S1.24 | 2 | Agent | any | Import `pages-1001.pdf` with page screenshots off. It can take 1 minute. Shell: `cd ~/erfana-manual/manual-test && head -n 9 import/pages-1001.md && grep -c "page 1000 of 1001" import/pages-1001.md; grep -c "page 1001 of 1001" import/pages-1001.md` | The top part has `pages: 1000` and `truncated: true`. The counts are 1 and 0: the file says that it was cut |
+| IMP-S1.16 | 3 | Agent | any | Import `pages.pdf` (101 pages) with page screenshots on. Shell: `cd .local/erfana-manual/manual-test && grep -c "page 101 of 101" import/pages.md && ls import/screenshots/pages` | It prints 1, then the names from `page-001.png` to `page-100.png`, and no `page-101.png` |
+| IMP-S1.24 | 2 | Agent | any | Import `pages-1001.pdf` with page screenshots off. It can take 1 minute. Shell: `cd .local/erfana-manual/manual-test && head -n 9 import/pages-1001.md && grep -c "page 1000 of 1001" import/pages-1001.md; grep -c "page 1001 of 1001" import/pages-1001.md` | The top part has `pages: 1000` and `truncated: true`. The counts are 1 and 0: the file says that it was cut |
 | IMP-S1.17 | 2 | Agent | any | Open the dialog for `pages-1001.pdf` and click **Import**. When the progress shows, press <kbd>Esc</kbd>. Wait 60 seconds | The progress goes away after <kbd>Esc</kbd>, **Import complete** never shows, and there is no folder `import` |
 | IMP-S1.18 | 2 | Agent | any | Import `locked.pdf`, a PDF with a password | "Document is password protected: locked.pdf" with **Retry** and **Dismiss**. No password box opens |
 | IMP-S1.19 | 2 | Agent | any | Right-click the folder `docs` and choose **Import...**. Import `report.pdf` | The result is `import/report.md`, and `docs` has no new file |
@@ -174,23 +178,23 @@ The same notices for a text file: [editor, ED-S9](./editor.md).
 
 ## IMP-S2 – Import text files
 
-**Start:** `manual-test` was reset, so it has no folder `import`. The echo agent was started again, so its log is empty. All files are in `~/erfana-manual/sources`. **Covers:** IMP-02, IMP-04, IMP-05, KEY-05
+**Start:** `manual-test` was reset, so it has no folder `import`. The echo agent was started again, so its log is empty. All files are in `.local/erfana-manual/sources`. **Covers:** IMP-02, IMP-04, IMP-05, KEY-05
 
 | Case | P | Who | OS | Steps | Expected |
 |---|---|---|---|---|---|
 | IMP-S2.1 | 1 | Agent | any | **Batch.** Click **Import a file** and choose `note.txt` | **File imported** shows and no dialog with options opens. `import/note.txt` has "The first note: seven red apples." |
-| IMP-S2.2 | 2 | Agent | any | **After IMP-S2.1.** Shell: `grep -c "Imported file:.*note.txt" ~/erfana-manual/prompt.log` | It prints 1 |
+| IMP-S2.2 | 2 | Agent | any | **After IMP-S2.1.** Shell: `grep -c "Imported file:.*note.txt" .local/erfana-manual/prompt.log` | It prints 1 |
 | IMP-S2.3 | 2 | Agent | any | Import `empty.txt` | **Import failed** says "empty.txt: File has no content to import" |
 | IMP-S2.4 | 2 | Agent | any | Import `huge.txt` | **Large file warning** says that the file is 51.0 MB, with **Skip** and **Import anyway** |
 | IMP-S2.5 | 2 | Agent | any | **After IMP-S2.4.** Click **Skip** | The dialog closes and there is no folder `import` |
-| IMP-S2.6 | 2 | Agent | any | Import `huge.txt` and click **Import anyway**. Wait 10 seconds. Shell: `cd ~/erfana-manual && cmp sources/huge.txt manual-test/import/huge.txt && echo same` | It prints `same` |
+| IMP-S2.6 | 2 | Agent | any | Import `huge.txt` and click **Import anyway**. Wait 10 seconds. Shell: `cd .local/erfana-manual && cmp sources/huge.txt manual-test/import/huge.txt && echo same` | It prints `same` |
 | IMP-S2.7 | 3 | Agent | any | Import `toobig.txt` (251 MB) and click **Import anyway** | **Import failed** says "toobig.txt: File exceeds the maximum import size". There is no folder `import` |
 | IMP-S2.8 | 2 | Agent | any | **Batch.** Click the folder `docs` in the tree. Press <kbd>⇧⌘I</kbd> / <kbd>Ctrl+Shift+I</kbd>. Choose `note.txt` and `note2.txt`. In **Add files** click **Import** | **Add files** offers **Move**, **Copy** and **Import**. Then **Import complete** says "Imported 2 files", and both are in `import` |
-| IMP-S2.9 | 2 | Agent | any | **After IMP-S2.8.** Shell: `grep -c "Imported file:" ~/erfana-manual/prompt.log` | It prints 0: two files send no prompt |
+| IMP-S2.9 | 2 | Agent | any | **After IMP-S2.8.** Shell: `grep -c "Imported file:" .local/erfana-manual/prompt.log` | It prints 0: two files send no prompt |
 | IMP-S2.10 | 2 | Agent | any | **Batch.** With the same shortcut import `note.txt`, `report.pdf` and `tone.mp3` together | **Media files skipped** and **Document files skipped** show, each for 1 file. `import` has only `note.txt` |
 | IMP-S2.11 | 3 | Agent | any | **Batch.** With the same shortcut import only `tone.mp3` | **Media files not supported in batch** shows and there is no folder `import` |
 | IMP-S2.14 | 3 | Agent | any | **Batch.** With the same shortcut import only `report.pdf` | **Document files not supported in batch** shows and there is no folder `import` |
-| IMP-S2.13 | 2 | Agent | any | Click the folder `docs`. With the same shortcut go to `~/erfana-manual/manual-test/images/many` and choose all 101 files with <kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> | **Too many files** says "Cannot add more than 100 files at once." **Add files** does not open and nothing is added |
+| IMP-S2.13 | 2 | Agent | any | Click the folder `docs`. With the same shortcut go to `.local/erfana-manual/manual-test/images/many` and choose all 101 files with <kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> | **Too many files** says "Cannot add more than 100 files at once." **Add files** does not open and nothing is added |
 
 A drop of 101 files on the tree: `TREE-S6.12`.
 
@@ -206,7 +210,7 @@ A drop of 101 files on the tree: `TREE-S6.12`.
 | IMP-S3.2 | 2 | Person | any | On a computer without LibreOffice click **Import a file** | `letter.docx` cannot be chosen. On macOS the dialog says "Office documents need LibreOffice, so they are not listed. Settings → Import tools shows how to install it." |
 | IMP-S3.3 | 2 | Person | any | On a computer without LibreOffice click **Import a file**, choose the type **All Files** and `letter.docx` | **LibreOffice required** opens with **Close** and **Open import tools** |
 | IMP-S3.4 | 2 | Person | any | **After IMP-S3.3.** Click **Open import tools** | Settings opens at **Import tools** |
-| IMP-S3.5 | 1 | Agent | mac | Quit your Erfana. Shell: `cd ~/erfana-manual/manual-test && mkdir -p bin && printf '#!/bin/sh\ntouch ~/erfana-manual/manual-test/it-ran\n' > bin/soffice && chmod +x bin/soffice`. Start Erfana with this folder first in `PATH`, for a development build: `PATH="$HOME/erfana-manual/manual-test/bin:$PATH" npm run dev`. Import `letter.docx` with the type **All Files** | **LibreOffice in an unsafe location** says that `soffice` "is in the open project". There is no file `it-ran` and no folder `import`. **Undo:** quit Erfana, reset the project and start Erfana the usual way |
+| IMP-S3.5 | 1 | Agent | mac | Quit your Erfana. Shell: `cd .local/erfana-manual/manual-test && mkdir -p bin && printf '#!/bin/sh\ntouch .local/erfana-manual/manual-test/it-ran\n' > bin/soffice && chmod +x bin/soffice`. Start Erfana with this folder first in `PATH`, for a development build: `PATH="$HOME/erfana-manual/manual-test/bin:$PATH" npm run dev`. Import `letter.docx` with the type **All Files** | **LibreOffice in an unsafe location** says that `soffice` "is in the open project". There is no file `it-ran` and no folder `import`. **Undo:** quit Erfana, reset the project and start Erfana the usual way |
 | IMP-S3.8 | 1 | Person | win | Put a copy of LibreOffice in the folder `%TEMP%`, put its folder `program` first in `PATH`, start Erfana and import `letter.docx` with the type **All Files** | **LibreOffice in an unsafe location** says that it "is in a temporary folder". There is no folder `import`. **Undo:** remove the copy and the entry in `PATH` |
 
 ## TR-S1 – The transcription dialog
@@ -235,7 +239,7 @@ A small model makes mistakes: one wrong word is not a **FAIL**, if "boat" or "re
 |---|---|---|---|---|---|
 | TR-S2.1 | 1 | Agent | any | Open the dialog for `speech.mp3`, choose **English** and click **Start transcription** | A percentage grows, then **Transcription complete** shows with a path that ends with `import/speech.md` |
 | TR-S2.2 | 2 | Agent | any | **After TR-S2.1.** Click **Done** | `speech.md` opens. It has `transcription_backend: local`, `language: en` and "This is a short test recording" |
-| TR-S2.3 | 2 | Agent | any | **After TR-S2.2.** Shell: `grep -c "Imported file:.*speech.md" ~/erfana-manual/prompt.log` | It prints 1 |
+| TR-S2.3 | 2 | Agent | any | **After TR-S2.2.** Shell: `grep -c "Imported file:.*speech.md" .local/erfana-manual/prompt.log` | It prints 1 |
 | TR-S2.4 | 1 | Person | any | Turn the network off. Transcribe `speech.mp3` | **Transcription complete** shows, so no audio left the computer. **Undo:** turn the network on |
 | TR-S2.5 | 2 | Agent | any | Transcribe `clip.mp4` and click **Done** | `import/clip.md` has the spoken words, `type: video` and `duration` |
 | TR-S2.10 | 3 | Agent | any | Transcribe `clip.mov`, then `clip.webm`. Click **Done** each time | `import/clip.md` and `import/clip (1).md` have the spoken words, and `source` names the right file |

@@ -166,10 +166,9 @@ describe('SettingsOverlay', () => {
       expect(settingsContainer).toBeTruthy()
     })
 
-    it('has no Terminal section and no screen reader control (#440)', () => {
+    it('has no screen reader control (#440)', () => {
       render(<SettingsOverlay />)
 
-      expect(screen.queryByRole('heading', { name: 'Terminal' })).not.toBeInTheDocument()
       expect(screen.queryByLabelText(/screen reader/i)).not.toBeInTheDocument()
       expect(screen.queryByText(/screen reader mode/i)).not.toBeInTheDocument()
     })

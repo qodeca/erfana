@@ -19,7 +19,7 @@
  * jumps to the end also shows up as wrong bytes. The assertion is on the file
  * written to disk, the user's real artefact.
  *
- * @see src/renderer/src/components/Editor/MonacoMarkdownEditor.tsx
+ * @see src/renderer/src/components/Editor/CodeEditor.tsx
  */
 
 import { readFile } from 'fs/promises'
@@ -110,7 +110,7 @@ test.describe('Typing while the app is busy', () => {
     await tree.fileRow('large.md').click()
     await tabs.waitForTab('large.md')
     await panel.waitForReady()
-    await panel.setViewMode('editor')
+    await panel.openAsSource()
     await monaco.waitForReady()
     await monaco.focus()
     // Document start: Cmd+Up on macOS (Cmd+Home is unbound there), Ctrl+Home elsewhere

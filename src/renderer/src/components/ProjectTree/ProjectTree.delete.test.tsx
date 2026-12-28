@@ -9,6 +9,8 @@
  * The item goes to the Recycle Bin; when it cannot, a second dialog asks before
  * a permanent delete, and its button ignores clicks for a moment after it opens.
  * An item in use is an error toast, never a second dialog (#486).
+ *
+ * Here too, as it needs the same tree: the row menu's Open as source.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
@@ -18,6 +20,7 @@ import { DialogProvider } from '../Dialog'
 import { DialogManager } from '../Dialog/DialogManager'
 import { ProjectManagementProvider } from '../../context/ProjectManagementContext'
 import { useClipboardStore } from '../../stores/useClipboardStore'
+import { useProjectStore } from '../../stores/useProjectStore'
 import type { FileNode } from '../../../../preload/index'
 import { installTreeViewport } from '../../test-utils/treeViewport'
 
@@ -51,6 +54,7 @@ function setupMockApi(files: FileNode[]) {
     utils: { getPlatform: () => 'win32' },
     file: {
       readDirectory: vi.fn(async () => files),
+      onOpenProjectCommand: () => () => {},
       onProjectChanged: vi.fn((cb: any) => {
         onProjectChanged = cb
         return () => {}
@@ -263,4 +267,17 @@ describe('ProjectTree – keyboard clipboard on the focused row (#463)', () => {
 
     expect(useClipboardStore.getState().itemPath).toBe(`${ROOT}/alpha.md`)
   })
+})
+
+it('Open as source in the row menu opens the source code tab of the file', async () => {
+  const noEvent = () => ({ dispose: () => {} })
+  const addPanel = vi.fn(() => ({ api: { setActive: vi.fn() }, group: { focus: vi.fn() } }))
+  useProjectStore.setState({ dockviewApi: { getPanel: () => undefined, panels: [], addPanel, onDidActivePanelChange: noEvent, onDidActiveGroupChange: noEvent, onDidLayoutChange: noEvent } as never })
+  await renderTree(smallTree())
+  fireEvent.contextMenu(item(`${ROOT}/alpha.md`))
+  await userEvent.click(await screen.findByRole('menuitem', { name: /Open as source/ }))
+  expect(addPanel).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ component: 'editor', params: expect.objectContaining({ filePath: `${ROOT}/alpha.md` }) })
+  )
+  useProjectStore.setState({ dockviewApi: null })
 })

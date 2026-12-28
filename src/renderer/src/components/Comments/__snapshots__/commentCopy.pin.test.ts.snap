@@ -270,7 +270,7 @@ exports[`commentCopy strings (characterisation) > PIN-C-010 every string on Wind
     "3": "This page has too many parts to list all comments. 3 files are missing here. Open each file in its own tab to see its comments.",
   },
   "unsavedConflictText": {
-    "index.html": "index.html has unsaved changes in another tab, and the file also changed outside Erfana. Go to the tab, choose which version to keep, then add your comment.",
+    "index.html": "index.html has unsaved changes in another tab, and the file was also changed or deleted outside Erfana. Go to the tab, choose what to keep, then add your comment.",
   },
   "unsavedSourceText": {
     "index.html": "index.html has unsaved changes in another tab. Save them first, so that you don't lose any work.",
@@ -548,7 +548,7 @@ exports[`commentCopy strings (characterisation) > PIN-C-011 every string on macO
     "3": "This page has too many parts to list all comments. 3 files are missing here. Open each file in its own tab to see its comments.",
   },
   "unsavedConflictText": {
-    "index.html": "index.html has unsaved changes in another tab, and the file also changed outside Erfana. Go to the tab, choose which version to keep, then add your comment.",
+    "index.html": "index.html has unsaved changes in another tab, and the file was also changed or deleted outside Erfana. Go to the tab, choose what to keep, then add your comment.",
   },
   "unsavedSourceText": {
     "index.html": "index.html has unsaved changes in another tab. Save them first, so that you don't lose any work.",

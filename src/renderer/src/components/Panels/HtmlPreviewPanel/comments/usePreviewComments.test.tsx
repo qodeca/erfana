@@ -16,13 +16,13 @@ import { usePreviewCoveredStore } from '../../../../stores/usePreviewCoveredStor
 
 const mocks = vi.hoisted(() => ({
   writeText: vi.fn(async () => true),
-  openFileInPanel: vi.fn(),
+  openAsSource: vi.fn(),
   mac: false
 }))
 vi.mock('../../../../services/textClipboard', () => ({
   textClipboard: { writeText: mocks.writeText }
 }))
-vi.mock('../../../../utils/openFileInPanel', () => ({ openFileInPanel: mocks.openFileInPanel }))
+vi.mock('../../../../utils/openFileInPanel', () => ({ openAsSource: mocks.openAsSource }))
 vi.mock('../../../../utils/platform', () => ({ isMacOS: () => mocks.mac, isWindows: () => !mocks.mac }))
 
 import {
@@ -955,10 +955,7 @@ describe('usePreviewComments', () => {
       act(() => latest.drawer?.onReveal(row))
       expect(fake.bridge.reveal).not.toHaveBeenCalled()
       act(() => latest.drawer?.onOpenInSource(row))
-      expect(mocks.openFileInPanel).toHaveBeenCalledWith(undefined, '/project/index.html', {
-        kind: 'editor',
-        params: { initialLine: 41 }
-      })
+      expect(mocks.openAsSource).toHaveBeenCalledWith(undefined, '/project/index.html', 41)
     })
 
     it('Open opens the threads window from the drawer', () => {
@@ -1076,10 +1073,7 @@ describe('usePreviewComments', () => {
       expect(latest.layer.request).not.toBeNull()
       act(() => latest.layer.onOpenInSource('/project/index.html', 11))
       expect(latest.layer.request).toBeNull()
-      expect(mocks.openFileInPanel).toHaveBeenCalledWith(undefined, '/project/index.html', {
-        kind: 'editor',
-        params: { initialLine: 11 }
-      })
+      expect(mocks.openAsSource).toHaveBeenCalledWith(undefined, '/project/index.html', 11)
       // Not handed back to the page a frame later (H2): the editor has it.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       await new Promise(resolve => requestAnimationFrame(resolve))
@@ -1091,7 +1085,7 @@ describe('usePreviewComments', () => {
       act(() => latest.toolbar.onToggleDrawer())
       const [row] = drawerRows([fileView({ damaged: [damaged(1)] })], new Set()).cantEdit
       act(() => latest.drawer?.onOpenInSource(row))
-      expect(mocks.openFileInPanel).toHaveBeenCalled()
+      expect(mocks.openAsSource).toHaveBeenCalled()
       expect(latest.drawer).not.toBeNull()
     })
   })

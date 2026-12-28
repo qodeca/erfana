@@ -279,6 +279,64 @@ Content`
       expect(result.frontmatter?.description).toBe('This is a long\nmultiline description\n')
     })
 
+    it('does not draw a small block that repeats itself into a huge one', () => {
+      // 500 items, named 500 times: about 3 KB of text, 250,000 values
+      const list = Array(500).fill('1').join(',')
+      const repeated = Array(500).fill('*a').join(',')
+      const result = extractFrontmatter(`---\na: &a [${list}]\nb: [${repeated}]\n---\nContent`)
+
+      expect(result.frontmatter).toBeNull()
+      expect(result.parseError).toBe(true)
+      expect(result.rawFrontmatter).toContain('too many values')
+      expect(result.rawFrontmatter?.length).toBeLessThan(1100)
+      expect(result.body).toBe('Content')
+    })
+
+    it.each([
+      // 70,000 letters, named 9,900 times: 693 million letters to draw
+      ['a long text', `a: &a "${'x'.repeat(70_000)}"\nb: [${Array(9_900).fill('*a').join(',')}]`],
+      // A list as a key becomes one joined text while the block is read, so a count after that is too late
+      ['a list of long texts that is a key', `s: &s "${'x'.repeat(60_000)}"\nk: &k [${Array(20).fill('*s').join(',')}]\nb: [{*k : 1}]`],
+      // The list is still being read while it is named, and each name is all of the list so far
+      ['a list that is a key inside itself', `s: &s "${'x'.repeat(1_800)}"\nk: &k [${Array(20).fill('*s').join(',')},${Array(40).fill('*k : 1').join(',')}]`],
+      // js-yaml reads an empty item without a word to its listener
+      ['a list of empty items that is a key', `? &k\n${'-\n'.repeat(20_000)}: 1\nb: [${Array(60).fill('*k : 1').join(',')}]`],
+      ['a long name inside a list', `a: &a {${'x'.repeat(50_000)}: 1}\nb: [${Array(50).fill('*a').join(',')}]`]
+    ])('stops reading at %s that is named many times', (_name, yamlText) => {
+      // The fault at the end shows that the parse stopped before it: a count after the parse would be too late
+      const result = extractFrontmatter(`---\n${yamlText}\n"not closed\n---\nContent`)
+      expect(result.frontmatter).toBeNull()
+      expect(result.rawFrontmatter).toContain('too many values')
+    })
+
+    it('does not draw more letters than the limit, also when the parse may go on', () => {
+      // 300,000 letters: under the rough limit of the parse, over the limit of what is shown
+      const result = extractFrontmatter(`---\na: &a "${'x'.repeat(30_000)}"\nb: [${Array(9).fill('*a').join(',')}]\n---\nContent`)
+      expect(result.frontmatter).toBeNull()
+      expect(result.rawFrontmatter).toContain('too many values')
+    })
+
+    it('still draws a text that is named a few times in a block list', () => {
+      const text = 'x'.repeat(5_000)
+      const result = extractFrontmatter(`---\na: &a ${text}\nb:\n${'  - *a\n'.repeat(20)}---\n`)
+      expect(result.frontmatter).toEqual({ a: text, b: Array(20).fill(text) })
+    })
+
+    it('still draws one long text just under the size limit', () => {
+      const text = 'x'.repeat(99_000)
+      expect(extractFrontmatter(`---\na: "${text}"\n---\n`).frontmatter).toEqual({ a: text })
+    })
+
+    it('does not draw a block that holds itself', () => {
+      expect(extractFrontmatter('---\na: &a [1, *a]\n---\nContent').frontmatter).toBeNull()
+    })
+
+    it('still draws a long plain list, and a name used a few times', () => {
+      const long = extractFrontmatter(`---\nlist: [${Array(5000).fill('1').join(',')}]\n---\n`)
+      expect(long.frontmatter?.list).toHaveLength(5000)
+      expect(extractFrontmatter('---\na: &a [1, 2]\nb: *a\n---\n').frontmatter).toEqual({ a: [1, 2], b: [1, 2] })
+    })
+
     it('should reject frontmatter exceeding size limit (100KB)', () => {
       // Create frontmatter larger than 100KB
       const largeValue = 'x'.repeat(101_000)

@@ -25,7 +25,7 @@ Monitors open files for external content modifications.
 - **Scope**: Per-file watching (on-demand when file is opened)
 - **Limit**: 100 files for editor and image tabs, app-wide (the `tabs` bucket in `WATCH_BUCKETS`, #478). The cap counts files, not subscriptions — joining a file that is already watched can never fail on it; a subscribe past it waits in a first-in, first-out line (up to 200) and starts when a slot frees
 - **Symlinks**: `followSymlinks: false` — the watch is on the path itself, never on what a link at that path points at (#70)
-- **Consumers**: every tab type that shows file content follows its file through the one watch layer and the shared freshness tracker (#478) – see [Following a file: the freshness capability](#following-a-file-the-freshness-capability-478). Renderer adapters: `useFileWatcher` (Markdown editor, read/write), `useFileChangeSubscription` (image viewer, read-only) and the Markdown preview's image store. Main-side adapters: the HTML preview's page file and its sub-files (`PreviewWatchPool`, one in-process owner per view, `preview` profile) and the comment watches. Each subscription has a `watchId` its consumer makes up, so no consumer can release another's – see [HTML preview § Auto-refresh](../html-preview/README.md#auto-refresh)
+- **Consumers**: every tab type that shows file content follows its file through the one watch layer and the shared freshness tracker (#478) – see [Following a file: the freshness capability](#following-a-file-the-freshness-capability-478). Renderer adapters: `useFileWatcher` (source code tab, read/write; Markdown preview tab, read-only), `useFileChangeSubscription` (image viewer, read-only) and the Markdown preview's image store. Main-side adapters: the HTML preview's page file and its sub-files (`PreviewWatchPool`, one in-process owner per view, `preview` profile) and the comment watches. Each subscription has a `watchId` its consumer makes up, so no consumer can release another's – see [HTML preview § Auto-refresh](../html-preview/README.md#auto-refresh)
 
 ### Use Cases
 
@@ -83,7 +83,7 @@ Names in `src/shared/ipc/file-watch-channels.ts`, payloads in `src/shared/ipc/fi
   - `src/renderer/src/hooks/useFreshness.ts` – one tracker per tab
   - `src/renderer/src/hooks/useFileWatcher.ts` (editor adapter: update rule, save, blocked content)
   - `src/renderer/src/hooks/useFileChangeSubscription.ts` (image viewer adapter)
-- **Integration**: `src/renderer/src/components/Panels/MarkdownEditorPanel.tsx`, `src/renderer/src/components/Panels/ImageViewerPanel/`
+- **Integration**: in `src/renderer/src/components/Panels/` – `useSourceDocument.ts` (the source code tab), `MarkdownPreviewPanel.tsx`, `ImageViewerPanel/`
 - **UI Component**: `src/renderer/src/components/FileConflictNotification/` – `selectNotice` picks the panel's one notice (deleted > conflict > content unavailable > watch stopped > queued > limited); `FreshnessNotice` renders it (#478)
 
 ### Following a file: the freshness capability (#478)
@@ -99,7 +99,7 @@ Every tab type that shows file content follows its file through one capability. 
 
 | Profile | Used by | Settle / poll / gate cap (ms) | Tracker throttle (ms) | Delete confirmed after (ms) | Deleted-file probe (ms) | Limited poll (ms) | Watch bucket |
 |---|---|---|---|---|---|---|---|
-| `editor` | Markdown editor | 75 / 25 / 5000 | 250 | 500 | 500, backing off to 2000 | 2000 | `tabs`: 100 in all |
+| `editor` | Source code tab, Markdown preview tab | 75 / 25 / 5000 | 250 | 500 | 500, backing off to 2000 | 2000 | `tabs`: 100 in all |
 | `image` | Image viewer | 75 / 25 / 5000 | 250 | 500 | 500, backing off to 2000 | 2000 | `tabs`: 100 in all |
 | `preview` | HTML preview page and sub-files | 50 / 25 / 5000 | 0 (the pool's 30 ms coalesce) | 500 | 500, backing off to 2000 | 2000 | `preview`: 16 per view, 64 in all |
 | `dependent` | Markdown preview images | 75 / 25 / 5000 | 250 | – | – | – | `dependent`: 8 per owner group, 32 in all |
@@ -111,7 +111,7 @@ Every profile retries a failed read three times, after 100, 300 and 900 ms. Only
 
 **Reads settle first.** A read that is not the immediate answer to a change event waits until two probes one settle apart show the same size and modified time, then reads and checks the file did not move meanwhile – during the read, and between the last probe and the read (`busy` reschedules and is not a failed read). The immediate answer to a change reads at once, but only keeps what it read if the file is still at the stamp main's write gate saw the writes settle at (sent with the change); otherwise it settles too, so a new writer that started before the change reached the tab is never shown half-written. That covers the catch-up after a subscribe, the safety net, a file coming back, and a change the write gate released at its 5 s cap (marked forced). The wait is capped at the same 5 s: a file that has not held still by then is not read, and the attempt counts as a failed read, retried after 100, 300 and 900 ms with a fresh settle each time (`settleRead.ts`). So a writer that streams for longer than 5 s still ends with the complete text on screen once it stops, and never a partial one. A file that never holds still – or a path main cannot resolve, such as a dead network share – shows "cannot be read right now" after about 21 s, until a later change or check finds it still.
 
-**Safety net.** `tracker.check` compares the tab with the disk when a tab is shown, when the window gets focus, after a power resume, after a save, and every 2 s while a tab on a network or WSL volume (`liveRefresh: limited`) is visible. It probes against the last stamp (size, modified and change times, file id, and a SHA-256 up to 16 MiB) and does nothing when the content is the same, so showing a tab or focusing the window never reloads it, re-renders it or moves the cursor. A copy that keeps the modified time differs in the hash and is caught. A hidden image tab marks the change as deferred and reads the file when it is shown again.
+**Safety net.** `tracker.check` compares the tab with the disk when a tab is shown, when the window gets focus, after a power resume, after a save, after a comment write (every source code tab of the written file, `checkSourceTabs`, so a late watch event cannot let the next Cmd+S put the text from before the comment back), and every 2 s while a tab on a network or WSL volume (`liveRefresh: limited`) is visible. It probes against the last stamp (size, modified and change times, file id, and a SHA-256 up to 16 MiB) and does nothing when the content is the same, so showing a tab or focusing the window never reloads it, re-renders it or moves the cursor. A copy that keeps the modified time differs in the hash and is caught. A hidden image tab marks the change as deferred and reads the file when it is shown again.
 
 **Watch ends are always told.** A project switch suspends the watchers just before it commits and ends every old subscription after it; a failed project open resumes them, so the open tabs follow again. A window reload drops that window's subscriptions when the page navigates, so repeated reloads do not use up the cap. After a power resume every watch is re-armed, a health round runs, and every tracker checks. The health round (every 2 s, one `lstat` at a time) compares each watch's file identity with the one it was armed on, because a folder that is deleted and created again can reach the project watcher as a single `change` and leave the single-file watch deaf. A watch that ends for another reason is restarted once by the tracker; if that fails too the tab shows the stopped notice.
 
@@ -119,7 +119,7 @@ Every profile retries a failed read three times, after 100, 300 and 900 ms. Only
 
 | State | Text (the file name is filled in) | Buttons | Editor |
 |---|---|---|---|
-| Deleted | "… was deleted, renamed or moved on disk." | **Restore file** (editor), **Close tab** | stays editable; Save restores |
+| Deleted | "… was deleted, renamed or moved on disk." | **Restore file** (source code tab only), **Close tab** | stays editable; Save restores |
 | Conflict | "… changed on disk." or, after an autosave was given up, "Not saved – … changed on disk since it was last read." | **Reload from Disk**, **Keep My Version**, Dismiss (icon button, same as Keep My Version) | stays editable |
 | Too large | "… is too large to show here (size; limit 10 MB)." plus the last-good-read sentence; the image viewer says 50 MB | **Reload** | read-only, autosave off |
 | Binary, UTF-16/32 | "… no longer contains text Erfana can show." / "… now uses a text encoding Erfana cannot show (UTF-16 or UTF-32)." | none – the next write is picked up | read-only, autosave off |
@@ -156,11 +156,11 @@ After the write the subscription resumes; a change it missed while paused is che
 - **The stat after the rename.** The stamp returned for a save is taken from the final path after the commit, plus the hash of the bytes written. A write that lands between the rename and that `stat` is not taken for the tab's own: the check after every save hashes the real file, finds a hash that differs from the one written, and shows the change. Editor files are at most 10 MiB, so they are always hashed.
 - **The atomic-save re-arm reads without the write-finish wait** (see the Use Cases table above).
 
-The `MarkdownEditorPanel` coordinates via:
+The source code tab (`useSourceDocument`) coordinates via:
 - Reading content from Monaco editor model (not React state) to avoid stale closure overwrites
 - Calling `watch.save({ content, trigger, generation })`, which runs the save add-on above
 - Post-save dirty re-detection: checks if Monaco buffer diverged from saved content during the save, re-marks as modified if so
-- The editor is uncontrolled (`MonacoMarkdownEditor` mounts with `defaultValue`, never `value`): it owns its buffer, and a new `content` reaches it only as an outside change – a reload, an accepted external change, the conflict bar's "Reload from Disk". `utils/monacoValueSync.ts` tells those apart from the editor's own `onChange` echo (which can lag the buffer by a few keys under load and must never be written back) and applies them as one minimal `pushEditOperations` edit, so the cursor and the undo stack survive and no `onChange` fires. Taking the disk's text also clears the tab's dirty dot (`setEditorDirty(panelId, false)` in `handleContentUpdateFromWatcher`)
+- The editor is uncontrolled (`CodeEditor` mounts with `defaultValue`, never `value`): it owns its buffer, and a new `content` reaches it only as an outside change – a reload, an accepted external change, the conflict bar's "Reload from Disk". `utils/monacoValueSync.ts` tells those apart from the editor's own `onChange` echo (which can lag the buffer by a few keys under load and must never be written back) and applies them as one minimal `pushEditOperations` edit, so the cursor and the undo stack survive and no `onChange` fires. Taking the disk's text also clears the tab's dirty dot (`setEditorDirty(panelId, false)` in `handleContentUpdateFromWatcher`)
 - **Undo after "Reload from Disk" brings the discarded edit back.** The reload is its own undo step, so Cmd+Z right after it restores the local text the user chose to discard – the same as a revert in VS Code. That undo is an ordinary user edit: the tab turns dirty again and autosave writes the restored text over the reloaded file about two seconds later
 - Save by panel id (#124): the panel registers its save, its conflict flag and an autosave hold in `services/editorSaveRegistry.ts` through `useEditorSaveRegistration`, so the HTML preview's tab move can save another tab when the user answers Save in the unsaved-changes prompt. The save is the panel's own `handleSave`, so every guard above still applies. While the prompt is open the move holds the tab's autosave (`cancelAutoSave`, re-armed by `signalChange` on release). It fails safe: a panel id with no entry, or a save that throws, answers `false`, and the move is abandoned with the edits kept in their tab
 
@@ -179,8 +179,8 @@ The conflict bar is the `conflict` entry of the panel's one freshness notice (`s
 ## Single-file watch internals (#70)
 
 Issue #70 (a preview tab showing stale content forever) turned out to be three
-independent defects. Two of them were in this service and therefore affected the
-Markdown editor as well; the third was renderer-side.
+independent defects. Two of them were in this service and therefore affected
+Markdown files as well; the third was renderer-side.
 
 ### Atomic-save detection and watcher re-arm
 
@@ -268,7 +268,7 @@ Only handles **other programs** hold – a terminal whose working folder is insi
   and power-resume checks, and disposes it with the tab. The state it returns,
   `{ watch, content }`, is what every notice reads.
 - **`hooks/useFileWatcher.ts`** and **`hooks/useFileChangeSubscription.ts`** –
-  the editor's and the image viewer's update rules: how to read, whether to read
+  the update rules of the source code and Markdown preview tabs, and of the image viewer: how to read, whether to read
   now (a hidden image tab marks the change and reads when shown), and what to do
   with what was read. The image adapter never pauses: a viewer never saves.
 - A refused subscribe is the stopped notice, never the watch-limit one: only a

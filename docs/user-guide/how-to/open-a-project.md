@@ -11,7 +11,7 @@ Open a folder to show its files and terminal. Select **Open project** on Home, t
 
 ## Open a folder
 
-1. Select **Open project** on Home.
+1. Select **Open project** on Home, or **File > Open project**.
 2. Choose the folder in the system dialog.
 3. Select a file in the project tree to open it.
 
@@ -20,7 +20,7 @@ Open a folder to show its files and terminal. Select **Open project** on Home, t
 
 ## Change or close a project
 
-1. Select **Change project** to choose another folder.
+1. Select **Change project** in the project header, or **File > Change project**, to choose another folder.
 2. Select **Close project** to return to Home.
 3. Select a recent project on Home to reopen it, or remove it from the list.
 

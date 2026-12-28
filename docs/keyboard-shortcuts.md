@@ -9,9 +9,9 @@ The complete user list is the [keyboard shortcuts reference](./user-guide/refere
 
 ## Monaco editor
 
-`MonacoMarkdownEditor.tsx` owns Bold, Italic and Insert Link keybindings. It registers `Cmd/Ctrl+F` as a no-op so `useSearchKeyboard` opens Erfana's find bar, and redirects `Cmd/Ctrl+G` and `Cmd/Ctrl+Shift+G` to the shared search store. Monaco's own find widget is not the user-facing search path.
+`CodeEditor.tsx` owns the Bold, Italic and Insert Link keybindings, added with `editor.addAction` only when the file is Markdown (`addCommand` would answer in every open editor). It registers `Cmd/Ctrl+F` as a no-op so `useSearchKeyboard` opens Erfana's find bar, and redirects `Cmd/Ctrl+G` and `Cmd/Ctrl+Shift+G` to the shared search store. Monaco's own find widget is not the user-facing search path.
 
-`registerClipboardActions` in `monacoClipboardCommands.ts` re-registers Copy, Cut and Paste as Monaco actions backed by `textClipboard`, which reaches Electron's main-process clipboard under the renderer sandbox. `Cmd/Ctrl+S` and `Cmd/Ctrl+W` are panel shortcuts from `useKeyboardShortcuts`, with the [active-panel gate](#active-panel-gate) below.
+`registerClipboardActions` in `monacoClipboardCommands.ts` re-registers Copy, Cut and Paste as Monaco actions backed by `textClipboard`, which reaches Electron's main-process clipboard under the renderer sandbox. `Cmd/Ctrl+S` and `Cmd/Ctrl+W` are panel shortcuts from `useKeyboardShortcuts`, with the [active-panel gate](#active-panel-gate) below. In the Markdown preview `Cmd/Ctrl+S` is taken but does nothing, because only the source code tab has something to save.
 
 ## Find bar
 
@@ -21,7 +21,7 @@ The search store is one for the window. `useActivePanelSearch` therefore opens F
 
 ## Application menu
 
-The three zoom items are explicit accelerators, not Electron zoom roles: `menu.ts` builds them with `zoomItem()` and routes each through `setPreviewZoomHandler` – a focused HTML preview takes the step first, otherwise the focused window's own web contents is zoomed (the header comment in `menu.ts` explains why `role: 'zoomIn'` cannot be used). **Reload** and **Force Reload** are routed the same way, through `setPreviewReloadHandler`: with the built-in roles, Cmd/Ctrl+R on a preview reloaded Erfana and closed the project. **File > New Window** is another explicit accelerator (`CmdOrCtrl+Shift+N`). Everything else uses Electron's standard roles (the macOS app menu's about/hide/hide-others/unhide/quit, undo/redo, cut/copy/paste/select-all, `toggleDevTools`, fullscreen, minimize, the Window-menu `zoom` role, `front` on macOS, and quit/close on Windows and Linux), so those accelerators are whatever Electron assigns.
+The three zoom items are explicit accelerators, not Electron zoom roles: `menu.ts` builds them with `zoomItem()` and routes each through `setPreviewZoomHandler` – a focused HTML preview takes the step first, otherwise the focused window's own web contents is zoomed (the header comment in `menu.ts` explains why `role: 'zoomIn'` cannot be used). **Reload** and **Force Reload** are routed the same way, through `setPreviewReloadHandler`: with the built-in roles, Cmd/Ctrl+R on a preview reloaded Erfana and closed the project. **File > New Window** (`CmdOrCtrl+Shift+N`) and **File > New browser tab** (`CmdOrCtrl+T`) are the other explicit accelerators. **File > Open project** and **Change project** (`menuProjectItems.ts`) have none; one of the two shows, depending on whether the window has a project. Everything else uses Electron's standard roles (the macOS app menu's about/hide/hide-others/unhide/quit, undo/redo, cut/copy/paste/select-all, `toggleDevTools`, fullscreen, minimize, the Window-menu `zoom` role, `front` on macOS, and quit/close on Windows and Linux), so those accelerators are whatever Electron assigns.
 
 ## Active-panel gate
 
@@ -30,9 +30,9 @@ and dockview keeps every opened panel mounted – so with N tabs open, one
 keypress reaches N copies of the hook. Until this was fixed, a single
 `Cmd/Ctrl+W` closed *every* tab and a single `Cmd/Ctrl+S` wrote *every* open
 buffer to disk, including files the user had not chosen to save. The hook
-therefore takes an `enabled` flag, and `MarkdownEditorPanel` wires it to the
-panel's dockview active state (`props.api.isActive`, kept in step via
-`onDidActiveChange`). Any future panel-level shortcut needs the same gate. The Window menu's `close` role exists only on Windows and Linux (`menu.ts`); it is a window-level binding on a different surface.
+therefore takes an `enabled` flag, and `SourceCodePanel` and `MarkdownPreviewPanel`
+wire it to the panel's dockview active state
+(`useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)`, which follows `onDidActiveChange`). Any future panel-level shortcut needs the same gate. The Window menu's `close` role exists only on Windows and Linux (`menu.ts`); it is a window-level binding on a different surface.
 
 ## HTML preview
 
@@ -54,7 +54,7 @@ Since #507 the previews' comment mode and the built-in browser's pick mode are o
 
 - **Built-in browser** – main's key routing (`browserKeys.ts`, `pickShortcut`). The first press turns Select mode on; while it is on, a press opens the Select menu for the outlined element, outlining the keyboard start target first when nothing is outlined (plan D29).
 - **HTML preview** – main forwards it from the page's `before-input-event` as `select-mode` (`previewInputForward.ts`); with focus in the chrome it is the panel's `onPanelKey` chain. `usePreviewSelectMode` turns the mode on, or, when it is on, sends the strict `preview:commentCommand` `select-menu`, which main hands to that panel's page as a one-shot `selectMenu` on `preview-page:commentState`.
-- **Markdown preview** – the active-panel-gated listener in `useHostPointerKeys`, which acts only while focus is inside the preview pane or the view is **Preview Only**: never while you type in Monaco in a split view.
+- **Markdown preview** – the `window` listener in `useHostPointerKeys`, which acts only while the preview is the active tab, and leaves the key to an open modal dialog. It never acts in the source code tab.
 
 The older chord, **Cmd+Option+M** / **Ctrl+Alt+M**, still toggles Select mode in both previews for one release (`matchCommentModeKey` in `src/shared/commentModeKey.ts`, matched on the **typed** key `m` with exactly those modifiers, so AltGr+M on a layout where that types a character keeps typing it; on macOS the physical `KeyM` stands in when Option changed the typed key). **Esc** leaves Select mode – after it has closed an open menu or dialog.
 
@@ -114,9 +114,9 @@ The tree's Cut, Copy and Paste keys act on the focused row – a file row too �
 
 | Shortcut | Global handler | Monaco handler | Winner |
 |----------|----------------|----------------|--------|
-| `Cmd/Ctrl+B` | Toggle sidebar (`AppDockLayout.tsx`, bubble-phase `window` keydown listener) | Bold – `CtrlCmd\|KeyB` → `wrapSelection('**')` (`MonacoMarkdownEditor.tsx`) | Bold, while the editor has focus |
+| `Cmd/Ctrl+B` | Toggle sidebar (`AppDockLayout.tsx`, bubble-phase `window` keydown listener) | Bold, in a Markdown file only – `CtrlCmd\|KeyB` → `formatBold()` (`CodeEditor.tsx`, `markdownFormatting.ts`) | Bold, while the editor of a Markdown file has focus |
 
-Both handlers are registered. Bold wins while the editor has focus: Monaco's keybinding service listens for `keydown` on the editor's own DOM node and, when a registered binding matches, calls `preventDefault()` and `stopPropagation()` (`standaloneServices.js` in the `monaco-editor` package), so the key never bubbles up to the `window` listener. Outside the editor, `Cmd/Ctrl+B` toggles the sidebar.
+In the source code tab of a Markdown file both handlers are registered, and Bold wins while the editor has focus: Monaco's keybinding service listens for `keydown` on the editor's own DOM node and, when a registered binding matches, calls `preventDefault()` and `stopPropagation()` (`standaloneServices.js` in the `monaco-editor` package), so the key never bubbles up to the `window` listener. Everywhere else, `Cmd/Ctrl+B` toggles the sidebar.
 
 ## Related
 

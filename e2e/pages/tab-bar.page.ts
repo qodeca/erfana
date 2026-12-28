@@ -9,7 +9,8 @@
  * included. `ProjectTreePage` already documents that trap for tree nodes.
  *
  * So this POM addresses tabs the way a user does — by the filename printed on
- * them, and by the close button's accessible name (`Close <file>`). Active
+ * them, and by the close button's accessible name (`Close <file>`, on a source
+ * code tab `Close <file> source code`). Active
  * state is read from dockview's own `.dv-active-tab` wrapper, which is the
  * only place the selection actually lives.
  *
@@ -29,11 +30,25 @@ export class TabBarPage {
     return this.page.locator('.editor-tab')
   }
 
-  /** One editor tab, addressed by the filename it displays. */
-  tab(fileName: string): Locator {
+  /** Every tab of a file: its preview and, once opened, its source code tab. */
+  tabsOf(fileName: string): Locator {
     return this.page.locator('.editor-tab').filter({
       has: this.page.locator('.editor-tab-filename', { hasText: fileName })
     })
+  }
+
+  /**
+   * The tab of a file, addressed by the filename it displays. A file with both a
+   * preview and a source code tab answers with the one opened last – the source
+   * code tab, when it was opened with **Open as source**.
+   */
+  tab(fileName: string): Locator {
+    return this.tabsOf(fileName).last()
+  }
+
+  /** The source code tab of a file: the only one with the `<>` icon. */
+  sourceTab(fileName: string): Locator {
+    return this.tabsOf(fileName).filter({ has: this.page.locator('.lucide-file-code') })
   }
 
   /** The active editor tab, whichever it is. */
@@ -48,7 +63,10 @@ export class TabBarPage {
 
   /** A tab's close (×) button. */
   closeButton(fileName: string): Locator {
-    return this.tab(fileName).getByRole('button', { name: `Close ${fileName}`, exact: true })
+    const tab = this.tab(fileName)
+    return tab
+      .getByRole('button', { name: `Close ${fileName}`, exact: true })
+      .or(tab.getByRole('button', { name: `Close ${fileName} source code`, exact: true }))
   }
 
   /** The Welcome ("Home") tab, which cannot be closed. */

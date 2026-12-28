@@ -20,12 +20,15 @@
  * syncs it back here. Classes are prefixed erf-.
  */
 
-/* The strip. It scrolls sideways once every tab is at its minimum width, and
+/* The strip. It is as wide as its tabs, up to the width of its group, so a tab
+   has no free space to grow into and keeps the width of its name. It scrolls sideways once every tab is at its minimum width, and
    it is its own stacking context, so nothing inside it can compete with a
    dropdown or a menu outside it (the Layering card's z-index:100 tie). */
 .erf-tablist {
   display: flex;
   flex-wrap: nowrap;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   height: var(--tab-height);
   overflow-x: auto;
   overflow-y: hidden;
@@ -34,15 +37,17 @@
   isolation: isolate;
 }
 
-/* One tab. Chrome-style sizing: every tab grows and shrinks equally, between a
-   floor that still shows a few characters and a ceiling that stops one long
-   name eating the strip. */
+/* One tab. Its width follows its content (flex-basis auto), between a floor that
+   still shows a few characters and a ceiling that stops one long name eating the
+   strip. A name is cut only once the strip is full; then the tabs shrink
+   together. A basis of 0 gave every tab the same width and cut long names while
+   there was free space (found in the app on 2026-12-26). */
 .erf-tab {
   --erf-tab-min-width: calc(var(--space-20) * 2);
   --erf-tab-max-width: 300px;
   position: relative;
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   align-items: center;
   gap: var(--space-2);
   min-width: var(--erf-tab-min-width);
@@ -109,9 +114,13 @@
 
 /* Unsaved changes: a dot before the name. Never colour or shape alone – a
    visually hidden state span beside it says "unsaved changes", and the tab is
-   aria-labelledby its label, then that span. The dot itself says nothing. */
+   aria-labelledby its label, then that span. The dot itself says nothing.
+   It sits in the free space at the tab's inline start and takes NO width: a tab
+   is as wide as its content, so a dot in the row would move every other tab at
+   each edit and each save. */
 .erf-tab__dirty {
-  flex-shrink: 0;
+  position: absolute;
+  inset-inline-start: var(--space-1);
   width: var(--space-4);
   height: var(--space-4);
   border-radius: var(--border-radius-circle);

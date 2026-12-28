@@ -21,7 +21,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import type { MonacoEditorHandle } from '../components/Editor/MonacoMarkdownEditor'
+import type { MonacoEditorHandle } from '../components/Editor/CodeEditor'
 
 const { mockOpenSearch, mockGetSelectedText, mockIsMacOS } = vi.hoisted(() => ({
   mockOpenSearch: vi.fn(),

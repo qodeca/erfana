@@ -22,6 +22,8 @@
  *   lands elsewhere (a native page took it) is reported with `dismissHover`.
  * - **Text change**: a focus tooltip follows its control's new text; a hover
  *   one was pressed, so it goes.
+ * - **Control gone**: a press can take the control's whole tab away, and then
+ *   no pointer or focus event says so. The tooltip goes with it.
  * - **Hoverable** (WCAG 1.4.13): the pointer may move from the trigger onto
  *   the bubble without it vanishing.
  * - **Where** (`tooltipPlacement.ts`): above, else below, never over a live
@@ -201,6 +203,16 @@ export function useAppTooltip(options: UseAppTooltipOptions): AppTooltipState {
     observer.observe(trigger, { attributes: true, attributeFilter: ['data-tip'] })
     return () => observer.disconnect()
   }, [trigger, by])
+
+  // The control left the screen, by its own press too: no pointerout or focusout comes from it any more.
+  useEffect(() => {
+    if (trigger === null) return
+    const observer = new ResizeObserver(() => {
+      if (trigger.getClientRects().length === 0) setShown((current) => (current?.trigger === trigger ? null : current))
+    })
+    observer.observe(trigger)
+    return () => observer.disconnect()
+  }, [trigger])
 
   // The measuring pass: the bubble is laid out hidden, so its size is known before it shows.
   useLayoutEffect(() => {

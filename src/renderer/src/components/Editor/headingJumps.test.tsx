@@ -5,6 +5,8 @@ import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HEADING_JUMP_TTL_MS, answerHeadingJumps, requestHeadingJump, useHeadingJumps } from './headingJumps'
 import { ANCHOR_WAIT_MS } from './previewAnchor'
+import { logger } from '../../utils/logger'
+import { stablePathDigest } from '../../utils/fileUtils'
 
 const stops: Array<() => void> = []
 const answer = (filePath: string): ReturnType<typeof vi.fn> => {
@@ -105,6 +107,15 @@ describe('useHeadingJumps', () => {
     rerender(<Preview heading="part" onJumped={onJumped} />)
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(onJumped).toHaveBeenCalledOnce()
+  })
+
+  it('logs a heading it cannot find as a digest: the words are from the document', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
+    render(<Preview />)
+    requestHeadingJump('/p/second.md', 'salary-of-a-person')
+    await act(() => vi.advanceTimersByTimeAsync(ANCHOR_WAIT_MS))
+    expect(warn).toHaveBeenCalledExactlyOnceWith('Anchor not found after timeout', { anchorDigest: stablePathDigest('salary-of-a-person') })
+    warn.mockRestore()
   })
 
   it('does nothing after the preview is closed', async () => {

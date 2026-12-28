@@ -36,7 +36,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | ID | Feature | Platforms | Source | Guide section |
 |---|---|---|---|---|
 | APP-01 | Welcome screen: version, "Open a project folder to start editing", Open / Change project | all | R/components/Panels/WelcomePanel.tsx | [reference/the-erfana-window](./reference/the-erfana-window.md#welcome-and-home) |
-| APP-02 | Recent projects: up to 5, open, remove from list; keyboard: one Tab stop, arrows, Home/End, Enter or Space | all | WelcomePanel.tsx, S/constants.ts | [how-to/open-a-project](./how-to/open-a-project.md#open-a-folder) |
+| APP-02 | Recent projects: as many as fit the window's height, 50 remembered; open, remove from list; keyboard: one Tab stop, arrows, Home/End, Enter or Space | all | WelcomePanel.tsx, S/constants.ts | [how-to/open-a-project](./how-to/open-a-project.md#open-a-folder) |
 | APP-03 | Home tab | all | R/components/Panels/WelcomeTab.tsx | [reference/the-erfana-window](./reference/the-erfana-window.md#welcome-and-home) |
 | APP-04 | Open, change and close a project (project panel header) | all | R/components/ProjectTree/ProjectTree.tsx | [how-to/open-a-project](./how-to/open-a-project.md#open-a-folder) |
 | APP-05 | Terminal opens on each project load; may stay closed after user closes it during that project | all | R/hooks/useAutoOpenTerminal.ts | [reference/terminal](./reference/terminal.md#opening-and-session-state) |
@@ -46,7 +46,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | APP-09 | Dock menu New Window | M | M/index.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
 | APP-10 | New Window on the app icon: jump list (Windows), icon menu (Linux) | W, L | M/index.ts, electron-builder.yml | [reference/windows-differences](./reference/windows-differences.md#keyboard-and-menus) |
 | APP-11 | Quit confirmation (unsaved changes and/or busy terminal) | all | R/hooks/useQuitHandler.ts, R/utils/quitHelpers.ts | [how-to/work-in-several-windows](./how-to/work-in-several-windows.md#open-and-close-windows) |
-| APP-12 | Autosave: 2 s after typing stops, at least every 30 s; not a setting | all | R/components/Panels/MarkdownEditorPanel.tsx | [reference/files-erfana-keeps](./reference/files-erfana-keeps.md#autosave) |
+| APP-12 | Autosave: 2 s after typing stops, at least every 30 s; not a setting | all | R/components/Panels/useSourceDocument.ts | [reference/files-erfana-keeps](./reference/files-erfana-keeps.md#autosave) |
 | APP-13 | File changed on disk: Reload from Disk / Keep My Version | all | R/components/FileConflictNotification/ | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
 | APP-14 | Crash screen: Restart Erfana, Open logs folder, error details, copy | all | R/components/RootErrorBoundary/RootErrorFallback.tsx | [reference/troubleshooting](./reference/troubleshooting.md#erfana-stopped-unexpectedly) |
 | APP-15 | Panel "unavailable" state after a panel error | all | PanelErrorBoundary | [reference/troubleshooting](./reference/troubleshooting.md#panel-unavailable) |
@@ -71,7 +71,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | TREE-08 | Name clash: Skip / Keep both / Replace | all | Dialog/ConflictDialog.tsx | [how-to/organise-project-files](./how-to/organise-project-files.md#manage-files) |
 | TREE-09 | Cut / copy / paste files | all | ProjectTree.tsx | [how-to/organise-project-files](./how-to/organise-project-files.md#manage-files) |
 | TREE-10 | Folder right-click menu (**Cut**, **Copy**, **Paste**, **New File**, **New Folder**, **Rename**, **Import...**, **Delete**, **Reveal in Finder** or its platform equivalent) | all | ProjectTree/context-menu/strategies.tsx, commands.tsx | [reference/menus](./reference/menus.md#project-tree-context-menus) |
-| TREE-11 | File right-click menu; HTML files add Open as source, Open in default browser | all | same | [reference/menus](./reference/menus.md#project-tree-context-menus) |
+| TREE-11 | File right-click menu: Open as source for every text file; HTML files add Open in default browser | all | same | [reference/menus](./reference/menus.md#project-tree-context-menus) |
 | TREE-12 | Reveal in Finder / Reveal in Explorer / Reveal in File Manager | all (label per OS) | commands.tsx | [reference/project-tree](./reference/project-tree.md#file-actions) |
 | TREE-13 | Delete moves the item to the Recycle Bin / Trash; a second prompt before a permanent delete when it cannot go there | all | context-menu/treeDelete.ts | [how-to/organise-project-files](./how-to/organise-project-files.md#manage-files) |
 | TREE-14 | Keyboard navigation: one Tab stop, arrows, Home/End, Enter, type-ahead, <kbd>⇧F10</kbd> / <kbd>Shift+F10</kbd> (#88) | all | ProjectTree/treeKeyboard.ts | [reference/project-tree](./reference/project-tree.md#keyboard-navigation) |
@@ -83,14 +83,14 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 
 | ID | Feature | Platforms | Source | Guide section |
 |---|---|---|---|---|
-| ED-01 | Monaco editor: F1 command palette, multi-cursor, standard commands | all | R/components/Editor/MonacoMarkdownEditor.tsx | [reference/editor](./reference/editor.md#editor-commands) |
-| ED-02 | View modes: Editor Only, Split Horizontal, Split Vertical, Preview Only; new tabs open in Preview | all | MarkdownToolbar.tsx | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
-| ED-03 | Formatting toolbar: Bold, Italic, Strikethrough, Inline Code, Insert Link, Insert Image, Heading 1, Bullet List, Numbered List, Find | all | MarkdownToolbar.tsx | [reference/editor](./reference/editor.md#formatting-toolbar) |
+| ED-01 | Monaco editor: F1 command palette, multi-cursor, standard commands | all | R/components/Editor/CodeEditor.tsx | [reference/editor](./reference/editor.md#editor-commands) |
+| ED-02 | Source code tab: every file without a preview opens here; Markdown, HTML and SVG open here with **Open as source**, and **Open preview** goes back | all | Panels/SourceCodePanel.tsx, R/utils/fileKinds.ts | [reference/editor](./reference/editor.md#source-code-tab) |
+| ED-03 | Formatting toolbar: Bold, Italic, Strikethrough, Inline Code, Insert Link, Insert Image, Heading 1, Bullet List, Numbered List; only in the source code tab of a Markdown file | all | SourceCodeToolbar.tsx | [reference/editor](./reference/editor.md#formatting-toolbar) |
 | ED-04 | Find bar: next/previous, case sensitive, whole word | all | R/components/Search/SearchBar.tsx | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
 | ED-05 | Statistics bar: words, characters, lines, reading time, selection | all | R/components/Panels/DocumentStatsBar.tsx | [reference/editor](./reference/editor.md#statistics-bar) |
 | ED-06 | Editor right-click menu: prompt templates, Cut, Copy, Paste, Delete | all | R/components/ContextMenu/EditorContextMenu.tsx | [reference/menus](./reference/menus.md#editor-and-preview-context-menus) |
-| ED-07 | Scroll sync between editor and preview | all | hooks/useScrollSync.ts | [reference/editor](./reference/editor.md#view-modes-and-scroll-sync) |
 | ED-08 | Unsaved-changes prompt on closing a tab | all | R/utils/closeUnsavedTab.ts | [how-to/edit-and-preview-markdown](./how-to/edit-and-preview-markdown.md#choose-a-view) |
+| ED-09 | **Wrap lines** button: long lines scroll sideways until it is on; for this tab only | all | SourceCodeToolbar.tsx | [reference/editor](./reference/editor.md#source-code-tab) |
 
 ## Markdown preview and Mermaid
 
@@ -102,7 +102,8 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | PV-04 | Links: anchors, project files inside the app, external links to the OS, unsafe links blocked | all | MarkdownPreview.tsx | [reference/markdown-preview](./reference/markdown-preview.md#links) |
 | PV-05 | Preview right-click menu outside Select mode: Copy and Select all only; Copy disabled without a selection | all | ContextMenu/basicPreviewMenu.ts | [reference/menus](./reference/menus.md#editor-and-preview-context-menus) |
 | PV-06 | Project images (relative path) shown and refreshed on change; outside, absolute and `file:` images show alt text (#71) | all | Editor/MarkdownImage.tsx | [reference/markdown-preview](./reference/markdown-preview.md#images) |
-| PV-07 | Comments in the Preview Only view, saved in the `.md` file: Select mode and its Select menu (comment items and prompts), comments on selected words, icons and underlines, the Comments list, threads; read-only while the editor has unsaved changes | all | M/services/comments/, S/markdownComments/, R/components/Comments/, Editor/markdownComments/ | [reference/markdown-preview](./reference/markdown-preview.md#comments) |
+| PV-07 | Comments in the Markdown preview, saved in the `.md` file: Select mode and its Select menu (comment items and prompts), comments on selected words, icons and underlines, the Comments list, threads; read-only while the editor has unsaved changes | all | M/services/comments/, S/markdownComments/, R/components/Comments/, Editor/markdownComments/ | [reference/markdown-preview](./reference/markdown-preview.md#comments) |
+| PV-08 | **Full width** button: the page fills the preview pane; for this tab only, starts from the setting (SET-18) | all | MarkdownToolbar.tsx, hooks/usePreviewWidth.ts | [reference/markdown-preview](./reference/markdown-preview.md#full-width) |
 | MM-01 | Mermaid diagrams with a toolbar: direction buttons, View fullscreen | all | MermaidToolbar.tsx | [how-to/work-with-mermaid-diagrams](./how-to/work-with-mermaid-diagrams.md#view-a-diagram) |
 | MM-02 | Mermaid error box with "Report this error to Claude Code" | all | MermaidDiagram.tsx | [how-to/work-with-mermaid-diagrams](./how-to/work-with-mermaid-diagrams.md#view-a-diagram) |
 | MM-03 | Full-screen diagram viewer: zoom, fit, reset, directions | all | Editor/DiagramViewer/DiagramViewer.tsx | [how-to/work-with-mermaid-diagrams](./how-to/work-with-mermaid-diagrams.md#view-a-diagram) |
@@ -126,7 +127,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 |---|---|---|---|---|
 | HP-01 | Live page with CSS and JavaScript; 3 run at once, others freeze to a still | all | M/services/preview/, S/constants.ts | [how-to/preview-an-html-page](./how-to/preview-an-html-page.md#open-and-navigate-a-page) |
 | HP-02 | Files in node_modules, dist, out, coverage, .git or gitignored open as source | all | M/services/preview/previewExclusion.ts | [reference/html-preview](./reference/html-preview.md#opening-and-limits) |
-| HP-03 | Toolbar: Back, Open links in this tab, Find, permission chip, Open in default browser, Export to PDF | all | HtmlPreviewPanel/components/ | [reference/html-preview](./reference/html-preview.md#toolbar-and-navigation) |
+| HP-03 | Toolbar: Back, Open links in this tab, Find, permission chip, Open as source, Open in default browser, Export to PDF | all | HtmlPreviewPanel/components/ | [reference/html-preview](./reference/html-preview.md#toolbar-and-navigation) |
 | HP-04 | Remote-host permission: Allow → Confirm; saved per project; cannot be removed in the app (#86) | all | PreviewBandRow.tsx, PreviewBandConfirm.tsx | [how-to/preview-an-html-page](./how-to/preview-an-html-page.md#open-and-navigate-a-page) |
 | HP-05 | Preview issues list (script errors, blocked hosts, links, frames) | all | PreviewFailureBadge.tsx | [reference/html-preview](./reference/html-preview.md#find-issues-and-stopped-state) |
 | HP-06 | Links in place or new tab; 50-entry history; external links ask first | all | S/preview-limits.ts, M/ipc/preview/externalLinkConsent.ts | [how-to/preview-an-html-page](./how-to/preview-an-html-page.md#open-and-navigate-a-page) |
@@ -209,7 +210,7 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | TR-02 | Audio mp3 wav m4a ogg flac; video mp4 mov avi mkv webm flv wmv | all | S/constants.ts | [reference/import-and-transcription](./reference/import-and-transcription.md#transcribe-audio-or-video) |
 | TR-03 | Backends: OpenAI API (audio leaves the machine) or local whisper.cpp (offline) | local: M, W x64 | Settings | [how-to/transcribe-audio-or-video](./how-to/transcribe-audio-or-video.md#transcribe-media) |
 | TR-04 | Recordings over 8 minutes are split into chunks | all | S/constants.ts | [reference/import-and-transcription](./reference/import-and-transcription.md#transcribe-audio-or-video) |
-| EX-01 | Markdown to PDF and Word; disabled in Editor Only | all | MarkdownToolbar.tsx, M/services/PdfService.ts | [how-to/export-to-pdf-or-word](./how-to/export-to-pdf-or-word.md#export-markdown) |
+| EX-01 | Markdown to PDF and Word, from the preview | all | MarkdownToolbar.tsx, M/services/PdfService.ts | [how-to/export-to-pdf-or-word](./how-to/export-to-pdf-or-word.md#export-markdown) |
 | EX-02 | HTML page to PDF (toolbar or <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>) | all | HtmlPreviewPanel | [how-to/export-to-pdf-or-word](./how-to/export-to-pdf-or-word.md#export-markdown) |
 | EX-03 | Image to PNG / PDF / clipboard | all | ImageViewerExportControls.tsx | [how-to/view-and-export-images](./how-to/view-and-export-images.md#view-and-export-an-image) |
 
@@ -234,6 +235,8 @@ Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) 
 | SET-15 | Transcription > Cancel a model download | button while downloading | [reference/settings](./reference/settings.md#transcription) |
 | SET-16 | Comments > Comments in HTML preview, Your name, Your email (optional) | checkbox, on; two text fields, empty | [reference/settings](./reference/settings.md#comments) |
 | SET-17 | Comments > Comments in Markdown preview | checkbox, on | [reference/settings](./reference/settings.md#comments) |
+| SET-18 | Editor > Full width Markdown preview | checkbox, off | [reference/settings](./reference/settings.md#editor) |
+| SET-19 | Terminal > Font size | 10/11/12/13/14/16/18/20/24 px, 12 px | [reference/settings](./reference/settings.md#terminal) |
 
 ## Keyboard shortcuts
 
@@ -241,7 +244,7 @@ Every row goes into `reference/keyboard-shortcuts.md` with macOS and Windows col
 
 | ID | Keys (macOS / Windows) | Action | Scope | Guide section |
 |---|---|---|---|---|
-| KEY-01 | <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> | Show or hide the Project sidebar (in the editor it makes text bold instead) | global | [Shortcuts](./reference/keyboard-shortcuts.md#app-and-windows) |
+| KEY-01 | <kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> | Show or hide the Project sidebar (in the source of a Markdown file it makes text bold instead) | global | [Shortcuts](./reference/keyboard-shortcuts.md#app-and-windows) |
 | KEY-02 | <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd> | Show or hide the terminal | global | [Shortcuts](./reference/keyboard-shortcuts.md#app-and-windows) |
 | KEY-03 | <kbd>⇧⌘M</kbd> / <kbd>Ctrl+Shift+M</kbd> | Maximize the terminal | global | [Shortcuts](./reference/keyboard-shortcuts.md#app-and-windows) |
 | KEY-04 | <kbd>⌥⌘R</kbd> / <kbd>Ctrl+Alt+R</kbd> | Refresh the project tree | global | [Shortcuts](./reference/keyboard-shortcuts.md#app-and-windows) |
@@ -252,7 +255,7 @@ Every row goes into `reference/keyboard-shortcuts.md` with macOS and Windows col
 | KEY-09 | <kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd> | Find | editor, preview, HTML page | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
 | KEY-10 | <kbd>⌘G</kbd> <kbd>⇧⌘G</kbd> / <kbd>Ctrl+G</kbd> <kbd>Ctrl+Shift+G</kbd> | Next, previous match | editor | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
 | KEY-11 | <kbd>Enter</kbd>, <kbd>⇧Enter</kbd> / <kbd>Shift+Enter</kbd>, <kbd>Esc</kbd>; <kbd>⌥⌘C</kbd> <kbd>⌥⌘W</kbd> / <kbd>Alt+C</kbd> <kbd>Alt+W</kbd> | Next, previous, close, case-sensitive and whole-word toggles in the find bar | find bar | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
-| KEY-12 | <kbd>⌘I</kbd> <kbd>⌘K</kbd> / <kbd>Ctrl+I</kbd> <kbd>Ctrl+K</kbd> | Italic, insert link | editor | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
+| KEY-12 | <kbd>⌘I</kbd> <kbd>⌘K</kbd> / <kbd>Ctrl+I</kbd> <kbd>Ctrl+K</kbd> | Italic, insert link | editor, Markdown files only | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
 | KEY-13 | <kbd>⌘C</kbd> <kbd>⌘X</kbd> <kbd>⌘V</kbd> / <kbd>Ctrl+C</kbd> <kbd>Ctrl+X</kbd> <kbd>Ctrl+V</kbd> | Copy, cut, paste text | editor | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
 | KEY-14 | <kbd>F1</kbd>; <kbd>⌘/</kbd> / <kbd>Ctrl+/</kbd>; <kbd>⌥↑</kbd> <kbd>⌥↓</kbd> / <kbd>Alt+↑</kbd> <kbd>Alt+↓</kbd>; <kbd>⌘D</kbd> / <kbd>Ctrl+D</kbd>; hold <kbd>⌥</kbd> / <kbd>Alt</kbd> and select | Monaco commands | editor | [Shortcuts](./reference/keyboard-shortcuts.md#editor-and-markdown-preview) |
 | KEY-15 | <kbd>⌘C</kbd> / <kbd>Ctrl+C</kbd> with a selection; <kbd>⌃⇧C</kbd> <kbd>⌃⇧V</kbd> / <kbd>Ctrl+Shift+C</kbd> <kbd>Ctrl+Shift+V</kbd> | Terminal copy and paste (<kbd>⌃C</kbd> / <kbd>Ctrl+C</kbd> without a selection interrupts) | terminal | [Shortcuts](./reference/keyboard-shortcuts.md#terminal) |
@@ -277,7 +280,7 @@ Every row goes into `reference/keyboard-shortcuts.md` with macOS and Windows col
 | ID | Feature | Platforms | Source | Guide section |
 |---|---|---|---|---|
 | MENU-01 | Erfana menu: About, Hide, Hide Others, Show All, Quit | M | M/menu.ts | [reference/menus](./reference/menus.md#erfana-menu-macos) |
-| MENU-02 | File: New Window; Exit (Windows); About, Quit (Linux) | all | M/menu.ts | [reference/menus](./reference/menus.md#file-menu) |
+| MENU-02 | File: New Window; Open project or Change project; Exit (Windows); About, Quit (Linux) | all | M/menu.ts | [reference/menus](./reference/menus.md#file-menu) |
 | MENU-03 | Edit: Undo, Redo, Cut, Copy, Paste, Select All | all | M/menu.ts | [reference/menus](./reference/menus.md#edit-menu) |
 | MENU-04 | View: Reload, Force Reload, Toggle DevTools, zoom, full screen | all | M/menu.ts | [reference/menus](./reference/menus.md#view-menu) |
 | MENU-05 | Window: Minimize, Zoom (Linux: Maximize), Bring All to Front (macOS) / Close (Windows, Linux) | all | M/menu.ts | [reference/menus](./reference/menus.md#window-menu) |
@@ -314,5 +317,5 @@ current source behavior. Item 9 is answered from the code.
 8. **Agent wording** (#144, resolved). `docs/features/README.md` items 1 and 4, `docs/prompts/README.md`
    and the other contributor pages now send prompt templates to the CLI agent in the terminal rather
    than claiming AI text operations. The guide attributes prompts to the CLI agent in the terminal.
-9. **<kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> in the editor.** It makes the selection bold. The editor binds the key in
-   `R/components/Editor/MonacoMarkdownEditor.tsx`, so the sidebar does not toggle there.
+9. **<kbd>⌘B</kbd> / <kbd>Ctrl+B</kbd> in the editor.** In a Markdown file it makes the selection bold. The editor binds the key in
+   `R/components/Editor/CodeEditor.tsx`, so the sidebar does not toggle there.

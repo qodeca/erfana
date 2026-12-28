@@ -29,8 +29,8 @@ describe('resolvePanelKind', () => {
     expect(checkEligibility).not.toHaveBeenCalled()
   })
 
-  it('resolves non-HTML, non-image files to "editor" without any IPC', async () => {
-    await expect(resolvePanelKind('/proj/notes.md')).resolves.toBe('editor')
+  it('resolves Markdown to its preview and other files to the source code tab, without any IPC', async () => {
+    await expect(resolvePanelKind('/proj/notes.md')).resolves.toBe('markdown')
     await expect(resolvePanelKind('/proj/script.ts')).resolves.toBe('editor')
     expect(checkEligibility).not.toHaveBeenCalled()
   })
