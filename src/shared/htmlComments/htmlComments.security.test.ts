@@ -88,11 +88,14 @@ const HOSTILE = [
   LONE_LOW + LONE_HIGH
 ]
 
-/** Every token, every ordered pair with a letter between, the whole corpus, and a dash sandwich. */
-function corpus(): string[] {
-  const pairs = HOSTILE.flatMap(a => HOSTILE.map(b => `${a}x${b}`))
-  return [...HOSTILE, ...pairs, HOSTILE.join(''), ...HOSTILE.map(s => `-${s}-`)]
-}
+/**
+ * The corpus, one group per test so that none runs long under load (#711): each token alone, in a dash sandwich and
+ * before every token with a letter between; then the whole corpus as one text.
+ */
+const CORPUS_GROUPS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ...HOSTILE.map(a => [JSON.stringify(a), [a, `-${a}-`, ...HOSTILE.map(b => `${a}x${b}`)]] as const),
+  ['every token in one text', [HOSTILE.join('')]]
+]
 
 /** A valid comment carrying `s` in every free-text field, the snapshot included. */
 function hostileComment(s: string): CommentData {
@@ -139,8 +142,8 @@ function roundTrip(page: string, data: CommentData, ws?: string): FileCommentSta
 }
 
 describe('SEC-12 hostile text and snapshots', () => {
-  it('SEC-12 the corpus in every field round-trips and parse5 sees no new elements', () => {
-    for (const s of corpus()) {
+  it.each(CORPUS_GROUPS)('SEC-12 the corpus in every field round-trips and parse5 sees no new elements: %s', (_group, texts) => {
+    for (const s of texts) {
       const data = hostileComment(s)
       expect(CommentDataSchema.safeParse(data).success, `schema rejects ${JSON.stringify(s)}`).toBe(true)
       expect(roundTrip(PAGE, data)).toMatchObject({ target: { state: 'attached' } })

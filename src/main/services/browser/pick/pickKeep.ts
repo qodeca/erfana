@@ -4,6 +4,7 @@
  * Select one element in place of whatever is selected: a click does it, and so does **Select this element**, whose
  * element stays selected – line and "…" bubble – once its Select menu closes (owner decision 2026-12-25).
  */
+import { logger } from '../../LoggingService'
 import type { PickSelected, SelectedTarget } from './pickSelected'
 import type { PickSelection } from './pickSelection'
 
@@ -23,4 +24,12 @@ export async function keepSelected(
   if (words.text !== null) words.clear()
   await elements.select(target.node, target.viewPoint)
   return target
+}
+
+/**
+ * Say in the log that an element was selected, and whether its "…" bubble is drawn (issue #720): a select with no
+ * bubble looks like a key that was lost. Flags only, never anything of the page.
+ */
+export function reportSelected(elements: Pick<PickSelected, 'target' | 'anchor'>): void {
+  logger.info('Browser pick: element selected', { bubble: elements.anchor() !== null, box: (elements.target?.box ?? null) !== null })
 }

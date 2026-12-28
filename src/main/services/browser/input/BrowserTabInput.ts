@@ -38,8 +38,7 @@ import {
   isLeavingAction,
   type BrowserKeyAction,
   type BrowserKeyInput,
-  type PickKeyAction,
-  type PickRefineMove,
+  type PickKeyAction, type PickRefineMove,
   type ReservedKey
 } from '../../../../shared/browser/browserKeys'
 import {
@@ -58,6 +57,7 @@ import { logger } from '../../LoggingService'
 import { BrowserKeyRouter, type KeyRouteActions, type PreventableEvent } from './browserKeyRouter'
 import { BrowserMouseRouter, type RoutedMouseInput, type RouterClickPoint, type RouterSelected, type RouterSelection } from './browserMouseRouter'
 import type { ToolbarKeyTarget } from './appWindowBrowserKeys'
+import { reportConfirm } from './confirmLog'
 import { performMacAppKey, performMacEditRole, type EditableContents, type MacAppKeyTargets } from './macAppRoles'
 
 /**
@@ -251,7 +251,7 @@ export class BrowserTabInput implements ToolbarKeyTarget {
   /** Run one routing event through the reducer and perform its effects; returns the effects. */
   dispatch(event: RoutingEvent): readonly RoutingEffect[] {
     if (this.disposed) return []
-    const { state, effects } = reduceRouting(this.routing, event)
+    const { state, effects } = reportConfirm(this.deps.tabId, this.routing, event, reduceRouting(this.routing, event))
     const wasOpen = this.routing.surface !== 'none'
     this.routing = state
     for (const effect of effects) this.perform(effect)

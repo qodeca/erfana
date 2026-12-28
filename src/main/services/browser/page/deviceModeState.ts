@@ -409,6 +409,8 @@ function verified(state: DeviceModeState, generation: number, match: boolean): D
     if (!state.retrying) return step({ ...state, mismatches: 0 })
     return step({ ...state, mismatches: 0, retrying: false, fallback: null }, { type: 'stateChanged' })
   }
+  // DevTools owns the page while open; its close re-asserts and verifies every value.
+  if (state.devToolsOpen) return step(state)
   const mismatches = state.mismatches + 1
   if (state.retrying || mismatches >= FALLBACK_MISMATCH_COUNT) return toWidthOnly(state, 'verify')
   const next = bumped(state, { mismatches })
@@ -419,6 +421,8 @@ function timedOut(state: DeviceModeState, operation: DeviceOperation, generation
   const current = operation === 'scale' ? state.scaleGeneration : state.generation
   // A stale answer, or a page that cannot answer now (no document, hung, a dialog, frozen): re-sent at the next navigation start.
   if (generation !== current || !counted || mechanismOf(state) !== 'device') return step(state)
+  // DevTools owns the page while open; its close re-asserts every value.
+  if (state.devToolsOpen && operation !== 'scale') return step(state)
   const count = (state.timeouts[operation] ?? 0) + 1
   if (count >= FALLBACK_TIMEOUT_COUNT || state.retrying) return toWidthOnly(state, 'timeout')
   const timeouts = { ...state.timeouts, [operation]: count }

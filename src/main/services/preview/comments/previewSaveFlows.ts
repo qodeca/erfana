@@ -16,7 +16,7 @@ import type { CommentReloadCoordinator } from './commentReloadCoordinator'
 import type { PreviewCommentServiceDeps } from './PreviewCommentService'
 
 /** What the two flows are built from: the view's service dependencies and its parts. */
-interface PreviewSaveFlowDeps<D extends SaveDraft> extends Pick<PreviewCommentServiceDeps, 'shared' | 'windowId' | 'realRoot' | 'createWriter' | 'currentPage' | 'platform'> {
+interface PreviewSaveFlowDeps<D extends SaveDraft> extends Pick<PreviewCommentServiceDeps, 'shared' | 'windowId' | 'realRoot' | 'createWriter' | 'currentPage' | 'platform' | 'reloadSaved'> {
   readonly binding: CommentBinding
   readonly jobs: HtmlFileJobRunner
   readonly keys: CommentKeyStore<D>
@@ -51,5 +51,11 @@ export function createPreviewSaveFlows<D extends SaveDraft>(
     landed: (write: Parameters<CommentReloadCoordinator['arm']>[0]) => coordinator.arm(write),
     platform: deps.platform
   }
-  return [createCommentSaveFlow({ ...flow, lateSettled: deps.onLateSettled }), createCommentBulkFlow({ ...flow, lateSettled: deps.onBulkSettled })]
+  // A single save reloads the view at once: the write is on disk and read back, so the watcher's settle time would only
+  // hold the new pin back (#683). A bulk action writes file after file and keeps the watcher's one coalesced reload.
+  const landedSave: typeof flow.landed = write => {
+    coordinator.arm(write)
+    deps.reloadSaved(write.realPath)
+  }
+  return [createCommentSaveFlow({ ...flow, landed: landedSave, lateSettled: deps.onLateSettled }), createCommentBulkFlow({ ...flow, lateSettled: deps.onBulkSettled })]
 }

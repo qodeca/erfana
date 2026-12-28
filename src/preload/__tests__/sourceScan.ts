@@ -168,6 +168,12 @@ interface ScanProgram {
 }
 
 /**
+ * TypeScript's own library files, parsed once for every program: they never change, every program here has the same
+ * options, and parsing them is most of a program's cost (#711).
+ */
+const libraryFiles = new Map<string, ts.SourceFile | undefined>()
+
+/**
  * `files` (name → text) as one program against the ES2022 library alone – no
  * DOM, no `@types/node` – so a host global either resolves to nothing or to a
  * library declaration.
@@ -177,9 +183,14 @@ function scanProgram(files: ReadonlyMap<string, string>): ScanProgram {
   const host = ts.createCompilerHost(options, true)
   const virtual = new Map([...files].map(([name, text]) => [comparablePath(name), text]))
   const getSourceFile = host.getSourceFile.bind(host)
+  const libraryFolder = `${comparablePath(host.getDefaultLibLocation?.() ?? '')}/`
   host.getSourceFile = (name, language, ...rest) => {
-    const text = virtual.get(comparablePath(name))
-    return text === undefined ? getSourceFile(name, language, ...rest) : sourceFile(name, text)
+    const path = comparablePath(name)
+    const text = virtual.get(path)
+    if (text !== undefined) return sourceFile(name, text)
+    if (!path.startsWith(libraryFolder)) return getSourceFile(name, language, ...rest)
+    if (!libraryFiles.has(path)) libraryFiles.set(path, getSourceFile(name, language, ...rest))
+    return libraryFiles.get(path)
   }
   const fileExists = host.fileExists.bind(host)
   host.fileExists = name => virtual.has(comparablePath(name)) || fileExists(name)

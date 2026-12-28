@@ -28,7 +28,7 @@ import { test, expect } from './fixtures/browserHarness'
 import { parseContextFile } from './fixtures/browser/contextFile.parse'
 import { BrowserTabPage } from './pages/browser-tab.page'
 import { requestsSince, testHook, type BrowserPagePage, type DeviceProbeReading } from './pages/browser-page.page'
-import { applyPreset, deviceState, expectGoldenReading, readGolden, secondRoundTrip } from './pages/browser-device.page'
+import { applyPreset, deviceState, expectGoldenReading, readGolden, secondRoundTrip, settleInPlace } from './pages/browser-device.page'
 import { BrowserSendUi } from './pages/browser-send.page'
 import { cssToDip, rectOf, sendMouse, tapDip } from './pages/browser-device-input.page'
 
@@ -71,8 +71,11 @@ test.describe('#499 DevTools device mode', () => {
     expectGoldenReading('before DevTools', await current(page), golden, platform)
 
     const since = Date.now()
-    // The baseline is taken once the fit is settled: a shrink-to-fit send still in flight after the apply is not one
-    // made while DevTools is open.
+    // The baseline is taken once the apply is settled, so none of its sends lands while DevTools opens. Equal scales
+    // alone do not say so: the page is placed, and its shrink-to-fit scale sent, only after every value answered, and
+    // until then the first send's scale still equals the old one (#710). The verify runs after that placement; once it
+    // answered and matched, no value is sent again either.
+    await settleInPlace(app, page.tabId, 'phone')
     await expect
       .poll(async () => {
         const s = await deviceState(app, page.tabId)

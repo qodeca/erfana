@@ -13,8 +13,9 @@
  *   (`browser-tab:claimFocus`) whenever focus moves from a page to one of Erfana's own controls –
  *   the find row, the address bar, the palette, a dialog – by a click, a key or a script.
  * - **Released** only by something a page cannot fake: a real mouse press in one of the window's
- *   pages (`before-mouse-event`), Erfana itself focusing a page (`browser-tab:focusPage`, a load
- *   from the address bar), or a real Tab / Shift+Tab in the window that moves focus into a page
+ *   pages (`before-mouse-event`), Erfana itself focusing a page (`browser-tab:focusPage`: a load
+ *   from the address bar, or a real press on a page that the engine gave to the window –
+ *   `pageHostLayer.ts`, #721), or a real Tab / Shift+Tab in the window that moves focus into a page
  *   (the window's `before-input-event`, then that guest's `focus`, with no other key between).
  * - A page that pulls focus to itself (`focus()` in a loop) releases nothing: what the user types
  *   meanwhile is dropped, not given to the page.
@@ -62,6 +63,8 @@ export class WindowKeyGuard {
   /** A real Tab or Shift+Tab was the window's last key: the next guest focus is the user moving into a page. */
   private tabPressed = false
   private dropped = 0
+  /** What the claim in force came from: the start state, or the window ({@link claim}). */
+  private since: 'start' | 'claim' = 'start'
   private readonly onWindowKey: KeyListener = (_event, input) => {
     if (input.type !== 'keyDown') return
     this.tabPressed = input.key === 'Tab' && input.control !== true && input.alt !== true && input.meta !== true
@@ -79,6 +82,7 @@ export class WindowKeyGuard {
   /** Erfana's own control has focus: the window's pages get no keys until a release. */
   claim(): void {
     if (!this.claimed) logger.debug('Browser key guard claimed for Erfana')
+    if (!this.claimed) this.since = 'claim'
     this.claimed = true
     this.tabPressed = false
   }
@@ -97,7 +101,10 @@ export class WindowKeyGuard {
     const onKey: KeyListener = (event, input) => {
       if (!this.claimed) return
       event.preventDefault()
-      if (input.type === 'keyDown') this.dropped += 1
+      if (input.type !== 'keyDown') return
+      // Said at the first one: the release says how many, and may never come.
+      if (this.dropped === 0) logger.info('Browser key guard drops the keys of a page', { since: this.since })
+      this.dropped += 1
     }
     const onMouse: MouseListener = (_event, mouse) => {
       if (mouse.type === 'mouseDown') this.release('page click')

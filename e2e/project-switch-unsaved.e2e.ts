@@ -30,6 +30,7 @@ import { KeyboardHelper } from './pages/keyboard.helper'
 import { MonacoPage } from './pages/monaco.page'
 import { ProjectTreePage } from './pages/project-tree.page'
 import { TabBarPage } from './pages/tab-bar.page'
+import { insertTextWithAutosaveHeld } from './utils/autosave'
 import { readFileIfPresent } from './utils/files'
 import { byTestId } from './utils/locators'
 import { anyToast, toastOfType, toastWithText } from './utils/toast'
@@ -46,12 +47,6 @@ const AFTER_SWITCH_WINDOW_MS = 1_500
 
 /** Gap between samples while watching a file for a write that must not come. */
 const SAMPLE_INTERVAL_MS = 100
-
-/**
- * The switch must start well inside the autosave debounce, or autosave could
- * explain the saved edit and the test would prove nothing.
- */
-const MAX_EDIT_TO_SWITCH_MS = 1_500
 
 const A_BODY = '# A\n\nOriginal body of A.\n'
 const EXTERNAL_BODY = '# A\n\nRewritten by another tool.\n'
@@ -103,6 +98,16 @@ async function openForEditing(page: Page): Promise<{ monaco: MonacoPage; panel: 
   return { monaco, panel }
 }
 
+/**
+ * Type {@link EDIT} with the tab's autosave held, and check that the file does
+ * not have it: from here on only the project switch or close can save it,
+ * however long the way there takes.
+ */
+async function typeUnsavedEdit(page: Page, aPath: string): Promise<void> {
+  await insertTextWithAutosaveHeld(page, EDIT)
+  expect(await readFile(aPath, 'utf-8')).toBe(A_BODY)
+}
+
 /** Change a.md behind the app's back and wait for the tab to notice. */
 async function makeConflict(_page: Page, panel: EditorPanelPage, aPath: string): Promise<void> {
   await writeFile(aPath, EXTERNAL_BODY, 'utf-8')
@@ -142,12 +147,10 @@ test.describe('Project switch with unsaved tabs', () => {
     const dialog = new DialogPage(page)
     const bPath = await createProject('b.md')
     await openAll(page, [bPath], { path: testProject.path, file: 'a.md' })
-    const { monaco } = await openForEditing(page)
+    await openForEditing(page)
 
-    const typedAt = Date.now()
-    await monaco.typeWithoutWaiting(EDIT)
+    await typeUnsavedEdit(page, join(testProject.path, 'a.md'))
     await tree.switchToRecent(basename(bPath))
-    expect(Date.now() - typedAt).toBeLessThan(MAX_EDIT_TO_SWITCH_MS)
 
     await tree.waitForFile('b.md')
     await expect(dialog.confirmDialog()).toHaveCount(0)
@@ -235,12 +238,10 @@ test.describe('Project switch with unsaved tabs', () => {
   }) => {
     const tree = new ProjectTreePage(page)
     const dialog = new DialogPage(page)
-    const { monaco } = await openForEditing(page)
+    await openForEditing(page)
 
-    const typedAt = Date.now()
-    await monaco.typeWithoutWaiting(EDIT)
+    await typeUnsavedEdit(page, join(testProject.path, 'a.md'))
     await tree.closeProjectButton().click()
-    expect(Date.now() - typedAt).toBeLessThan(MAX_EDIT_TO_SWITCH_MS)
 
     await expect(tree.fileRow('a.md')).toHaveCount(0, { timeout: 10_000 })
     await expect(dialog.confirmDialog()).toHaveCount(0)

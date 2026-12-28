@@ -13,6 +13,7 @@
 import { stablePathDigest } from '../../../shared/stablePathDigest'
 import { logger } from '../LoggingService'
 import { PreviewCommentService, type CommentServiceContents } from './comments/PreviewCommentService'
+import type { IPreviewReloadPolicy } from './PreviewReloadPolicy'
 import type { PreviewLiveBounds } from './previewLiveBounds'
 import type { PreviewLivePage } from './previewLivePage'
 import type { PreviewLivePipeline } from './previewLivePipeline'
@@ -26,6 +27,7 @@ let nextCommentSession = 1
 export interface PreviewLiveCommentParts {
   readonly page: Pick<PreviewLivePage, 'currentPage'>
   readonly pipeline: Pick<PreviewLivePipeline, 'reload'>
+  readonly reloadPolicy: Pick<IPreviewReloadPolicy, 'record' | 'flush'>
   readonly bounds: Pick<PreviewLiveBounds, 'lastRect' | 'lastCssSize'>
   readonly visibility: Pick<PreviewLiveVisibility, 'isDrawn'>
 }
@@ -63,6 +65,11 @@ export function createPreviewLiveComments(
       },
       currentPage: () => parts.page.currentPage(),
       reload: () => parts.pipeline.reload(false),
+      // Through the policy, so a change already waiting in it is part of this reload, not a second one.
+      reloadSaved: realPath => {
+        parts.reloadPolicy.record(realPath)
+        parts.reloadPolicy.flush()
+      },
       now: () => deps.now(),
       platform: deps.platform
     })

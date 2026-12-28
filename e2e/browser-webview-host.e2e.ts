@@ -75,10 +75,19 @@ const activePageOnPlaceholder = (window: Page, activePanelId: string): Promise<s
     { placeholderId: BROWSER_TEST_IDS.PAGE_PLACEHOLDER, panelId: activePanelId }
   )
 
-/** The pixel at (`x`, `y`) of the guest's own picture, as red, green, blue and alpha: nothing behind the page is in it. */
+/**
+ * The pixel at (`x`, `y`) of the guest's own picture, as red, green, blue and alpha: nothing behind the page is in it.
+ * Empty when the engine had no frame to copy (`UnknownVizError`), so the caller's poll asks again, as the app does
+ * (`PickCaptureReads.screenshot`); every other failure throws.
+ */
 const guestPixel = (app: ElectronApplication, x: number, y: number): Promise<number[]> =>
   app.evaluate(async ({ webContents }, at) => {
-    const image = await webContents.getAllWebContents().find((wc) => wc.getType() === 'webview')!.capturePage()
+    const guest = webContents.getAllWebContents().find((wc) => wc.getType() === 'webview')!
+    const image = await guest.capturePage().catch((error: unknown) => {
+      if (String(error).includes('UnknownVizError')) return null
+      throw error
+    })
+    if (image === null) return []
     const bitmap = image.toBitmap()
     const { width, height } = image.getSize()
     // The bitmap's own scale (Electron 46 gives getSize() in DIP).

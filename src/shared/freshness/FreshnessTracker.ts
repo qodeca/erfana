@@ -120,7 +120,7 @@ export class FreshnessTracker<V> {
       },
       onOutcome: (outcome, forced) => this.onReadOutcome(outcome, forced),
     })
-    // A trailing read comes up to a window after its change; a writer may have started since (P3)
+    // A trailing read must find the stamp its change settled at, else settle: a writer may have started since (P3)
     this.throttle = createThrottle(options.clock, this.profile.throttleMs, (late) =>
       this.scheduleRead(late ? 'trailing' : 'event')
     )

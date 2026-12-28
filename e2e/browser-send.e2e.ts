@@ -249,10 +249,11 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
     // Ctrl/Cmd+E starts picking; with the pointer on the element, Ctrl/Cmd+E again picks it and freezes the page.
     await driver.key('e', [MOD])
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
+    // The Select label row takes room above the page as pick mode starts: the page moves under the pointer, and a
+    // confirm inside the click guard is dropped (025-FR-047). On a busy machine that move came after the hover, and
+    // after the guard was passed, so the key below was dropped (#720): wait for the move itself first.
+    await send.pick.settle()
     await driver.hoverSelector('#save-label', 'span#save-label ')
-    // Without the menu layer the Select label row takes room above the page as pick mode starts, so the page moved
-    // under the pointer and a confirm inside the click guard is dropped (025-FR-047). The hover re-reads the box
-    // after that move: step main's clock past the guard rather than wait it out.
     await send.passClickGuard()
     // Owner decisions 2026-12-16: in Select mode Ctrl/Cmd+E is a confirm key – it selects the outlined element, and
     // again on the selected element opens the menu.

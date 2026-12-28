@@ -486,6 +486,10 @@ await waitForIpcComplete({
 })
 ```
 
+### Holding a tab's autosave
+
+Autosave writes 2 s after the last keystroke. A test of what happens to an edit autosave has **not** written must not race it: on a slow computer the way to the step under test takes longer. `insertTextWithAutosaveHeld(page, text)` (`e2e/utils/autosave.ts`) inserts the text into the source tab in front and holds that tab's autosave in the page itself, in the same turn in which the tab shows as unsaved; it returns the panel id. `holdAutosave(page, panelId, false)` lets it go, with the full delay ahead. A held tab cannot be typed in; a project switch or close still saves it.
+
 ### Backward compatibility
 
 The `e2e/utils/helpers.ts` adapter provides backward compatibility – existing tests using namespace helpers (e.g., `monaco.focus(page)`) continue to work. The adapter uses WeakMap-based caching to delegate calls to POM instances internally.
@@ -716,6 +720,12 @@ start-up with an offset clock: real time plus whatever the test has added with
 `createManualClock()`, where time moves only when the test calls `advance(ms)`.
 A timer due at exactly `t` fires when time reaches `t`, never before – so a
 500 ms timer has not fired after `advance(499)` and has after `advance(500)`.
+For a step that must land **inside** a short window – an answer within the
+500 ms input guard – stop the clock first: after `clock.hold()` real time no
+longer counts and only `advance(ms)` moves main's time, so a slow computer
+cannot use the window up. `clock.release()` lets real time count again, the
+time held included. Hold before the window opens, and release before waiting
+for anything that needs main's timers.
 Renderer clocks do not follow main's yet; `advance` is async so that can be
 added without changing the tests that call it.
 

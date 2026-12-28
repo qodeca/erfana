@@ -154,6 +154,34 @@ describe('PreviewCommentService', () => {
     expect(f.reload).toHaveBeenCalledTimes(1)
   })
 
+  it('#683 a landed save reloads the view at once, not when the watcher reports it; a bulk action leaves the reload to the watcher', async () => {
+    const fixture = await commentServiceFixture(commentedPage().text)
+    f = fixture
+    // What the view does with it: the reload starts within the call (M-058 needs the write armed by then).
+    fixture.reloadSaved.mockImplementation(() => fixture.service.reloadStarting())
+    await f.loadPage()
+    const list = await f.service.list()
+    if (!list.ok) throw new Error('list')
+    const [file] = list.files
+    const [first, second] = file.threads.filter(thread => thread.status === 'open')
+    const named = (thread: typeof first) => ({ threadKey: thread.threadKey, rawHash: thread.rawHash })
+    const bulk = await f.service.bulk({ panelId: 'html-preview-index', change: 'resolve', files: [{ fileKey: file.fileKey, threads: [named(second)] }] })
+    expect(bulk).toMatchObject({ ok: true, files: [{ ok: true }] })
+    expect(f.reloadSaved).not.toHaveBeenCalled()
+
+    const saved = await f.service.save({ panelId: 'html-preview-index', op: 'reply', fileKey: file.fileKey, ...named(first), text: 'Done' })
+    expect(saved).toMatchObject({ ok: true })
+    expect(f.reloadSaved).toHaveBeenCalledExactlyOnceWith(f.pagePath)
+
+    // The watcher reports the write afterwards: its echo, not a second reload.
+    const record = vi.fn()
+    f.service.filterChange(f.pagePath, record)
+    await vi.waitFor(() => expect(fixture.service.e2eState().echoes).toBe(1))
+    expect(record).not.toHaveBeenCalled()
+    await new Promise(resolve => setTimeout(resolve, 350))
+    expect(f.reload).not.toHaveBeenCalled()
+  })
+
   /** A save whose write outlasts the time limit: answered SAVE_PENDING, its write still open. */
   async function pendingSave(): Promise<{ fixture: CommentServiceFixture; finish: (result: CommentWriteResult) => void; draftToken: string }> {
     let finish: (result: CommentWriteResult) => void = () => {}

@@ -23,6 +23,15 @@ describe('TIMING_PROFILES', () => {
     expect(TIMING_PROFILES.image.settleMs).toBeLessThan(150)
   })
 
+  it('keeps the burst window of editor and image tabs under the 250 ms median, for writes back to back (P1, #727)', () => {
+    // A change held back by the window shows when it ends: the window bounds the median
+    for (const { settleMs, throttleMs } of [TIMING_PROFILES.editor, TIMING_PROFILES.image]) {
+      expect(throttleMs).toBeLessThanOrEqual(200)
+      // Longer than the settle, or a burst would reach the tab with every write (P2)
+      expect(throttleMs).toBeGreaterThan(2 * settleMs)
+    }
+  })
+
   it.each(profiles)('%s: throttles at most once a second (P2)', (_name, profile) => {
     expect(profile.throttleMs).toBeGreaterThanOrEqual(0)
     expect(profile.throttleMs).toBeLessThanOrEqual(1_000)

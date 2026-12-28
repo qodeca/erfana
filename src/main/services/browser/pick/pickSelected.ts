@@ -112,7 +112,7 @@ export class PickSelected {
   }
 
   /** The selected element, or null (nothing, or words). */
-  get target(): SelectedTarget | null {
+  get target(): SelectedElement | null {
     return this.element
   }
 

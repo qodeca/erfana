@@ -28,7 +28,9 @@
  *   is out of the window – a toast or another surface covers it and its still
  *   picture shows – or while it is busy: the freeze then waits
  *   ({@link PickSelectHoldDeps.painted}), asked again every
- *   {@link HOLD_RETRY_MS}; the pointer is held meanwhile. A freeze skipped
+ *   {@link HOLD_RETRY_MS}; the pointer is held meanwhile. The same while the
+ *   element's place is not known – a read that failed: a frozen page is not
+ *   read again, so its bubble would never come (issue #720). A freeze skipped
  *   because a page function is still running is tried again the same way,
  *   {@link HOLD_DRAIN_TRIES} times in all; then the pointer goes back to the
  *   running page.

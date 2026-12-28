@@ -209,6 +209,8 @@ test.describe('built-in browser window open and popups (025-AC-011)', () => {
     const window = browserTabs.window
     const page = await openOn(browserTabs, browserServers.sites.static.url('/popups.html'))
 
+    // Main's time stands still from before the row shows: however slow the computer, the first answer is inside the guard.
+    await hook(app, 'clock', 'hold')
     const results = await page.eval<boolean[]>('window.__fixture.openMany(6)')
     expect(results).toEqual([false, false, false, false, false, false])
     const row = await waitForRow(window, page.tabId, 'popupBlocked')
@@ -222,6 +224,7 @@ test.describe('built-in browser window open and popups (025-AC-011)', () => {
     expect((await browserTabs.tabs()).length).toBe(1)
     await advance(app, 500)
     await bridge(window, 'answerStrip', { tabId: page.tabId, requestId: row['requestId'], answer: 'allowOnce' })
+    await hook(app, 'clock', 'release')
     await waitForTabOn(browserTabs, 'auto-5')
     expect(await popups(app)).toHaveLength(0)
   })

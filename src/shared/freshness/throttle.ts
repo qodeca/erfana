@@ -7,7 +7,7 @@
  * window, and the last change of a burst always runs at the end of its window,
  * so the final version is always shown (P2). `run` is told which: a trailing
  * run comes up to one window after the change that asked for it, so the
- * caller cannot assume the file is still as that change left it (P3). A window of 0 passes every
+ * caller must check that the file is still as that change left it (P3). A window of 0 passes every
  * trigger straight through (the HTML preview, whose pool coalesce is its only
  * burst control – F21).
  *

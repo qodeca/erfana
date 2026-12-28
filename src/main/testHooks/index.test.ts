@@ -29,7 +29,9 @@ import {
 const clockHook: ClockTestHook = {
   now: () => 0,
   advancedMs: () => 0,
-  advance: async () => {}
+  advance: async () => {},
+  hold: () => {},
+  release: () => {}
 }
 
 const browserHook = {} as BrowserTestHook

@@ -24,6 +24,7 @@ import type { DockTestOp } from '../src/renderer/src/testHooks/dockTestHook'
 import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserPanel/browserTestIds'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 import { MacosRealInput } from './utils/macosRealInput'
+import { parkPointerOffWindow } from './utils/parkPointer'
 import { WindowsRealInput } from './utils/windowsRealInput'
 
 const WAIT_MS = 15_000
@@ -81,22 +82,6 @@ const real = {
   }
 }
 
-/** macOS: move the real pointer to the screen's bottom-right corner, off the window at the work area's top left. */
-async function parkPointerOffWindow(app: ElectronApplication): Promise<void> {
-  const corner = await app.evaluate(({ screen }) => {
-    const { bounds } = screen.getPrimaryDisplay()
-    return { x: bounds.x + bounds.width - 1, y: bounds.y + bounds.height - 1 }
-  })
-  onMacos().move(corner.x, corner.y)
-  const pointerOverWindow = (): Promise<boolean> =>
-    app.evaluate(({ BrowserWindow, screen }) => {
-      const b = BrowserWindow.getAllWindows()[0]!.getBounds()
-      const c = screen.getCursorScreenPoint()
-      return c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height
-    })
-  await expect.poll(pointerOverWindow, { timeout: WAIT_MS, message: 'the pointer must rest off the window' }).toBe(false)
-}
-
 /**
  * Per-OS setup before the first real input: the X display on Linux; on Windows the window on the work area; on
  * macOS the window on the work area and the pointer off it.
@@ -127,7 +112,7 @@ async function prepareRealInput(app: ElectronApplication): Promise<void> {
       const { width, height } = win.getBounds()
       win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
     })
-    await parkPointerOffWindow(app)
+    await parkPointerOffWindow(app, onMacos())
   }
 }
 

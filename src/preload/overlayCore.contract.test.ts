@@ -218,11 +218,15 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       return [...free.values()][0].map(entry => entry.replace(/ \(line \d+\)$/, ''))
     }
 
-    it('024-AC-028 flags a declare that would make a host global look local, and a declaration file', () => {
-      expect(freeIn('declare const window: any\nexport const w = window')).toEqual(['a `declare` statement'])
-      expect(freeIn('declare global { var document: any }\nexport const d = document')).toEqual(['a `declare` statement'])
-      expect(freeIn('declare var window: any', '__sample__.d.ts')).toEqual(['a declaration file', 'a `declare` statement'])
-      expect(freeIn('/// <reference lib="dom" />\nexport const n = 1')).toEqual(['/// <reference dom>'])
+    describe('024-AC-028 flags a declare that would make a host global look local, and a declaration file', () => {
+      it.each([
+        ['a declared const', 'declare const window: any\nexport const w = window', '__sample__.ts', ['a `declare` statement']],
+        ['a declare global', 'declare global { var document: any }\nexport const d = document', '__sample__.ts', ['a `declare` statement']],
+        ['a declaration file', 'declare var window: any', '__sample__.d.ts', ['a declaration file', 'a `declare` statement']],
+        ['a reference to the DOM library', '/// <reference lib="dom" />\nexport const n = 1', '__sample__.ts', ['/// <reference dom>']]
+      ])('%s', (_what, sample, name, flagged) => {
+        expect(freeIn(sample, name)).toEqual(flagged)
+      })
     })
 
     it('024-AC-028 flags a host global copied by a shorthand property', () => {

@@ -76,6 +76,61 @@ describe('installClockTestHook', () => {
     expect(hook.advancedMs()).toBe(500)
   })
 
+  it('a held clock counts no real time, moves only by advance, and catches up on release', async () => {
+    const base = createManualClock(10_000)
+    let installed: Clock | undefined
+    const hook = installClockTestHook(base, clock => {
+      installed = clock
+    })
+    const guard = vi.fn()
+    const late = vi.fn()
+    installed?.setTimeout(guard, 500)
+    installed?.setTimeout(late, 3_000)
+
+    hook.hold()
+    base.advance(1_000)
+    // Holding again does not move the held time.
+    hook.hold()
+    base.advance(1_000)
+    expect(installed?.now()).toBe(10_000)
+    expect(guard).not.toHaveBeenCalled()
+
+    await hook.advance(499)
+    expect(guard).not.toHaveBeenCalled()
+    await hook.advance(1)
+    expect(guard).toHaveBeenCalledTimes(1)
+    expect(installed?.now()).toBe(10_500)
+    expect(late).not.toHaveBeenCalled()
+
+    // 2 s of real time went by, and 500 ms were added.
+    hook.release()
+    expect(installed?.now()).toBe(12_500)
+    expect(late).not.toHaveBeenCalled()
+    base.advance(499)
+    expect(late).not.toHaveBeenCalled()
+    base.advance(1)
+    expect(late).toHaveBeenCalledTimes(1)
+  })
+
+  it('release fires at once what fell due during the hold', () => {
+    const base = createManualClock()
+    let installed: Clock | undefined
+    const hook = installClockTestHook(base, clock => {
+      installed = clock
+    })
+    const fired = vi.fn()
+    installed?.setTimeout(fired, 500)
+    hook.hold()
+    base.advance(2_000)
+    expect(fired).not.toHaveBeenCalled()
+    hook.release()
+    expect(fired).toHaveBeenCalledTimes(1)
+  })
+
+  it('a clock with no stoppable time refuses a hold', () => {
+    expect(() => createClockTestHook(createManualClock()).hold()).toThrow('cannot be held')
+  })
+
   it('passes on a refused install', () => {
     expect(() =>
       installClockTestHook(createManualClock(), () => {

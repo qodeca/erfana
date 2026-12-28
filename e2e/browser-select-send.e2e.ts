@@ -15,7 +15,7 @@
  *   draft, with nothing trapped while away; Open last capture opens
  *   the last send.
  * - **A busy page** (QG-4a F1, plan D10): a page whose main thread is blocked
- *   for 5 s as the pointer moves still confirms and sends, and the pick test
+ *   for 4 s as the pointer moves still confirms and sends, and the pick test
  *   hook's send-order log shows no page function sent while the page is
  *   paused (between a `Debugger.pause` and the resume of that session).
  *
@@ -262,7 +262,7 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     expect(await contextFiles(testProject.path)).toEqual([])
   })
 
-  test('QG-4a: a page whose main thread is blocked for 5 s as the pointer moves still confirms and sends', async ({
+  test('QG-4a: a page whose main thread is blocked for 4 s as the pointer moves still confirms and sends', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -278,12 +278,20 @@ test.describe('#509 the Select menu and the prompt dialog against #498', () => {
     await flow.hover('#busy-target', 'button#busy-target ')
     await flow.eval('window.__busy.arm()')
     const box = await flow.rect('#busy-target')
+    const outlined = await flow.highlightBox()
+    expect(outlined, 'an element is outlined').not.toBeNull()
+    // Asked of the page now: asked after the move, it answers only once the block is over, and the key came after it.
+    await flow.ui.pageView()
     const tabId = await flow.tabId()
     await mainHook(appWithTestProject, 'pick', 'recordSendOrder')
     // This move blocks the page; the confirm comes while it is busy.
     await flow.move(box.x + 4, box.y + box.height / 2)
     // Owner decisions 2026-12-16: the key selects the outlined element, and again on it opens the menu.
-    await flow.ui.selectAndOpenByKey(await flow.highlightBox(), () => flow.key('Return'))
+    await flow.key('Return')
+    await flow.ui.waitForBubble(outlined!)
+    await flow.passClickWindows()
+    await flow.key('Return')
+    await flow.ui.waitForMenu()
     await expect(flow.actions).toBeVisible({ timeout: WAIT_MS })
     const before = await contextFiles(testProject.path)
     await flow.chooseAction('Ask')

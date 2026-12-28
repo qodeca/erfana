@@ -51,7 +51,10 @@
  *
  * The review's case is kept as a regression: a list of eight framed 3.9 MB
  * files, whose longest event-loop stall was 1.6 s, must stall it no longer
- * than {@link STALL_BUDGET_MS}.
+ * than {@link STALL_BUDGET_MS}. It too takes the best of its runs, for the same
+ * reason: on GitHub's Windows machine one run in fifteen measured 62–72 ms while
+ * no turn of the list code was long – with nothing running the figure is the
+ * same – and the regression stalls every run.
  */
 import { writeFile } from 'node:fs/promises'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
@@ -109,6 +112,8 @@ const FRAMED_FILE_BYTES = 3_900_000
  * the parse moved to the worker.
  */
 const STALL_BUDGET_MS = 60
+/** Lists measured for the stall at most; the first one within {@link STALL_BUDGET_MS} ends it. */
+const STALL_RUNS = 3
 /** A small page every call runs on first, so no suite pays the main thread's first-call JIT. */
 const WARM_UP_PAGE_BYTES = 64 * 1024
 const BINDING = { windowId: 1, panelId: 'bench', session: 1 }
@@ -243,20 +248,24 @@ async function busyOf(label: string, page: Uint8Array, prepare: Prepare, budgetM
 describe('R3-12 main-thread cost of the comment file jobs', () => {
   it(`a list of ${FRAMED_FILES} framed 3.9 MB files stalls the event loop ≤ ${STALL_BUDGET_MS} ms`, async () => {
     const page = Buffer.from(benchPage(FRAMED_FILE_BYTES, PAGE_OPTIONS))
-    const files: ListedFile[] = []
-    for (let i = 0; i < FRAMED_FILES; i += 1) {
-      files.push({ file: frameFile(await project.write(`frame-${i}.html`, runBytes(page, 'framed', i))), frame: i > 0 })
+    const runs: { busyMs: number; latencyMs: number; stallMs: number }[] = []
+    while (runs.length < STALL_RUNS && !runs.some((run) => run.stallMs <= STALL_BUDGET_MS)) {
+      const files: ListedFile[] = []
+      for (let i = 0; i < FRAMED_FILES; i += 1) {
+        // New bytes in every run, so the worker really parses.
+        files.push({ file: frameFile(await project.write(`frame-${i}.html`, runBytes(page, 'framed', runs.length * FRAMED_FILES + i))), frame: i > 0 })
+      }
+      const delay = monitorEventLoopDelay({ resolution: 10 })
+      delay.enable()
+      const sample = await measure(async () => {
+        const { files: views } = await buildCommentList({ binding: BINDING, keys: new CommentKeyStore<unknown>(), realRoot: project.root, files, notVisible: () => false, jobs: bench.client })
+        expect(views).toHaveLength(FRAMED_FILES)
+      })
+      delay.disable()
+      runs.push({ busyMs: round(sample.busyMs), latencyMs: round(sample.latencyMs), stallMs: round(delay.max / 1e6) })
     }
-    const delay = monitorEventLoopDelay({ resolution: 10 })
-    delay.enable()
-    const sample = await measure(async () => {
-      const { files: views } = await buildCommentList({ binding: BINDING, keys: new CommentKeyStore<unknown>(), realRoot: project.root, files, notVisible: () => false, jobs: bench.client })
-      expect(views).toHaveLength(FRAMED_FILES)
-    })
-    delay.disable()
-    const stallMs = round(delay.max / 1e6)
-    recorded[`list-${FRAMED_FILES}x3.9MB`] = { busyMs: round(sample.busyMs), latencyMs: round(sample.latencyMs), stallMs }
-    expect(stallMs).toBeLessThanOrEqual(STALL_BUDGET_MS)
+    recorded[`list-${FRAMED_FILES}x3.9MB`] = { runs }
+    expect(Math.min(...runs.map((run) => run.stallMs))).toBeLessThanOrEqual(STALL_BUDGET_MS)
   }, 180_000)
 
   describe.each(SIZES)('$label file', ({ label, bytes, budget }) => {

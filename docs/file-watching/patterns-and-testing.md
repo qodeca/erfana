@@ -143,7 +143,7 @@ rm /path/to/project/test.md
 for i in {1..10}; do echo "Change $i" >> test.md; done
 
 # Expected:
-# - The tab updates at once for the first change, then at most every 250 ms,
+# - The tab updates at once for the first change, then at most every 200 ms,
 #   and ends on the last line (leading + trailing throttle)
 # - Not 10 separate reloads
 ```
