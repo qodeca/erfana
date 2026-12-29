@@ -41,7 +41,7 @@ function rel(path: string | null, projectPath: string): string | null {
 
 /** Tab from the toolbar's last button into the tree. */
 async function tabIntoTree(page: Page): Promise<void> {
-  // The terminal opens a moment after the tree and takes the focus as it does: a Tab pressed then goes on from there.
+  // The panels are still being laid out until the terminal is there.
   await new TerminalPage(page).waitForPrompt()
   const refresh = byTestId(page, TEST_IDS.PROJECT_TREE_BTN_REFRESH)
   await expect(refresh).toBeEnabled()

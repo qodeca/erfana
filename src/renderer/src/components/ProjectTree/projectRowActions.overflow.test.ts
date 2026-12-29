@@ -77,11 +77,11 @@ describe('buildProjectRowActions', () => {
     expect(byId(loading, 'open').disabled).toBe(false)
   })
 
-  it('gives Refresh its shortcut for the menu’s shortcut column, and disables it while refreshing', () => {
+  it('gives Refresh its shortcut for the menu’s shortcut column, and makes it busy, not disabled, while refreshing', () => {
     const refresh = byId(buildProjectRowActions(input()), 'refresh')
     expect(refresh.shortcut).toBeTruthy()
     expect(refresh.title).toBe(`Refresh (${refresh.shortcut})`)
-    expect(byId(buildProjectRowActions(input({ isAnyRefreshing: true })), 'refresh').disabled).toBe(true)
+    expect(byId(buildProjectRowActions(input({ isAnyRefreshing: true })), 'refresh').busy).toBe(true)
   })
 
   it('wires each button to its own handler', () => {
