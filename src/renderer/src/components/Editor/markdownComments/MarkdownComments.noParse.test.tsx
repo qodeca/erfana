@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments – the renderer never parses the file (spec 024
- * architecture note 001 § 8 C19, Q3; state table W-08).
+ * Markdown Preview comments – the renderer never parses the file.
  *
  * Opening a new comment used to run the Markdown index (a full remark parse)
  * on the renderer's main thread to learn whether the pick sits in a generated
@@ -31,7 +30,7 @@ const DOC = ['# Plan', '', 'We ship the beta on Friday.', ''].join('\n')
 
 const paragraph = (): HTMLElement => document.querySelector<HTMLElement>('.markdown-preview-content p[data-line-start="3"]')!
 
-describe('Markdown Preview comments – no renderer parse for the W-08 refusal (§ 8 C19)', () => {
+describe('Markdown Preview comments – no renderer parse for the refusal (§ 8 C19)', () => {
   let api: FileCommentsMock
   let portalRoot: HTMLDivElement
 
@@ -59,7 +58,7 @@ describe('Markdown Preview comments – no renderer parse for the W-08 refusal (
     return findCommentDialog('new', 'Paragraph')
   }
 
-  it('024-AC-024 C-19 (Markdown) W-08 opening a new comment sends the pick with the draft request and never runs the Markdown index in the renderer', async () => {
+  it('C-19 (Markdown) opening a new comment sends the pick with the draft request and never runs the Markdown index in the renderer', async () => {
     await openNewComment()
     expect(api.openDraft).toHaveBeenCalledWith({
       panelId: PANEL_ID,
@@ -69,7 +68,7 @@ describe('Markdown Preview comments – no renderer parse for the W-08 refusal (
     expect(indexMarkdown).not.toHaveBeenCalled()
   })
 
-  it('024-AC-031 C-19 (Markdown) W-08 the window opens with the refusal main\'s draft answer carries, and Save sends nothing', async () => {
+  it('C-19 (Markdown) the window opens with the refusal main\'s draft answer carries, and Save sends nothing', async () => {
     api.openDraft.mockResolvedValue({ ok: true, draftToken: DRAFT_TOKEN, refused: 'generated-region' })
     const dialog = await openNewComment()
     expect(dialog).toHaveTextContent(MARKDOWN_WORDS.saveFailure(ErrorCode.COMMENT_TARGET_MOVED, 'notes.md', 'p', 'generated-region').text)
@@ -79,7 +78,7 @@ describe('Markdown Preview comments – no renderer parse for the W-08 refusal (
     expect(api.save).not.toHaveBeenCalled()
   })
 
-  it('024-AC-031 C-19 (Markdown) W-08 a draft answer without a refusal opens a writable window', async () => {
+  it('C-19 (Markdown) a draft answer without a refusal opens a writable window', async () => {
     const dialog = await openNewComment()
     expect(dialog).not.toHaveTextContent(MARKDOWN_WORDS.saveFailure(ErrorCode.COMMENT_TARGET_MOVED, 'notes.md', 'p', 'generated-region').text)
     const user = userEvent.setup()

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Tests for the splitter drag freeze over a built-in browser tab (spec 025,
- * ADR 0011 decision 2, commit 16): the freeze that hides a live preview hides
+ * Tests for the splitter drag freeze over a built-in browser tab (ADR 0011 decision 2, commit 16): the freeze that hides a live preview hides
  * a shown browser page the same way, through the guard.
  *
  * Real stores, the real guard singleton and the real browser view bounds

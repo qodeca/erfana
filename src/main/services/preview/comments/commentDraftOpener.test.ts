@@ -201,7 +201,7 @@ describe('commentDraftOpener', () => {
     })
   })
 
-  it('OD-01 024-AC-004 a right-click outside comment mode on words opens the selection menu, with the text main parsed and the range of the words', async () => {
+  it('OD-01 a right-click outside comment mode on words opens the selection menu, with the text main parsed and the range of the words', async () => {
     const s = await setup(commentedPage().text)
     const token = tokenOfTag(s.load.doc, 'p')
     const entry = s.tokens.lookup(s.record.loadId!, token)
@@ -295,7 +295,7 @@ describe('commentDraftOpener', () => {
     for (const event of s.emitted) expect(JSON.stringify({ ...event, filePath: undefined })).not.toContain(root)
   })
 
-  it('M-08 an element with no tokened ancestor opens its menu with no token, no code, and the reason "not-commentable"', async () => {
+  it('an element with no tokened ancestor opens its menu with no token, no code, and the reason "not-commentable"', async () => {
     const s = await setup(commentedPage().text)
     await s.opener.element(s.top, s.record, undefined, pick({ kind: 'open', via: 'keyboard', point: { x: 1, y: 2 } }))
     expect(s.emitted[0]).toMatchObject({ kind: 'open', point: { x: 1, y: 2 }, reason: 'not-commentable' })
@@ -314,7 +314,7 @@ describe('commentDraftOpener', () => {
     expect(s.keys.size.drafts).toBe(0)
   })
 
-  describe('D-10 the Comment button outside comment mode needs its words on disk', () => {
+  describe('the Comment button outside comment mode needs its words on disk', () => {
     const open = (token: string, exact: string) => pick({ kind: 'open', via: 'pointer', token, tag: 'p', screen: { x: 1, y: 2 }, sel: { exact, prefix: '', suffix: '' } })
 
     it('hostile: words a script put on the page open nothing, and no draft is minted', async () => {
@@ -337,7 +337,7 @@ describe('commentDraftOpener', () => {
     // A complete hunk, its markers at the start of their lines.
     const CONFLICT = '\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n'
 
-    it('M-05 a right-click outside comment mode on a file with git conflicts mints no draft and sends "conflict-markers"', async () => {
+    it('a right-click outside comment mode on a file with git conflicts mints no draft and sends "conflict-markers"', async () => {
       const s = await setup(insertBefore(commentedPage().text, '<p id="para"', CONFLICT))
       const token = tokenOfTag(s.load.doc, 'p')
       await s.opener.element(s.top, s.record, s.tokens.lookup(s.record.loadId!, token), pick({ kind: 'context', token, tag: 'p', screen: { x: 1, y: 2 } }))
@@ -347,7 +347,7 @@ describe('commentDraftOpener', () => {
       expect(s.keys.size.drafts).toBe(0)
     })
 
-    it('M-06 on selected words the selection menu keeps its selection flag, with no draft and the reason', async () => {
+    it('on selected words the selection menu keeps its selection flag, with no draft and the reason', async () => {
       const s = await setup(insertBefore(commentedPage().text, '<p id="para"', CONFLICT))
       const token = tokenOfTag(s.load.doc, 'p')
       const sel = { exact: 'x', prefix: '', suffix: '' }
@@ -397,7 +397,7 @@ describe('commentDraftOpener', () => {
     expect(s.emitted[1]).toMatchObject({ blockKeys: [] })
   })
 
-  it('M-1 a stack of pins with blocks is built from ONE read and ONE worker job, each pin\'s blocks once', async () => {
+  it('a stack of pins with blocks is built from ONE read and ONE worker job, each pin\'s blocks once', async () => {
     let html = insertBefore(commentedPage().text, '<p id="para"', damagedBlock('c-9'))
     html = insertBefore(html, '<h1 id="title"', damagedBlock('c-8'))
     const s = await setup(html)
@@ -414,7 +414,7 @@ describe('commentDraftOpener', () => {
     expect(new Set(opened.blockKeys).size).toBe(2)
   })
 
-  it('M-1 a stack whose clicked pin has no token left still finds the stacked blocks, in one job', async () => {
+  it('a stack whose clicked pin has no token left still finds the stacked blocks, in one job', async () => {
     const html = insertBefore(commentedPage().text, '<p id="para"', damagedBlock('c-9'))
     const s = await setup(html)
     const damagedKey = [...s.record.pins].find(([, pin]) => pin.attention > 0)![0]

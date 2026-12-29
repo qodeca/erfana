@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The address history (025-FR-063; ADR 0009 decisions 6–7): the last 100
+ * The address history (ADR 0009 decisions 6–7): the last 100
  * addresses, most recent first, signed with a key and plain on Linux
  * `basic_text`; suggestions from it only; user names and passwords never kept.
  */
@@ -49,7 +49,7 @@ describe('historyAddressOf', () => {
 describe('suggestAddresses', () => {
   const history = ['https://www.app.test/settings', 'http://localhost:4100/', 'https://docs.test/guide']
 
-  it('025-AC-078 suggests an address from the start of what is typed, with or without the scheme and www', () => {
+  it('suggests an address from the start of what is typed, with or without the scheme and www', () => {
     expect(suggestAddresses(history, 'local', 10)).toEqual(['http://localhost:4100/'])
     expect(suggestAddresses(history, 'https://docs', 10)).toEqual(['https://docs.test/guide'])
     expect(suggestAddresses(history, 'APP.test', 10)).toEqual(['https://www.app.test/settings'])
@@ -65,7 +65,7 @@ describe('suggestAddresses', () => {
 })
 
 describe('BrowserHistoryStore', () => {
-  it('025-AC-078 keeps loaded addresses most recent first across a restart; a reload moves one to the front', async () => {
+  it('keeps loaded addresses most recent first across a restart; a reload moves one to the front', async () => {
     const store = await BrowserHistoryStore.open(root, home, testSigner('k'))
     expect(store.format).toBe('signed')
     await store.record('http://a.test/')
@@ -76,7 +76,7 @@ describe('BrowserHistoryStore', () => {
     expect((await BrowserHistoryStore.open(root, home, testSigner('k'))).list()).toEqual(['http://a.test/', 'http://b.test/'])
   })
 
-  it('025-AC-078 holds the last 100 after 101 loads', async () => {
+  it('holds the last 100 after 101 loads', async () => {
     // Loads 0–99 come from an earlier session's file, most recent first: each
     // record is a durable write (exclusive create, fsync, rename), and 101 of
     // them ran past 5 s on a busy Windows runner. Load 100 is recorded here.
@@ -123,7 +123,7 @@ describe('BrowserHistoryStore', () => {
     expect((await BrowserHistoryStore.open(root, home, testSigner(null))).list()).toEqual([])
   })
 
-  it('025-AC-078 empties the history on clear; forgetting in memory writes nothing', async () => {
+  it('empties the history on clear; forgetting in memory writes nothing', async () => {
     const store = await BrowserHistoryStore.open(root, home, testSigner(null))
     await store.record('http://a.test/')
     await store.clear()

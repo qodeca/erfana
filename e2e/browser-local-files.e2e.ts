@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Local files in a built-in browser tab (spec 025 commit 11, 025-FR-005
- * rule 1, 025-FR-010; ADR 0012 option 4 – the per-folder loopback server,
- * working assumption pending the owner's Q4).
+ * Local files in a built-in browser tab.
  *
  * A hostile local folder lives in the test project: `site/index.html` tries
  * every script read of a sibling (`fetch`, `XMLHttpRequest`, a frame's
@@ -169,7 +167,7 @@ function rawGet(url: string, headers: Record<string, string> = {}): Promise<numb
 }
 
 test.describe('built-in browser local files', () => {
-  test('025-AC-005 a local page shows its folder\'s files and reads none by script', async ({ browserTabs, testProject }) => {
+  test('a local page shows its folder\'s files and reads none by script', async ({ browserTabs, testProject }) => {
     const page = await openLocal(browserTabs, testProject.path, 'site/index.html', 'window.__local && window.__local.done')
     const attempts = await page.eval<Record<string, string>>('window.__local.attempts')
 
@@ -193,7 +191,7 @@ test.describe('built-in browser local files', () => {
     expect(await page.eval('window.__local.frameImage')).toBe(16)
   })
 
-  test('025-AC-005 two folders are two origins: neither reads the other\'s localStorage', async ({ browserTabs, testProject }) => {
+  test('two folders are two origins: neither reads the other\'s localStorage', async ({ browserTabs, testProject }) => {
     const site = await openLocal(browserTabs, testProject.path, 'site/index.html', 'window.__local && window.__local.done')
     const other = await openLocal(browserTabs, testProject.path, 'other/index.html', 'window.__other === true')
     await site.eval(`localStorage.setItem('who', 'site'); 0`)
@@ -203,7 +201,7 @@ test.describe('built-in browser local files', () => {
     expect(new URL(await servedUrl(browserTabs, site.tabId)).origin).not.toBe(new URL(await servedUrl(browserTabs, other.tabId)).origin)
   })
 
-  test('hostile local folder: another folder\'s server, a popup and a new tab are refused', async ({ browserTabs, testProject }) => {
+  test('hostile local folder: another folder\'s server, a popup and a new tab are refused', { tag: '@hostile-page' }, async ({ browserTabs, testProject }) => {
     const site = await openLocal(browserTabs, testProject.path, 'site/index.html', 'window.__local && window.__local.done')
     const other = await openLocal(browserTabs, testProject.path, 'other/index.html', 'window.__other === true')
     const otherUrl = await servedUrl(browserTabs, other.tabId)
@@ -247,7 +245,7 @@ test.describe('built-in browser local files', () => {
     expect((await browserTabs.lastState(site.tabId))?.committedUrl).toBe(siteShown)
   })
 
-  test('a link to a page of the same folder opens it sandboxed (S-7)', async ({ browserTabs, testProject }) => {
+  test('a link to a page of the same folder opens it sandboxed', async ({ browserTabs, testProject }) => {
     const site = await openLocal(browserTabs, testProject.path, 'site/index.html', 'window.__local && window.__local.done')
     await site.eval(`location.href = 'page-b.html'; 0`)
     await browserTabs.waitForState(site.tabId, { committedUrl: fileUrl(testProject.path, 'site/page-b.html'), loading: false })
@@ -258,7 +256,7 @@ test.describe('built-in browser local files', () => {
     expect(await site.eval('getComputedStyle(document.body).backgroundColor')).toBe('rgb(1, 2, 3)')
   })
 
-  test('025-AC-010 Open in browser tab loads the file\'s file:// address (main part)', async ({ browserTabs, testProject }) => {
+  test('Open in browser tab loads the file\'s file:// address (main part)', async ({ browserTabs, testProject }) => {
     const page = await browserTabs.open()
     const filePath = path.join(testProject.path, 'other', 'index.html')
     expect(await browserTabs.openLocalFile(page.tabId, filePath)).toEqual({ ok: true })

@@ -18,8 +18,8 @@
  * rule here changes the sealed box's security posture and needs the same
  * deliberate review.
  *
- * WIDENED ON PURPOSE for spec 024 (docs/adrs/0006-overlay-core-in-the-sealed-preload.md,
- * § 8 C15): the overlay may also import the pure shared overlay core,
+ * WIDENED ON PURPOSE for docs/adrs/0006-overlay-core-in-the-sealed-preload.md,
+ * § 8 C15: the overlay may also import the pure shared overlay core,
  * `src/shared/comments/overlayCore/` – its modules, nothing below them. The
  * bans below scan that folder too, and the import rule now reads the syntax
  * tree and compares resolved paths (`__tests__/sourceScan.ts`) instead of
@@ -303,7 +303,7 @@ describe('previewPage preload contract', () => {
     ])
   })
 
-  it('024-AC-028 the overlay imports ipcRenderer from electron in index.ts only, and otherwise only its own modules and the overlayCore modules, by resolved path', () => {
+  it('the overlay imports ipcRenderer from electron in index.ts only, and otherwise only its own modules and the overlayCore modules, by resolved path', () => {
     // ADR 0005 decision 6 as amended by ADR 0006. Each module the overlay
     // names – import, re-export, `require()`, `import()` – must resolve to a
     // file directly in its own folder or directly in overlayCore; a subfolder
@@ -331,7 +331,7 @@ describe('previewPage preload contract', () => {
     expect(coreImports).toBeGreaterThan(0)
   })
 
-  it('024-AC-028 the overlay folder and the overlay core hold TypeScript sources only', () => {
+  it('the overlay folder and the overlay core hold TypeScript sources only', () => {
     // What the scans read must be what the bundle loads: no `.js`, `.mjs`,
     // `.d.ts` or other file beside the `.ts` modules, and no subfolder but the
     // overlay's test helpers.
@@ -339,7 +339,7 @@ describe('previewPage preload contract', () => {
     expect(strayEntries(readdirSync(OVERLAY_CORE_DIR, { withFileTypes: true }))).toEqual([])
   })
 
-  it('024-AC-028 the folder check catches a stray module beside a source', () => {
+  it('the folder check catches a stray module beside a source', () => {
     const entry = (name: string, directory = false): FolderEntry => ({ name, isDirectory: () => directory })
     const entries = [
       entry('pins.ts'),
@@ -355,7 +355,7 @@ describe('previewPage preload contract', () => {
     expect(strayEntries(entries)).toEqual([TEST_HELPERS_DIR, 'pins.js', 'pins.d.ts', 'pins.mjs', 'nested'])
   })
 
-  it('024-AC-028 the bans above scan the shared overlay core too', () => {
+  it('the bans above scan the shared overlay core too', () => {
     // A ban that never saw overlayCore would pass however the core changed.
     expect([...OVERLAY_CORE_SOURCES.keys()].sort()).toEqual(
       expect.arrayContaining(['gesture.ts', 'modeState.ts', 'pinLayout.ts'])

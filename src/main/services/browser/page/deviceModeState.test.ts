@@ -161,7 +161,7 @@ describe('deviceModeState – preset change', () => {
   it('a joined choice that changes the chosen identity sends it at once; one of the same device, turned, sends none', () => {
     const asked = run(INITIAL_DEVICE_MODE_STATE, choose('phone'))
     expect(run(asked.state, choose('tablet')).effects).toEqual([{ type: 'endPick' }, { type: 'identity', id: 'tablet' }, { type: 'stateChanged' }])
-    // A landscape preset presents its portrait device's identity (025-NFR-001).
+    // A landscape preset presents its portrait device's identity.
     expect(types(run(asked.state, choose('phoneLandscape')).effects)).not.toContain('identity')
     // Back to the applied preset: the identity in force again.
     const fromPhone = run(at('phone'), choose('tablet'))
@@ -530,7 +530,7 @@ describe('deviceModeState – rotation in place (#499 addition)', () => {
 
     it('with a DevTools re-assert queued too, runs the re-assert only (a superset) and clears both', () => {
       const open = run(at('phone'), { type: 'devTools', open: true }, { type: 'frozen', frozen: true }).state
-      // A rotation while DevTools is open queues nothing now (M-1): the close's re-assert carries it.
+      // A rotation while DevTools is open queues nothing now: the close's re-assert carries it.
       const viaDevTools = run(open, choose('phoneLandscape'), { type: 'devTools', open: false }).state
       expect(viaDevTools).toMatchObject({ rotationQueued: false, reassertQueued: true })
       // Both flags set (the reducer still guards the pair): the re-assert alone goes out.

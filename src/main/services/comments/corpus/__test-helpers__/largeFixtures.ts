@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The seeded large files of the timing measurement (spec 024 024-NFR-001,
- * 024-AC-024): a Markdown file and an HTML file of about 1 MB, each with 200
+ * The seeded large files of the timing measurement: a Markdown file and an HTML file of about 1 MB, each with 200
  * comments, the same bytes on every machine.
  *
  * The text is generated from a fixed word list with a seeded source. The
@@ -24,7 +23,7 @@ import { markdownKind } from '../../../../../shared/markdownComments/markdownKin
 import type { MdIndex } from '../../../../../shared/markdownComments/mdIndex'
 import { seededUnit } from './corpusTargets'
 
-/** 024-NFR-001: about 1 MB, 200 comments. */
+/** about 1 MB, 200 comments. */
 export const LARGE_FILE_BYTES = 1024 * 1024
 export const LARGE_FILE_COMMENTS = 200
 /** Room the 200 blocks take, so the file with them is about {@link LARGE_FILE_BYTES}. */

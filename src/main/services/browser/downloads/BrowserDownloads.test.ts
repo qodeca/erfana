@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Downloads from browser tabs (spec 025, 025-FR-020, S-18): the save dialog in
+ * Downloads from browser tabs: the save dialog in
  * the Downloads folder, cancel, finished and failed notices, partial files
  * deleted, downloads that outlive their tab, and "several files".
  */
@@ -158,7 +158,7 @@ function start(item: FakeItem, from: DownloadTab | null = tab): { preventDefault
 }
 
 describe('BrowserDownloads', () => {
-  it('025-AC-020 opens the save dialog in the Downloads folder with the sanitised name, then saves and notifies', async () => {
+  it('opens the save dialog in the Downloads folder with the sanitised name, then saves and notifies', async () => {
     const item = new FakeItem('../../evil\u202Etxt.exe')
     start(item)
     expect(item.savePath.startsWith(join(stagingRoot, 'erfana-download-'))).toBe(true)
@@ -180,7 +180,7 @@ describe('BrowserDownloads', () => {
     expect(readdirSync(stagingRoot)).toEqual([])
   })
 
-  it('025-AC-020 a file that cannot run programs gets the plain dialog, with no warning', async () => {
+  it('a file that cannot run programs gets the plain dialog, with no warning', async () => {
     const item = new FakeItem('report.pdf')
     start(item)
     await vi.waitFor(() => expect(showSaveDialog).toHaveBeenCalled())
@@ -189,7 +189,7 @@ describe('BrowserDownloads', () => {
     await vi.waitFor(() => expect(readdirSync(stagingRoot)).toEqual([]))
   })
 
-  it('025-AC-020 the dialog still opens, with the bare name, when the OS cannot name the Downloads folder', async () => {
+  it('the dialog still opens, with the bare name, when the OS cannot name the Downloads folder', async () => {
     downloads = new BrowserDownloads({
       downloadsDir: () => {
         throw new Error("Failed to get 'downloads' path")
@@ -212,7 +212,7 @@ describe('BrowserDownloads', () => {
     expect(notices.map((n) => n.kind)).toEqual(['downloadDone'])
   })
 
-  it('025-AC-020 Show in folder works only from the window the download was announced to', async () => {
+  it('Show in folder works only from the window the download was announced to', async () => {
     const item = new FakeItem('a.pdf')
     start(item)
     item.end('completed')
@@ -223,7 +223,7 @@ describe('BrowserDownloads', () => {
     expect(showItemInFolder).toHaveBeenCalledWith(join(downloadsDir, 'a.pdf'))
   })
 
-  it('025-AC-020 Cancel in the dialog cancels the download and leaves no file', async () => {
+  it('Cancel in the dialog cancels the download and leaves no file', async () => {
     dialogAnswer = async () => null
     const item = new FakeItem('a.pdf')
     start(item)
@@ -246,7 +246,7 @@ describe('BrowserDownloads', () => {
     expect(notices).toEqual([])
   })
 
-  it('025-AC-020 an interrupted download shows an error naming the file and deletes the partial and .crdownload files', async () => {
+  it('an interrupted download shows an error naming the file and deletes the partial and .crdownload files', async () => {
     const item = new FakeItem('a.pdf')
     start(item)
     item.receive()
@@ -265,7 +265,7 @@ describe('BrowserDownloads', () => {
     expect(readdirSync(stagingRoot)).toEqual([])
   })
 
-  it('025-AC-020 a dropped connection Chromium could resume (updated, no done) is cancelled, shows the interrupted error and deletes the partial files', async () => {
+  it('a dropped connection Chromium could resume (updated, no done) is cancelled, shows the interrupted error and deletes the partial files', async () => {
     const item = new FakeItem('dropped.bin')
     start(item)
     item.receive()
@@ -285,7 +285,7 @@ describe('BrowserDownloads', () => {
     expect(item.cancel).toHaveBeenCalledTimes(1)
   })
 
-  it('025-AC-020 a folder that cannot be written shows an error and leaves no file', async () => {
+  it('a folder that cannot be written shows an error and leaves no file', async () => {
     dialogAnswer = async () => join(base, 'missing-folder', 'a.pdf')
     const item = new FakeItem('a.pdf')
     start(item)
@@ -296,7 +296,7 @@ describe('BrowserDownloads', () => {
     expect(readdirSync(stagingRoot)).toEqual([])
   })
 
-  it('S-18 marks the saved file as downloaded (macOS quarantine) before the done notice, on both move paths', async () => {
+  it('marks the saved file as downloaded (macOS quarantine) before the done notice, on both move paths', async () => {
     const item = new FakeItem('a.dmg')
     start(item)
     item.end('completed')
@@ -310,7 +310,7 @@ describe('BrowserDownloads', () => {
     expect(markQuarantined).toHaveBeenLastCalledWith(join(downloadsDir, 'b.dmg'))
   })
 
-  it('S-18 a quarantine mark that fails (a disk with no extended attributes) still keeps the file and says done', async () => {
+  it('a quarantine mark that fails (a disk with no extended attributes) still keeps the file and says done', async () => {
     markQuarantined.mockRejectedValueOnce(Object.assign(new Error('not supported'), { code: 1 }))
     const item = new FakeItem('a.dmg')
     start(item)
@@ -348,7 +348,7 @@ describe('BrowserDownloads', () => {
     expect(existsSync(join(downloadsDir, 'b.pdf'))).toBe(false)
   })
 
-  it('S-18 refuses to save inside a .erfana folder', async () => {
+  it('refuses to save inside a .erfana folder', async () => {
     dialogAnswer = async () => join(base, 'project', '.Erfana', 'x', 'a.pdf')
     const item = new FakeItem('a.pdf')
     start(item)
@@ -358,7 +358,7 @@ describe('BrowserDownloads', () => {
     expect(notices[0].text).not.toContain('partial')
   })
 
-  it('025-AC-020 a download continues when its tab closes; its notice carries no tab id', async () => {
+  it('a download continues when its tab closes; its notice carries no tab id', async () => {
     const item = new FakeItem('a.pdf')
     start(item)
     await vi.waitFor(() => expect(showSaveDialog).toHaveBeenCalled())
@@ -370,7 +370,7 @@ describe('BrowserDownloads', () => {
     expect(notices[0]).toMatchObject({ tabId: null, kind: 'downloadDone' })
   })
 
-  it('025-AC-020 a second automatic download asks "This site wants to download several files"; Block starts nothing', async () => {
+  it('a second automatic download asks "This site wants to download several files"; Block starts nothing', async () => {
     start(new FakeItem('one.pdf'))
     const second = new FakeItem('two.pdf')
     start(second)

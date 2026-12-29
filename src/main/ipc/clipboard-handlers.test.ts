@@ -193,7 +193,7 @@ describe('clipboard-handlers', () => {
     })
 
     it('throws at the outer gate for the exact renderer URL in an unregistered webContents', async () => {
-      // A browser tab that loaded the renderer entry file (025-NFR-001).
+      // A browser tab that loaded the renderer entry file.
       const handler = await getHandler(CLIPBOARD_CHANNELS.readText)
 
       expect(() => handler(makeEvent(TRUSTED_FRAME, createFakeWebContents()))).toThrow(

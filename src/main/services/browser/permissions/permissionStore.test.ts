@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Saved site-permission decisions (spec 025, 025-FR-019; ADR 0009 decisions
- * 6–7, S-26): the signed `profile/Erfana/permissions.json` at the home
+ * Saved site-permission decisions (ADR 0009 decisions
+ * 6–7): the signed `profile/Erfana/permissions.json` at the home
  * generation, replayed or copied files refused, memory only without a key,
  * never through a link.
  */
@@ -55,7 +55,7 @@ afterEach(() => {
 })
 
 describe('BrowserPermissionStore', () => {
-  it('025-AC-019 keeps Allow and Block per requesting and top-level origin pair, across a restart', async () => {
+  it('keeps Allow and Block per requesting and top-level origin pair, across a restart', async () => {
     const store = await BrowserPermissionStore.open(root, home, signer('k'))
     expect(store.persistence).toBe('saved')
     await store.set(A, A, ['notifications'], 'allow')
@@ -145,7 +145,7 @@ describe('BrowserPermissionStore', () => {
     expect((await BrowserPermissionStore.open(root, home, signer('k'))).size()).toBe(8)
   })
 
-  it('S-26 keeps decisions in memory only, and never reads or writes the file, with no signing key', async () => {
+  it('keeps decisions in memory only, and never reads or writes the file, with no signing key', async () => {
     const signed = await BrowserPermissionStore.open(root, home, signer('k'))
     await signed.set(A, A, ['camera'], 'allow')
     const before = readFileSync(file, 'utf8')

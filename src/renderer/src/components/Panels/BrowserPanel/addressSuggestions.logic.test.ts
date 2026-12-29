@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { SEARCH_ROW_TEXT_MAX, SUGGESTION_ROWS, suggestionLabel, suggestionOptions } from './addressSuggestions.logic'
 
-describe('suggestionOptions (025-FR-063)', () => {
+describe('suggestionOptions', () => {
   it('shows the most recent addresses for blank text, capped, with no search row', () => {
     expect(suggestionOptions('   ', [])).toEqual([])
     expect(suggestionOptions('   ', ['https://a.test/'])).toEqual([{ kind: 'history', url: 'https://a.test/' }])

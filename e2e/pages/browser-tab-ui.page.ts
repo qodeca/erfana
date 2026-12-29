@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The built-in browser's renderer UI (spec 025, commits 17–18): the New
+ * The built-in browser's renderer UI (commits 17–18): the New
  * browser tab tool, the browser editor tabs, the navigation row, the address
  * bar, the second toolbar row (every page action, its "…" menu when narrow and
  * the zoom trio, #530), the strip rows, the find row, the page menu, the
@@ -110,7 +110,7 @@ export class BrowserPanelUi {
    * tab, after a load: the notice shows there once per project and run.
    *
    * The row's going moves the page up under the pointer, which starts main's
-   * click guard (025-FR-047): a click or Enter in the page within it is
+   * click guard: a click or Enter in the page within it is
    * ignored as aimed at the old layout. Main records the move as it places
    * the page, so once the page has its new size the guard is known; main's
    * test clock is then moved past it instead of waiting it out.

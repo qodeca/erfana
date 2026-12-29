@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The v2 write-core edits the comment window sends (comments-v2 C-13
- * "Reply and resolve", OD-05 "Rebuild from data", spec 024 024-FR-004 words
+ * "Reply and resolve", OD-05 "Rebuild from data", words
  * dropped). Runs the real Markdown kind and write core in process: add a
  * comment, change or damage the file, then list and write again.
  */
@@ -76,8 +76,8 @@ describe('C-13 Reply and resolve is one write', () => {
   })
 })
 
-describe('024-FR-004 words dropped', () => {
-  it('024-FR-004 words the kind cannot keep are dropped, and the write result says so', async () => {
+describe('words dropped', () => {
+  it('words the kind cannot keep are dropped, and the write result says so', async () => {
     const { result } = await write(DOC, {
       op: 'pick',
       pick: pickOn(DOC),
@@ -88,7 +88,7 @@ describe('024-FR-004 words dropped', () => {
     expect(result).toMatchObject({ ok: true, wordsDropped: true })
   })
 
-  it('024-FR-004 kept words, or none asked for, say nothing', async () => {
+  it('kept words, or none asked for, say nothing', async () => {
     const kept = await write(DOC, { op: 'pick', pick: pickOn(DOC), view: VIEW, text: 'x', sel: { exact: 'Friday', prefix: 'by ', suffix: '.' } })
     expect(kept.result).not.toHaveProperty('wordsDropped')
     const whole = await write(DOC, { op: 'pick', pick: pickOn(DOC), view: VIEW, text: 'x' })
@@ -191,7 +191,7 @@ describe('OD-05 Rebuild from data', () => {
   })
 })
 
-describe('runWriteJob refusals (024-AC-038)', () => {
+describe('runWriteJob refusals', () => {
   /** The `write` job on `text`, with `kind`'s fresh parse – no cached reader. */
   const run = (text: string, request: WritePlanRequest, kind: CommentFileKind = markdownKind) =>
     runWriteJob(encodeText(text), { kind: 'write', request, act: ACT }, { kind, random: seededRandom(7) })

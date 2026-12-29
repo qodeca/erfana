@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Spec 024 format additions against the goldens and the frozen v0.23.1 copy
- * (024-AC-009 to 024-AC-012; architecture note 001 § 6 commit 11, § 8 C30).
+ * the comments rework format additions against the goldens and the frozen v0.23.1 copy
+ * (architecture note 001 § 6 commit 11, § 8 C30).
  *
  * HOW THE FROZEN PARSER READS A MARKDOWN FILE. v0.23.1 reads HTML only: it
  * walks parse5's comment nodes. Its parser is therefore given a Markdown block
@@ -54,15 +54,15 @@ function kinds(blocks: readonly { kind: string; reason?: string }[]): string[] {
 const BLOCK_FILES = SPEC024_BLOCK_CASES.map(c => `${c.name}.block.txt`)
 const WHOLE_FILES = [...spec024Files(), ...docExampleFiles()]
 
-describe('spec 024 goldens (locked)', () => {
-  it('024-AC-009 every golden equals what the serializer and planner write, byte for byte', () => {
+describe('goldens (locked)', () => {
+  it('every golden equals what the serializer and planner write, byte for byte', () => {
     const built = spec024Goldens()
     for (const [name, bytes] of built) expect(golden(name), name).toEqual(bytes)
     const committed = readdirSync(join(FIXTURES, FOLDER)).filter(file => file !== 'cases.ts')
     expect(committed.sort()).toEqual([...built.keys()].sort())
   })
 
-  it('024-AC-009 the SHA-256 lock matches every file in the folder, with none missing or extra', () => {
+  it('the SHA-256 lock matches every file in the folder, with none missing or extra', () => {
     const lock = JSON.parse(readFileSync(join(FIXTURES, `${FOLDER}.lock.json`), 'utf8')) as {
       algorithm: string
       files: Record<string, string>
@@ -76,7 +76,7 @@ describe('spec 024 goldens (locked)', () => {
     expect(actual).toEqual(lock.files)
   })
 
-  it('024-AC-009 git keeps the goldens\' bytes (`-text`, no line-ending conversion; C8)', () => {
+  it('git keeps the goldens\' bytes (`-text`, no line-ending conversion; C8)', () => {
     const root = join(__dirname, '..', '..', '..')
     for (const name of ['f03-markdown-mixed-crlf.md', 's02-html-selection-crlf-hostile.block.txt']) {
       const file = relative(root, join(FIXTURES, FOLDER, name)).replaceAll('\\', '/')
@@ -85,7 +85,7 @@ describe('spec 024 goldens (locked)', () => {
     }
   })
 
-  it('024-AC-009 the goldens cover selection, every Markdown @data kind, and both together', () => {
+  it('the goldens cover selection, every Markdown @data kind, and both together', () => {
     expect(SELECTION_CASES.every(c => 'sel' in c.data.anchor)).toBe(true)
     expect(MARKDOWN_CASES.map(c => c.name)).toEqual([
       'm01-paragraph',
@@ -104,8 +104,8 @@ describe('spec 024 goldens (locked)', () => {
   })
 })
 
-describe('024-AC-009 new samples are valid v1 blocks (current parser)', () => {
-  it.each(SPEC024_BLOCK_CASES.map(c => [c.name, c] as const))('024-AC-009 %s parses ok with equal data', (name, c) => {
+describe('new samples are valid v1 blocks (current parser)', () => {
+  it.each(SPEC024_BLOCK_CASES.map(c => [c.name, c] as const))('%s parses ok with equal data', (name, c) => {
     const text = goldenText(`${name}.block.txt`)
     expect(text.startsWith('<!-- erfana:comment v1 id=')).toBe(true)
     const blocks = analyzeCommentDocument(pageWith(text)).state.blocks
@@ -113,11 +113,11 @@ describe('024-AC-009 new samples are valid v1 blocks (current parser)', () => {
     expect(blocks[0]).toMatchObject({ kind: 'ok', data: c.data })
   })
 
-  it.each(WHOLE_FILES.map(f => [f.name, f.blocks] as const))('024-AC-009 whole file %s: %i blocks, each ok', (name, count) => {
+  it.each(WHOLE_FILES.map(f => [f.name, f.blocks] as const))('whole file %s: %i blocks, each ok', (name, count) => {
     expect(kinds(analyzeCommentDocument(goldenText(name)).state.blocks)).toEqual(Array(count).fill('ok'))
   })
 
-  it('024-AC-009 no golden needs a field v0.23.1 did not require: v0.23.1\'s schema accepts each, and so does the current one without anchor.sel', () => {
+  it('no golden needs a field v0.23.1 did not require: v0.23.1\'s schema accepts each, and so does the current one without anchor.sel', () => {
     for (const c of SPEC024_BLOCK_CASES) {
       expect(FrozenSchema.safeParse(c.data).success, c.name).toBe(true)
       const anchor = Object.fromEntries(Object.entries(c.data.anchor).filter(([key]) => key !== 'sel'))
@@ -127,7 +127,7 @@ describe('024-AC-009 new samples are valid v1 blocks (current parser)', () => {
     expect(CommentDataSchema.safeParse(makeComment()).success).toBe(true)
   })
 
-  it('024-AC-009 the Markdown goldens carry the target hint; the selection goldens the words hint, matching anchor.sel', () => {
+  it('the Markdown goldens carry the target hint; the selection goldens the words hint, matching anchor.sel', () => {
     for (const c of SPEC024_BLOCK_CASES) {
       const text = goldenText(`${c.name}.block.txt`)
       expect(text.includes('target in Markdown (when commented): '), c.name).toBe(c.name.startsWith('m'))
@@ -138,19 +138,19 @@ describe('024-AC-009 new samples are valid v1 blocks (current parser)', () => {
   })
 })
 
-describe('024-AC-010 frozen v0.23.1 parser reads every new sample', () => {
-  it.each(BLOCK_FILES)('024-AC-010 %s reads ok in v0.23.1', name => {
+describe('frozen v0.23.1 parser reads every new sample', () => {
+  it.each(BLOCK_FILES)('%s reads ok in v0.23.1', name => {
     const blocks = frozenAnalyze(pageWith(goldenText(name))).state.blocks
     expect(kinds(blocks)).toEqual(['ok'])
   })
 
-  it.each(WHOLE_FILES.map(f => [f.name, f.blocks] as const))('024-AC-010 whole file %s reads in v0.23.1 as %i ok blocks', (name, count) => {
+  it.each(WHOLE_FILES.map(f => [f.name, f.blocks] as const))('whole file %s reads in v0.23.1 as %i ok blocks', (name, count) => {
     const doc = frozenAnalyze(goldenText(name))
     expect(doc.state.writable).toBe(true)
     expect(kinds(doc.state.blocks)).toEqual(Array(count).fill('ok'))
   })
 
-  it('024-AC-010 canary: a block only the current parser accepts reads Damaged in v0.23.1', () => {
+  it('canary: a block only the current parser accepts reads Damaged in v0.23.1', () => {
     // A readable-line extension a later version may add (C-01): tolerated now, not in v0.23.1.
     const block = serializeBlock(makeComment(), { indent: '', eol: '\n' })
     if (!block.ok) throw new Error(block.reason)
@@ -160,7 +160,7 @@ describe('024-AC-010 frozen v0.23.1 parser reads every new sample', () => {
   })
 })
 
-describe('024-AC-011 the frozen v0.23.1 writer keeps anchor.sel', () => {
+describe('the frozen v0.23.1 writer keeps anchor.sel', () => {
   const PAGE = 'f01-html-selection.html'
 
   /** The `ok` block with thread id `id`, from the current or the frozen parse. */
@@ -181,7 +181,7 @@ describe('024-AC-011 the frozen v0.23.1 writer keeps anchor.sel', () => {
     return frozenApplySplice(text, planned.plan)
   }
 
-  it('024-AC-011 a v0.23.1 reply and resolve keep anchor.sel byte for byte; the hint may go; a current reply restores it', () => {
+  it('a v0.23.1 reply and resolve keep anchor.sel byte for byte; the hint may go; a current reply restores it', () => {
     const original = goldenText(PAGE)
     const first = okBlock(analyzeCommentDocument(original).state.blocks, SELECTION_CASES[0].data.id)
     const sel = first.data.anchor.sel
@@ -197,7 +197,7 @@ describe('024-AC-011 the frozen v0.23.1 writer keeps anchor.sel', () => {
       expect(JSON.stringify(now.data.anchor.sel)).toBe(JSON.stringify(sel))
       const raw = text.slice(now.nodeRange[0], now.nodeRange[1])
       expect(raw).toContain(selJson)
-      // v0.23.1 rewrites the note area from its fixed lines (accepted, 024-FR-010).
+      // v0.23.1 rewrites the note area from its fixed lines (accepted).
       expect(raw).not.toContain(WORDS_HINT_LEAD)
       expect(kinds(frozenAnalyze(text).state.blocks)).toEqual(['ok', 'ok'])
     }
@@ -236,10 +236,10 @@ function docExamples(markdown: string): string[] {
     .filter(code => code.includes('erfana:comment v1'))
 }
 
-describe('024-AC-012 the format document', () => {
+describe('the format document', () => {
   const doc = readFileSync(SPEC, 'utf8')
 
-  it('024-AC-012 every example block in format-v1.md is byte-identical to a golden', () => {
+  it('every example block in format-v1.md is byte-identical to a golden', () => {
     const examples = docExamples(doc)
     expect(examples.length).toBeGreaterThanOrEqual(3)
     // The Markdown examples of "In Markdown files" are the locked Markdown placement goldens.
@@ -249,7 +249,7 @@ describe('024-AC-012 the format document', () => {
     }
   })
 
-  it('024-AC-012 shows each kind\'s agent note exactly as Erfana writes it', () => {
+  it('shows each kind\'s agent note exactly as Erfana writes it', () => {
     const text = doc.replace(/\r\n/g, '\n')
     for (const note of [HTML_AGENT_NOTE_LINES, MARKDOWN_AGENT_NOTE_LINES, AGENT_NOTE_LINES]) {
       const shown = note.map((line, i) => (i === 0 ? line : `  ${line}`)).join('\n')
@@ -257,7 +257,7 @@ describe('024-AC-012 the format document', () => {
     }
   })
 
-  it('024-AC-012 has the section "In Markdown files" and describes anchor.sel and the hint lines', () => {
+  it('has the section "In Markdown files" and describes anchor.sel and the hint lines', () => {
     expect(doc).toMatch(/^## In Markdown files\r?$/m)
     expect(doc).toContain('`anchor.sel`')
     expect(doc).toContain('comment is about the words (when commented)')

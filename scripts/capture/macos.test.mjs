@@ -11,7 +11,7 @@ const fake = (answers) => (script) => {
 }
 const allOk = { [SCREEN_RECORDING_JXA]: 'true', [FRONT_PROCESS]: 'Terminal', [MENU_BAR_ITEMS]: 'Clock, Focus, Wi-Fi' }
 
-describe('videoPrerequisiteProblems (023-FR-018)', () => {
+describe('videoPrerequisiteProblems', () => {
   it('is empty when every prerequisite holds', () => {
     expect(videoPrerequisiteProblems({ osa: fake(allOk) })).toEqual([])
   })

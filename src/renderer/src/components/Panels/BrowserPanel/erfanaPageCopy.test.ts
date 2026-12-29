@@ -14,7 +14,7 @@ const web = (host: string, port: string | null = null, scheme: 'http' | null = '
   punycode: false
 })
 
-describe('loadErrorCopy (025-FR-059)', () => {
+describe('loadErrorCopy', () => {
   it('uses the per-code title and the loopback hint in place of the next step', () => {
     const local = loadErrorCopy(-102, web('localhost', '5173'), '')
     expect(local.title).toBe('localhost refused to connect')
@@ -76,7 +76,7 @@ describe('isLoopbackOrigin and sentenceHost', () => {
   })
 })
 
-describe('certificateCopy (025-FR-021)', () => {
+describe('certificateCopy', () => {
   it('has its own sentence and caution text per code, each with the 7-day note', () => {
     for (const code of [-202, -201, -200, -206, -207]) {
       const copy = certificateCopy(code, 'staging.test')

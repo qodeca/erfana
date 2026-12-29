@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The Markdown Preview's comment icons and the states drawn on the content
- * (spec 024 state table § 4, S-01, S-02, S-05, S-07; comments-v2 C-05, C-17,
- * R-16; differences table D-12, D-13) – the real preview, host, drawer and
+ * – the real preview, host, drawer and
  * window, with only the bridge mocked.
  */
 import { readFileSync } from 'node:fs'
@@ -107,8 +106,8 @@ describe('Markdown Preview comments – icons and states on the content', () => 
     await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST)).toHaveAccessibleName(/comment/))
   }
 
-  describe('S-01 (Markdown) the icon look', () => {
-    it('S-01 (Markdown) an icon is the HTML bubble: two text lines for one comment, the number for 2–9, "9+" from 10', async () => {
+  describe('(Markdown) the icon look', () => {
+    it('(Markdown) an icon is the HTML bubble: two text lines for one comment, the number for 2–9, "9+" from 10', async () => {
       boxesByLine()
       const ten = Array.from({ length: 10 }, (_, i) => `n${i}`)
       list(
@@ -128,14 +127,14 @@ describe('Markdown Preview comments – icons and states on the content', () => 
       expect(many.textContent).toBe('')
     })
 
-    it("S-01 (Markdown) the bubble is the HTML pin's own outline", () => {
+    it("(Markdown) the bubble is the HTML pin's own outline", () => {
       const preload = readFileSync(resolve(__dirname, '../../../../../preload/previewPageComments/constants.ts'), 'utf8')
       expect(preload).toContain(`export const PIN_PATH = '${PIN_BUBBLE_PATH}'`)
     })
   })
 
-  describe('S-07 (Markdown) the warning icon', () => {
-    it("S-07 (Markdown) a damaged comment puts the warning icon, an ink '!', on the block after it – one icon per target", async () => {
+  describe('(Markdown) the warning icon', () => {
+    it("(Markdown) a damaged comment puts the warning icon, an ink '!', on the block after it – one icon per target", async () => {
       boxesByLine()
       const damaged = { blockKey: 'd1', rawHash: RAW_HASH, reason: 'bad-json' as const, line: 4, raw: '<!-- erfana:comment v1 broken -->' }
       list(fileView([thread('b1', 5, 'p')], { damaged: [damaged] }), placementsFor(['b1', 5, 'p']))
@@ -151,14 +150,14 @@ describe('Markdown Preview comments – icons and states on the content', () => 
       expect(dialog).toHaveTextContent('<!-- erfana:comment v1 broken -->')
     })
 
-    it('S-07 (Markdown) the warning icon is the warning fill with ink', () => {
+    it('(Markdown) the warning icon is the warning fill with ink', () => {
       const css = readFileSync(resolve(__dirname, '../../Comments/overlay/CommentOverlayLayer.css'), 'utf8')
       expect(css).toMatch(/\.erf-comment-host__icon--damaged \.erf-comment-host__pin-body \{\s*fill: var\(--color-warning\);/)
       expect(css).toMatch(/\.erf-comment-host__count \{[^}]*color: var\(--color-brand-black\);/)
     })
   })
 
-  describe('S-05 (Markdown) the not-found ghost', () => {
+  describe('(Markdown) the not-found ghost', () => {
     it("C-05 (Markdown) a not-found comment gets a dashed ghost at its place between two blocks, a button named for its line that opens it", async () => {
       boxesByLine()
       list(
@@ -254,8 +253,8 @@ describe('Markdown Preview comments – icons and states on the content', () => 
     })
   })
 
-  describe('S-02 (Markdown) not visible now', () => {
-    it('S-02 (Markdown) a comment inside a collapsed section is "Hidden on the page" in the drawer until the section opens', async () => {
+  describe('(Markdown) not visible now', () => {
+    it('(Markdown) a comment inside a collapsed section is "Hidden on the page" in the drawer until the section opens', async () => {
       boxesByLine()
       list(fileView([thread('a', 3, 'p'), thread('hid', 14, 'p')]), placementsFor(['a', 3, 'p'], ['hid', 14, 'p']))
       await ready()

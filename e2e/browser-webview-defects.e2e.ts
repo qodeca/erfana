@@ -15,7 +15,7 @@
  * - **G-27 stuck tree drag**: the release of a project-tree drag let go over a page went to the page, so the
  *   tree's drag stayed open with its picture on screen. Main now hands a release the page saw no press for
  *   back to the window (`strayRelease.ts`): the drag ends and the page gets no press.
- * - **`alert`/`confirm` returning at once**: they are a row above the page (025-FR-058, owner decision G-09), the
+ * - **`alert`/`confirm` returning at once**: they are a row above the page (owner decision G-09), the
  *   page's call waits while it is shown, no window of its own opens, and real input answers it: a click on
  *   **Confirm** is `true`, Escape declines (`false`), Return closes an alert. The spike's "returned at once,
  *   `confirm` → `false`" is what Playwright does when nobody listens for page dialogs: it dismisses them over CDP
@@ -41,7 +41,7 @@ import { parkPointerOffWindow } from './utils/parkPointer'
 import { WindowsRealInput } from './utils/windowsRealInput'
 
 const WAIT_MS = 15_000
-/** The page menu's top-left may be this far from the real right-click (AC-14). */
+/** The page menu's top-left may be this far from the real right-click. */
 const MENU_TOLERANCE_PX = 2
 
 // macOS and Windows real input goes to the OS foreground window: no other e2e app may run, show or focus a window meanwhile.

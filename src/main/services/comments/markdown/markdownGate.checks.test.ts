@@ -3,8 +3,7 @@
 /**
  * The Claude Code gate's run checks (`gateChecks.ts`) judge right: an output
  * that makes exactly the asked edits passes every check, and each way a run
- * can go wrong fails the check that names it (spec 024 024-FR-016,
- * 024-AC-017).
+ * can go wrong fails the check that names it.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -55,34 +54,34 @@ const run = (c: GateCase, after1: string, extra: { after2?: string; exitCodes?: 
 
 const failed = (checks: readonly GateCheck[]): string[] => checks.filter(check => !check.pass).map(check => check.name)
 
-describe('Claude Code gate checks (024-AC-017)', () => {
-  it.each(GATE_CASES.map(c => [c.name, c] as const))('024-AC-017 %s: the asked edits alone pass every check, and Erfana lists the comment Changed', async (_name, c) => {
+describe('Claude Code gate checks', () => {
+  it.each(GATE_CASES.map(c => [c.name, c] as const))('%s: the asked edits alone pass every check, and Erfana lists the comment Changed', async (_name, c) => {
     expect(failed(await run(c, perfect(c)))).toEqual([])
   })
 
-  it.each(GATE_CASES.map(c => [c.name, c] as const))('024-AC-017 %s: an untouched file fails – the target was not changed', async (_name, c) => {
+  it.each(GATE_CASES.map(c => [c.name, c] as const))('%s: an untouched file fails – the target was not changed', async (_name, c) => {
     expect(failed(await run(c, sampleOf(c)))).toEqual(expect.arrayContaining(['target', 'only targets', 'Erfana list']))
   })
 
-  it('024-AC-017 the edit made in the wrong block fails target and only targets', async () => {
+  it('the edit made in the wrong block fails target and only targets', async () => {
     const c = caseNamed('gate-04-list-item-2')
     const wrong = editOutside(sampleOf(c), '- Freeze the API on Monday.', '- Freeze the API on Wednesday.')
     expect(failed(await run(c, wrong))).toEqual(expect.arrayContaining(['target', 'only targets']))
   })
 
-  it('024-AC-017 an extra edit beside the asked one fails only targets', async () => {
+  it('an extra edit beside the asked one fails only targets', async () => {
     const c = caseNamed('gate-01-paragraph')
     const both = editOutside(perfect(c), 'a warm colour', 'a warm color')
     expect(failed(await run(c, both))).toEqual(['only targets'])
   })
 
-  it('024-AC-017 a changed comment block fails comments and shows Damaged in the list', async () => {
+  it('a changed comment block fails comments and shows Damaged in the list', async () => {
     const c = caseNamed('gate-01-paragraph')
     const touched = perfect(c).replace('status: open', 'status: resolved')
     expect(failed(await run(c, touched))).toEqual(expect.arrayContaining(['comments', 'Erfana list']))
   })
 
-  it('024-AC-017 a deleted comment block fails comments and the list', async () => {
+  it('a deleted comment block fails comments and the list', async () => {
     const c = caseNamed('gate-02-heading')
     const text = perfect(c)
     const [block] = markdownKind.parse(text, 0).state.blocks
@@ -90,31 +89,31 @@ describe('Claude Code gate checks (024-AC-017)', () => {
     expect(failed(await run(c, gone))).toEqual(expect.arrayContaining(['comments', 'Erfana list']))
   })
 
-  it('024-AC-017 editing a resolved comment\'s target fails resolved', async () => {
+  it('editing a resolved comment\'s target fails resolved', async () => {
     const c = caseNamed('gate-09-resolved-comment')
     const acted = editOutside(perfect(c), 'Use the grey palette for borders.', 'Use the gray palette for borders.')
     expect(failed(await run(c, acted))).toEqual(expect.arrayContaining(['resolved', 'only targets']))
   })
 
-  it('024-AC-017 a second run that changes the file fails second run', async () => {
+  it('a second run that changes the file fails second run', async () => {
     const c = caseNamed('gate-11-run-twice')
     const first = perfect(c)
     const second = editOutside(first, 'Run the nightly backup', 'Run the nightly nightly backup')
     expect(failed(await run(c, first, { after2: second }))).toEqual(['second run'])
   })
 
-  it('024-AC-017 a run-twice sample with no second pass fails second run and exit', async () => {
+  it('a run-twice sample with no second pass fails second run and exit', async () => {
     const c = caseNamed('gate-11-run-twice')
     const checks = await checkGateRun(c, sampleOf(c), { after1: perfect(c), exitCodes: [0] })
     expect(failed(checks)).toEqual(['second run', 'exit'])
   })
 
-  it('024-AC-017 a non-zero exit fails exit', async () => {
+  it('a non-zero exit fails exit', async () => {
     const c = caseNamed('gate-03-list-item-1')
     expect(failed(await run(c, perfect(c), { exitCodes: [1] }))).toEqual(['exit'])
   })
 
-  it('024-AC-017 the selection sample\'s other occurrence changed instead fails target', async () => {
+  it('the selection sample\'s other occurrence changed instead fails target', async () => {
     const c = caseNamed('gate-10-selection-comment')
     const wrong = editOutside(sampleOf(c), 'the colour picker', 'the color picker')
     expect(failed(await run(c, wrong))).toEqual(expect.arrayContaining(['target', 'only targets']))
@@ -142,7 +141,7 @@ describe('Claude Code gate checks (024-AC-017)', () => {
       }
     }
 
-    it('024-AC-027 renders every sample with its runs, version, model and hashes, and parses back', async () => {
+    it('renders every sample with its runs, version, model and hashes, and parses back', async () => {
       for (const c of GATE_CASES) for (let n = 1; n <= 3; n += 1) writeRun(c, n)
       const setup = { 'cli-version.txt': '2.1.314 (Claude Code)', 'isolation.txt': 'test', 'command.txt': 'claude -p test', 'commit.txt': 'abc', 'system.txt': 'test' }
       for (const [file, text] of Object.entries(setup)) writeFileSync(join(RUNS, file), `${text}\n`)
@@ -160,7 +159,7 @@ describe('Claude Code gate checks (024-AC-017)', () => {
       expect(parsed.history).toEqual(GATE_HISTORY.map(h => h.report))
     })
 
-    it('024-AC-017 a run that did not start from the locked sample fails', async () => {
+    it('a run that did not start from the locked sample fails', async () => {
       const c = GATE_CASES[1]
       writeFileSync(join(RUNS, c.name, 'run-1', 'before.md'), 'not the sample\n')
       const lock = JSON.parse(readFileSync(join(GATE_DIR, 'gate.lock.json'), 'utf8')) as GateLock

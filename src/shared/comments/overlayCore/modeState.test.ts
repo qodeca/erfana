@@ -8,7 +8,7 @@ const ON = { on: true }
 const ESC: CommentModeEvent = { type: 'escape' }
 
 describe('modeState (shared overlay core)', () => {
-  it('024-AC-001 modeState turns on and off when the window says so', () => {
+  it('modeState turns on and off when the window says so', () => {
     expect(reduceCommentMode(OFF, { type: 'set', on: true })).toEqual<CommentModeStep>({
       on: true,
       changed: true,
@@ -23,7 +23,7 @@ describe('modeState (shared overlay core)', () => {
     })
   })
 
-  it('024-AC-001 modeState: the window repeating the mode changes nothing', () => {
+  it('modeState: the window repeating the mode changes nothing', () => {
     for (const on of [false, true]) {
       expect(reduceCommentMode({ on }, { type: 'set', on })).toEqual<CommentModeStep>({
         on,
@@ -34,7 +34,7 @@ describe('modeState (shared overlay core)', () => {
     }
   })
 
-  it('024-AC-001 modeState: Esc in comment mode leaves it, tells the window and keeps the key from the page', () => {
+  it('modeState: Esc in comment mode leaves it, tells the window and keeps the key from the page', () => {
     expect(reduceCommentMode(ON, ESC)).toEqual<CommentModeStep>({
       on: false,
       changed: true,
@@ -43,7 +43,7 @@ describe('modeState (shared overlay core)', () => {
     })
   })
 
-  it('024-AC-001 modeState: Esc outside comment mode is the page’s', () => {
+  it('modeState: Esc outside comment mode is the page’s', () => {
     expect(reduceCommentMode(OFF, ESC)).toEqual<CommentModeStep>({
       on: false,
       changed: false,
@@ -52,12 +52,12 @@ describe('modeState (shared overlay core)', () => {
     })
   })
 
-  it('024-AC-001 modeState: a second Esc after leaving does nothing', () => {
+  it('modeState: a second Esc after leaving does nothing', () => {
     const first = reduceCommentMode(ON, ESC)
     expect(reduceCommentMode(first, ESC).requestExit).toBe(false)
   })
 
-  it('024-AC-001 modeState never changes the state it is given', () => {
+  it('modeState never changes the state it is given', () => {
     const state = Object.freeze({ on: true })
     reduceCommentMode(state, ESC)
     reduceCommentMode(state, { type: 'set', on: false })

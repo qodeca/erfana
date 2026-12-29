@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The one page whose elements carry source attributes (025-FR-037 rule 1), in
+ * The one page whose elements carry source attributes, in
  * the react-dev-inspector form. Line and column point at the element's opening
  * `<` in this file, both 1-based; the self-test checks they still do.
  */

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The page features project-wide (025-FR-008, 025-FR-012, 025-FR-023,
- * 025-FR-063): zoom shared per site within a project, history from commits,
+ * The page features project-wide: zoom shared per site within a project, history from commits,
  * Clear for one project only, Forget, planted clearing faults and terminal
  * addresses.
  */
@@ -79,7 +78,7 @@ const until = (check: () => Promise<void> | void): Promise<void> => vi.waitFor(c
 const untilOnDisk = (check: () => Promise<void>): Promise<void> => vi.waitFor(check, { timeout: 10_000, interval: 100 })
 
 describe('BrowserPages zoom', () => {
-  it('025-AC-008 two tabs on the same site share the level; another site and another project do not', async () => {
+  it('two tabs on the same site share the level; another site and another project do not', async () => {
     const { attach } = setup()
     const a1 = attach(fakePageTab(projectA, 'http://app.test/one'))
     const a2 = attach(fakePageTab(projectA, 'http://app.test:9999/two'))
@@ -96,7 +95,7 @@ describe('BrowserPages zoom', () => {
     expect(a2.tab.contents.zoom).toBe(1)
   })
 
-  it('025-AC-008 keeps the site level for the project, and applies it when a tab commits that site', async () => {
+  it('keeps the site level for the project, and applies it when a tab commits that site', async () => {
     const { attach } = setup()
     const a = attach(fakePageTab(projectA, 'http://app.test/'))
     a.page.zoom('in')
@@ -108,7 +107,7 @@ describe('BrowserPages zoom', () => {
     // Two `until` waits of up to 5 s each (signed store writes are slow on Windows runners).
   }, 15_000)
 
-  it('025-AC-008 a zoom step made while the zoom store still opens is not undone when the store arrives', async () => {
+  it('a zoom step made while the zoom store still opens is not undone when the store arrives', async () => {
     // The store opens on its own schedule (a file read and a signature check, slow under load). The
     // commit's "apply the site level" waits for it; a step the user made in the meantime must win.
     const real = BrowserZoomStore.open
@@ -138,7 +137,7 @@ describe('BrowserPages zoom', () => {
     }
   }, 15_000)
 
-  it('025-AC-008 Plus at 500% and Minus at 25% do nothing', () => {
+  it('Plus at 500% and Minus at 25% do nothing', () => {
     const { attach } = setup()
     const a = attach(fakePageTab(projectA, 'http://app.test/'))
     a.tab.contents.zoom = 5
@@ -158,7 +157,7 @@ describe('BrowserPages zoom', () => {
     expect(blank.tab.contents.zoom).toBe(1)
   })
 
-  it('025-AC-012 a width preset resets the site zoom to 100%', () => {
+  it('a width preset resets the site zoom to 100%', () => {
     const { attach } = setup()
     const a = attach(fakePageTab(projectA, 'http://app.test/'))
     a.page.zoom('in')
@@ -170,7 +169,7 @@ describe('BrowserPages zoom', () => {
 })
 
 describe('BrowserPages history', () => {
-  it('025-AC-078 records committed addresses, suggests them, and keeps them per project', async () => {
+  it('records committed addresses, suggests them, and keeps them per project', async () => {
     const { pages, attach } = setup()
     const a = attach(fakePageTab(projectA, 'http://localhost:4100/'))
     a.tab.contents.emit('did-navigate', {}, 'http://localhost:4100/')
@@ -192,7 +191,7 @@ describe('BrowserPages history', () => {
 })
 
 describe('BrowserPages clear and forget', () => {
-  it('025-AC-023 Cookies and other site data clears the history and reloads only this project\'s tabs', async () => {
+  it('Cookies and other site data clears the history and reloads only this project\'s tabs', async () => {
     const { pages, attach, session } = setup()
     const a = attach(fakePageTab(projectA, 'http://app.test/'))
     const b = attach(fakePageTab(projectB, 'http://app.test/'))
@@ -208,7 +207,7 @@ describe('BrowserPages clear and forget', () => {
     expect(b.outlet.endPick).not.toHaveBeenCalled()
   })
 
-  it('025-AC-023 clears permissions, certificate exceptions, sign-ins and captures of this project only', async () => {
+  it('clears permissions, certificate exceptions, sign-ins and captures of this project only', async () => {
     const { pages, site, deps } = setup()
     await pages.clearData(new Set(['permissions', 'credentials', 'captures']))
     expect(site.clearPermissions).toHaveBeenCalledWith(projectA)
@@ -217,7 +216,7 @@ describe('BrowserPages clear and forget', () => {
     expect(deps.deleteBrowserData).toHaveBeenCalledWith(['captures'])
   })
 
-  it('025-AC-023 a planted timeout or failure is reported by kind and leaves the other kinds working', async () => {
+  it('a planted timeout or failure is reported by kind and leaves the other kinds working', async () => {
     const { pages, session } = setup({ clearStepTimeoutMs: 20 })
     pages.clearFaults.set('cache', 'timeout')
     pages.clearFaults.set('captures', 'fail')
@@ -250,7 +249,7 @@ describe('BrowserPages clear and forget', () => {
     expect(await other.pages.clearData(new Set(['cache']))).toEqual({ error: 'The browser data could not be reached' })
   })
 
-  it('025-AC-023 Forget closes the project\'s tabs, clears the session and the stores, then deletes the folder', async () => {
+  it('Forget closes the project\'s tabs, clears the session and the stores, then deletes the folder', async () => {
     const { pages, attach, deps, session } = setup()
     const a = attach(fakePageTab(projectA, 'http://app.test/'))
     a.page.zoom('in')
@@ -263,7 +262,7 @@ describe('BrowserPages clear and forget', () => {
     expect(await pages.suggest(projectA, true, '')).toEqual([])
   })
 
-  it('025-AC-023 Forget passes a Windows deferral on, and names the path a failed delete could not remove', async () => {
+  it('Forget passes a Windows deferral on, and names the path a failed delete could not remove', async () => {
     const deferred = setup({ deleteBrowserData: vi.fn(async () => 'pending' as const) })
     expect(await deferred.pages.forget()).toEqual({ deleted: 'pending' })
     const failing = setup({
@@ -276,7 +275,7 @@ describe('BrowserPages clear and forget', () => {
 })
 
 describe('BrowserPages terminal addresses', () => {
-  it('025-AC-078 sends each new local address to the terminal\'s window, and starts over on a project change', () => {
+  it('sends each new local address to the terminal\'s window, and starts over on a project change', () => {
     const { pages, deps } = setup()
     pages.terminalOutput(7, 't1', 'ready on http://localhost:5173/\n')
     pages.terminalOutput(7, 't1', 'http://localhost:5173/\n')

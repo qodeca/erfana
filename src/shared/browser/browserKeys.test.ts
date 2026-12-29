@@ -28,8 +28,8 @@ const mac = 'darwin'
 const win = 'win32'
 const linux = 'linux'
 
-describe('browser keys (025-FR-014)', () => {
-  it('025-AC-014 matches each browser key with Cmd on macOS and Ctrl elsewhere', () => {
+describe('browser keys', () => {
+  it('matches each browser key with Cmd on macOS and Ctrl elsewhere', () => {
     const table: ReadonlyArray<readonly [string, string, string]> = [
       ['l', 'KeyL', 'focusAddress'],
       ['r', 'KeyR', 'reload'],
@@ -49,7 +49,7 @@ describe('browser keys (025-FR-014)', () => {
     expect(matchBrowserKey(key('F12', 'F12'), mac)).toBe('devTools')
   })
 
-  it('025-AC-014 uses Cmd+[ / Cmd+] on macOS and Alt+Left / Alt+Right elsewhere', () => {
+  it('uses Cmd+[ / Cmd+] on macOS and Alt+Left / Alt+Right elsewhere', () => {
     expect(matchBrowserKey(key('[', 'BracketLeft', { meta: true }), mac)).toBe('back')
     expect(matchBrowserKey(key(']', 'BracketRight', { meta: true }), mac)).toBe('forward')
     expect(matchBrowserKey(key('ArrowLeft', 'ArrowLeft', { alt: true }), win)).toBe('back')
@@ -57,7 +57,7 @@ describe('browser keys (025-FR-014)', () => {
     expect(matchBrowserKey(key('ArrowLeft', 'ArrowLeft', { alt: true }), mac)).toBeNull()
   })
 
-  it('025-AC-014 falls back to the physical key when the layout produces no such character (German Cmd+[)', () => {
+  it('falls back to the physical key when the layout produces no such character (German Cmd+[)', () => {
     expect(matchBrowserKey(key('ü', 'BracketLeft', { meta: true }), mac)).toBe('back')
     expect(matchBrowserKey(key('д', 'KeyL', { control: true }), win)).toBe('focusAddress')
     expect(matchBrowserKey(key('Dead', 'BracketRight', { meta: true }), mac)).toBe('forward')
@@ -70,7 +70,7 @@ describe('browser keys (025-FR-014)', () => {
     expect(matchBrowserKey(key('w', 'KeyZ', { control: true }), linux)).toBe('closeTab')
   })
 
-  it('025-AC-008 zooms in with Plus, Shift+= and keypad +, out with Minus, reset with 0', () => {
+  it('zooms in with Plus, Shift+= and keypad +, out with Minus, reset with 0', () => {
     expect(matchBrowserKey(key('+', 'Equal', { control: true, shift: true }), win)).toBe('zoomIn')
     expect(matchBrowserKey(key('=', 'Equal', { meta: true }), mac)).toBe('zoomIn')
     expect(matchBrowserKey(key('=', 'Equal', { meta: true, shift: true }), mac)).toBe('zoomIn')
@@ -88,22 +88,22 @@ describe('browser keys (025-FR-014)', () => {
     expect(matchBrowserKey(key('r', 'KeyR', { control: true }, 'rawKeyDown'), win)).toBe('reload')
   })
 
-  it('025-AC-014 gives every key to the IME while it composes, including Esc and Enter', () => {
+  it('gives every key to the IME while it composes, including Esc and Enter', () => {
     expect(isImeComposing(key('Escape', 'Escape', { isComposing: true }))).toBe(true)
     expect(isImeComposing(key('Process', 'KeyA'))).toBe(true)
     expect(matchBrowserKey(key('l', 'KeyL', { control: true, isComposing: true }), win)).toBeNull()
     expect(matchPickKey(key('Enter', 'Enter', { isComposing: true }), win)).toBeNull()
   })
 
-  it('names the browser keys that navigate or close the tab (025-FR-052)', () => {
+  it('names the browser keys that navigate or close the tab', () => {
     expect(['reload', 'closeTab', 'newTab', 'back', 'forward'].every(a => isLeavingAction(a as never))).toBe(true)
     expect(isLeavingAction('find')).toBe(false)
     expect(isLeavingAction('pick')).toBe(false)
   })
 })
 
-describe('reserved keys (025-FR-047)', () => {
-  it('025-AC-061 reserves the OS keys on each platform', () => {
+describe('reserved keys', () => {
+  it('reserves the OS keys on each platform', () => {
     expect(matchReservedKey(key('q', 'KeyQ', { meta: true }), mac)).toEqual({ kind: 'os', action: 'quit' })
     expect(matchReservedKey(key('h', 'KeyH', { meta: true }), mac)).toEqual({ kind: 'os', action: 'hide' })
     expect(matchReservedKey(key('˙', 'KeyH', { meta: true, alt: true }), mac)).toEqual({ kind: 'os', action: 'hideOthers' })
@@ -114,7 +114,7 @@ describe('reserved keys (025-FR-047)', () => {
     expect(matchReservedKey(key('q', 'KeyQ', { control: true }), win)).toBeNull()
   })
 
-  it('025-AC-061 reserves editor-tab switching and F6 / Shift+F6', () => {
+  it('reserves editor-tab switching and F6 / Shift+F6', () => {
     expect(matchReservedKey(key('Tab', 'Tab', { control: true }), mac)).toEqual({ kind: 'app', action: 'nextEditorTab' })
     expect(matchReservedKey(key('Tab', 'Tab', { control: true, shift: true }), win)).toEqual({
       kind: 'app',
@@ -149,7 +149,7 @@ describe('reserved keys (025-FR-047)', () => {
 })
 
 describe('pick and menu keys', () => {
-  it('025-AC-062 handles Esc, Up, Down, their Alt aliases and Enter in pick mode', () => {
+  it('handles Esc, Up, Down, their Alt aliases and Enter in pick mode', () => {
     expect(matchPickKey(key('Escape', 'Escape'), win)).toBe('exitPick')
     expect(matchPickKey(key('ArrowUp', 'ArrowUp'), win)).toBe('parent')
     expect(matchPickKey(key('ArrowUp', 'ArrowUp', { alt: true }), mac)).toBe('parent')
@@ -195,7 +195,7 @@ describe('pick and menu keys', () => {
     expect(matchMenuKey(key('F10', 'F10', { shift: true }), win)).toBeNull()
   })
 
-  it('025-AC-063 handles Tab, Shift+Tab, Space, Enter, Esc and the Menu card keys in the menu', () => {
+  it('handles Tab, Shift+Tab, Space, Enter, Esc and the Menu card keys in the menu', () => {
     expect(matchMenuKey(key('Tab', 'Tab'), win)).toBe('nextControl')
     expect(matchMenuKey(key('Tab', 'Tab', { shift: true }), win)).toBe('previousControl')
     expect(matchMenuKey(key(' ', 'Space'), win)).toBe('space')

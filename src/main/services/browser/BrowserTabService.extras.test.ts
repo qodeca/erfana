@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The tab service's wiring of window open, the leave-page prompt and the
- * right-click menu (commits 12e–g; 025-FR-011, 025-FR-057, 025-FR-058):
+ * right-click menu (commits 12e–g):
  * page-opened tabs adopting Chromium's `webContents`, the user's close
  * asking first, strip answers and menu actions routed by window ownership,
  * and **Open link in new tab** under `contextMenuLink`.
@@ -81,7 +81,7 @@ async function open(service: BrowserTabService, on = host): Promise<string> {
 const contentsOf = (i: number): FakeContents => views[i]!.contents
 
 describe('BrowserTabService window open, leave-page prompt and right-click menu', () => {
-  it('025-AC-011 a page-opened tab adopts the webContents Chromium created and does not load it again', async () => {
+  it('a page-opened tab adopts the webContents Chromium created and does not load it again', async () => {
     const service = make()
     const opener = await open(service)
     const adopted = fakeView(SESSION).contents
@@ -100,7 +100,7 @@ describe('BrowserTabService window open, leave-page prompt and right-click menu'
     expect(service.list()).toHaveLength(2)
   })
 
-  it('025-AC-075 a close the user asks for lets the page ask; Erfana’s own closes never do (S-31)', async () => {
+  it('a close the user asks for lets the page ask; Erfana’s own closes never do', async () => {
     const service = make()
     const tabId = await open(service)
     service.close(other.host.id, tabId)
@@ -132,7 +132,7 @@ describe('BrowserTabService window open, leave-page prompt and right-click menu'
     expect(service.answerStrip(host.host.id, tabId, 'nope', 'allowOnce')).toBe('unknown')
   })
 
-  it('025-AC-074 sends the menu to the owning window and runs Open link in new tab as a contextMenuLink tab', async () => {
+  it('sends the menu to the owning window and runs Open link in new tab as a contextMenuLink tab', async () => {
     const service = make()
     const tabId = await open(service)
     contentsOf(0).emit('context-menu', {}, { x: 1, y: 2, linkURL: 'https://app.test/a', srcURL: '', mediaType: 'none', selectionText: '', isEditable: false })
@@ -158,7 +158,7 @@ describe('BrowserTabService window open, leave-page prompt and right-click menu'
     expect(service.list()).toHaveLength(2)
   })
 
-  it('025-FR-005 Open link in new tab to a served local folder is refused before any tab opens (A8-Q3)', async () => {
+  it('Open link in new tab to a served local folder is refused before any tab opens (A8-Q3)', async () => {
     const served = 'http://127.0.0.1:4100/token/index.html'
     const local = { isLocalAddress: vi.fn((url: string) => url === served), allowsRequest: vi.fn(() => true), arm: vi.fn(), endPendingLoad: vi.fn(), setPendingLoad: vi.fn(), displayAddress: vi.fn(() => null), open: vi.fn(), releaseTab: vi.fn() }
     const service = make({ local: local as unknown as BrowserTabServiceDeps['local'] })

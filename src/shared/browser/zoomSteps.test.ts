@@ -3,14 +3,14 @@
 import { describe, expect, it } from 'vitest'
 import { ZOOM_PERCENTS, nextZoomPercent, zoomFactorOf, zoomPercentOf } from './zoomSteps'
 
-describe('zoom steps (025-FR-008)', () => {
-  it('025-AC-008 steps 100% → 110% → 125% and resets to 100%', () => {
+describe('zoom steps', () => {
+  it('steps 100% → 110% → 125% and resets to 100%', () => {
     const once = nextZoomPercent(100, 'in')
     const twice = nextZoomPercent(once, 'in')
     expect([once, twice, nextZoomPercent(twice, 'reset')]).toEqual([110, 125, 100])
   })
 
-  it('025-AC-008 does nothing for Plus at 500% and Minus at 25%', () => {
+  it('does nothing for Plus at 500% and Minus at 25%', () => {
     expect(nextZoomPercent(500, 'in')).toBe(500)
     expect(nextZoomPercent(25, 'out')).toBe(25)
     expect(nextZoomPercent(400, 'in')).toBe(500)

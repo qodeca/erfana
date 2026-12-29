@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `browser-tab:contextAction` and the popup channels (spec 025 § 8, commits
+ * `browser-tab:contextAction` and the popup channels (commits
  * 12e and 12g): trust and payload checks, the window or popup from the
  * sender, and answers that never throw.
  */
@@ -52,7 +52,7 @@ describe('registerBrowserTabPopupHandlers', () => {
     expect(removed.sort()).toEqual([...BROWSER_TAB_POPUP_HANDLED_CHANNELS].sort())
   })
 
-  it('025-AC-074 contextAction reaches the sender window’s tab with the menu id and action', () => {
+  it('contextAction reaches the sender window’s tab with the menu id and action', () => {
     call('browser-tab:contextAction', event(1), MENU)
     expect(tabs.contextAction).toHaveBeenCalledWith(3, 'browser-tab-1', { menuId: 'abc', action: 'reload' })
   })

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Claude Code gate report (spec 024 024-FR-016, 024-AC-017, 024-AC-027):
+ * The Claude Code gate report:
  * reads the folder `run-gate.sh` filled, checks every run (`gateChecks.ts`)
- * and renders `verification/claude-code-gate.md` for the current round
+ * and renders `claude-code-gate.md`, beside the samples, for the current round
  * ({@link GATE_ROUND}), linking the earlier rounds' reports; and parses that
  * report back for the merge-time test.
  *
@@ -21,7 +21,7 @@ import { GATE_AUTHOR, GATE_CASES, GATE_PROMPT, type GateCase } from '../../../..
 import { checkGateRun, type GateCheck } from './gateChecks'
 import { sha256Hex, textOfBytes, type GateLock } from './gateSamples'
 
-/** Runs per sample, and passing runs a sample needs (024-NFR-004). */
+/** Runs per sample, and passing runs a sample needs. */
 export const GATE_RUNS = 3
 export const GATE_RUNS_TO_PASS = 2
 
@@ -30,7 +30,7 @@ export interface GateHistoryRound {
   readonly round: number
   /** Its samples and lock, below the gate folder: `<folder>/samples/`, `<folder>/gate.lock.json`. */
   readonly folder: string
-  /** Its report, beside the current one in `verification/`. */
+  /** Its report, beside the current one in the gate folder. */
   readonly report: string
   /** Why the gate ran again after it. */
   readonly why: string
@@ -51,7 +51,7 @@ export const GATE_HISTORY: readonly GateHistoryRound[] = [
 
 /** The report's line naming the round and linking the earlier ones. */
 function roundLine(): string {
-  const links = GATE_HISTORY.map(h => `[round ${h.round}](${h.report}) – samples and lock in \`gate/${h.folder}/\`; run again because ${h.why}`)
+  const links = GATE_HISTORY.map(h => `[round ${h.round}](${h.report}) – samples and lock in \`${h.folder}/\`; run again because ${h.why}`)
   return `Round ${GATE_ROUND}.${links.length === 0 ? '' : ` Earlier rounds, kept unchanged: ${links.join('; ')}.`}`
 }
 
@@ -194,7 +194,7 @@ export function renderGateReport(results: readonly GateSampleResult[], setup: Ga
   return [
     '# Claude Code gate – Markdown comments',
     '',
-    'Requirements: 024-FR-016, 024-NFR-004. Acceptance: 024-AC-017, 024-AC-027. Written by `src/main/services/comments/markdown/markdownGate.test.ts` from the runs of `run-gate.sh` ([samples and how to run](../../../src/shared/markdownComments/__fixtures__/gate/README.md)); do not edit by hand.',
+    'Written by `src/main/services/comments/markdown/markdownGate.test.ts` from the runs of `run-gate.sh` ([samples and how to run](README.md)); do not edit by hand.',
     '',
     roundLine(),
     '',
@@ -217,9 +217,9 @@ export function renderGateReport(results: readonly GateSampleResult[], setup: Ga
     `- Identity in the samples: the made-up \`${GATE_AUTHOR.name} <${GATE_AUTHOR.email}>\``,
     `- Commit: \`${setup.commit}\`; system: \`${setup.system}\``,
     '',
-    '### Deviation from 024-AC-017',
+    '### Deviation from the plan',
     '',
-    '024-AC-017 says the runs are made by hand, in Erfana\'s terminal. They were made with the same program, the Claude Code CLI, non-interactively (`claude -p`), from a script, so the gate could run unattended with one recorded command, the same isolation for every run and a log of every pass. Nothing in a run depends on the terminal it runs in: Erfana\'s terminal starts the same CLI.',
+    'The plan said that the runs are made by hand, in Erfana\'s terminal. They were made with the same program, the Claude Code CLI, non-interactively (`claude -p`), from a script, so the gate could run unattended with one recorded command, the same isolation for every run and a log of every pass. Nothing in a run depends on the terminal it runs in: Erfana\'s terminal starts the same CLI.',
     '',
     '## Hashes',
     '',

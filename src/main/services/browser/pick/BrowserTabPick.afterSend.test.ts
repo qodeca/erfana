@@ -106,7 +106,7 @@ describe('BrowserTabPick – Enter after a send with no mouse move (#530)', () =
   })
 })
 
-describe('BrowserTabPick – keys within the double-press interval after a send (#530, 025-FR-049)', () => {
+describe('BrowserTabPick – keys within the double-press interval after a send (#530)', () => {
   let h: PickHarness
   beforeEach(async () => {
     h = pickHarness()

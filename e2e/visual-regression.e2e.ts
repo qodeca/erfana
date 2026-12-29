@@ -16,7 +16,6 @@
  * Each test launches its own Electron instance (5 total):
  * 1 without project (state a), 4 with project (states b–e).
  *
- * @see specs/spec-t2-019-visual-regression-ci/spec.md
  */
 
 import { visualTest, expect } from './fixtures/index'

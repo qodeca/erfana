@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One served local folder on a real loopback socket (spec 025, 025-FR-005
- * rule 1; ADR 0012 option 4). Requests are made with `node:http`, so the raw
+ * One served local folder on a real loopback socket. Requests are made with `node:http`, so the raw
  * path and every header – including a forged `Host` and missing fetch
  * metadata – reach the server exactly as written.
  */
@@ -153,7 +152,7 @@ describe('LocalFolderServer', () => {
     expect((await send(under('canary.txt'), {})).status).toBe(403)
   })
 
-  it('serves an armed document once with the folder origin, then sandboxed (S-7)', async () => {
+  it('serves an armed document once with the folder origin, then sandboxed', async () => {
     const address = `${server.origin}${under('index.html')}`
     arms.add(address)
     const top = await send(under('index.html'), { 'sec-fetch-dest': 'document', 'sec-fetch-site': 'none' })

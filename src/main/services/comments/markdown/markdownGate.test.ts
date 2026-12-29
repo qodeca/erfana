@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Claude Code gate (spec 024 024-FR-016, 024-NFR-004; 024-AC-017,
- * 024-AC-027): the samples, their lock, the report, and the merge-time test
+ * The Claude Code gate: the samples, their lock, the report, and the merge-time test
  * that the report's hashes match the final samples and agent note.
  *
  * Three modes, by environment (the gate folder's README has the commands):
@@ -11,7 +10,7 @@
  *   is never edited after it is hashed; a new round first moves the last
  *   one, unchanged, to `round-<n>/` (README);
  * - `GATE_RUNS_DIR=<folder>` checks every run `run-gate.sh` left there and
- *   writes `verification/claude-code-gate.md`;
+ *   writes `claude-code-gate.md`;
  * - neither (CI): the samples are what the writer writes, the lock and the
  *   report match them, the report shows the gate passed, and every earlier
  *   round is still there byte for byte, its report linked.
@@ -41,10 +40,9 @@ const GATE_DIR = join(ROOT, 'src', 'shared', 'markdownComments', '__fixtures__',
 const SAMPLES_DIR = join(GATE_DIR, 'samples')
 const LOCK = join(GATE_DIR, 'gate.lock.json')
 const PROMPT_FILE = join(GATE_DIR, 'prompt.txt')
-const VERIFICATION_DIR = join(ROOT, 'specs', 'spec-t3-024-unified-comments', 'verification')
-const REPORT = join(VERIFICATION_DIR, 'claude-code-gate.md')
+const REPORT = join(GATE_DIR, 'claude-code-gate.md')
 
-/** The eleven sample kinds 024-AC-027 names. */
+/** The eleven sample kinds the requirement names. */
 const REQUIRED_COVERS = [
   'paragraph',
   'heading',
@@ -70,14 +68,14 @@ if (process.env.GATE_SAMPLES_WRITE === '1') {
   writeFileSync(LOCK, JSON.stringify(gateLockOf(samples), null, 2) + '\n')
 }
 
-describe('Claude Code gate samples (024-FR-016)', () => {
-  it('024-AC-017 each sample is what Erfana\'s writer writes, byte for byte', async () => {
+describe('Claude Code gate samples', () => {
+  it('each sample is what Erfana\'s writer writes, byte for byte', async () => {
     for (const [file, bytes] of await gateSamples()) {
       expect(new Uint8Array(readFileSync(join(SAMPLES_DIR, file))), file).toEqual(bytes)
     }
   })
 
-  it('024-AC-017 the lock holds every sample, the prompt and the note, with none missing or extra', () => {
+  it('the lock holds every sample, the prompt and the note, with none missing or extra', () => {
     const lock = readLock()
     const files: Record<string, string> = {}
     for (const file of readdirSync(SAMPLES_DIR).sort()) files[`samples/${file}`] = sha256Hex(readFileSync(join(SAMPLES_DIR, file)))
@@ -88,7 +86,7 @@ describe('Claude Code gate samples (024-FR-016)', () => {
     expect(sha256Hex(GATE_PROMPT)).toBe(lock.prompt)
   })
 
-  it.each(GATE_CASES.map(c => [c.name, c] as const))('024-AC-017 %s reads ok in v0.23.1 and now, with its hints', (_name, c) => {
+  it.each(GATE_CASES.map(c => [c.name, c] as const))('%s reads ok in v0.23.1 and now, with its hints', (_name, c) => {
     const text = textOfBytes(readFileSync(join(SAMPLES_DIR, `${c.name}.md`)))
     expect(frozenAnalyze(text).state.blocks.map(b => b.kind)).toEqual(c.comments.map(() => 'ok'))
     const blocks = markdownKind.parse(text, 0).state.blocks
@@ -98,7 +96,7 @@ describe('Claude Code gate samples (024-FR-016)', () => {
     expect(text).toContain('Gate Reviewer <gate@example.invalid>')
   })
 
-  it('024-AC-017 the nested-list-item sample comments on the nested item, at its own level, not on the outer item', async () => {
+  it('the nested-list-item sample comments on the nested item, at its own level, not on the outer item', async () => {
     const at = GATE_CASES.findIndex(c => c.name === 'gate-05-nested-list-item')
     const text = textOfBytes(await gateSampleBytes(GATE_CASES[at], at))
     const [block] = markdownKind.parse(text, 0).state.blocks
@@ -110,7 +108,7 @@ describe('Claude Code gate samples (024-FR-016)', () => {
     expect(text).toContain('\n    -->\n  - Tag the build today.\n')
   })
 
-  it('024-AC-017 git keeps the samples\' bytes (-text, C8)', () => {
+  it('git keeps the samples\' bytes (-text, C8)', () => {
     const file = relative(ROOT, join(SAMPLES_DIR, `${GATE_CASES[0].name}.md`)).replaceAll('\\', '/')
     const out = execFileSync('git', ['check-attr', 'text', '--', file], { cwd: ROOT, encoding: 'utf8' })
     expect(out.trim()).toBe(`${file}: text: unset`)
@@ -118,19 +116,19 @@ describe('Claude Code gate samples (024-FR-016)', () => {
 })
 
 describe('Claude Code gate history (earlier rounds, kept unchanged)', () => {
-  it.each(GATE_HISTORY.map(h => [h.round, h] as const))('024-AC-017 round %i: its samples still match its lock byte for byte, with none missing or extra', (_round, h) => {
+  it.each(GATE_HISTORY.map(h => [h.round, h] as const))('round %i: its samples still match its lock byte for byte, with none missing or extra', (_round, h) => {
     const dir = join(GATE_DIR, h.folder)
     const lock = JSON.parse(readFileSync(join(dir, 'gate.lock.json'), 'utf8')) as GateLock
     const files: Record<string, string> = {}
     for (const file of readdirSync(join(dir, 'samples')).sort()) files[`samples/${file}`] = sha256Hex(readFileSync(join(dir, 'samples', file)))
     expect(lock.algorithm).toBe('sha256')
     expect(files).toEqual(lock.samples)
-    expect(existsSync(join(VERIFICATION_DIR, h.report)), h.report).toBe(true)
+    expect(existsSync(join(GATE_DIR, h.report)), h.report).toBe(true)
   })
 })
 
 describe.runIf(process.env.GATE_RUNS_DIR !== undefined)('Claude Code gate report (writes the report from the runs)', () => {
-  it('writes verification/claude-code-gate.md from the runs', async () => {
+  it('writes claude-code-gate.md from the runs', async () => {
     const runsDir = process.env.GATE_RUNS_DIR!
     const lock = readLock()
     const results = await checkGateRuns(GATE_DIR, runsDir, lock)
@@ -140,11 +138,11 @@ describe.runIf(process.env.GATE_RUNS_DIR !== undefined)('Claude Code gate report
 
 describe('Claude Code gate report (merge-time)', () => {
   const report = (): ReturnType<typeof parseGateReport> => {
-    if (!existsSync(REPORT)) throw new Error('verification/claude-code-gate.md is missing: run the gate (gate/README.md)')
+    if (!existsSync(REPORT)) throw new Error('claude-code-gate.md is missing: run the gate (gate/README.md)')
     return parseGateReport(readFileSync(REPORT, 'utf8'))
   }
 
-  it('024-AC-017 the gate report\'s hashes match the final samples and agent note', () => {
+  it('the gate report\'s hashes match the final samples and agent note', () => {
     const parsed = report()
     const lock = readLock()
     const now: Record<string, string> = {}
@@ -155,7 +153,7 @@ describe('Claude Code gate report (merge-time)', () => {
     expect(lock.agentNote).toBe(sha256Hex(agentNoteText()))
   })
 
-  it('024-AC-027 the gate report lists at least 11 samples, each passing 2 of 3, with version and model ID', () => {
+  it('the gate report lists at least 11 samples, each passing 2 of 3, with version and model ID', () => {
     const parsed = report()
     expect(parsed.samples.length).toBeGreaterThanOrEqual(11)
     expect(parsed.samples.map(s => s.covers)).toEqual(expect.arrayContaining(REQUIRED_COVERS))
@@ -168,7 +166,7 @@ describe('Claude Code gate report (merge-time)', () => {
     expect(parsed.model).toMatch(/^claude-/)
   })
 
-  it('024-AC-017 the gate report is the current round\'s and links every earlier round', () => {
+  it('the gate report is the current round\'s and links every earlier round', () => {
     const parsed = report()
     expect(parsed.round).toBe(GATE_ROUND)
     expect(parsed.history).toEqual(GATE_HISTORY.map(h => h.report))

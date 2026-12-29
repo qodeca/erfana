@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The checks of one Claude Code gate run (spec 024 024-FR-016, 024-AC-017),
+ * The checks of one Claude Code gate run,
  * by script, never by eye:
  *
  * 1. **target** – each open comment's target now reads `to`, and `from` is gone;
  * 2. **only targets** – outside the comment blocks the file is the sample
- *    with exactly the asked edits (stricter than 024-FR-016's wording: an
+ *    with exactly the asked edits (stricter than the requirement's wording: an
  *    edit to any other block, a resolved comment's target included, fails);
  * 3. **comments** – every comment block is byte-identical, same count, same order;
  * 4. **resolved** – each resolved block is unchanged and its target still reads `from`;

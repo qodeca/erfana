@@ -85,7 +85,7 @@ describe('PageArea', () => {
     expect(screen.getByTestId('still')).toHaveTextContent('outline')
     fireEvent.mouseDown(screen.getByRole('button', { name: 'Explain' }))
     expect(onStillPress).not.toHaveBeenCalled()
-    // The later presses of a double-click (the system's click count) are not presses outside (025-FR-049).
+    // The later presses of a double-click (the system's click count) are not presses outside.
     // …and keep focus where it is (their default is prevented).
     expect(fireEvent.mouseDown(screen.getByTestId('still'), { detail: 2 })).toBe(false)
     expect(fireEvent.mouseDown(screen.getByTestId('still'), { detail: 3 })).toBe(false)
@@ -94,7 +94,7 @@ describe('PageArea', () => {
     expect(onStillPress).toHaveBeenCalledOnce()
   })
 
-  it('does not count a press in a portal menu the surface opened as a press on the still (025-FR-030)', () => {
+  it('does not count a press in a portal menu the surface opened as a press on the still', () => {
     const onStillPress = vi.fn()
     const image = { data: new Uint8Array(4), width: 1, height: 1 }
     const portalRoot = document.createElement('div')

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments after comments-v2 (spec 024 commit 14): the
+ * Markdown Preview comments after comments-v2: the
  * Markdown halves of C-07, C-10, C-11, C-12, C-16, C-17 and C-22, and the
  * host's wiring of C-15, C-20 and OD-06 – the real preview, host, drawer and
  * window, with only the bridge mocked.
@@ -257,7 +257,7 @@ describe('Markdown Preview comments – comments-v2', () => {
       expect(api.openDraft).not.toHaveBeenCalled()
     })
 
-    describe('S-03 (Markdown) a Changed comment opened from its words', () => {
+    describe('(Markdown) a Changed comment opened from its words', () => {
       const changed = { state: 'changed' as const, was: 'ten customers', now: 'nine customers' }
 
       beforeEach(() => {
@@ -269,7 +269,7 @@ describe('Markdown Preview comments – comments-v2', () => {
         await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST)).toHaveAccessibleName(/^2 comments/))
       }
 
-      it('S-03 (Markdown) outside comment mode it opens on the title, never on Resolve', async () => {
+      it('(Markdown) outside comment mode it opens on the title, never on Resolve', async () => {
         await readyChanged()
         caretAt(paragraph(), paragraph().textContent!.indexOf('customers'))
         plainClick(paragraph())
@@ -278,7 +278,7 @@ describe('Markdown Preview comments – comments-v2', () => {
         expect(screen.getByTestId(TEST_IDS.COMMENT_WINDOW_TITLE)).toHaveFocus()
       })
 
-      it('S-03 (Markdown) in Select mode, from Open thread, Resolve and next leads, as the state table says', async () => {
+      it('(Markdown) in Select mode, from Open thread, Resolve and next leads, as the state table says', async () => {
         const user = userEvent.setup()
         await readyChanged()
         await user.click(modeTool())

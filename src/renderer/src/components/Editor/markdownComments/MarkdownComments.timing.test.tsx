@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments – the large-file timing's renderer side (spec 024
- * 024-NFR-001, 024-AC-024): the comment read starts with the file's load, in
+ * Markdown Preview comments – the large-file timing's renderer side: the comment read starts with the file's load, in
  * parallel with the preview's render, and the `performance.mark` points the
  * e2e timing test reads.
  */
@@ -62,7 +61,7 @@ function renderLoading() {
 
 const marks = (name: string): PerformanceEntryList => performance.getEntriesByName(name, 'mark')
 
-describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => {
+describe('Markdown Preview comments – large-file timing', () => {
   let api: FileCommentsMock
 
   beforeEach(() => {
@@ -84,7 +83,7 @@ describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => 
     performance.clearMarks()
   })
 
-  it('024-NFR-001: the comment read starts with the load, before the preview renders, and is asked once', async () => {
+  it('the comment read starts with the load, before the preview renders, and is asked once', async () => {
     let answer: (value: unknown) => void = () => {}
     let askedAt = Number.NaN
     api.list.mockImplementation(() => {
@@ -108,7 +107,7 @@ describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => 
     expect(pins.startTime).toBeGreaterThanOrEqual(rendered.startTime)
   })
 
-  it('024-NFR-001: "Reading comments…" shows in the drawer while the early read is in flight', async () => {
+  it('"Reading comments…" shows in the drawer while the early read is in flight', async () => {
     const user = userEvent.setup()
     let answer: (value: unknown) => void = () => {}
     api.list.mockImplementation(() => new Promise(resolve => (answer = resolve)))
@@ -120,14 +119,14 @@ describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => 
     await waitFor(() => expect(screen.queryByText('Reading comments…')).toBeNull())
   })
 
-  it('024-NFR-001: no early read while "Comments in Markdown preview" is off', () => {
+  it('no early read while "Comments in Markdown preview" is off', () => {
     setSettings(undefined, false)
     const panel = renderLoading()
     panel.load()
     expect(api.list).not.toHaveBeenCalled()
   })
 
-  it('024-NFR-001: a file change after the file is shown reads again – the early answer is taken once only', async () => {
+  it('a file change after the file is shown reads again – the early answer is taken once only', async () => {
     const panel = renderLoading()
     panel.load()
     expect(await screen.findByTestId(TEST_IDS.COMMENT_HOST_ICON)).toBeInTheDocument()
@@ -136,7 +135,7 @@ describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => 
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2))
   })
 
-  it('024-NFR-001: a closed tab drops its list, so the same file opened again reads afresh', async () => {
+  it('a closed tab drops its list, so the same file opened again reads afresh', async () => {
     const panel = renderLoading()
     panel.load()
     expect(await screen.findByTestId(TEST_IDS.COMMENT_HOST_ICON)).toBeInTheDocument()
@@ -145,7 +144,7 @@ describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => 
     expect(usePreviewCommentStore.getState().panels.has(PANEL_ID)).toBe(false)
   })
 
-  it('024-AC-024: Save on a new comment marks save-start, and the new thread\'s drawn icon marks saved-visible', async () => {
+  it('Save on a new comment marks save-start, and the new thread\'s drawn icon marks saved-visible', async () => {
     const user = userEvent.setup()
     const panel = renderLoading()
     panel.load()

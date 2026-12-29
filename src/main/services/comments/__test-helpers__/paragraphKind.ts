@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * A TEST-ONLY comment file kind: `.txt` files of paragraphs, with
- * `<!-- … -->` comments (spec 024 architecture note 001 § 3 "`.txt` test
- * preview", 024-AC-038 "faults are injected through a test-registered file
- * kind"). Never in a production registry (`fileCommentKinds.test.ts`).
+ * `<!-- … -->` comments. Never in a production registry (`fileCommentKinds.test.ts`).
  *
  * - A target is a paragraph: a run of non-blank lines that are not comment
  *   lines, tag `p`, path `p:nth(n)`. Its quote is its text.

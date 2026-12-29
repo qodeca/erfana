@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The pick-and-send channels (spec 025 § 8, commits 14–15): trust and payload
+ * The pick-and-send channels (commits 14–15): trust and payload
  * checks, the tab from the sender's window, the terminal checked against the
  * sender, and answers that never throw.
  */
@@ -188,7 +188,7 @@ describe('registerBrowserTabPickHandlers', () => {
     expect(logger.error).toHaveBeenCalled()
   })
 
-  it('still logs the capture from start to answer: tab id, outcome code and time only (#506, 025-FR-064)', async () => {
+  it('still logs the capture from start to answer: tab id, outcome code and time only (#506)', async () => {
     await call('browser-tab:still', event(), { tabId: TAB })
     expect(logger.info).toHaveBeenCalledWith('Browser still capture started', { tabId: TAB })
     expect(logger.info).toHaveBeenCalledWith('Browser still capture answered', expect.objectContaining({ tabId: TAB, outcome: 'still' }))

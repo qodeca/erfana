@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The page view's mouse router (spec 025, 025-FR-047 to 025-FR-049; ADR 0011
+ * The page view's mouse router (ADR 0011
  * decision 16): which presses reach the page, the release of a dropped press,
  * pick blocking and the pointer's presence for the click guard. The reducer's
  * own decisions are covered by `routingState.test.ts`; the first-click rule
@@ -70,7 +70,7 @@ describe('BrowserMouseRouter', () => {
     expect(focusPage).not.toHaveBeenCalled()
   })
 
-  it('025-AC-061 drops a press the click guard drops, and its release, and gives the page focus', () => {
+  it('drops a press the click guard drops, and its release, and gives the page focus', () => {
     effects = [{ type: 'dropClick' }]
     expect(send('mouseDown', 'left')).toBe(true)
     expect(send('mouseUp', 'left')).toBe(true)
@@ -376,7 +376,7 @@ describe('BrowserMouseRouter', () => {
     expect(selection.calls).toEqual([])
   })
 
-  it('#530 a held press released inside a click guard armed while it was held is told to the reducer, which notes the page moved (025-FR-048)', () => {
+  it('#530 a held press released inside a click guard armed while it was held is told to the reducer, which notes the page moved', () => {
     state = PICK
     selection.hit = 'off'
     expect(send('mouseDown', 'left', { x: 5, y: 5 })).toBe(true)
@@ -503,7 +503,7 @@ describe('BrowserMouseRouter – a menu in the menu layer (#530 slice 12 step 4)
     expect(dispatch).not.toHaveBeenCalled()
   })
 
-  it('025-FR-049: the second press of the double-click that opened the menu is dropped and leaves the layer menu open', () => {
+  it('the second press of the double-click that opened the menu is dropped and leaves the layer menu open', () => {
     // The confirming click set the double-click window; the menu opened in the layer before the second press came.
     state = { ...PICK, surface: 'menu', ignoreClicksUntil: 1234 + 1 }
     const layerMenuPress = vi.fn(() => true)

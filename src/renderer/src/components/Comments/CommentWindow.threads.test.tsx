@@ -81,8 +81,8 @@ describe('CommentWindow – threads', () => {
   })
 
   describe('R-013 focus and title', () => {
-    // Changed expectation under 024-FR-006 A-02 (was the selector in the title: "Comment on button.cta").
-    it('024-AC-007 A-02 #530 titles the window "Comment thread", names the section and its line in the context box, and focuses the title', async () => {
+    // Changed expectation under the requirement A-02 (was the selector in the title: "Comment on button.cta").
+    it('A-02 #530 titles the window "Comment thread", names the section and its line in the context box, and focuses the title', async () => {
       setup()
       const title = screen.getByTestId('comment-window-title')
       expect(title).toHaveTextContent(/^Comment thread$/)
@@ -149,7 +149,7 @@ describe('CommentWindow – threads', () => {
       expect(screen.getAllByTestId('comment-thread')).toHaveLength(1)
       expect(props.onClose).not.toHaveBeenCalled()
       // A later list without it: removed outside Erfana while shown – C-14.5 changed this from a silent
-      // close: the window stays, read-only, and says so (W-04).
+      // close: the window stays, read-only, and says so.
       rerender(<CommentWindow {...props} list={ready([fileView({ threads: [] })], 5)} />)
       expect(props.onClose).not.toHaveBeenCalled()
       expect(screen.getByTestId('comment-removed')).toBeVisible()
@@ -592,7 +592,7 @@ describe('CommentWindow – threads', () => {
       expect(screen.getByTestId('comment-delete-block')).toBeVisible()
     })
 
-    it('S-08 uses the conflict wording for conflict markers, and offers Delete only while the file is writable', () => {
+    it('uses the conflict wording for conflict markers, and offers Delete only while the file is writable', () => {
       const { unmount } = setup({
         request: damagedRequest,
         list: ready([fileView({ damaged: [damaged(1, { reason: 'conflict-marker' })] })])

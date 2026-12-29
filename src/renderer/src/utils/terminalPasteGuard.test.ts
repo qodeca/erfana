@@ -74,7 +74,7 @@ describe('pasteConfirmConfig', () => {
   })
 })
 
-describe('mayTypeIntoTerminal (025-AC-009, S-17)', () => {
+describe('mayTypeIntoTerminal', () => {
   it('types text with no line break or control character without asking anything', async () => {
     const d = deps(true)
     expect(await mayTypeIntoTerminal('npm test', 'paste', d)).toBe(true)

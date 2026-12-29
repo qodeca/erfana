@@ -28,7 +28,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('024-AC-006: the drawer and the half-written comment are there again after a visit to the source code tab', async () => {
+it('the drawer and the half-written comment are there again after a visit to the source code tab', async () => {
   const user = userEvent.setup()
   const { rerender } = render(<Harness content={DOC} />)
   await user.click(screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST))

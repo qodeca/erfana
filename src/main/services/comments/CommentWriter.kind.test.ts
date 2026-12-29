@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The writer takes the file's kind from the registry by its name (spec 024
- * architecture note 001 § 5): an HTML write now carries the HTML kind's agent
+ * The writer takes the file's kind from the registry by its name: an HTML write now carries the HTML kind's agent
  * note (C-02) instead of the v0.23.1 note, and an HTML page draft never
  * reaches another kind.
  */
@@ -46,8 +45,8 @@ describe('the writer serves the kind of each file', () => {
   })
 })
 
-describe('024-AC-001 the writer logs under a kind-neutral prefix, with the op and the kind', () => {
-  it('024-AC-001 a write logs "comments:", the op and the kind id, the file by digest only', async () => {
+describe('the writer logs under a kind-neutral prefix, with the op and the kind', () => {
+  it('a write logs "comments:", the op and the kind id, the file by digest only', async () => {
     await project.write('index.html', PAGE)
     const { writer, log } = makeWriter()
     await writer.add({ file: project.target('index.html'), draft: draftFor(Buffer.from(PAGE), byId('buy')), view: VIEW, text: 'Make this green.' })
@@ -55,7 +54,7 @@ describe('024-AC-001 the writer logs under a kind-neutral prefix, with the op an
     expect(JSON.stringify(vi.mocked(log.info).mock.calls)).not.toContain('index.html')
   })
 
-  it('024-AC-001 a refusal after the kind is known names it; one before (the path refused) has no kind', async () => {
+  it('a refusal after the kind is known names it; one before (the path refused) has no kind', async () => {
     await project.write('index.html', PAGE)
     const { writer, log } = makeWriter({ identity: () => undefined })
     await writer.add({ file: project.target('index.html'), draft: draftFor(Buffer.from(PAGE), byId('buy')), view: VIEW, text: 'x' })

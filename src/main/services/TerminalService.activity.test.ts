@@ -157,7 +157,7 @@ describe('TerminalService owner and activity', () => {
   // The Windows read goes through the shared process snapshot, covered with an
   // injected snapshot in terminalForegroundRead.test.ts; it is not driven from
   // here, where it would start a real PowerShell on a Windows runner.
-  describe('getForeground (025-FR-061)', () => {
+  describe('getForeground', () => {
     it('reads null for an unknown terminal', async () => {
       const service = await loadService()
       expect(service.getForeground('terminal-999')).toBeNull()

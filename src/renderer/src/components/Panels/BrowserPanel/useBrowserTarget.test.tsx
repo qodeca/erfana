@@ -15,7 +15,7 @@ const flush = async (): Promise<void> => {
   await act(async () => undefined)
 }
 
-describe('useBrowserTarget (025-FR-061)', () => {
+describe('useBrowserTarget', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     gateway.targetStatus.mockReset()

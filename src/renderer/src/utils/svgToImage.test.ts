@@ -311,7 +311,7 @@ describe('convertMermaidDiagramsToImages', () => {
       })
     })
 
-    it('024-AC-032 prepares a detached copy, never the live content, before serializing', async () => {
+    it('prepares a detached copy, never the live content, before serializing', async () => {
       const container = document.createElement('div')
       container.appendChild(document.createElement('p'))
       document.body.appendChild(container)

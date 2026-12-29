@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Browser tabs per window (spec 025, 025-FR-001, 006, 007, 015; § 3.1, S2, A10).
+ * Browser tabs per window (006, 007, 015; § 3.1, S2, A10).
  */
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
@@ -81,7 +81,7 @@ describe('create', () => {
     expect(deps.createView).not.toHaveBeenCalled()
   })
 
-  it('025-AC-069 names the refused folder in the error the toast shows', async () => {
+  it('names the refused folder in the error the toast shows', async () => {
     service = make({
       openProfile: vi.fn(async () => {
         throw new BrowserProfileError('link', '.erfana/browser/captures', 'A symlink or junction is not allowed here')
@@ -156,7 +156,7 @@ describe('teardown', () => {
     expect(service.list()).toHaveLength(1)
   })
 
-  it('closes the old project\'s tabs on a project change and keeps nothing to restore (025-FR-006)', async () => {
+  it('closes the old project\'s tabs on a project change and keeps nothing to restore', async () => {
     await open(a)
     service = make({ openProfile: vi.fn(async () => ({ projectRoot: '/q', session: SESSION })) })
     project = { realRoot: '/q', caseSensitive: true }
@@ -203,7 +203,7 @@ describe('createFromPage (S2)', () => {
   })
 })
 
-describe('site requests (025-FR-019, 025-FR-020)', () => {
+describe('site requests', () => {
   function withSite() {
     const link = { answerStrip: vi.fn(() => 'accepted' as const), answerCertificate: vi.fn(() => 'accepted' as const), holdRequests: vi.fn(), detach: vi.fn() }
     const site = { attachTab: vi.fn(() => link), showDownload: vi.fn(() => true) }
@@ -248,7 +248,7 @@ describe('site requests (025-FR-019, 025-FR-020)', () => {
     expect(link.answerStrip).toHaveBeenLastCalledWith('r2', 'signIn', fields)
   })
 
-  it('025-AC-021 takes certificate decisions only from the window that owns the tab', async () => {
+  it('takes certificate decisions only from the window that owns the tab', async () => {
     const { link } = withSite()
     const tabId = await open()
     expect(service.answerCertificate(b.host.id, tabId, 'd1', true)).toBeNull()
@@ -282,7 +282,7 @@ describe('site requests (025-FR-019, 025-FR-020)', () => {
   })
 })
 
-describe('input routing (025-FR-014, 025-FR-047 to 025-FR-052)', () => {
+describe('input routing', () => {
   /** A fired key, as `before-input-event` delivers it; returns whether it was prevented. */
   function fire(target: EventEmitter, input: ReturnType<typeof keyDown>): boolean {
     let prevented = false
@@ -315,7 +315,7 @@ describe('input routing (025-FR-014, 025-FR-047 to 025-FR-052)', () => {
     })
   })
 
-  it('holds the tab\'s site requests while a pick menu or dialog is open, and lets them in when it closes (S-28)', async () => {
+  it('holds the tab\'s site requests while a pick menu or dialog is open, and lets them in when it closes', async () => {
     const link = { answerStrip: vi.fn(() => 'accepted' as const), answerCertificate: vi.fn(() => 'accepted' as const), holdRequests: vi.fn(), detach: vi.fn() }
     const input: TabInputSetup = { platform: 'darwin', clock: { now: () => 0 }, macAppKeys }
     service = make({
@@ -339,7 +339,7 @@ describe('input routing (025-FR-014, 025-FR-047 to 025-FR-052)', () => {
     expect(link.holdRequests.mock.calls).toEqual([[true], [false]])
   })
 
-  it('025-AC-014 gives each tab its routers before the first load and sends forwarded keys and page focus to the owning window only', async () => {
+  it('gives each tab its routers before the first load and sends forwarded keys and page focus to the owning window only', async () => {
     const tabId = await open()
     const contents = views[0]!.contents
     expect(macAppKeys).toHaveBeenCalledWith(a.host)
@@ -354,7 +354,7 @@ describe('input routing (025-FR-014, 025-FR-047 to 025-FR-052)', () => {
     expect(b.send).not.toHaveBeenCalled()
   })
 
-  it('025-AC-065 points the window\'s browser keys at the tab whose toolbar has focus, for its own window only', async () => {
+  it('points the window\'s browser keys at the tab whose toolbar has focus, for its own window only', async () => {
     const tabId = await open()
     expect(fire(windowContents, keyDown('r', ['meta']))).toBe(false)
     service.toolbarFocus(b.host.id, tabId, true)
@@ -457,7 +457,7 @@ describe('input routing (025-FR-014, 025-FR-047 to 025-FR-052)', () => {
     expect(a.send).not.toHaveBeenCalledWith(BROWSER_TAB_EVENTS.forwardedKey, expect.objectContaining({ tabId: first }))
   })
 
-  it('025-AC-062 passes where focus came from to the tab\'s input', async () => {
+  it('passes where focus came from to the tab\'s input', async () => {
     const tabId = await open()
     const contents = views[0]!.contents
     contents.emit('did-navigate', {}, 'https://a.test/')

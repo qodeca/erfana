@@ -566,7 +566,7 @@ describe('useGitStatus behavioral tests', () => {
     })
   })
 
-  describe('window visibility gating (016-AC-012)', () => {
+  describe('window visibility gating', () => {
     let directoryChangeCallback: () => void
     let stateChangeCallback: (event: { eventTypes: string[]; projectPath: string; correlationId: string }) => void
     let pollTriggeredCallback: (event: { timestamp: number; reason: string }) => void

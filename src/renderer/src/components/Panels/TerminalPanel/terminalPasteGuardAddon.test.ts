@@ -27,7 +27,7 @@ function dispatch(target: EventTarget, type: string, init: { clipboardData?: Dat
 
 const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0))
 
-describe('TerminalPasteGuardAddon (025-FR-009, S-17)', () => {
+describe('TerminalPasteGuardAddon', () => {
   let addon: TerminalPasteGuardAddon | null = null
   afterEach(() => {
     addon?.dispose()

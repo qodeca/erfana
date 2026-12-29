@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Markdown Preview against the shared overlay behaviour suite (spec 024,
- * 024-AC-001; architecture note 001 § 2 option C: one behaviour, two hosts).
+ * The Markdown Preview against the shared overlay behaviour suite (architecture note 001 § 2 option C: one behaviour, two hosts).
  *
  * The HTML Preview runs the same suite in its page preload
  * (`src/preload/previewPageComments/overlay.conformance.test.ts`). Pin

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The hung-page notice (025-FR-056): one strip row with Wait and Reload, the
+ * The hung-page notice: one strip row with Wait and Reload, the
  * 500 ms input guard on main's clock, and answers to other rows left alone.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -28,7 +28,7 @@ function setup() {
 }
 
 describe('HungNotice', () => {
-  it('025-AC-072 shows "This page is not responding" with Wait and Reload, once', () => {
+  it('shows "This page is not responding" with Wait and Reload, once', () => {
     const { events, notice } = setup()
     notice.show()
     notice.show()
@@ -52,7 +52,7 @@ describe('HungNotice', () => {
     expect(notice.isShown).toBe(true)
   })
 
-  it('025-AC-072 Wait closes the row; Reload closes it and reloads', () => {
+  it('Wait closes the row; Reload closes it and reloads', () => {
     const { clock, events, notice, onWait, onReload } = setup()
     notice.show()
     clock.advance(500)

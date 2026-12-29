@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Real-path confinement of a served local folder (spec 025, 025-FR-005
- * rule 1; ADR 0012 decision 8) when the name changes between the open and the
+ * Real-path confinement of a served local folder when the name changes between the open and the
  * checks after it: a file swapped under the name, or one removed. The real
  * file system cannot hit that window on demand, so `lstat`, `realpath` and
  * the opened handle are wrapped here; the rest is a real temporary folder.

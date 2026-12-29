@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The shared pipeline builds the same tree the Markdown Preview renders
- * (spec 024, architecture note § 6 commit 10, § 8 C11): react-markdown fed
+ * (architecture note § 6 commit 10, § 8 C11): react-markdown fed
  * the shared plugins and the shared chain on its own give the same markup for
  * every case, BOM, CR-only, CRLF and frontmatter files included.
  */
@@ -59,7 +59,7 @@ function viaSharedChain(body: string, breaks: boolean): string {
 describe('shared Markdown preview pipeline', () => {
   for (const breaks of [false, true]) {
     for (const [name, text] of Object.entries(CASES)) {
-      it(`024-AC-003 the preview and the shared chain build the same tree: ${name}, breaks ${breaks ? 'on' : 'off'}`, () => {
+      it(`the preview and the shared chain build the same tree:${name}, breaks ${breaks ? 'on' : 'off'}`, () => {
         expect(viaSharedChain(text, breaks)).toBe(viaReactMarkdown(text, breaks))
       })
     }

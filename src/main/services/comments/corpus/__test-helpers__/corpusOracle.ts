@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The corpus round trip's oracle (spec 024 024-NFR-003): checks that do not
+ * The corpus round trip's oracle: checks that do not
  * use the writer's own parse, splice planner or checks.
  *
  * - **Permitted range** – found by plain text search for the thread's id: an

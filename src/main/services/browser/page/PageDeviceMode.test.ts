@@ -783,7 +783,7 @@ describe('PageDeviceMode – reliability', () => {
   })
 })
 
-describe('PageDeviceMode drawn scale (#499 AC-012: input maps with the scale the page answered)', () => {
+describe('PageDeviceMode drawn scale (#499 input maps with the scale the page answered)', () => {
   it('follows the answered metrics, not the placement: a narrower placement counts only once its metrics are answered', async () => {
     const h = setup()
     await applyByReload(h, 'tablet')
@@ -913,7 +913,7 @@ describe('PageDeviceMode pick mode (#499 plan § 1.9) and capture facts (§ 1.6)
     })
   })
 
-  it('025-FR-013: a DevTools device other than the preset’s records none and the page size; the same one records the preset', async () => {
+  it('a DevTools device other than the preset’s records none and the page size; the same one records the preset', async () => {
     const h = setup()
     await applyByReload(h, 'phone')
     h.mode.devToolsChanged(true)

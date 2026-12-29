@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * #499 the page never draws outside its area, read off the real screen (plan § 6;
- * 025-FR-012 fit, ADR 0011 decision 1): a one-colour page at Phone, and every
+ * the requirement fit, ADR 0011 decision 1): a one-colour page at Phone, and every
  * window shot taken while a preset change, a resize (height-driven fit), a
  * multi-step resize drag, a narrow (width-driven) fit, a reload, a crash
  * recovery and a pick capture run has no page pixel in the 4 DIP band around
@@ -283,7 +283,7 @@ test.describe('#499 the page stays inside its area on the real screen', () => {
     await expect.poll(async () => (await deviceState(app, page.tabId)).devToolsOpen, { timeout: WAIT_MS, message: 'DevTools open' }).toBe(true)
     const since = Date.now()
     const before = await deviceState(app, page.tabId)
-    // DevTools owns the page: the turn re-places the view and sends nothing (M-1).
+    // DevTools owns the page: the turn re-places the view and sends nothing.
     const turnShots = await timedSpillAcross(app, page.tabId, async () => {
       await browserTabs.choosePreset(page.tabId, 'phoneLandscape')
       await expect.poll(async () => (await deviceState(app, page.tabId)).applied, { timeout: WAIT_MS, message: 'Phone landscape applied' }).toBe('phoneLandscape')
@@ -343,7 +343,7 @@ test.describe('#499 the page stays inside its area on the real screen', () => {
         expect((await deviceState(appWithTestProject, page.tabId)).answeredScale).toBeGreaterThan(
           0.45
         )
-        // The resize moved the page under the pointer: let the click guard's window pass (025-FR-048).
+        // The resize moved the page under the pointer: let the click guard's window pass.
         await flow.passClickWindows()
       }
       // A small target in the middle, so the pick outline stays clear of the page's edges.

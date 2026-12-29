@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The corpus round trip's report (spec 024 024-NFR-003, 024-AC-026): files,
+ * The corpus round trip's report: files,
  * targets tried, saved, refused (by code) and failed, per block kind and per
  * insert shape, with the seed and the commit, timing percentiles, and the
  * size data that sets the Markdown limits (architecture note 001 § 8 C19).
  *
  * The report carries a machine-readable summary – a JSON block between two
- * marker comments – which the merge-time test reads ({@link parseCorpusSummary}).
+ * marker comments – which the check after the merge reads ({@link parseCorpusSummary}).
  */
 import type { CorpusKind } from './corpusSources'
 import type { FileOutcome } from './corpusRunner'
@@ -37,7 +37,7 @@ export interface KindTotals {
   readonly frozenBlind: number
 }
 
-/** The summary the merge-time test checks. */
+/** The summary the check after the merge reads. */
 export interface CorpusSummary {
   readonly seed: number
   readonly commit: string

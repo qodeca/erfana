@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Erfana's plain list files (spec 025, ADR 0009 decision 7), on a real
+ * Erfana's plain list files (ADR 0009 decision 7), on a real
  * temporary folder: untrusted input on read (missing, too large, malformed,
  * a link or a folder at the name all read as empty), a write that never
  * rejects and never writes through a link at the name.

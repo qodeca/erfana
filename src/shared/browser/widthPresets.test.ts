@@ -19,8 +19,8 @@ import {
 } from './widthPresets'
 import { DEVICE_PROFILES, type DeviceProfileId } from './deviceProfiles'
 
-describe('width presets (025-FR-012)', () => {
-  it('025-AC-012 has the five labelled presets in menu order, rotation partners together', () => {
+describe('width presets', () => {
+  it('has the five labelled presets in menu order, rotation partners together', () => {
     expect(WIDTH_PRESETS.map(p => p.label)).toEqual([
       'Full width',
       'Phone width (390px)',
@@ -33,7 +33,7 @@ describe('width presets (025-FR-012)', () => {
     expect(Object.isFrozen(WIDTH_PRESETS)).toBe(true)
   })
 
-  it('025-AC-012 sets 390, 844, 768 and 1024 CSS px, and the panel width at Full width', () => {
+  it('sets 390, 844, 768 and 1024 CSS px, and the panel width at Full width', () => {
     expect(presetViewWidth('phone', 1200)).toBe(390)
     expect(presetViewWidth('phoneLandscape', 1200)).toBe(844)
     expect(presetViewWidth('tablet', 1200)).toBe(768)
@@ -41,18 +41,18 @@ describe('width presets (025-FR-012)', () => {
     expect(presetViewWidth('full', 1200)).toBe(1200)
   })
 
-  it('025-AC-012 scrolls horizontally only when the panel is narrower than the preset', () => {
+  it('scrolls horizontally only when the panel is narrower than the preset', () => {
     expect(presetOverflowsPanel('phone', 389)).toBe(true)
     expect(presetOverflowsPanel('phone', 390)).toBe(false)
     expect(presetOverflowsPanel('full', 200)).toBe(false)
   })
 
-  it('025-AC-012 records Full width, not none, at 125% zoom', () => {
+  it('records Full width, not none, at 125% zoom', () => {
     const page = { innerWidth: 960, innerHeight: 600, zoomFactor: 1.25 }
     expect(widthPresetRecord('full', page, 1200)).toEqual({ kind: 'preset', name: 'Full width' })
   })
 
-  it('records none with the page size when DevTools device mode overrides it (025-FR-013)', () => {
+  it('records none with the page size when DevTools device mode overrides it', () => {
     expect(widthPresetRecord('phone', { innerWidth: 412, innerHeight: 915, zoomFactor: 1 }, 1200)).toEqual({
       kind: 'none',
       width: 412,
@@ -130,7 +130,7 @@ describe('width presets (025-FR-012)', () => {
     expect(() => widthPreset('watch' as WidthPresetId)).toThrow(/unknown width preset/)
   })
 
-  describe('025-FR-013 device check at Phone and Tablet (#499)', () => {
+  describe('device check at Phone and Tablet (#499)', () => {
     const phone = DEVICE_PROFILES.phone
     const phoneFacts = { screenWidth: 390, screenHeight: 844, devicePixelRatio: 3, userAgent: phone.userAgent, innerWidth: 980, innerHeight: 2121 }
     const page = { zoomFactor: 1, panelWidth: 600, widthOnly: false }

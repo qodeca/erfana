@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * #499 Chrome DevTools' own device mode over Erfana's (plan § 1.5, § 1.6, M5;
- * 025-FR-013 rewritten):
+ * 
  *
  * - DevTools opened and closed without its device mode changes nothing: the
  *   probe still equals the golden, and nothing reloads.

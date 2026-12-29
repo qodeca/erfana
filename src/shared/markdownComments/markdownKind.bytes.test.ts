@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * 024-AC-013: byte-exact saves in Markdown files (024-FR-012; design
+ * byte-exact saves in Markdown files (design
  * `markdown-format.md` § 1, § 2). For every file of the matrix and every
  * target in it, each action changes ONE contiguous byte range: an add
  * inserts exactly `indent + block + eol` at a line start (spaces only, the
@@ -17,7 +17,7 @@ import { addComment, changeThread, mdOf, parseMd, pickOf, written, type ThreadOp
 const BOM = '\uFEFF'
 const NFD_E = 'e\u0301'
 
-/** The 024-FR-012 matrix, plus the list of 024-AC-013. */
+/** The requirement matrix, plus the list of the requirement. */
 const MATRIX: Record<string, string> = {
   lf: '# Plan\n\nFirst paragraph.\n\n- one\n- two\n',
   crlf: '# Plan\r\n\r\nFirst paragraph.\r\n\r\n- one\r\n- two\r\n',
@@ -60,9 +60,9 @@ function isLineStartInsert(text: string, plan: SplicePlan): boolean {
 
 const OPS: readonly ThreadOp[] = ['reply', 'edit', 'resolve', 'reopen']
 
-describe('024-AC-013 byte-exact saves (Markdown)', () => {
+describe('byte-exact saves (Markdown)', () => {
   for (const [name, original] of Object.entries(MATRIX)) {
-    it(`024-AC-013 ${name}: each action is one permitted contiguous change, and delete restores the bytes`, () => {
+    it(`${name}: each action is one permitted contiguous change, and delete restores the bytes`, () => {
       const doc = parseMd(original)
       const targets = mdOf(doc).elements
       expect(targets.length).toBeGreaterThan(0)
@@ -90,7 +90,7 @@ describe('024-AC-013 byte-exact saves (Markdown)', () => {
     })
   }
 
-  it('024-AC-013 a list with comments on item 1, item 2 and a nested item, all at once; deleting them in any order restores the file', () => {
+  it('a list with comments on item 1, item 2 and a nested item, all at once; deleting them in any order restores the file', () => {
     const original = MATRIX['list with nested items']
     let text = original
     const ids: string[] = []

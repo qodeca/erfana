@@ -15,7 +15,7 @@ const flush = async (): Promise<void> => {
   await act(async () => undefined)
 }
 
-describe('useAddressSuggestions (025-FR-063)', () => {
+describe('useAddressSuggestions', () => {
   beforeEach(() => {
     gateway.suggest.mockReset()
     logger.warn.mockReset()

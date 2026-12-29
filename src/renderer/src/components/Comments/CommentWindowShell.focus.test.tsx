@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The comment dialog's focus (#530 slice 7, A9; spec 024 024-AC-029): focus
+ * The comment dialog's focus (#530 slice 7, A9): focus
  * moves in once when the dialog opens and back once when it closes – never on
  * a re-render – and a close that leaves focus nowhere hands it to the page the
  * dialog was opened from (`home`), never to `<body>`.
@@ -15,7 +15,7 @@ import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommentWindowShell, type CommentWindowShellProps } from './CommentWindowShell'
 
-describe('CommentWindowShell – the comment dialog\'s focus (024-AC-029, #530 A9)', () => {
+describe('CommentWindowShell – the comment dialog\'s focus (#530 A9)', () => {
   let opener: HTMLButtonElement
   let preview: HTMLDivElement
   let portalRoot: HTMLDivElement
@@ -74,7 +74,7 @@ describe('CommentWindowShell – the comment dialog\'s focus (024-AC-029, #530 A
     expect(dialog).toHaveClass('dialog-prompt')
   })
 
-  it('024-AC-029 a re-render with new props leaves focus where it is: no move to the opener and back', () => {
+  it('a re-render with new props leaves focus where it is: no move to the opener and back', () => {
     const ref = windowRef()
     const fieldRef = createRef<HTMLTextAreaElement>() as React.RefObject<HTMLTextAreaElement>
     const view = render(shell(() => preview, ref, fieldRef))

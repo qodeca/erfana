@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Local addresses from terminal output (025-FR-063): localhost and 127.0.0.1
+ * Local addresses from terminal output: localhost and 127.0.0.1
  * only, escape sequences removed, sentence punctuation dropped, chunks
  * joined, each address once.
  */
@@ -31,7 +31,7 @@ describe('findLocalAddresses', () => {
 })
 
 describe('TerminalLocalAddresses', () => {
-  it('025-AC-078 reports each address once, across terminals', () => {
+  it('reports each address once, across terminals', () => {
     const seen = new TerminalLocalAddresses()
     expect(seen.scan('t1', 'http://localhost:3000/\n')).toEqual(['http://localhost:3000/'])
     expect(seen.scan('t2', 'again http://localhost:3000/\n')).toEqual([])

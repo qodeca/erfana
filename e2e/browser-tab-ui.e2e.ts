@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser, renderer UI (spec 025 commit 17): the New browser tab
+ * Built-in browser, renderer UI: the New browser tab
  * tool, the navigation row and address bar, the empty tab, several tabs, the
  * toolbar's Tab order, and the native-view guard with settings and a toast
  * over a browser tab (left from commit 16).
@@ -22,7 +22,7 @@ import { appTooltip, expectAppTooltipFor } from './utils/appTooltip'
 const SCREENSHOT_DIR = path.join(__dirname, '..', 'test-results', 'browser-tab-ui')
 
 test.describe('built-in browser tab UI', () => {
-  test('025-AC-001 the New browser tab button opens an empty tab with the address bar focused', async ({
+  test('the New browser tab button opens an empty tab with the address bar focused', async ({
     appWithTestProject,
     windowWithTestProject
   }) => {
@@ -75,7 +75,7 @@ test.describe('built-in browser tab UI', () => {
     await expect(panel.addressBar).toBeFocused()
   })
 
-  test('025-AC-002 typed text loads an address, a search, or is refused inline', async ({
+  test('typed text loads an address, a search, or is refused inline', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -114,7 +114,7 @@ test.describe('built-in browser tab UI', () => {
     await panel.waitForState({ committedUrl: `${SEARCH_URL_PREFIX}button%20padding` })
   })
 
-  test('025-AC-004 three browser tabs each show their own page title', async ({
+  test('three browser tabs each show their own page title', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -157,7 +157,7 @@ test.describe('built-in browser tab UI', () => {
     await expect.poll(async () => (await ui.tabs.tabs()).length).toBe(before - 1)
   })
 
-  test('025-AC-053 the toolbar\'s keys walk the navigation row in design order, reaching aria-disabled Back and Forward (QG-9 D-d)', async ({
+  test('the toolbar\'s keys walk the navigation row in design order, reaching aria-disabled Back and Forward (QG-9 D-d)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers

@@ -44,7 +44,7 @@ describe('L5: a list racing its cleanup records no panel and no watch', () => {
     expect(h.watches.open.size).toBe(0)
   })
 
-  it('024-AC-036 the panel is released while its list confines the path: nothing is recorded or watched', async () => {
+  it('the panel is released while its list confines the path: nothing is recorded or watched', async () => {
     const listing = h.service.list(h.caller(), { panelId: PANEL, filePath: h.project.path('notes.txt') })
     expect(h.service.release(h.caller(), PANEL)).toBe(false)
     expect(await listing).toEqual(NOT_OPEN)
@@ -54,7 +54,7 @@ describe('L5: a list racing its cleanup records no panel and no watch', () => {
     expect((await h.listOk('notes.txt')).ok).toBe(true)
   })
 
-  it('024-AC-036 code review M2 a release keeps nothing once no list is confining: closed tabs leave no entry behind', async () => {
+  it('code review M2 a release keeps nothing once no list is confining: closed tabs leave no entry behind', async () => {
     const opening = (h.service as unknown as { opening: Map<string, unknown> }).opening
     for (let i = 0; i < 500; i++) h.service.release(h.caller(), `closed-${i}`)
     expect(opening.size).toBe(0)
@@ -65,7 +65,7 @@ describe('L5: a list racing its cleanup records no panel and no watch', () => {
     expect(opening.size).toBe(0)
   })
 
-  it('024-AC-036 two lists of one panel with a release between them are both refused; a list started after the release is served', async () => {
+  it('two lists of one panel with a release between them are both refused; a list started after the release is served', async () => {
     const first = h.service.list(h.caller(), { panelId: PANEL, filePath: h.project.path('notes.txt') })
     const second = h.service.list(h.caller(), { panelId: PANEL, filePath: h.project.path('notes.txt') })
     h.service.release(h.caller(), PANEL)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-// Spec 025 (025-FR-015): the browser profile under .erfana/browser/ never shows
+// the browser profile under .erfana/browser/ never shows
 // as a project change, even when its self-ignore file has been deleted.
 
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'

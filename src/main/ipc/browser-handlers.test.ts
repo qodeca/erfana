@@ -161,7 +161,7 @@ describe('browser:openFile – the process-wide gate (registry.ts)', () => {
   })
 })
 
-describe('browser:openFile – webContents identity (025-NFR-001)', () => {
+describe('browser:openFile – webContents identity', () => {
   it('the process-wide gate refuses the exact renderer URL from an unregistered webContents', async () => {
     const { gated } = await getHandlers()
     const browserTab = createFakeWebContents()

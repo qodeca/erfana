@@ -17,7 +17,7 @@ function setup(source: FailedRequestSource = 'log'): { collector: CdpLogCollecto
   return { collector, buffer }
 }
 
-describe('CdpLogCollector – console (025-FR-038)', () => {
+describe('CdpLogCollector – console', () => {
   it('records console errors, asserts and warnings, nothing else, and asks for a release on every call', () => {
     const { collector, buffer } = setup()
     expect(collector.handle(TOP, 'Runtime.consoleAPICalled', consoleCall('error', 'boom'))).toBe(true)
@@ -50,7 +50,7 @@ describe('CdpLogCollector – console (025-FR-038)', () => {
     expect(buffer.snapshot().console[0].message).toBe('count 3 Error: x NaN undefined null ')
   })
 
-  it('025-AC-038 records an uncaught exception and an unhandled rejection', () => {
+  it('records an uncaught exception and an unhandled rejection', () => {
     const { collector, buffer } = setup()
     collector.handle(TOP, 'Runtime.exceptionThrown', {
       exceptionDetails: { text: 'Uncaught', exception: { description: 'TypeError: a is undefined' }, executionContextId: 1 }
@@ -62,7 +62,7 @@ describe('CdpLogCollector – console (025-FR-038)', () => {
     expect(buffer.snapshot().console.map(e => e.message)).toEqual(['Uncaught TypeError: a is undefined', 'Uncaught (in promise) Error: nope'])
   })
 
-  it('025-AC-038 gives an error in a cross-origin frame that frame’s origin', () => {
+  it('gives an error in a cross-origin frame that frame’s origin', () => {
     const { collector, buffer } = setup()
     collector.handle(CHILD, 'Runtime.executionContextCreated', defaultContext(1, 'FRAME-X', 'https://x.test'))
     collector.handle(CHILD, 'Runtime.consoleAPICalled', consoleCall('error', 'in frame', 1))
@@ -167,7 +167,7 @@ describe('CdpLogCollector – Electron’s development security warnings', () =>
 })
 
 describe('CdpLogCollector – failed requests from Log (default source)', () => {
-  it('025-AC-038 records a 500 and a name-resolution failure, and skips a cancelled request', () => {
+  it('records a 500 and a name-resolution failure, and skips a cancelled request', () => {
     const { collector, buffer } = setup('log')
     const net = (text: string, url: string): void => {
       collector.handle(TOP, 'Log.entryAdded', { entry: { source: 'network', level: 'error', text, url } })
@@ -183,7 +183,7 @@ describe('CdpLogCollector – failed requests from Log (default source)', () => 
     expect(buffer.snapshot().console).toHaveLength(0)
   })
 
-  it('025-AC-038 counts a worker’s failed request for the tab', () => {
+  it('counts a worker’s failed request for the tab', () => {
     const { collector, buffer } = setup('log')
     collector.handle(WORKER, 'Log.entryAdded', {
       entry: { source: 'network', level: 'error', text: 'Failed to load resource: net::ERR_CONNECTION_REFUSED', url: 'http://127.0.0.1:9/w' }
@@ -212,7 +212,7 @@ describe('CdpLogCollector – failed requests from Network (switch)', () => {
     collector.handle(scope, method, params)
   }
 
-  it('025-AC-038 records HTTP ≥ 400 and failures, skips cancelled and successful requests, drops finished ids', () => {
+  it('records HTTP ≥ 400 and failures, skips cancelled and successful requests, drops finished ids', () => {
     const { collector, buffer } = setup('network')
     send(collector, TOP, 'Network.requestWillBeSent', { requestId: 'a', request: { url: 'https://app.test/500' }, frameId: 'MAIN' })
     send(collector, TOP, 'Network.responseReceived', { requestId: 'a', response: { status: 500, url: 'https://app.test/500' } })

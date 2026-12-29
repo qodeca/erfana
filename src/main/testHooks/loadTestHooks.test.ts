@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The gate into the test hooks (spec 025 solution design § 12, T3): both the
+ * The gate into the test hooks: both the
  * build flag and the run-time lock must be open, and a failed install is
  * logged instead of breaking start-up.
  */

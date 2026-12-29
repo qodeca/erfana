@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Which targets of a corpus file get comments (spec 024 024-NFR-003): up to
+ * Which targets of a corpus file get comments: up to
  * five – the first, the last, and up to three more chosen with a seeded
  * random source so that the file's other block kinds are covered.
  */
 import type { IndexedElement } from '../../../../../shared/htmlComments'
 import type { MdTarget } from '../../../../../shared/markdownComments/mdIndex'
 
-/** Targets per file, at most (024-NFR-003). */
+/** Targets per file, at most. */
 export const TARGETS_PER_FILE = 5
 
 /** A small seeded source of numbers in [0, 1) (mulberry32). */

@@ -37,8 +37,8 @@ function harness(options: { visible?: boolean; answer?: 'never' | 'at-once' } = 
   return { probe, clock, events, pending }
 }
 
-describe('BrowserHangProbe (025-FR-056)', () => {
-  it('025-AC-072 probes the visible tab every second and stays quiet while the page answers', async () => {
+describe('BrowserHangProbe', () => {
+  it('probes the visible tab every second and stays quiet while the page answers', async () => {
     const h = harness({ answer: 'at-once' })
     for (let i = 0; i < 20; i++) {
       h.clock.advance(HANG_PROBE_INTERVAL_VISIBLE_MS)
@@ -48,7 +48,7 @@ describe('BrowserHangProbe (025-FR-056)', () => {
     expect(h.probe.isHung).toBe(false)
   })
 
-  it('025-AC-072 reports "not responding" at exactly 5 s without an answer, not at 4999 ms', () => {
+  it('reports "not responding" at exactly 5 s without an answer, not at 4999 ms', () => {
     const h = harness()
     h.clock.advance(HANG_PROBE_INTERVAL_VISIBLE_MS)
     expect(h.pending).toHaveLength(1)
@@ -63,7 +63,7 @@ describe('BrowserHangProbe (025-FR-056)', () => {
     expect(h.events).toEqual(['hung'])
   })
 
-  it('025-AC-072 Wait closes the notice and it returns after another 5 s if the page still hangs', () => {
+  it('Wait closes the notice and it returns after another 5 s if the page still hangs', () => {
     const h = harness()
     h.clock.advance(HANG_PROBE_INTERVAL_VISIBLE_MS + HANG_THRESHOLD_MS)
     expect(h.events).toEqual(['hung'])
@@ -75,7 +75,7 @@ describe('BrowserHangProbe (025-FR-056)', () => {
     expect(h.events).toEqual(['hung', 'hung'])
   })
 
-  it('025-AC-072 reports the page responsive when the late answer arrives, then probes again', async () => {
+  it('reports the page responsive when the late answer arrives, then probes again', async () => {
     const h = harness()
     h.clock.advance(HANG_PROBE_INTERVAL_VISIBLE_MS + HANG_THRESHOLD_MS)
     h.pending[0].resolve()

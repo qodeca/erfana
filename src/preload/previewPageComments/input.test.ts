@@ -89,7 +89,7 @@ function clickBubble(init: MouseEventInit = {}): void {
 }
 
 describe('the guards', () => {
-  it('J-004 in comment mode every click-family event is stopped in capture; a primary press keeps its default (024-FR-004: a drag selects), contextmenu does not (#530: on macOS it selects the word)', () => {
+  it('J-004 in comment mode every click-family event is stopped in capture; a primary press keeps its default (a drag selects), contextmenu does not (#530: on macOS it selects the word)', () => {
     const page = pageListeners()
     h.state({ mode: true })
     // On text: a primary press keeps its default, so a drag can select words (on a control it does not – L-2 below).

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Fixture servers for the spec 025 built-in browser tests.
+ * Fixture servers for the built-in browser tests.
  *
  * Starts every sample app of `04-acceptance.md` § Test fixtures – the static
  * site, the React 18 and React 19 apps, the staging site and the hostile pages –

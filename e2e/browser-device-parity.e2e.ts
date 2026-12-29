@@ -4,7 +4,7 @@
  * #499 device parity: what a page, its frame, its worker and every request
  * kind report at each width preset, against the parity golden
  * (`fixtures/browser/device-parity.golden.json`, Chrome DevTools' own device
- * mode). Full width proves the rig and Erfana's desktop identity (025-FR-024);
+ * mode). Full width proves the rig and Erfana's desktop identity;
  * Phone and Tablet, portrait and landscape, must equal the golden – including its recorded facts of
  * DevTools' device mode that differ from a phone (no client hints on
  * documents, frames, workers or WebSockets; a worker's empty brand list; a

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Selected words in the DOM (spec 024 024-FR-004): a live range to a range
+ * Selected words in the DOM: a live range to a range
  * in the target's collapsed text, and stored words back to a range.
  */
 import { afterEach, describe, expect, it } from 'vitest'

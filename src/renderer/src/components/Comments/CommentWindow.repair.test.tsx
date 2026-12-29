@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * One comment that turns damaged, or is repaired, while its window is open
- * (comments-v2 OD-05, C-14.5; spec 024 state table S-07, W-03, W-04). Main
+ * (comments-v2 OD-05, C-14.5). Main
  * names a readable comment by a thread key and a damaged one by a block key;
  * the window follows the comment from one to the other, and says "removed"
  * only for a comment that is really gone. In both previews.
@@ -119,7 +119,7 @@ describe.each([
     expectHealthy(props)
   })
 
-  it('S-07 a comment that turns damaged while its window is open shows as damaged, not removed, and keeps the typed reply', async () => {
+  it('a comment that turns damaged while its window is open shows as damaged, not removed, and keeps the typed reply', async () => {
     const user = userEvent.setup()
     const { props, show } = setup({ request: onThread, list: ready(1, { threads: [thread(1)] }) }, markdown)
     await user.type(screen.getByTestId('comment-reply-field'), 'Half a reply')
@@ -155,28 +155,28 @@ describe('CommentWindow – a comment followed between its thread and its damage
     expectHealthy(props)
   })
 
-  it('S-07 a damaged block edited or moved again has a new block key: the window shows it as it is now', () => {
+  it('a damaged block edited or moved again has a new block key: the window shows it as it is now', () => {
     const { show } = setup({})
     show(ready(2, { damaged: [damagedOf(5, 1, { raw: '<!-- edited again -->' })] }))
     expect(screen.queryByTestId('comment-removed')).toBeNull()
     expect(screen.getByTestId('comment-damaged-raw')).toHaveTextContent('<!-- edited again -->')
   })
 
-  it('S-07 while the block it opened on is listed, the window shows only that one of several with the same id', () => {
+  it('while the block it opened on is listed, the window shows only that one of several with the same id', () => {
     const { show } = setup({ list: ready(1, { damaged: [damagedOf(1), damagedOf(2)] }) })
     expect(screen.getAllByTestId('comment-damaged')).toHaveLength(1)
     show(ready(2, { damaged: [damagedOf(1), damagedOf(2)] }))
     expect(screen.getAllByTestId('comment-damaged')).toHaveLength(1)
   })
 
-  it('S-07 a new reply after an outside repair still says Updated (W-03)', () => {
+  it('a new reply after an outside repair still says Updated', () => {
     const { show } = setup({ request: onThread, list: ready(1, { threads: [thread(1)] }) })
     show(ready(2, { damaged: [damagedOf(1)] }))
     show(ready(3, { threads: [thread(1, { rawHash: 'f'.repeat(64), messages: [message(1), message(5)] })] }))
     expect(screen.getByTestId('comment-updated')).toBeInTheDocument()
   })
 
-  it('W-03 an outside change right after this window repaired its own block still says Updated', async () => {
+  it('an outside change right after this window repaired its own block still says Updated', async () => {
     const user = userEvent.setup()
     const { show } = setup({})
     await repair(user)
@@ -185,7 +185,7 @@ describe('CommentWindow – a comment followed between its thread and its damage
     expect(screen.getByTestId('comment-updated')).toBeInTheDocument()
   })
 
-  it('W-03 a refused repair is not this window\'s write: the next outside change says Updated', async () => {
+  it('a refused repair is not this window\'s write: the next outside change says Updated', async () => {
     const user = userEvent.setup()
     const { show } = setup({
       request: onThread,
@@ -200,20 +200,20 @@ describe('CommentWindow – a comment followed between its thread and its damage
     expect(screen.getByTestId('comment-updated')).toBeInTheDocument()
   })
 
-  it('W-04 a comment damaged and then really removed outside Erfana still says removed', () => {
+  it('a comment damaged and then really removed outside Erfana still says removed', () => {
     const { show } = setup({ request: onThread, list: ready(1, { threads: [thread(1)] }) })
     show(ready(2, { damaged: [damagedOf(1)] }))
     show(ready(3, {}))
     expect(screen.getByTestId('comment-removed')).toBeInTheDocument()
   })
 
-  it('W-04 a damaged block with no readable id cannot be followed: gone means removed', () => {
+  it('a damaged block with no readable id cannot be followed: gone means removed', () => {
     const { show } = setup({ list: ready(1, { damaged: [damaged(1)] }) })
     show(ready(2, { threads: [thread(1)] }))
     expect(screen.getByTestId('comment-removed')).toBeInTheDocument()
   })
 
-  it('W-04 deleting the damaged block of a thread the window opened on closes it, never "removed"', async () => {
+  it('deleting the damaged block of a thread the window opened on closes it, never "removed"', async () => {
     const user = userEvent.setup()
     const { props, show } = setup({ request: onThread, list: ready(1, { threads: [thread(1)] }) })
     show(ready(2, { damaged: [damagedOf(1)] }))
@@ -224,7 +224,7 @@ describe('CommentWindow – a comment followed between its thread and its damage
     await waitFor(() => expect(props.onClose).toHaveBeenCalled())
   })
 
-  it('W-04 deleting one of two blocks with the same id closes the window: it does not jump to the other one', async () => {
+  it('deleting one of two blocks with the same id closes the window: it does not jump to the other one', async () => {
     const user = userEvent.setup()
     const { props, show } = setup({ list: ready(1, { damaged: [damagedOf(1), damagedOf(2)] }) })
     await user.click(screen.getByTestId('comment-delete-block'))
@@ -233,7 +233,7 @@ describe('CommentWindow – a comment followed between its thread and its damage
     await waitFor(() => expect(props.onClose).toHaveBeenCalled())
   })
 
-  it('W-10 a repair answered "still saving" clears its banner when it lands', async () => {
+  it('a repair answered "still saving" clears its banner when it lands', async () => {
     const fake = installCommentsBridge()
     try {
       const user = userEvent.setup()

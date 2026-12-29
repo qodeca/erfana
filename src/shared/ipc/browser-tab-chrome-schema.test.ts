@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** Commit 18 payloads of the built-in browser (spec 025, § 8). */
+/** Commit 18 payloads of the built-in browser (§ 8). */
 import { describe, expect, it } from 'vitest'
 import {
   NewTabCommandEventSchema,

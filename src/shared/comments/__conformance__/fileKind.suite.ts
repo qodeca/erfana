@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The shared file-kind suite (spec 024, 024-FR-002, 024-AC-002, 024-FR-012;
- * architecture note 001 § 3 "`.txt` test preview": add, reply, edit,
+ * The shared file-kind suite (architecture note 001 § 3 "`.txt` test preview": add, reply, edit,
  * resolve, reopen, delete, byte identity, refused save).
  *
  * A file kind passes when the shared base – writer, list and save flow –

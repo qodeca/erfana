@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The injectable clock (spec 025 solution design § 12, T1): the timer rules
+ * The injectable clock: the timer rules
  * both test clocks share, the boundary edges the browser modules depend on
  * (499/500 ms, 299/300 ms), and the real clock's pass-through.
  */

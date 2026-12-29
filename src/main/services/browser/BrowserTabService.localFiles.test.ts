@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Opening a local file in a browser tab (spec 025, 025-FR-005 rule 1,
- * 025-FR-010; ADR 0012 option 4): through the served folders, owned by the
+ * Opening a local file in a browser tab: through the served folders, owned by the
  * window, refused for Erfana's own files, released when the tab closes.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'

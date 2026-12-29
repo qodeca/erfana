@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The message box as a strip row: what the window is told, the input guard, and
- * the answers it may send back (025-FR-054, 025-FR-058).
+ * the answers it may send back.
  */
 import { describe, expect, it, vi } from 'vitest'
 
@@ -32,7 +32,7 @@ function setup() {
 }
 
 describe('PageDialogRow', () => {
-  it('025-AC-075 an alert is a row with one answer, a confirm one with two', () => {
+  it('an alert is a row with one answer, a confirm one with two', () => {
     const { contents, clock, events, row } = setup()
     contents.ask('alert', 'Saved')
     expect(events).toEqual([

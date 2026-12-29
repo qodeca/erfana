@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The `file-comment:*` handlers (spec 024 architecture note 001 § 4, § 8 C17,
- * C18): the sender gate before the payload, the strict capped schema, the
+ * The `file-comment:*` handlers: the sender gate before the payload, the strict capped schema, the
  * confinement check on a named path, the sender's own window, the
  * re-validated answer, never a throw – every refusal a code and a reason.
  * `electron`'s `ipcMain` is mocked to capture the handlers.
@@ -139,7 +138,7 @@ describe('file-comment handlers', () => {
   const key = 'k'.repeat(32)
   const BULK = { panelId: PANEL, change: 'resolve', files: [{ fileKey: key, threads: [{ threadKey: key, rawHash: 'a'.repeat(64) }] }] }
 
-  it('024-FR-028 file-comment:bulk reaches the service with the sender\'s window, and names no path', async () => {
+  it('file-comment:bulk reaches the service with the sender\'s window, and names no path', async () => {
     const service = register()
     service.bulk.mockResolvedValue({ ok: true, files: [{ fileKey: key, ok: true, done: 1 }] })
     expect(await invoke(FileCommentChannels.BULK, BULK)).toEqual({ ok: true, files: [{ fileKey: key, ok: true, done: 1 }] })
@@ -154,7 +153,7 @@ describe('file-comment handlers', () => {
     ['a thread named twice', { ...BULK, files: [{ fileKey: key, threads: [BULK.files[0].threads[0], BULK.files[0].threads[0]] }] }],
     ['another change', { ...BULK, change: 'deleteAll' }],
     ['a status', { ...BULK, change: 'resolve', status: 'open' }]
-  ])('024-FR-028 file-comment:bulk refuses %s before the service runs', async (_case, request) => {
+  ])('file-comment:bulk refuses %s before the service runs', async (_case, request) => {
     const service = register()
     expect(await invoke(FileCommentChannels.BULK, request)).toEqual(refused(ErrorCode.COMMENT_WRITE_FAILED, 'bad-request'))
     expect(service.bulk).not.toHaveBeenCalled()
@@ -239,7 +238,7 @@ describe('file-comment handlers', () => {
     expect(service.list).not.toHaveBeenCalled()
   })
 
-  it('024-AC-038 an untrusted sender is refused before the payload is read', async () => {
+  it('an untrusted sender is refused before the payload is read', async () => {
     const service = register({ trusted: false })
     const poisoned = new Proxy({}, { get: () => { throw new Error('payload was read') } })
     for (const channel of Object.values(FileCommentChannels)) {
@@ -254,7 +253,7 @@ describe('file-comment handlers', () => {
     ['an unknown field', { panelId: PANEL, filePath: '/x.txt', extra: 1 }],
     ['an over-long path', { panelId: PANEL, filePath: `/${'a'.repeat(5000)}.txt` }],
     ['the text of the file', { panelId: PANEL, filePath: '/x.txt', bufferText: 'a'.repeat(100) }]
-  ])('024-AC-038 a malformed list (%s) is refused; logs carry issue codes only', async (_name, payload) => {
+  ])('a malformed list (%s) is refused; logs carry issue codes only', async (_name, payload) => {
     const service = register()
     expect(await invoke(FileCommentChannels.LIST, payload)).toEqual(refused(ErrorCode.COMMENT_WRITE_FAILED, 'bad-request'))
     expect(service.list).not.toHaveBeenCalled()
@@ -267,7 +266,7 @@ describe('file-comment handlers', () => {
     ['an add without its draft token', { panelId: PANEL, filePath: '/x.txt', op: 'add', target: { lineStart: 1, lineEnd: 1, tag: 'p', ordinal: 0 }, text: 'x', view: VIEW }],
     ['an add whose target ends before it starts', { panelId: PANEL, filePath: '/x.txt', op: 'add', draftToken: TOKEN, target: { lineStart: 4, lineEnd: 2, tag: 'p', ordinal: 0 }, text: 'x', view: VIEW }],
     ['a blank message', { panelId: PANEL, op: 'reply', fileKey: 'f1', threadKey: 't1', rawHash: HASH, text: '   ' }]
-  ])('024-AC-038 a malformed save (%s) is refused, the comment text never logged', async (_name, payload) => {
+  ])('a malformed save (%s) is refused, the comment text never logged', async (_name, payload) => {
     const service = register()
     expect(await invoke(FileCommentChannels.SAVE, { ...payload })).toEqual(refused(ErrorCode.COMMENT_WRITE_FAILED, 'bad-request'))
     expect(service.save).not.toHaveBeenCalled()
@@ -297,7 +296,7 @@ describe('file-comment handlers', () => {
     )
   })
 
-  it('024-AC-028 024-AC-036 file-comment:release forgets a panel of the sender\'s own window, by panel id only', async () => {
+  it('file-comment:release forgets a panel of the sender\'s own window, by panel id only', async () => {
     const service = register()
     expect(await invoke(FileCommentChannels.RELEASE, { panelId: PANEL })).toEqual({ ok: true, released: true })
     expect(service.release).toHaveBeenCalledWith({ windowId: 7, root, realRoot: root }, PANEL)
@@ -310,13 +309,13 @@ describe('file-comment handlers', () => {
     ['a window id', { panelId: PANEL, windowId: 3 }],
     ['no panel', {}],
     ['an empty panel id', { panelId: '' }]
-  ])('024-AC-028 a malformed release (%s) is refused before the service runs', async (_name, payload) => {
+  ])('a malformed release (%s) is refused before the service runs', async (_name, payload) => {
     const service = register()
     expect(await invoke(FileCommentChannels.RELEASE, payload)).toEqual(refused(ErrorCode.COMMENT_WRITE_FAILED, 'bad-request'))
     expect(service.release).not.toHaveBeenCalled()
   })
 
-  it('024-AC-028 a release from an untrusted sender or with no window never reaches the service', async () => {
+  it('a release from an untrusted sender or with no window never reaches the service', async () => {
     let service = register({ trusted: false })
     expect(await invoke(FileCommentChannels.RELEASE, { panelId: PANEL })).toEqual(refused(ErrorCode.COMMENT_WRITE_FAILED, 'untrusted-sender'))
     expect(service.release).not.toHaveBeenCalled()
@@ -326,7 +325,7 @@ describe('file-comment handlers', () => {
     expect(service.release).not.toHaveBeenCalled()
   })
 
-  it('024-AC-031 openDraft passes the pick on and answers main\'s generated-region refusal with the token', async () => {
+  it('openDraft passes the pick on and answers main\'s generated-region refusal with the token', async () => {
     const service = register()
     const filePath = join(root, 'notes.txt')
     const target = { lineStart: 5, lineEnd: 5, tag: 'p', ordinal: 1 }

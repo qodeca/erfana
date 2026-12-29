@@ -30,7 +30,7 @@ function widthIcons(): Array<{ icon: string | undefined; turned: boolean; hidden
   })
 }
 
-describe('widthMenuItems (025-FR-012)', () => {
+describe('widthMenuItems', () => {
   it('lists the five presets with a separator between Full width and each device, the reason on the device ones, and chooses on action', () => {
     const choose = vi.fn()
     const entries = widthMenuItems('phone', choose)

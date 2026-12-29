@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * C-06: the list job derives "Changed" and "Words changed" from the target as
- * it is now – never written to the file (spec 024 state table S-03, S-04).
+ * it is now – never written to the file.
  * Runs the real Markdown kind and write core in process: add a comment, edit
  * the file as an agent would, list again.
  */
@@ -103,7 +103,7 @@ describe('C-06 derived Changed and Words changed in the list job', () => {
     expect(later.threads[0].change).toBeUndefined()
   })
 
-  it('C-06 a removed target is still Not found (S-05 wins over Changed)', async () => {
+  it('C-06 a removed target is still Not found (wins over Changed)', async () => {
     const commented = await addComment(DOC, 'p')
     const summary = await list(edit(commented, 'We ship by Friday and test on staging.\n', ''))
     expect(summary.threads[0].attached).toBe(false)
@@ -116,7 +116,7 @@ describe('I-14 the new words a preview marks', () => {
   it('I-14 the text between the pair, with what stands around it now', () => {
     expect(nowWordsIn('We ship by Thursday and test.', sel)).toEqual({ exact: 'Thursday', prefix: 'We ship by ', suffix: ' and test.' })
   })
-  it('I-14 no pair, no words to mark (S-04)', () => {
+  it('I-14 no pair, no words to mark', () => {
     expect(nowWordsIn('Release whenever ready.', sel)).toBeUndefined()
   })
   it('I-14 words longer than a selection can be stay unmarked: the list keeps Now for the window', () => {
@@ -146,7 +146,7 @@ describe('C-06 wordsBetween: the unique prefix…suffix pair', () => {
   })
 })
 
-describe('P-F09 a comment on a part with no text survives an agent editing above it (D-65, 024-FR-003)', () => {
+describe('P-F09 a comment on a part with no text survives an agent editing above it (D-65)', () => {
   const ABOVE = 'An agent added this paragraph.\n\nAnd this one, with more to say.\n\n'
   const IMAGE = '![Architecture](docs/arch.png)\n\nThe text after it.\n'
   const DIVIDER = 'Before the rule.\n\n---\n\nAfter the rule.\n'
@@ -177,7 +177,7 @@ describe('P-F09 a comment on a part with no text survives an agent editing above
   })
 })
 
-describe('P-F10 Changed says only what was seen (S-03, D-22)', () => {
+describe('P-F10 Changed says only what was seen', () => {
   const anchorOn = (text: string): { index: MdIndex; target: MdIndex['elements'][number] } => {
     const index = markdownKind.parse(text, 0).index as MdIndex
     return { index, target: index.elements.find(t => t.tag === 'p')! }

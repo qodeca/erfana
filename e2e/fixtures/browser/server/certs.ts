@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The TEST-ONLY certificates of the spec 025 browser fixtures (`../certs/`).
+ * The TEST-ONLY certificates of the browser fixtures (`../certs/`).
  *
  * They are generated on first use by `../certs/generate.sh` and never
  * committed: the required `Secret scan` check runs gitleaks over every ref in

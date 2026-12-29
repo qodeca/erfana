@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `FileCommentService` – the `file-comment:*` family's main half (spec 024
- * architecture note 001 § 4, § 5, § 8 C17, C18), driven over a temporary
+ * `FileCommentService` – the `file-comment:*` family's main half, driven over a temporary
  * project with the test-only paragraph kind, in-process jobs and fake watches.
  */
 import { rm } from 'node:fs/promises'
@@ -81,7 +80,7 @@ describe('list, add, change and delete', () => {
     expect(text).toContain('comment is about the words (when commented): "paragraph"')
   })
 
-  it('024-AC-005: the list places a selection thread with its words, so the preview can mark them; a block comment has none', async () => {
+  it('the list places a selection thread with its words, so the preview can mark them; a block comment has none', async () => {
     await h.listOk('notes.txt')
     await h.add('notes.txt', 3, 'About these words.', { sel: { exact: 'paragraph', prefix: 'Second ', suffix: ' here.' } })
     await h.add('notes.txt', 1, 'About the intro.')
@@ -92,7 +91,7 @@ describe('list, add, change and delete', () => {
   })
 })
 
-describe('024-AC-028 item 4: a draft token is single-use and tied to window, panel and file; thread ops take keys only', () => {
+describe('item 4: a draft token is single-use and tied to window, panel and file; thread ops take keys only', () => {
   const draft = async (windowId = 1, panelId = PANEL, rel = 'notes.txt') => {
     const answer = await h.service.openDraft(h.caller(windowId), { panelId, filePath: h.project.path(rel) })
     if (!answer.ok) throw new Error('no draft')
@@ -156,7 +155,7 @@ describe('024-AC-028 item 4: a draft token is single-use and tied to window, pan
   })
 })
 
-describe('024-AC-028 item 6: file-comment:changed goes only to the owning window; watches are counted, capped and freed', () => {
+describe('item 6: file-comment:changed goes only to the owning window; watches are counted, capped and freed', () => {
   it('a change reaches the windows whose panels listed the file, and no other', async () => {
     await h.project.write('other.txt', DOC)
     await h.listOk('notes.txt', { windowId: 1, panelId: 'a' })
@@ -196,7 +195,7 @@ describe('024-AC-028 item 6: file-comment:changed goes only to the owning window
     expect(h.service.watchCount).toBe(0)
   })
 
-  it('024-AC-036 a released panel is forgotten and its watch freed; another panel on the file keeps the watch', async () => {
+  it('a released panel is forgotten and its watch freed; another panel on the file keeps the watch', async () => {
     await h.listOk('notes.txt', { panelId: 'a' })
     await h.listOk('notes.txt', { panelId: 'b' })
     expect(h.service.release(h.caller(), 'a')).toBe(true)
@@ -209,7 +208,7 @@ describe('024-AC-028 item 6: file-comment:changed goes only to the owning window
     expect(h.service.release(h.caller(), 'b')).toBe(false)
   })
 
-  it('024-AC-028 a release names a panel of the sender\'s window only: the same panel id in another window stays', async () => {
+  it('a release names a panel of the sender\'s window only: the same panel id in another window stays', async () => {
     await h.listOk('notes.txt', { windowId: 1, panelId: PANEL })
     await h.listOk('notes.txt', { windowId: 2, panelId: PANEL })
     expect(h.service.release(h.caller(2), PANEL)).toBe(true)
@@ -218,7 +217,7 @@ describe('024-AC-028 item 6: file-comment:changed goes only to the owning window
     expect(await h.service.openDraft(h.caller(2), { panelId: PANEL, filePath: h.project.path('notes.txt') })).toEqual(NOT_OPEN)
   })
 
-  it('024-AC-036 a release ends the watch, and listing the file again starts a new one', async () => {
+  it('a release ends the watch, and listing the file again starts a new one', async () => {
     for (const name of ['a.txt', 'b.txt']) await h.project.write(name, DOC)
     await h.listOk('a.txt', { panelId: 'a' })
     h.service.release(h.caller(), 'a')

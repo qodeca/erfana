@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Tests for the native-view guard's browser tab kind (spec 025, ADR 0011
+ * Tests for the native-view guard's browser tab kind (ADR 0011
  * decision 2, commit 16): the guard that owns preview show/hide owns browser
  * views the same way, and the two kinds share the active tab and occlusion.
  *

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The driver the shared overlay behaviour suite runs against (spec 024,
- * 024-FR-001; architecture note
- * specs/spec-t3-024-unified-comments/architecture/001-shared-comment-base.md § 2).
+ * The driver the shared overlay behaviour suite runs against (architecture note
  *
  * One comment overlay behaviour, two hosts: the HTML overlay in the sealed page
  * preload and the renderer overlay of the Markdown (and `.txt`) previews. Each
@@ -120,7 +118,7 @@ export interface OverlayDriver {
   readonly host: string
   /**
    * Whether the host draws a floating label at the outline (differences table
-   * D-05: the HTML overlay does; the Markdown host does not – its mode tab
+   * the HTML overlay does; the Markdown host does not – its mode tab
    * names the target). Without one, `labels` and `labelText` are the mode
    * tab's words, and the label-format case skips with `notOwned.floatingLabel`.
    */
@@ -322,15 +320,15 @@ export interface WindowRulesSetup {
   readonly threads?: readonly WindowRulesThread[]
   /** The file cannot be written. */
   readonly readOnly?: boolean
-  /** The file is at its comment limit: replies and resolves work, a new comment does not (F-04). */
+  /** The file is at its comment limit: replies and resolves work, a new comment does not. */
   readonly full?: boolean
   /** Where the window opened: on its target in the preview (icon, underline, pick), or anywhere else (a drawer row, a step key). */
   readonly opened?: 'target' | 'elsewhere'
-  /** The window came from a click in the page with comment mode off: one more key must not write (S-03 – S-05). */
+  /** The window came from a click in the page with comment mode off: one more key must not write. */
   readonly outsideMode?: boolean
 }
 
-/** One thread of the fixture: plain open, Changed (S-03), or Not found (S-05). */
+/** One thread of the fixture: plain open, Changed, or Not found. */
 export type WindowRulesThread = 'open' | 'changed' | 'not-found'
 
 /** What holds focus in the window. `window` is the frame itself, which draws no ring. */
@@ -377,7 +375,7 @@ export interface WindowRulesDriver {
   focused(): WindowFocus
   /** Step to the next comment with the keyboard (Alt+F9). */
   stepByKeys(): Promise<void>
-  /** The shown thread is removed outside Erfana while the window is open (W-04). */
+  /** The shown thread is removed outside Erfana while the window is open. */
   removeShown(): Promise<void>
   /** The window's actions in order: the footer's buttons (#530 slice 7: there is no More actions menu). */
   actions(): Promise<readonly string[]>

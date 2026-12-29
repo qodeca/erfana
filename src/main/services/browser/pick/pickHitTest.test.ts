@@ -23,7 +23,7 @@ describe('PickHitTest', () => {
     expect(await hitTest.atViewPoint({ x: 35, y: 30 })).toEqual({ node: { sessionKey: '', backendNodeId: 5, frameId: 'top' }, viewPoint: { x: 35, y: 30 } })
   })
 
-  it('a point inside an <embed> PDF picks the embed, not the document inside it (025-FR-029, S-2)', async () => {
+  it('a point inside an <embed> PDF picks the embed, not the document inside it', async () => {
     const { page, hitTest } = setup()
     page.addFrame({ frameId: 'PDF', parentId: 'top', session: '', origin: 'https://app.test' })
     page

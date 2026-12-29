@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** What a permission prompt asks and says (spec 025, 025-FR-019). */
+/** What a permission prompt asks and says. */
 import { describe, expect, it } from 'vitest'
 import {
   askerText,
@@ -62,7 +62,7 @@ describe('siteOrigin', () => {
 })
 
 describe('prompt answers and text (design site-prompts.html)', () => {
-  it('025-AC-019 offers Allow once next to Allow for the camera and the microphone only', () => {
+  it('offers Allow once next to Allow for the camera and the microphone only', () => {
     expect(permissionAnswers(['camera'])).toEqual(['block', 'allowOnce', 'allow', 'dismiss'])
     expect(permissionAnswers(['camera', 'microphone'])).toEqual(['block', 'allowOnce', 'allow', 'dismiss'])
     expect(permissionAnswers(['screen'])).toEqual(['block', 'allow', 'dismiss'])
@@ -82,7 +82,7 @@ describe('prompt answers and text (design site-prompts.html)', () => {
     expect(requestPhrase(permissions)).toBe(phrase)
   })
 
-  it('025-AC-019 names both origins when a frame asks, asker first', () => {
+  it('names both origins when a frame asks, asker first', () => {
     expect(askerText('maps.example.net', null)).toBe('maps.example.net')
     expect(permissionPromptText('maps.example.net', 'harbour-garden.org', ['location'])).toBe(
       'maps.example.net, inside harbour-garden.org, wants to know your location'

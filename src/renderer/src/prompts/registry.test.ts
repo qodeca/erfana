@@ -35,7 +35,7 @@ describe('Template Registry', () => {
       expect(ids).toContain('editor-ask')
       expect(ids).toContain('editor-visualize')
       expect(ids).toContain('editor-prompt')
-      // Built-in browser prompts (spec 025)
+      // Built-in browser prompts
       expect(ids).toContain('browser-explain')
       expect(ids).toContain('browser-ask')
       expect(ids).toContain('browser-change')

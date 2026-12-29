@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The page-feature `browser-tab:*` handlers of commit 12h (spec 025, § 8):
+ * The page-feature `browser-tab:*` handlers of commit 12h (§ 8):
  * trust and payload checks, tab ownership by the sender's window, and
  * answers that never throw.
  */
@@ -60,7 +60,7 @@ describe('browser-tab page handlers', () => {
     expect(removed.sort()).toEqual([...BROWSER_TAB_PAGE_CHANNELS].sort())
   })
 
-  it('025-AC-008 passes find, stopFind, zoom and widthPreset to the owned tab', () => {
+  it('passes find, stopFind, zoom and widthPreset to the owned tab', () => {
     invoke('browser-tab:find', { tabId: TAB, text: 'needle', forward: false, findNext: true })
     expect(page.find).toHaveBeenCalledWith('needle', false, true)
     invoke('browser-tab:stopFind', { tabId: TAB })
@@ -93,7 +93,7 @@ describe('browser-tab page handlers', () => {
     expect(() => invoke('browser-tab:zoom', { tabId: TAB, step: 'in' })).not.toThrow()
   })
 
-  it('025-AC-023 clears the ticked kinds only, and refuses nothing ticked', async () => {
+  it('clears the ticked kinds only, and refuses nothing ticked', async () => {
     const answer = await invoke('browser-tab:clearData', {
       categories: { cookies: true, cache: false, permissions: true, credentials: false, captures: true }
     })
@@ -109,7 +109,7 @@ describe('browser-tab page handlers', () => {
     })
   })
 
-  it('025-AC-023 forgets for a trusted sender only, and never throws', async () => {
+  it('forgets for a trusted sender only, and never throws', async () => {
     expect(await invoke('browser-tab:forget', {})).toEqual({ deleted: 'deleted' })
     trusted = false
     expect(await invoke('browser-tab:forget', {})).toEqual({ error: 'Request refused', path: null })
@@ -118,7 +118,7 @@ describe('browser-tab page handlers', () => {
     expect(await invoke('browser-tab:forget', {})).toEqual({ error: "The project's browser data could not be forgotten", path: null })
   })
 
-  it('025-AC-078 suggests from the open project\'s history, and nothing without one', async () => {
+  it('suggests from the open project\'s history, and nothing without one', async () => {
     expect(await invoke('browser-tab:suggest', { prefix: 'app' })).toEqual({ rows: [{ url: 'http://app.test/' }] })
     expect(pages.suggest).toHaveBeenCalledWith('/p', true, 'app')
     project = null
@@ -129,7 +129,7 @@ describe('browser-tab page handlers', () => {
     expect(await invoke('browser-tab:suggest', { prefix: '' })).toEqual({ rows: [] })
   })
 
-  it('logs the request at debug with the row count only, and a failure by error name (025-FR-064)', async () => {
+  it('logs the request at debug with the row count only, and a failure by error name', async () => {
     await invoke('browser-tab:suggest', { prefix: 'secret-typed' })
     expect(logger.debug).toHaveBeenCalledWith('Browser suggestions request started', {})
     expect(logger.debug).toHaveBeenCalledWith('Browser suggestions request answered', expect.objectContaining({ rows: 1 }))
@@ -143,7 +143,7 @@ describe('browser-tab page handlers', () => {
   })
 })
 
-describe('browser-tab:pageClipboard (025-FR-009, S-17)', () => {
+describe('browser-tab:pageClipboard', () => {
   function withClipboard(isPageWritten: () => Promise<boolean>): void {
     registerBrowserTabPageHandlers({
       tabs: tabs as never,

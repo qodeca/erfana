@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The comment parse worker's entry (docs/designs/comments/html-preview-comments.md
- * §19 R3-12; spec 024 architecture note 001 § 8 C22),
+ * §19 R3-12),
  * `src/main/services/workers/comment-parse.worker.ts`: loaded in a thread whose
  * `workerData` names its role, the module starts answering on `parentPort` by
  * itself, with every file kind's jobs registered and frozen.

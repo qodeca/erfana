@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Pick mode end to end (spec 025): 025-AC-025 (on, off, what the page gets),
- * 025-AC-026 (the outline and its label) and 025-AC-081 (the violet label
+ * Pick mode end to end: on, off, what the page gets,
+ * the outline and its label and the violet label
  * and the frame; #530 moved Select mode's words from the status bar to the
- * violet label above the page, and dropped the "Page paused" chip).
+ * violet label above the page, and dropped the "Page paused" chip.
  *
  * Erfana's controls are driven through its DOM (`PickFlow`); the page's
- * pointer and keys through main-side `webContents.sendInputEvent` (S-27).
+ * pointer and keys through main-side `webContents.sendInputEvent`.
  * Notes are timed by a recorder that stamps every change of the violet label,
  * so a 4 s note is measured from when it showed to when it went – no sleep.
  * Condition-based waits only.
@@ -45,7 +45,7 @@ function expectNoteDuration(actual: number, ms: number): void {
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page', () => {
+test.describe('pick mode starts, stops and keeps clicks from the page', () => {
   test('Ctrl/Cmd+E starts pick mode after an address-bar load; a click selects without firing the button, its bubble opens the menu; Esc clears the selection, then Esc and the button each end it', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -116,7 +116,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
   }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     // The mouse never moves over this page. Nothing in it has focus, so the start target is the first element in
-    // view, in reading order (025-FR-027) – whatever the window size, even when the view's centre is a gap.
+    // view, in reading order – whatever the window size, even when the view's centre is a gap.
     await flow.load(browserServers.sites.static.url('/events.html'), { pointer: false })
     await flow.eval('window.__fixture.clear(); 0')
     await flow.pickButton.click()
@@ -327,7 +327,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
     // Sentinel: leave pick mode and click the page; that click is logged, and nothing before it was. Back to the top
     // first – how far one wheel step scrolls differs by platform (on macOS it takes the label off the top); a scroll
     // is only counted by the fixture, never logged. The Select row above the page went, so page clicks are dropped
-    // for the click guard (025-FR-047): pass it.
+    // for the click guard: pass it.
     await flow.pickButton.click()
     await flow.waitForActive(false)
     await flow.eval('window.scrollTo(0, 0); 0')
@@ -341,7 +341,7 @@ test.describe('025-AC-025 pick mode starts, stops and keeps clicks from the page
   })
 })
 
-test.describe('025-AC-026 the outline and its label', () => {
+test.describe('the outline and its label', () => {
   test('each hovered element is outlined and named in the violet label; the page sees no mutation and no layout change', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -399,7 +399,7 @@ test.describe('025-AC-026 the outline and its label', () => {
     expect([...longText].length).toBeLessThanOrEqual(40)
     expect('div.alpha-component-wrapper.beta-layout-container.gamma-visual-style'.startsWith(longText.replace(/…$/, ''))).toBe(true)
 
-    // One check of the live outline (S-1, #507) on div#outer. The tab is at zoom 100 %, so CSS px = DIP.
+    // One check of the live outline (#507) on div#outer. The tab is at zoom 100 %, so CSS px = DIP.
     const outer = await flow.rect('#outer')
     await hoverAt('#outer', 'div#outer ', { dx: 4, dy: 4 })
     const tokens = await windowWithTestProject.evaluate(() => {
@@ -467,8 +467,8 @@ async function closeFirstTurnOnToasts(flow: PickFlow, window: Page): Promise<voi
 }
 
 // The violet label measures its fit and drops or shortens whole items (#530), so it shows whole at every width.
-test.describe('the violet label and the frame (025-AC-081, #530)', () => {
-  test('025-AC-081 Select mode shows the solid frame, the default cursor over the top document only and the violet label, whole at 400px and 360px; the tooltip names the shortcut', async ({
+test.describe('the violet label and the frame (#530)', () => {
+  test('Select mode shows the solid frame, the default cursor over the top document only and the violet label, whole at 400px and 360px; the tooltip names the shortcut', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -476,7 +476,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     await flow.load(browserServers.sites.static.url('/frames.html'), { pointer: false })
     await closeFirstTurnOnToasts(flow, windowWithTestProject)
-    // The tooltip's text: drawn by the app tooltip on focus and hover (025-AC-065, #530), never a native title.
+    // The tooltip's text: drawn by the app tooltip on focus and hover (#530), never a native title.
     await expect(flow.pickButton).not.toHaveAttribute('title')
     await expect(flow.pickButton).toHaveAttribute('data-tip', toggleTooltip(PICK_KEY_LABEL))
     await flow.pickButton.click()
@@ -488,7 +488,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
     // The cursor is the default arrow over the top document in Select mode (design: Select mode, Flows – a pointer
     // over a page that may set its own cursors), never the page's own.
     await (await flow.panel.page()).waitFor(`getComputedStyle(document.body).cursor === 'default'`, 'default cursor over the top document')
-    // Inside a frame the page's own cursor stays (S-11).
+    // Inside a frame the page's own cursor stays.
     expect(await flow.eval<string>(`getComputedStyle(document.getElementById('same-origin').contentDocument.body).cursor`)).not.toBe('default')
 
     for (const width of [400, 360]) {
@@ -498,7 +498,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
     }
   })
 
-  test('025-AC-081 at a 360px tab the first clause shows whole, neither clipped nor wrapped', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+  test('at a 360px tab the first clause shows whole, neither clipped nor wrapped', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     await flow.load(browserServers.sites.static.url('/elements.html'), { pointer: false })
     await closeFirstTurnOnToasts(flow, windowWithTestProject)
@@ -518,7 +518,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
   } as const
   for (const width of [400, 480] as const) {
     for (const place of ['menu', 'dialog', 'outMenuClosed'] as const) {
-      test(`025-AC-081 at a ${width}px tab the ${place} first clause ${place === 'dialog' ? 'is gone (QG M7)' : 'shows whole, neither clipped nor wrapped'}`, async ({
+      test(`at a${width}px tab the ${place} first clause ${place === 'dialog' ? 'is gone (QG M7)' : 'shows whole, neither clipped nor wrapped'}`, async ({
         appWithTestProject,
         windowWithTestProject,
         browserServers
@@ -554,7 +554,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
   }
 
   for (const run of ['address bar', 'menu', 'dialog', 'terminal'] as const) {
-    test(`025-AC-081 from page focus in pick mode, focus moving to the ${run} gives its own banner`, async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
+    test(`from page focus in pick mode, focus moving to the${run} gives its own banner`, async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
       const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
       const terminal = new TerminalPage(windowWithTestProject)
       if (run === 'terminal') await terminal.open()
@@ -589,7 +589,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
     })
   }
 
-  test('025-AC-081 a second-Ctrl/Cmd+E pick pauses the page under the menu – the label says Esc closes the menu, one label, no "Page paused" (#530); Esc closes the menu while the frame and the label stay', async ({
+  test('a second-Ctrl/Cmd+E pick pauses the page under the menu – the label says Esc closes the menu, one label, no "Page paused" (#530); Esc closes the menu while the frame and the label stay', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -610,7 +610,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
     await flow.expectLabel(/^Select mode · .* · Esc to leave$/)
   })
 
-  test('025-AC-081 focus leaving with the menu open says to click the page to continue; the modal dialog keeps focus', async ({
+  test('focus leaving with the menu open says to click the page to continue; the modal dialog keeps focus', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -639,7 +639,7 @@ test.describe('the violet label and the frame (025-AC-081, #530)', () => {
     await flow.expectLabel(NO_LABEL)
   })
 
-  test('025-AC-081 closing the window with the menu open over a paused page leaves no frame, banner or freeze once the project reopens', async ({
+  test('closing the window with the menu open over a paused page leaves no frame, banner or freeze once the project reopens', async ({
     userDataDir,
     homeDir,
     testProject,

@@ -62,7 +62,7 @@ describe('matchSelectModeKey', () => {
 describe("agrees with browserKeys' pick binding", () => {
   const toBrowser = (i: SelectModeKeyInput): BrowserKeyInput => ({ ...i })
 
-  // Every Cmd/Ctrl+E case of browserKeys.test.ts (025-AC-014 table and the AZERTY case), plus this file's edges.
+  // Every Cmd/Ctrl+E case of browserKeys.test.ts, plus this file's edges.
   const cases: readonly SelectModeKeyInput[] = [
     press('e', 'KeyE', CMD),
     press('e', 'KeyE', CTRL),

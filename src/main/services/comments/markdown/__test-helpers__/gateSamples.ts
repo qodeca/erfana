@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Writes the Claude Code gate samples (spec 024 024-FR-016, 024-NFR-004)
+ * Writes the Claude Code gate samples
  * with Erfana's real writer: the Markdown kind's job table and the shared
  * write core (`runWriteJob`), on bytes, exactly as a save from the Markdown
  * Preview does – pick, slots, render check, verifying re-parse – with the

@@ -25,7 +25,7 @@ const OWNERS: Record<string, { id: number; tag: string }> = {
   INNER: { id: 21, tag: 'EMBED' }
 }
 
-describe('PickEmbedHost (025-FR-029, S-2)', () => {
+describe('PickEmbedHost', () => {
   let cdp: FakePickCdp
   let host: PickEmbedHost
 

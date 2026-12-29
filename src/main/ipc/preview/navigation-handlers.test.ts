@@ -287,7 +287,7 @@ describe('preview:navigate — the gate (RX8), through the handler', () => {
     expect(g.view.navigate).not.toHaveBeenCalled()
   })
 
-  it('moves to a page in a dot folder, like any other page (026-FR-001)', async () => {
+  it('moves to a page in a dot folder, like any other page', async () => {
     const g = makeGate()
 
     await expect(g.open('commit', '.private/page.html')).resolves.toMatchObject({ ok: true })

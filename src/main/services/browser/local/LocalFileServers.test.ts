@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The served local folders of the process (spec 025, 025-FR-005 rule 1,
- * 025-FR-010; ADR 0012 option 4): which file opens, one server per project
+ * The served local folders of the process: which file opens, one server per project
  * per folder, the arms, the request gate, the address shown and when servers
  * close. Files are real; servers are fakes except where a test says so.
  */

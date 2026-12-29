@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One corpus file through Erfana's writer (spec 024 024-NFR-003,
- * 024-AC-026): the write jobs the parse worker runs (`runWriteJob` with the
+ * One corpus file through Erfana's writer: the write jobs the parse worker runs (`runWriteJob` with the
  * file's kind), on the calling thread, on the file's bytes – then main's
  * own steps: `isSafeInsert` on the block bytes and `assembleSplice` from the
  * bytes read. Nothing is written to disk.

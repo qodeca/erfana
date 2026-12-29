@@ -84,12 +84,12 @@ describe('buildDraft', () => {
     expect(gone).toEqual({ ok: false, code: ErrorCode.COMMENT_FILE_GONE, reason: 'missing' })
   })
 
-  it('M-05 a file that cannot take comments says why, as the reason the menu names (git conflict markers)', async () => {
+  it('a file that cannot take comments says why, as the reason the menu names (git conflict markers)', async () => {
     const conflicted = PAGE.replace('  <main>', '<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n  <main>')
     expect(await draftFor('index.html', conflicted, 'button')).toEqual({ ok: false, code: ErrorCode.COMMENT_FILE_CONFLICTED, reason: 'conflict-markers' })
   })
 
-  it('024-AC-035 M-05 F-04 a page already at 500 comments gives no draft, with the "500 comments" reason; one below still does', async () => {
+  it('a page already at 500 comments gives no draft, with the "500 comments" reason; one below still does', async () => {
     const blocks = (count: number): string =>
       Array.from({ length: count }, (_, i) => {
         const block = serializeBlock(makeComment({ id: fixedId('c-', i + 1) }), { indent: '', eol: '\n' })
@@ -184,7 +184,7 @@ describe('buildDraft', () => {
     expect(built).toEqual({ ok: false, code: ErrorCode.COMMENT_TARGET_MOVED, reason: 'target-moved' })
   })
 
-  it('M-08 a runtime path over its cap opens no draft, names no error code, and says the part cannot hold a comment', async () => {
+  it('a runtime path over its cap opens no draft, names no error code, and says the part cannot hold a comment', async () => {
     const built = await draftFor('index.html', PAGE, 'p', {
       runtime: { path: Array.from({ length: 200 }, () => 'span:nth-of-type(1)').join(' > '), tag: 'span' }
     })

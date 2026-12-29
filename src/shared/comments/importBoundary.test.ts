@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The shared comment base never depends on an HTML-only folder
- * (spec 024, 024-FR-001, 024-AC-001; architecture note 001 § 1, § 8 C22).
+ * (architecture note 001 § 1, § 8 C22).
  *
  * Every source file under the three shared comment folders is read, its
  * imports listed by TypeScript's own pre-processor (static imports,
@@ -28,7 +28,7 @@ import { describe, expect, it } from 'vitest'
 
 const REPO = resolve(__dirname, '../../..')
 
-/** The shared base (024-FR-001). */
+/** The shared base. */
 const SHARED_FOLDERS = [
   'src/shared/comments',
   'src/main/services/comments',
@@ -92,7 +92,7 @@ describe('shared comment import boundary', () => {
   const files = SHARED_FOLDERS.flatMap(folder => sources(join(REPO, folder)))
   const found = files.flatMap(htmlOnlyImports)
 
-  it('024-AC-001 shared comment folders never import an HTML-only folder', () => {
+  it('shared comment folders never import an HTML-only folder', () => {
     expect(found.filter(edge => !PENDING.has(edge))).toEqual([])
   })
 

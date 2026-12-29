@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+// Tests and specs have no connection (SDLC.md § Steps of a change): a spec is
+// a start plan that goes out of date. No test file names a spec ID or a file
+// under specs/. Fixture data is left out: its bytes are locked.
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const SELF = 'scripts/no-spec-links.test.mjs'
+const TEST_FILE = /\.(?:test|e2e|guide|bench)\.\w+$|^e2e\/(?!fixtures\/).*\.ts$|\/__(?:test-helpers|conformance)__\/|^(?:vitest|playwright)[\w.]*config\.ts$/
+const SPEC_LINK = /\b0\d\d-(?:AC|FR|NFR|BR|UC)-\d+|\bspecs\/spec-/
+
+/** `line: text` of each line that names a spec ID or a spec file. */
+export function specLinks(text) {
+  return text.split('\n').flatMap((line, i) => (SPEC_LINK.test(line) ? [`${i + 1}: ${line.trim()}`] : []))
+}
+
+describe('tests and specs', () => {
+  it('no test file names a spec', () => {
+    const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })
+      .split('\n')
+      .filter(f => TEST_FILE.test(f) && f !== SELF && existsSync(path.join(ROOT, f)))
+    expect(files.length).toBeGreaterThan(1000)
+    expect(files.flatMap(f => specLinks(readFileSync(path.join(ROOT, f), 'utf8')).map(hit => `${f}:${hit}`))).toEqual([])
+  })
+
+  it('finds an ID and a path, and leaves other numbers alone', () => {
+    expect(specLinks("it('025-AC-046 x')\n// see specs/spec-t4-025-x/a.md\n// 2025-10-03, ADR 0011")).toHaveLength(2)
+  })
+})

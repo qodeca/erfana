@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `BrowserTabInput.attachPick` (spec 025 commit 14): the pick pipeline
+ * `BrowserTabInput.attachPick`: the pick pipeline
  * attached after construction gets pick mode, Up and Down and every capture
  * effect.
  */
@@ -198,7 +198,7 @@ describe('BrowserTabInput.attachPick', () => {
     ['Enter', keyDown('Enter')],
     ['Shift+F10', keyDown('F10', ['shift'])],
     ['the Menu key', keyDown('ContextMenu')]
-  ])('%s within the double-press interval after a send starts nothing (025-FR-049)', (_name, press) => {
+  ])('%s within the double-press interval after a send starts nothing', (_name, press) => {
     const input = make()
     input.attachPick(pick)
     loadAndFocus()

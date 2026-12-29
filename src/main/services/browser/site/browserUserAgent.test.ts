@@ -16,7 +16,7 @@ import { DEVICE_PROFILES } from '../../../../shared/browser/deviceProfiles'
 
 const MAC_ARM: UserAgentFacts = { platform: 'darwin', chromeVersion: '152.0.7977.167', arch: 'arm64', systemVersion: '27.2.0' }
 
-describe('browserUserAgentOverride (025-FR-024)', () => {
+describe('browserUserAgentOverride', () => {
   it('matches what Electron 44.9.3 itself reports on macOS arm64 (probe 2026-11-03)', () => {
     // navigator.userAgentData.brands and getHighEntropyValues() of a page in a
     // plain Electron 44.9.3 session on macOS 27.2.0, Apple silicon.
@@ -104,7 +104,7 @@ describe('currentBrowserUserAgentOverride', () => {
 })
 
 describe('presentedIdentity (#499)', () => {
-  it('desktop is the 025-FR-024 identity itself', () => {
+  it('desktop is the identity itself', () => {
     expect(jsonEqual(presentedIdentity('desktop'), currentBrowserUserAgentOverride())).toBe(true)
     expect(presentedIdentity('desktop')).toBe(currentBrowserUserAgentOverride())
   })

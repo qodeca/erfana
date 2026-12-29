@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Pick and send as the user does it, end to end (spec 025, 025-AC-032,
- * 025-AC-060, 025-AC-063, 025-AC-064, 025-AC-066, 025-AC-070, 025-AC-077):
+ * Pick and send as the user does it, end to end:
  * a browser tab opened with **New browser tab**, Erfana's terminal panel
  * running a program the test chose – the stub agent
  * (`fixtures/browser/stub-agent.cjs`, which records every byte it receives),
@@ -228,7 +227,7 @@ export class BrowserSendUi {
   }
 
   /**
-   * Enter or a click confirms only once the click guard is over (025-FR-047, S-29): a change that moved the
+   * Enter or a click confirms only once the click guard is over: a change that moved the
    * page view – a landscape preset centres it, so applying one moves it down – arms the guard for 500 ms. A
    * click also counts as the second press of a double-click for the double-click interval after the click
    * that confirmed the last pick (`ignoreClicksUntil`), and a key confirm counts as the rest of a double press for
@@ -430,7 +429,7 @@ export class BrowserSendUi {
    * `terminal:sendPrompt` handler answers `{ outcome: 'failed' }` once, as it
    * does when its paste write fails, and passes every later send through.
    * Stands in for a terminal that fails after the capture files were written
-   * (025-FR-046). Since #530 the paste and Enter are main's own writes, so
+   *. Since #530 the paste and Enter are main's own writes, so
    * the `terminal:write` channel never sees a prompt.
    */
   async failNextTerminalPaste(): Promise<void> {

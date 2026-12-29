@@ -90,7 +90,7 @@ describe('CommentDrawer', () => {
       expect(within(rows()[1]).getByTestId('comment-drawer-tag')).toHaveTextContent('Hidden right now')
     })
 
-    it('P-F19 K-17 D-03 a row reads in plain words; the code is on hover only, and is never spoken', () => {
+    it('P-F19 K-17 a row reads in plain words; the code is on hover only, and is never spoken', () => {
       setup()
       const row = rows()[0]
       expect(row).toHaveTextContent(/Section · line \d+/)
@@ -421,11 +421,11 @@ describe('CommentDrawer', () => {
 
   // comments-v2 R-10 (C-13), approved 2026-10-29: Enter opens the thread, like a click; arrow keys only reveal;
   // only the active row keeps its Open. Default list's Open filter: t1, t2 (not visible now), t4 (not found).
-  describe('024-AC-019 C-13 R-10 drawer keys', () => {
+  describe('C-13 R-10 drawer keys', () => {
     const mains = () => screen.getAllByTestId('comment-drawer-row-main')
     const opens = () => screen.queryAllByTestId('comment-drawer-row-open')
 
-    it('024-AC-019 C-13 (HTML) R-10 Enter on a row opens the thread, like a click, and reveals nothing', async () => {
+    it('C-13 (HTML) R-10 Enter on a row opens the thread, like a click, and reveals nothing', async () => {
       const user = userEvent.setup()
       const { props } = setup()
       mains()[0].focus()
@@ -438,7 +438,7 @@ describe('CommentDrawer', () => {
       expect(mains()[0]).toHaveFocus()
     })
 
-    it('024-AC-019 C-13 (HTML) R-10 arrow keys, Home and End move the active row and only reveal it; a not-found row only moves', async () => {
+    it('C-13 (HTML) R-10 arrow keys, Home and End move the active row and only reveal it; a not-found row only moves', async () => {
       const user = userEvent.setup()
       const { props } = setup()
       mains()[0].focus()
@@ -465,7 +465,7 @@ describe('CommentDrawer', () => {
       expect(props.onOpenInSource).not.toHaveBeenCalled()
     })
 
-    it('024-AC-019 C-13 (HTML) R-10 only the active row keeps its Open, and Open follows the active row', async () => {
+    it('C-13 (HTML) R-10 only the active row keeps its Open, and Open follows the active row', async () => {
       const user = userEvent.setup()
       const { props } = setup()
       expect(opens()).toHaveLength(1)
@@ -485,7 +485,7 @@ describe('CommentDrawer', () => {
       expect(within(rows()[2]).getByTestId('comment-drawer-row-open')).toBeVisible()
     })
 
-    it('024-AC-019 C-13 (HTML) R-10 in a full-width drawer the arrow keys only move – a reveal there closes the sheet', async () => {
+    it('C-13 (HTML) R-10 in a full-width drawer the arrow keys only move – a reveal there closes the sheet', async () => {
       const user = userEvent.setup()
       const { props } = setup({ full: true })
       mains()[0].focus()
@@ -496,7 +496,7 @@ describe('CommentDrawer', () => {
       expect(props.onOpen).toHaveBeenCalledWith(expect.objectContaining({ threadKey: 't2' }))
     })
 
-    it('024-AC-019 C-13 (Markdown) R-10 Enter opens the thread and the arrow keys only reveal, in the Markdown drawer too', async () => {
+    it('C-13 (Markdown) R-10 Enter opens the thread and the arrow keys only reveal, in the Markdown drawer too', async () => {
       const user = userEvent.setup()
       const { props, unmount } = setup({
         list: ready([
@@ -525,7 +525,7 @@ describe('CommentDrawer', () => {
     })
   })
 
-  it('024-AC-007 D-32 C-06 P-F10 the HTML drawer says what Changed notices; the Markdown drawer does not', () => {
+  it('D-32 C-06 P-F10 the HTML drawer says what Changed notices; the Markdown drawer does not', () => {
     const { props, unmount } = setup()
     expect(screen.getByText(COMMENT_LIST_COPY.changeLimit)).toBeInTheDocument()
     unmount()

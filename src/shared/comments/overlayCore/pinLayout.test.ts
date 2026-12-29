@@ -29,7 +29,7 @@ function stack(elements: readonly Box[], size: number = PIN_BOX_PX): Array<Box |
 }
 
 describe('pinLayout (shared overlay core)', () => {
-  it('024-AC-001 C-17 pinLayout keeps the v0.23.1 pin constants, but steps 24 + 2 px and caps a crowded spot at 3', () => {
+  it('C-17 pinLayout keeps the v0.23.1 pin constants, but steps 24 + 2 px and caps a crowded spot at 3', () => {
     expect({ PIN_BOX_PX, PIN_TIP, PIN_TIP_OFFSET_PX, PIN_EDGE_INSET_PX, PIN_STEP_PX, PIN_MAX_STEPS, PIN_ROW_CAP }).toEqual({
       PIN_BOX_PX: 24,
       PIN_TIP: { x: 2, y: 22 },
@@ -41,7 +41,7 @@ describe('pinLayout (shared overlay core)', () => {
     })
   })
 
-  it('024-AC-001 pinLayout puts the tail tip 4 px outward from the top-right corner', () => {
+  it('pinLayout puts the tail tip 4 px outward from the top-right corner', () => {
     // Tip at (300 + 4, 100 - 4); the tip sits at (2, 22) inside the 24 px box.
     expect(placePin({ left: 100, top: 100, width: 200, height: 50 }, [], VIEWPORT)).toEqual({
       left: 302,
@@ -51,13 +51,13 @@ describe('pinLayout (shared overlay core)', () => {
     })
   })
 
-  it('024-AC-001 pinLayout draws nothing for an element wholly off screen', () => {
+  it('pinLayout draws nothing for an element wholly off screen', () => {
     expect(placePin({ left: 100, top: 900, width: 50, height: 50 }, [], VIEWPORT)).toBeNull()
     expect(placePin({ left: -60, top: 10, width: 50, height: 50 }, [], VIEWPORT)).toBeNull()
     expect(placePin({ left: 10, top: 10, width: 0, height: 50 }, [], VIEWPORT)).toBeNull()
   })
 
-  it('024-AC-001 pinLayout clamps a pin inside each viewport edge by the inset', () => {
+  it('pinLayout clamps a pin inside each viewport edge by the inset', () => {
     // Full width: the tip would sit past the right edge.
     expect(placePin({ left: 0, top: 100, width: 1000, height: 50 }, [], VIEWPORT)?.left).toBe(1000 - 24 - PIN_EDGE_INSET_PX)
     // At the top: the pin would sit above the viewport.
@@ -73,7 +73,7 @@ describe('pinLayout (shared overlay core)', () => {
     })
   })
 
-  it('024-AC-001 pinLayout steps and caps a stack like the preload', () => {
+  it('pinLayout steps and caps a stack like the preload', () => {
     const element = { left: 100, top: 100, width: 200, height: 50 }
     const lefts = stack(Array.from({ length: PIN_MAX_STEPS + 3 }, () => element)).map(box => box?.left)
     const steps = Array.from({ length: PIN_MAX_STEPS + 1 }, (_, i) => 302 - i * PIN_STEP_PX)
@@ -92,12 +92,12 @@ describe('pinLayout (shared overlay core)', () => {
     expect(first.left - (second.left + second.width)).toBe(2)
   })
 
-  it('024-AC-001 pinLayout never steps past the left inset', () => {
+  it('pinLayout never steps past the left inset', () => {
     const element = { left: 0, top: 100, width: 20, height: 50 }
     expect(stack([element, element]).map(box => box?.left)).toEqual([22, 22])
   })
 
-  it('024-AC-001 C-17 pinLayout steps only for pins of its own row, judged on hit boxes', () => {
+  it('C-17 pinLayout steps only for pins of its own row, judged on hit boxes', () => {
     const below = { left: 100, top: 200, width: 200, height: 50 }
     const above = { left: 100, top: 100, width: 200, height: 50 }
     // 100 px apart: different rows, so both keep their corner.
@@ -110,7 +110,7 @@ describe('pinLayout (shared overlay core)', () => {
     expect(stack([above, { ...above, top: 124 }]).map(box => box?.left)).toEqual([302, 302])
   })
 
-  it('024-AC-001 pinLayout scales the tip and the step with the pin size, not the inset', () => {
+  it('pinLayout scales the tip and the step with the pin size, not the inset', () => {
     const element = { left: 100, top: 100, width: 200, height: 50 }
     const [first, second] = stack([element, element], 48) as Box[]
     // Tip at (304, 96); the tip sits at (4, 44) inside a 48 px box.
@@ -124,7 +124,7 @@ describe('pinLayout (shared overlay core)', () => {
     })
   })
 
-  it('024-AC-001 pinLayout clips a box to the viewport, or to nothing', () => {
+  it('pinLayout clips a box to the viewport, or to nothing', () => {
     expect(clipToViewport({ left: -10, top: 500, width: 100, height: 400 }, VIEWPORT)).toEqual({
       left: 0,
       top: 500,
@@ -161,7 +161,7 @@ describe('pinLayout (shared overlay core)', () => {
     expect(layoutPins([], VIEWPORT)).toEqual([])
   })
 
-  it('024-AC-001 pinLayout counts touching boxes as apart', () => {
+  it('pinLayout counts touching boxes as apart', () => {
     const box = { left: 0, top: 0, width: 10, height: 10 }
     expect(overlaps(box, { left: 9, top: 9, width: 5, height: 5 })).toBe(true)
     expect(overlaps(box, { left: 10, top: 0, width: 5, height: 5 })).toBe(false)

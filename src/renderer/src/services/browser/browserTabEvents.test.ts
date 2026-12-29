@@ -127,7 +127,7 @@ describe('mountBrowserTabEvents', () => {
     emit('notice', { tabId: null, kind: 'localAddressSeen', text: 'http://localhost:5173/' })
     emit('notice', { tabId: null, kind: 'downloadDone', text: 'file.zip' })
     expect(useBrowserTabStore.getState().localAddresses).toEqual(['http://localhost:5173/'])
-    // A download notice becomes a toast (025-FR-020, browserDownloadNotices.ts).
+    // A download notice becomes a toast (browserDownloadNotices.ts).
     emit('notice', {
       tabId: null,
       kind: 'downloadFailed',

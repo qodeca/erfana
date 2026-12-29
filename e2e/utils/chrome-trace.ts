@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Chromium performance traces for the `bench` project (spec 025 benches,
- * 025-AC-049 and 025-AC-050): record a trace over Playwright's CDP session,
+ * Chromium performance traces for the `bench` project: record a trace over Playwright's CDP session,
  * then read when an input event happened and when the first frame that
  * contains a given main-thread change was displayed.
  *

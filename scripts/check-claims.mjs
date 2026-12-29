@@ -19,6 +19,9 @@
  *   label still fails, because the page has to change with it;
  * - an `app` entry names an e2e test that does not exist.
  *
+ * A `source` under `specs/` is refused: a spec is a start plan that goes out
+ * of date, so it proves nothing and must not fail a required check.
+ *
  * Entries with status "removed" record a claim taken off a page; they are kept
  * as history and not checked. The `reviewed` map names pages that were read and
  * hold no current-state claim (a proposal, an index, a dated record), each with
@@ -173,7 +176,9 @@ export function checkLedger(ledger, { root, fsApi = nodeFs }) {
     // Markdown under src/ is shipped code (the prompt templates the app sends to the agent), and
     // a skill under .claude/skills/ is the procedure the release agent runs; anywhere else a
     // Markdown file is another doc, which is not proof.
-    if (file.endsWith('.md') && !file.startsWith('src/') && !file.startsWith('.claude/skills/')) {
+    if (path.posix.normalize(file).split('/')[0] === 'specs') {
+      findings.push({ id, message: `source ${file} is a spec – specs go out of date, prove claims from code` })
+    } else if (file.endsWith('.md') && !file.startsWith('src/') && !file.startsWith('.claude/skills/')) {
       findings.push({ id, message: `source ${file} is a Markdown doc – prove claims from code, not from another doc` })
     } else {
       const lines = readLines(root, file, fsApi, cache)

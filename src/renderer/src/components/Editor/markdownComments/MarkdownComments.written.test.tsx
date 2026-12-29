@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Markdown Preview comments – the preview takes the written text from the
- * save itself (spec 024 024-AC-024, 024-NFR-001).
+ * save itself.
  *
  * A macOS run saved a comment, but the preview kept the old text: the editor
  * panel heard of main's atomic write only through its file watcher, and that
@@ -53,7 +53,7 @@ async function saveNewComment(): Promise<void> {
   await user.click(screen.getByTestId('comment-save'))
 }
 
-describe('Markdown Preview comments – the written text reaches the preview from the save (024-AC-024)', () => {
+describe('Markdown Preview comments – the written text reaches the preview from the save', () => {
   let api: FileCommentsMock
   let portalRoot: HTMLDivElement
   let unregister: () => void
@@ -76,7 +76,7 @@ describe('Markdown Preview comments – the written text reaches the preview fro
     vi.restoreAllMocks()
   })
 
-  it('024-AC-024 a saved comment asks the panel to read the file once, without waiting for the file watcher', async () => {
+  it('a saved comment asks the panel to read the file once, without waiting for the file watcher', async () => {
     const onFileWritten = vi.fn()
     render(<Harness content={DOC} onFileWritten={onFileWritten} />)
     await saveNewComment()
@@ -92,7 +92,7 @@ describe('Markdown Preview comments – the written text reaches the preview fro
     expect(api.save.mock.invocationCallOrder[0]).toBeLessThan(checkDisk.mock.invocationCallOrder[0])
   })
 
-  it('024-AC-024 a refused save wrote nothing, so the panel is not asked to read the file', async () => {
+  it('a refused save wrote nothing, so the panel is not asked to read the file', async () => {
     api.save.mockResolvedValue({ ok: false, code: ErrorCode.COMMENT_TARGET_MOVED, reason: 'target-moved' })
     const onFileWritten = vi.fn()
     render(<Harness content={DOC} onFileWritten={onFileWritten} />)
@@ -101,7 +101,7 @@ describe('Markdown Preview comments – the written text reaches the preview fro
     expect(onFileWritten).not.toHaveBeenCalled()
   })
 
-  it('024-AC-024 the preview holds no edits: it re-reads the file even when the source code tab took a keystroke meanwhile', async () => {
+  it('the preview holds no edits: it re-reads the file even when the source code tab took a keystroke meanwhile', async () => {
     api.save.mockImplementation(async () => {
       useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
       return { ok: true, threadKey: 'new-thread' }

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * BrowserProfileService on a real temporary project (025-FR-015, 025-FR-016,
- * 025-FR-018; ADR 0009 decisions 2–4, 7; panel findings S3, A5, A13).
+ * BrowserProfileService on a real temporary project (ADR 0009 decisions 2–4, 7; panel findings S3, A5, A13).
  * `session.fromPath`, the project lock, git and the signer are fakes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -139,7 +138,7 @@ afterEach(async () => {
 })
 
 describe('BrowserProfileService.openForTab – first tab', () => {
-  it('025-AC-016 writes .gitignore before the browser session is created', async () => {
+  it('writes .gitignore before the browser session is created', async () => {
     const service = makeService({
       fromPath: vi.fn((path: string) => {
         // Recorded at the moment the session is created
@@ -244,7 +243,7 @@ describe('BrowserProfileService.openForTab – first tab', () => {
     expect(fromPathCalls).toEqual([])
   })
 
-  itPosix('025-AC-069 refuses a symlinked profile and creates no session', async () => {
+  itPosix('refuses a symlinked profile and creates no session', async () => {
     await mkdir(join(base, 'outside'))
     await mkdir(join(project, '.erfana', 'browser'), { recursive: true })
     await symlink(join(base, 'outside'), join(browserDir(), 'profile'), 'dir')
@@ -309,7 +308,7 @@ describe('one browser session per project process (ADR 0009 decision 4, A5)', ()
 })
 
 describe('later tabs', () => {
-  it('025-AC-016 writes a deleted .gitignore again before the next tab opens, with the same session', async () => {
+  it('writes a deleted .gitignore again before the next tab opens, with the same session', async () => {
     const service = makeService()
     const first = await service.openForTab()
     await rm(join(browserDir(), '.gitignore'))
@@ -320,7 +319,7 @@ describe('later tabs', () => {
     expect(deps.lockService.checkLock).toHaveBeenCalledTimes(1)
   })
 
-  itPosix('025-AC-069 refuses a later tab when captures became a symlink', async () => {
+  itPosix('refuses a later tab when captures became a symlink', async () => {
     const service = makeService()
     await service.openForTab()
     await mkdir(join(base, 'outside'))
@@ -330,7 +329,7 @@ describe('later tabs', () => {
   })
 })
 
-describe('a cloned or copied profile is set aside (S3, spec change S-12)', () => {
+describe('a cloned or copied profile is set aside (S3, spec change)', () => {
   async function seedProfile(): Promise<void> {
     await makeService().openForTab()
     await writeFile(join(chromiumDir(), 'Cookies'), 'old cookies')
@@ -482,7 +481,7 @@ describe('per safeStorage backend (ADR 0009 decision 7, A13)', () => {
   })
 })
 
-describe('keyring notices (025-FR-018)', () => {
+describe('keyring notices', () => {
   it('a keyring backend shows no notice, and a changed key shows the reset notice to the first tab only', async () => {
     const first = makeService()
     await first.openForTab()

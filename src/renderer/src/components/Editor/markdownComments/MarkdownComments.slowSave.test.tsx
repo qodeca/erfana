@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments – a slow save says so (spec 024 state table W-10;
- * I-29, P-F17; differences table D-62). Past main's time limit the window says
+ * Markdown Preview comments – a slow save says so. Past main's time limit the window says
  * "Still saving", as in the HTML Preview, and the panel says how it ended; a
  * save that answered but whose icon is not drawn yet shows a waiting sign on
  * the count, because the window has closed and a large file renders for seconds.
@@ -32,7 +31,7 @@ async function saveNewComment(): Promise<void> {
   await user.click(screen.getByTestId('comment-save'))
 }
 
-describe('Markdown Preview comments – a slow save (W-10, P-F17)', () => {
+describe('Markdown Preview comments – a slow save (P-F17)', () => {
   let api: FileCommentsMock
   let portalRoot: HTMLDivElement
   let unregister: () => void
@@ -58,19 +57,19 @@ describe('Markdown Preview comments – a slow save (W-10, P-F17)', () => {
     vi.restoreAllMocks()
   })
 
-  describe('W-10 past the time limit', () => {
+  describe('past the time limit', () => {
     beforeEach(() => {
       api.save.mockResolvedValue({ ok: false, code: ErrorCode.COMMENT_SAVE_PENDING })
     })
 
-    it('W-10 the window says Still saving, with no second Save', async () => {
+    it('the window says Still saving, with no second Save', async () => {
       render(<Harness content={DOC} />)
       await saveNewComment()
       expect(await screen.findByTestId(TEST_IDS.COMMENT_SAVE_ERROR)).toHaveTextContent(STILL_SAVING)
       expect(screen.queryByTestId('comment-save')).toBeNull()
     })
 
-    it('W-10 a write that lands closes the window, reads the list and the file again', async () => {
+    it('a write that lands closes the window, reads the list and the file again', async () => {
       const onFileWritten = vi.fn()
       render(<Harness content={DOC} onFileWritten={onFileWritten} />)
       await saveNewComment()
@@ -82,7 +81,7 @@ describe('Markdown Preview comments – a slow save (W-10, P-F17)', () => {
       expect(onFileWritten).toHaveBeenCalledTimes(1)
     })
 
-    it('W-10 a write refused with main\'s reason keeps its Markdown sentence: no invitation to save a landed comment again', async () => {
+    it('a write refused with main\'s reason keeps its Markdown sentence: no invitation to save a landed comment again', async () => {
       render(<Harness content={DOC} />)
       await saveNewComment()
       await screen.findByTestId(TEST_IDS.COMMENT_SAVE_ERROR)

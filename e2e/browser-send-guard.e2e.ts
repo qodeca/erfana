@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser send, the shell guard as the user meets it (spec 025,
- * 025-FR-061, 025-AC-077; #530 slice 4): no terminal, a bare shell,
+ * Built-in browser send, the shell guard as the user meets it (#530 slice 4): no terminal, a bare shell,
  * `nu.exe`, a wrapper (`ssh`, `sudo`, `tmux`, `screen`), an agent in front of
  * the target terminal, and the dialog at a narrow width.
  *
@@ -10,7 +9,7 @@
  * no terminal refuses – words T1 and T2. A wrapper or an unknown program is
  * typed into like an agent, paste and Enter. There is no "Send anyway".
  *
- * 025-AC-077 covers one terminal session (owner decision, 2026-11-05):
+ * The requirement covers one terminal session (owner decision, 2026-11-05):
  * Erfana has one terminal – the terminal panel's single session, named
  * "Terminal" as its panel header names it. There is no target chooser (#509).
  * Since #530 slice 6 the guard answers where the send was made: in the modal
@@ -43,7 +42,7 @@ test.use({ needsOsFocus: true })
 test.describe('built-in browser send, the shell guard', () => {
   test.skip(!IS_POSIX, 'The foreground is read by name on macOS and Linux; the stand-ins are POSIX links')
 
-  test('025-AC-077 when the target terminal is gone, Change answers under the field, keeps the dialog and its text, and writes nothing', async ({
+  test('when the target terminal is gone, Change answers under the field, keeps the dialog and its text, and writes nothing', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -74,7 +73,7 @@ test.describe('built-in browser send, the shell guard', () => {
     await expect(send.dialogField).toHaveValue('label cut off')
   })
 
-  test('025-AC-077 with a bare shell in front, Change answers in the dialog and Explain with the toast; nothing is typed', async ({
+  test('with a bare shell in front, Change answers in the dialog and Explain with the toast; nothing is typed', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -140,7 +139,7 @@ test.describe('built-in browser send, the shell guard', () => {
     expect(await send.toastsBesidesProfileOffer()).toEqual([])
   })
 
-  test('025-AC-077 with an agent (a stub node process) in front, the prompt arrives as one bracketed paste followed by Enter; the dialog shows no warning', async ({
+  test('with an agent (a stub node process) in front, the prompt arrives as one bracketed paste followed by Enter; the dialog shows no warning', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -161,7 +160,7 @@ test.describe('built-in browser send, the shell guard', () => {
     expect(all).toContain('<change>\rlabel cut off\r</change>')
   })
 
-  test('025-AC-077 with nu.exe in front, Explain types nothing and shows the shell refusal', async ({
+  test('with nu.exe in front, Explain types nothing and shows the shell refusal', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -183,7 +182,7 @@ test.describe('built-in browser send, the shell guard', () => {
     expect(await nu.received()).toBe('')
   })
 
-  test('025-AC-077 in a narrow browser tab the pick row holds no target, and the modal Ask dialog and its warning fit inside the window', async ({
+  test('in a narrow browser tab the pick row holds no target, and the modal Ask dialog and its warning fit inside the window', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,

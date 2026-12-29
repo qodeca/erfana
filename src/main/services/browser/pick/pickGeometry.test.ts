@@ -130,7 +130,7 @@ describe('pickGeometry', () => {
     expect(intersect({ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 20, width: 5, height: 5 })).toBeNull()
   })
 
-  it('notes zero size, off-screen and partly off-screen, and nothing for a wholly visible box (025-FR-035)', () => {
+  it('notes zero size, off-screen and partly off-screen, and nothing for a wholly visible box', () => {
     const viewport = { x: 0, y: 0, width: 800, height: 600 }
     expect(visibilityNote({ x: 10, y: 10, width: 0, height: 10 }, viewport)).toBe('zeroSize')
     expect(visibilityNote({ x: 10, y: 10, width: 10, height: Number.NaN }, viewport)).toBe('zeroSize')

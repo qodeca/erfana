@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Built-in browser, keys while the prompt-actions menu or the instruction
- * dialog is open, and leaving the tab during a pick (spec 025, 025-FR-049,
- * 025-FR-050, 025-FR-052).
+ * dialog is open, and leaving the tab during a pick.
  *
  * The stub agent (`fixtures/browser/stub-agent.cjs`) runs in the terminal so
  * "nothing was sent" is a fact read from the bytes it received. Keys for
@@ -36,7 +35,7 @@ async function expectNothingSent(send: BrowserSendUi, agent: StubAgent): Promise
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('025-AC-066 leaving the tab by key or by mouse ends the pick and sends nothing', () => {
+test.describe('leaving the tab by key or by mouse ends the pick and sends nothing', () => {
   test.skip(process.platform === 'win32', 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
   test('Ctrl/Cmd+W with the menu open closes the tab and sends nothing', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
@@ -199,7 +198,7 @@ async function pageKeydowns(send: BrowserSendUi): Promise<string[]> {
   return (await send.panel.page()).eval<string[]>(`window.__fixture.log.filter(e => e.type === 'keydown').map(e => e.detail)`)
 }
 
-test.describe('025-AC-064 keys with the instruction dialog open', () => {
+test.describe('keys with the instruction dialog open', () => {
   test.skip(process.platform === 'win32', 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
   test('typing goes to the dialog with no click (#530 QG A9), Ctrl/Cmd+R stays in it, Ctrl/Cmd+W keeps the tab, a click in the tab area does nothing, F6 and Shift+F6 leave focus in the modal dialog, an IME composition keeps Esc and Enter', async ({
@@ -366,13 +365,13 @@ async function setPanelWidth(app: ElectronApplication, panel: Locator, width: nu
 }
 
 /*
- * 025-AC-063: every key, the clicks outside the menu, the double-click, a press
+ * every key, the clicks outside the menu, the double-click, a press
  * that began before the menu opened, a press released off its action, and
  * Shift+F6 with and without a strip prompt at 1280 px and at 400 px. Pointer
  * input to the page, and a press or release that lands on Erfana's window,
- * go main-side through `sendInputEvent` (S-27).
+ * go main-side through `sendInputEvent`.
  */
-test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
+test.describe('keys and clicks with the Select menu open', () => {
   test.skip(process.platform === 'win32', 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
   test('plan D34: Down, Up, a letter and Space are the menu\'s; Ctrl/Cmd+E, Ctrl/Cmd+F and a zoom key do nothing; Tab closes it; the page logs none', async ({
@@ -469,7 +468,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
       await (await send.panel.page()).waitForInputReady()
       await driver.hoverSelector('#save-label', 'span#save-label ')
       // A row that appears late (the Linux "No keyring" row) moves the page under the pointer and arms the click
-      // guard, which drops a key confirm too (025-FR-048): pass it on main's test clock before confirming.
+      // guard, which drops a key confirm too: pass it on main's test clock before confirming.
       await send.passClickGuard()
       // Owner decisions 2026-12-16: Ctrl/Cmd+E selects the outlined element, and again opens its menu; the label stays
       // selected after the first round, so there one press opens it.
@@ -526,7 +525,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
       // With no strip row Shift+F6 goes to the toolbar; a Linux host without a keyring adds a row of its own.
       await send.panel.dismissHostRows()
       await setPanelWidth(appWithTestProject, send.panel.root, width)
-      // 025-FR-049, #530: Shift+F6 from the menu goes back to the toolbar's current roving stop – the control the
+      // #530: Shift+F6 from the menu goes back to the toolbar's current roving stop – the control the
       // user was last on (Find in page, set below), not a fixed last control. More is gone.
       const find = send.panel.rowButton('Find in page')
       await expect(send.panel.root.getByRole('button', { name: 'More', exact: true })).toHaveCount(0)
@@ -561,7 +560,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     await send.load(browserServers.sites.static.url('/popups.html'))
     // The strip's last control must be the pop-up row's: no host row ("No keyring" on Linux) beside it.
     await send.panel.dismissHostRows()
-    // The pointer rests on the page, so the strip row below arms the click guard (S-29) – a known moment to pass it.
+    // The pointer rests on the page, so the strip row below arms the click guard – a known moment to pass it.
     await (await send.pick.driver()).move(4, 4)
     const tabId = await send.panel.tabId()
     const guardUntil = async (): Promise<number> =>
@@ -575,7 +574,7 @@ test.describe('025-AC-063 keys and clicks with the Select menu open', () => {
     await (await send.panel.page()).eval('window.__fixture.openMany(6)')
     const row = send.panel.stripRow('popupBlocked')
     await expect(row).toBeVisible({ timeout: SEND_WAIT_MS })
-    // The row moved the page under the pointer: confirms are dropped for the click guard's span (S-29). Main arms
+    // The row moved the page under the pointer: confirms are dropped for the click guard's span. Main arms
     // the guard when the page view moves, which can land after the row is drawn: wait for it, then pass it, or a
     // guard armed after the pass would drop the Return below on main's test clock.
     await expect.poll(guardUntil, { timeout: SEND_WAIT_MS, message: "the strip row's click guard" }).toBeGreaterThan(guardBefore)

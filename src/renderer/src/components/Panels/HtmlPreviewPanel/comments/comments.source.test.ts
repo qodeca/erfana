@@ -33,7 +33,7 @@ function sources(dir: string): string[] {
 }
 
 /**
- * Every comment folder of the renderer, the shared base of spec 024 included
+ * Every comment folder of the renderer, the shared base of the comments rework included
  * (architecture note § 8 C15): the HTML parts, the shared components, the
  * Markdown adapter and the file-comment gateway.
  */
@@ -58,7 +58,7 @@ const code = (path: string): string =>
 
 describe('comments source rules', () => {
   // A floor, not a range: moving files into the shared folders must never make
-  // the scan see fewer files (spec 024, § 8 C15). Raise it as files are added.
+  // the scan see fewer files (§ 8 C15). Raise it as files are added.
   it('scans the comments sources, and never fewer than before', () => {
     expect(FILES.length).toBeGreaterThanOrEqual(COMMENT_SOURCE_FLOOR)
   })

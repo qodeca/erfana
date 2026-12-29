@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The project's browser folder keeps itself out of git and out of reach
- * (spec 025, 025-FR-016, 025-FR-039; 025-AC-016, 025-AC-069), end to end.
+ *, end to end.
  *
  * The unit tests (`BrowserProfileService.test.ts`, `browserProfileGuards.test.ts`)
  * record the order of file-system calls; these tests read the result on a real
@@ -35,8 +35,8 @@ async function makeWritable(dirs: readonly string[]): Promise<void> {
   for (const dir of dirs) await fs.chmod(dir, 0o755).catch(() => undefined)
 }
 
-test.describe('025-FR-016 the browser folder ignores itself in git', () => {
-  test('025-AC-016 the first tab in a git project writes .gitignore holding * before anything else; git shows nothing under .erfana/browser and the project .gitignore is byte-identical; a deleted or edited file is written again before the next page loads', async ({
+test.describe('the browser folder ignores itself in git', () => {
+  test('the first tab in a git project writes .gitignore holding * before anything else; git shows nothing under .erfana/browser and the project .gitignore is byte-identical; a deleted or edited file is written again before the next page loads', async ({
     browserTabs,
     browserServers,
     testProject
@@ -83,7 +83,7 @@ test.describe('025-FR-016 the browser folder ignores itself in git', () => {
     await browserTabs.navigate(second, plain)
     await browserTabs.page(second).waitForLoaded(plain)
 
-    // Other content (S-20): rewritten to exactly `*` by the next tab.
+    // Other content: rewritten to exactly `*` by the next tab.
     await fs.writeFile(folder.at('.gitignore'), '!profile\n!captures\n', 'utf8')
     await browserTabs.create()
     expect(await folder.gitignore()).toBe('*')
@@ -91,13 +91,13 @@ test.describe('025-FR-016 the browser folder ignores itself in git', () => {
     expect(await fs.readFile(projectIgnore)).toEqual(projectIgnoreBytes)
   })
 
-  test('025-AC-016 a read-only project folder: no tab opens and the toast names the reason', async ({
+  test('a read-only project folder: no tab opens and the toast names the reason', async ({
     appWithTestProject,
     windowWithTestProject,
     testProject
   }) => {
     // The AC itself is platform-specific here: on Windows the read-only folder comes from a test hook, and chmod cannot make one.
-    test.skip(process.platform === 'win32', 'Windows needs the read-only test hook (025-AC-016); chmod does not make a Windows folder read-only')
+    test.skip(process.platform === 'win32', 'Windows needs the read-only test hook; chmod does not make a Windows folder read-only')
     const folder = new BrowserProfileFolder(testProject.path)
     const erfana = path.join(testProject.path, '.erfana')
     const locked = (await fs.lstat(erfana).then(() => true, () => false)) ? [testProject.path, erfana] : [testProject.path]
@@ -117,7 +117,7 @@ test.describe('025-FR-016 the browser folder ignores itself in git', () => {
   })
 })
 
-test.describe('025-FR-016 an untrusted profile is set aside (S-12)', () => {
+test.describe('an untrusted profile is set aside', () => {
   let launched: LaunchedBrowserApp | null = null
 
   test.afterEach(async () => {
@@ -185,7 +185,7 @@ test.describe('025-FR-016 an untrusted profile is set aside (S-12)', () => {
     expect(seen()).toBe(before + 1)
   }
 
-  test('025-AC-016 a profile whose marker is invalid is renamed profile.untrusted-<UTC time>; a fresh one is created and none of the old service workers, cache or storage runs', async ({
+  test('a profile whose marker is invalid is renamed profile.untrusted-<UTC time>; a fresh one is created and none of the old service workers, cache or storage runs', async ({
     userDataDir,
     homeDir,
     testProject,
@@ -204,7 +204,7 @@ test.describe('025-FR-016 an untrusted profile is set aside (S-12)', () => {
     await expectFreshProfile(launched, browserServers, folder, userDataDir, token, cached)
   })
 
-  test('025-AC-016 a profile that git tracks is renamed profile.untrusted-<UTC time>; a fresh one is created and none of the old service workers, cache or storage runs', async ({
+  test('a profile that git tracks is renamed profile.untrusted-<UTC time>; a fresh one is created and none of the old service workers, cache or storage runs', async ({
     userDataDir,
     homeDir,
     testProject,
@@ -228,7 +228,7 @@ test.describe('025-FR-016 an untrusted profile is set aside (S-12)', () => {
   })
 })
 
-test.describe('025-FR-016 planted symlinks are refused', () => {
+test.describe('planted symlinks are refused', () => {
   let launched: LaunchedBrowserApp | null = null
   let outside = ''
   let other = ''
@@ -251,7 +251,7 @@ test.describe('025-FR-016 planted symlinks are refused', () => {
    * Open the project with `level` planted as a link, and press New browser
    * tab: no tab opens, the toast names the path, nothing is written through
    * the link. A plain project opens first, so the capture sweep logged after
-   * the mark is the planted project's own (025-FR-039 runs when a project opens).
+   * the mark is the planted project's own.
    */
   async function openAndRefuse(
     level: GuardedLevel,
@@ -283,7 +283,7 @@ test.describe('025-FR-016 planted symlinks are refused', () => {
     return { text, sweepLine }
   }
 
-  test('025-AC-069 a symlinked captures folder: the open-project sweep leaves the outside 7-day-old file, and no tab opens with a toast naming the path', async ({
+  test('a symlinked captures folder: the open-project sweep leaves the outside 7-day-old file, and no tab opens with a toast naming the path', async ({
     userDataDir,
     homeDir,
     testProject
@@ -295,7 +295,7 @@ test.describe('025-FR-016 planted symlinks are refused', () => {
     expect(await fs.readFile(path.join(outside, OLD_CAPTURE_NAME), 'utf8')).toBe('outside')
   })
 
-  test('025-AC-069 a symlinked profile folder: no tab opens, the toast names the path, and nothing is written into the outside folder', async ({
+  test('a symlinked profile folder: no tab opens, the toast names the path, and nothing is written into the outside folder', async ({
     userDataDir,
     homeDir,
     testProject
@@ -306,7 +306,7 @@ test.describe('025-FR-016 planted symlinks are refused', () => {
     expect(await fs.readFile(path.join(outside, 'keep.txt'), 'utf8')).toBe('outside')
   })
 
-  test('025-AC-069 a symlinked .gitignore: no tab opens, the toast names the path, and the outside file is not rewritten', async ({
+  test('a symlinked .gitignore: no tab opens, the toast names the path, and the outside file is not rewritten', async ({
     userDataDir,
     homeDir,
     testProject

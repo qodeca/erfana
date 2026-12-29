@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments – the toolbar when nothing can be read (spec 024
- * state table F-05, F-07; I-28, P-F14; differences table D-63, D-64). A control
+ * Markdown Preview comments – the toolbar when nothing can be read. A control
  * must not look usable when it is not: the count goes `aria-disabled` with the
  * reason as its tooltip, as the HTML Preview's does. A failure that may pass by
  * itself stays F-07, so the drawer's Try again can still be reached.
@@ -19,7 +18,7 @@ const DOC = ['# Plan', '', 'First paragraph.', ''].join('\n')
 const count = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_LIST)
 const mode = (): HTMLElement => screen.getByTestId(TEST_IDS.COMMENT_TOOL_MODE)
 
-describe('Markdown Preview comments – F-05 in the toolbar (I-28, P-F14)', () => {
+describe('Markdown Preview comments – in the toolbar (I-28, P-F14)', () => {
   let api: FileCommentsMock
 
   const refuse = (reason: CommentRefusalReason): void => {
@@ -59,7 +58,7 @@ describe('Markdown Preview comments – F-05 in the toolbar (I-28, P-F14)', () =
     ['a parse that failed', () => refuse('parse-failed')],
     ['a read that failed', () => refuse('io')],
     ['a bridge that did not answer', () => api.list.mockResolvedValue({ ok: false, code: ErrorCode.UNKNOWN_ERROR } as never)]
-  ])('F-07 %s may pass by itself: the count stays, so Try again can be reached', async (_name, answer) => {
+  ])('%s may pass by itself: the count stays, so Try again can be reached', async (_name, answer) => {
     answer()
     const user = userEvent.setup()
     render(<Harness content={DOC} />)
@@ -69,7 +68,7 @@ describe('Markdown Preview comments – F-05 in the toolbar (I-28, P-F14)', () =
     await waitFor(() => expect(screen.getByTestId(TEST_IDS.COMMENT_DRAWER)).toHaveTextContent('Try again'))
   })
 
-  it('I-28 F-05 ends when the file can be read again', async () => {
+  it('I-28 ends when the file can be read again', async () => {
     refuse('kind-mismatch')
     render(<Harness content={DOC} />)
     await waitFor(() => expect(count()).toHaveAttribute('aria-disabled', 'true'))

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * 024-AC-015: outside damage (024-FR-014). Each fixture in
+ * outside damage. Each fixture in
  * `__fixtures__/outside/` is `original.md` after one outside tool, made once
  * with the command in that folder's README and the tool versions of
  * `verification/outside-tools.md`. Each test first checks its own
@@ -98,15 +98,15 @@ const EXPECTED: Record<string, Expected> = {
   'conflict-markers.md': { blocksDiffer: true, states: ['damaged conflict-marker', 'ok attached'], rebuild: [true], readOnly: 'conflict-markers' }
 }
 
-describe('024-AC-015 outside damage', () => {
+describe('outside damage', () => {
   const base = read('original.md')
 
-  it('024-AC-015 original.md is what Erfana writes: two blocks, both ok and attached', () => {
+  it('original.md is what Erfana writes: two blocks, both ok and attached', () => {
     expect(base.text).toBe(original())
     expect(parseMd(base.text).state.blocks.map(stateOf)).toEqual(['ok attached', 'ok attached'])
   })
 
-  it.each(Object.entries(EXPECTED))('024-AC-015 %s shows the recorded state, and reading changes nothing', (name, expected) => {
+  it.each(Object.entries(EXPECTED))('%s shows the recorded state, and reading changes nothing', (name, expected) => {
     const fixture = read(name)
     // Precondition: the tool really changed the file, and the blocks exactly as recorded.
     expect(fixture.text !== base.text, 'the file differs from the original').toBe(expected.fileDiffers ?? true)
@@ -122,7 +122,7 @@ describe('024-AC-015 outside damage', () => {
     expect(createHash('sha256').update(readFileSync(join(FOLDER, name))).digest('hex')).toBe(hash)
   })
 
-  it('024-AC-015 a re-indent that turns a block into code removes it without damage (the removed-outside note)', () => {
+  it('a re-indent that turns a block into code removes it without damage (the removed-outside note)', () => {
     const doc = parseMd(read('reindent-4-top.md').text)
     expect(doc.state.blocks).toHaveLength(1)
     expect(doc.state.blocks.every(b => b.kind === 'ok')).toBe(true)

@@ -18,7 +18,7 @@ import { testHook, type BrowserPagePage, type DeviceProbeReading } from './brows
 export type DevicePreset = 'phone' | 'phoneLandscape' | 'tablet' | 'tabletLandscape'
 export type Preset = DevicePreset | 'full'
 
-/** The identity each preset presents: a landscape preset presents its portrait device's (025-NFR-001). */
+/** The identity each preset presents: a landscape preset presents its portrait device's. */
 const IDENTITY_OF: Readonly<Record<Preset, 'desktop' | 'phone' | 'tablet'>> = {
   full: 'desktop',
   phone: 'phone',
@@ -116,7 +116,7 @@ export async function secondRoundTrip(app: ElectronApplication, page: BrowserPag
   return deviceState(app, page.tabId)
 }
 
-/** `presentedIdentity('desktop')`, read from the app through the device hook (025-FR-024). */
+/** `presentedIdentity('desktop')`, read from the app through the device hook. */
 export interface DesktopIdentity {
   userAgent: string
   userAgentMetadata: { brands: Array<{ brand: string; version: string }>; platform: string; mobile: boolean }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * 024-AC-028 item 9 (024-NFR-005; architecture note 001 § 8 C20): no new log
+ * Rule item 9 (architecture note 001 § 8 C20): no new log
  * line carries comment text, selected words, excerpts, names, e-mails or a
  * path. Two proofs: a scan of every logger call in the `file-comment:*`
  * files, and a run of every operation and refusal with sentinel values that
@@ -54,7 +54,7 @@ function loggerCalls(source: string): string[] {
   return calls
 }
 
-describe('024-AC-028 item 9: no comment text, words, names, e-mails or paths in the new log lines', () => {
+describe('item 9: no comment text, words, names, e-mails or paths in the new log lines', () => {
   it.each(FILES)('%s logs only codes, counts and digests', file => {
     const calls = loggerCalls(readFileSync(join(ROOT, file), 'utf8'))
     for (const call of calls) expect(call, call).not.toMatch(BANNED)

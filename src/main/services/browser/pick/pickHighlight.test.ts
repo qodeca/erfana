@@ -25,7 +25,7 @@ function setup() {
 const top = (id: number) => ({ sessionKey: '', backendNodeId: id, frameId: 'top' })
 
 describe('PickHighlight', () => {
-  it('outlines a node with the engine overlay – outline only, no fill, no engine label (Q2) – and records its node, top-level box and exact label (S-1)', async () => {
+  it('outlines a node with the engine overlay – outline only, no fill, no engine label (Q2) – and records its node, top-level box and exact label', async () => {
     const { page, highlight } = setup()
     const record = await highlight.show(top(4))
     expect(record).toEqual({ node: top(4), box: { x: 20, y: 20, width: 100, height: 30 }, label: 'button#save 100 × 30' })
@@ -45,7 +45,7 @@ describe('PickHighlight', () => {
     expect(pickOutlineParams([0, 0, 1, 0, 1, 1, 0, 1]).color).toBe(NO_FILL)
   })
 
-  it('025-AC-034 the engine’s fallback outline takes the line test colour while a hook sets the pair, and the violet-active line otherwise', async () => {
+  it('the engine’s fallback outline takes the line test colour while a hook sets the pair, and the violet-active line otherwise', async () => {
     let colour: FaultPair | null = { line: { r: 0, g: 200, b: 100, a: 1 }, fill: { r: 255, g: 255, b: 0, a: 1 } }
     let highlight: PickHighlight | undefined
     const page = samplePage({
@@ -188,7 +188,7 @@ describe('PickHighlight', () => {
       expect(surface.draws[0].strips[0]).toMatchObject({ tone: 'fill', rect: { x: 410, y: 110, width: 50 } })
     })
 
-    it('025-AC-034 draws the band in the test colours while a hook sets them', async () => {
+    it('draws the band in the test colours while a hook sets them', async () => {
       const { highlight, surface } = withBand(() => ({ line: { r: 255, g: 0, b: 255, a: 1 }, fill: { r: 255, g: 255, b: 0, a: 1 } }))
       await highlight.show(top(4))
       expect(surface.draws[0].colours).toEqual({ line: '#ff00ff', fill: '#ffffff00' })

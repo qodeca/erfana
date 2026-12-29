@@ -304,7 +304,7 @@ describe('ProjectPathFilter – split plan inputs', () => {
   })
 })
 
-describe('ProjectPathFilter – the browser folder (spec 025, 025-FR-015)', () => {
+describe('ProjectPathFilter – the browser folder', () => {
   it.each(['.erfana/browser', '.erfana/browser/profile', '.erfana/browser/profile/Default/Cookies', '.erfana/browser/captures/x.png'])(
     'always drops %s, with no list naming it',
     (rel) => {

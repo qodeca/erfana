@@ -44,7 +44,7 @@ describe('openBrowserTabAt', () => {
     expect(ensure).not.toHaveBeenCalled()
   })
 
-  it('025-AC-009 opens a tab without focusing its address bar and loads the link as a terminal link', async () => {
+  it('opens a tab without focusing its address bar and loads the link as a terminal link', async () => {
     const api = fakeApi()
     expect(await openBrowserTabAt(api, { kind: 'url', url: 'http://localhost:4100/', source: 'terminalLink' })).toBe(true)
     const options = vi.mocked(api.addPanel).mock.calls[0][0] as unknown as { id: string; params: Record<string, unknown> }
@@ -54,7 +54,7 @@ describe('openBrowserTabAt', () => {
     expect(toast).not.toHaveBeenCalled()
   })
 
-  it('025-AC-010 loads a previewed file through openLocalFile', async () => {
+  it('loads a previewed file through openLocalFile', async () => {
     await openBrowserTabAt(fakeApi(), { kind: 'file', filePath: '/p/site/index.html' })
     expect(openLocalFile).toHaveBeenCalledWith('browser-tab-4', '/p/site/index.html')
     expect(navigate).not.toHaveBeenCalled()

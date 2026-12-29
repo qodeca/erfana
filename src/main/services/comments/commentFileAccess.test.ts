@@ -134,7 +134,7 @@ describe('loadCommentBytes', () => {
     }
   })
 
-  it('spec 024 C18 takes its extensions from the kind registry; the real name must map to the requested name\'s kind', async () => {
+  it('C18 takes its extensions from the kind registry; the real name must map to the requested name\'s kind', async () => {
     const notes = await project.write('notes.md', '# Notes\n')
     const withMarkdown = frozenCommentFileKinds([
       htmlKind,

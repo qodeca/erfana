@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Hover-only elements, the freeze and the capture moment end to end (spec
- * 025): 025-AC-028 (a hover menu picked by the second Ctrl/Cmd+E and held
+ * Hover-only elements, the freeze and the capture moment end to end: a hover menu picked by the second Ctrl/Cmd+E and held
  * open, the freeze state and audio while the menu or dialog is open; the
- * click route) and 025-AC-067 (the capture is taken at the pick). Whether
+ * click route and the capture is taken at the pick. Whether
  * the engine really pauses the page is `browser-pick-freeze-pause.e2e.ts`.
  *
  * Sends go to the app's terminal running `cat`. Capture files are read from
@@ -40,15 +39,15 @@ async function openHoverMenu(flow: PickFlow): Promise<void> {
   await flow.move(item.x + item.width / 2, item.y + item.height / 2)
 }
 
-// 025-AC-028 with browser-pick-freeze-pause.e2e.ts, which proves the engine's pause, the DevTools resume and the
-// same-site popup record (S-25). "No focus emulation remains" is read from Erfana's own session at the protocol:
+// Works with browser-pick-freeze-pause.e2e.ts, which proves the engine's pause, the DevTools resume and the
+// same-site popup record. "No focus emulation remains" is read from Erfana's own session at the protocol:
 // document.hasFocus() cannot show it in this lane (the control test at the end of this block).
 // Pick, key routing and focus moving into the page all follow the page's
 // native focus, which ends when the window stops being the OS key window: run
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('025-AC-028 hover-only element and the freeze', () => {
+test.describe('hover-only element and the freeze', () => {
   test('the second Ctrl/Cmd+E picks a hover-menu item: the menu stays open and the page area (the still, or the live page in the menu layer) shows it, the page is held and muted while the menu or dialog is open, and a click while held is never delivered', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -87,7 +86,7 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     expect(near(shown(billing.x + 4, billing.y + billing.height / 2), MENU_DARK, 12), 'the open menu on the page area').toBe(true)
 
     // A click on the page outside the panel while held – on the still image over the page, or on the page under the
-    // menu layer – closes the menu (025-FR-049) and is never delivered to the page.
+    // menu layer – closes the menu and is never delivered to the page.
     const panel = (await flow.ui.menuBoxInWindow())!
     const at = { x: area.x + heading.x + 8, y: area.y + heading.y + heading.height / 2 }
     expect(at.x >= panel.x && at.x <= panel.x + panel.width && at.y >= panel.y && at.y <= panel.y + panel.height, 'the heading is outside the panel').toBe(false)
@@ -211,7 +210,7 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
     windowWithTestProject,
     browserServers
   }) => {
-    // A control that documents why the focus-emulation clause of 025-AC-028 is read at the protocol, not by hasFocus().
+    // A control that documents why the focus-emulation clause of the requirement is read at the protocol, not by hasFocus().
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     const terminal = new AgentTerminal(windowWithTestProject, flow)
     await terminal.open()
@@ -223,12 +222,12 @@ test.describe('025-AC-028 hover-only element and the freeze', () => {
 
 
 // Titled without the ID: "two browser tabs send at the same time" cannot be walked in the UI – the editor area never
-// splits (dockview drag is off by design) and hiding a tab discards its capture (025-FR-052), so one window never has
+// splits (dockview drag is off by design) and hiding a tab discards its capture, so one window never has
 // two captures held at once. The property is proven in main: BrowserPicks.test.ts writes two tabs' captures at once.
 test.describe('the capture is taken at the pick', () => {
   // The camera request below needs a camera: a fake one, so a host without one (the Linux container) still asks.
   test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
-  test('025-AC-067 picked by click in state 2, then advanced and removed under the Change dialog: the screenshot and HTML show state 2 and the console has only entries from before the pick', async ({
+  test('picked by click in state 2, then advanced and removed under the Change dialog: the screenshot and HTML show state 2 and the console has only entries from before the pick', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -239,7 +238,7 @@ test.describe('the capture is taken at the pick', () => {
     await agent.start()
     await flow.load(browserServers.sites.static.url('/changing.html'))
     expect(await flow.eval<number>('window.__fixture.setState(2)')).toBe(2)
-    // The capture keeps warnings and errors (025-FR-038): one before the pick, one after.
+    // The capture keeps warnings and errors: one before the pick, one after.
     await flow.eval(`console.warn('logged before the pick'); 0`)
     await flow.pickButton.click()
     await flow.pickByClick('#changing', 'div#changing ')
@@ -268,7 +267,7 @@ test.describe('the capture is taken at the pick', () => {
     expect(near(png.at((box.x + box.width / 2) * dpr, (box.y + box.height / 2) * dpr), STATE_2, 6), 'state 2 colour in the screenshot').toBe(true)
   })
 
-  test('025-AC-067 Up before the confirm moves the outline to the parent and Enter captures it with its outline; quick Up and Down presses: the last wins; Up in the open menu never refines (plan D34)', async ({
+  test('Up before the confirm moves the outline to the parent and Enter captures it with its outline; quick Up and Down presses: the last wins; Up in the open menu never refines (plan D34)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -376,7 +375,7 @@ test.describe('the capture is taken at the pick', () => {
     // A site request puts a row in the strip above the page; the page moves down under the pointer.
     await flow.eval(`window.__fixture.clear(); navigator.mediaDevices.getUserMedia({ video: true }).catch(() => {}); 0`)
     await expect(flow.panel.stripRow('permission')).toBeVisible({ timeout: WAIT_MS })
-    // Main armed the click guard for the shift (025-FR-047) before the test moves its clock past it.
+    // Main armed the click guard for the shift before the test moves its clock past it.
     await expect.poll(async () => (await flow.routing()).clickGuardUntil, { timeout: WAIT_MS }).toBeGreaterThan(armedBefore)
     const now = await flow.eval<string>(
       `(() => { const area = document.elementFromPoint(${point.x}, ${point.y}); return area ? area.tagName.toLowerCase() + (area.id ? '#' + area.id : '') : '' })()`

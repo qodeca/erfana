@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser, renderer chrome (spec 025 commit 18): the strip rows
+ * Built-in browser, renderer chrome: the strip rows
  * (pop-up blocked, leave page), the second row's zoom percent (#530), the find row, Clear data ▾ and
  * its dialogs, the page right-click menu, the Erfana pages (load error,
  * certificate, crashed), the popup's origin strip and File › New browser tab.
@@ -96,11 +96,11 @@ const externalOpens = (app: ElectronApplication): Promise<string[]> =>
 test.describe('built-in browser tab chrome', () => {
   // These tests check which control has keyboard focus (toBeFocused), which needs Erfana to be the OS's key
   // window: a second e2e app opening a window beside it takes that away (seen once: "inactive").
-  // They also read the second row at the default layout (025-AC-023's Clear data ▾ is on it only when the panel is
+  // They also read the second row at the default layout (the requirement's Clear data ▾ is on it only when the panel is
   // wide enough): an earlier spec in the worker that widened the terminal leaves that width in `localStorage`.
   test.use({ needsOsFocus: true, resetRendererStorage: true })
 
-  test('025-AC-011 "Pop-up blocked" shows in the strip, not the toolbar, and Allow once opens one', async ({
+  test('"Pop-up blocked" shows in the strip, not the toolbar, and Allow once opens one', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -130,7 +130,7 @@ test.describe('built-in browser tab chrome', () => {
     await expect.poll(async () => (await ui.tabs.tabs()).length, { timeout: WAIT_MS }).toBe(tabsBefore + 1)
   })
 
-  test('025-AC-075 Ctrl/Cmd+W on a beforeunload page asks "Leave this page?"; Stay keeps the editor tab, Leave closes it', async ({
+  test('Ctrl/Cmd+W on a beforeunload page asks "Leave this page?"; Stay keeps the editor tab, Leave closes it', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -166,7 +166,7 @@ test.describe('built-in browser tab chrome', () => {
     await expect.poll(async () => (await ui.tabs.tabs()).some((t) => t.tabId === tabId), { timeout: WAIT_MS }).toBe(false)
   })
 
-  test('025-AC-076 the load-error page names the address and the error with Reload focused; Reload loads once the server is up', async ({
+  test('the load-error page names the address and the error with Reload focused; Reload loads once the server is up', async ({
     appWithTestProject,
     windowWithTestProject
   }) => {
@@ -196,7 +196,7 @@ test.describe('built-in browser tab chrome', () => {
     }
   })
 
-  test('025-AC-021 the certificate page names the host and the error; Proceed anyway loads the page after the guard', async ({
+  test('the certificate page names the host and the error; Proceed anyway loads the page after the guard', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -224,7 +224,7 @@ test.describe('built-in browser tab chrome', () => {
     await panel.waitForState({ erfanaPage: null, loading: false })
   })
 
-  test('025-AC-072 a crashed tab shows "This page crashed" with Reload, and Reload loads the page', async ({
+  test('a crashed tab shows "This page crashed" with Reload, and Reload loads the page', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -244,7 +244,7 @@ test.describe('built-in browser tab chrome', () => {
     await (await panel.page()).waitForLoaded(url)
   })
 
-  test('025-AC-008 Ctrl/Cmd+F finds "needle" 1 of 3, Enter and Shift+Enter step; the zoom keys go 110%, 125% and back to 100%', async ({
+  test('Ctrl/Cmd+F finds "needle" 1 of 3, Enter and Shift+Enter step; the zoom keys go 110%, 125% and back to 100%', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -280,7 +280,7 @@ test.describe('built-in browser tab chrome', () => {
     await expect(panel.zoomPercent).toHaveAttribute('data-tip', /Already at 100%$/)
   })
 
-  test('025-AC-023 Clear data ▾ holds Clear browsing data and Forget, danger last; the dialog opens with the defaults ticked and none ticked blocks Clear', async ({
+  test('Clear data ▾ holds Clear browsing data and Forget, danger last; the dialog opens with the defaults ticked and none ticked blocks Clear', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -322,7 +322,7 @@ test.describe('built-in browser tab chrome', () => {
     await expect(ui.editorTabs).toHaveCount(1)
   })
 
-  test('025-AC-074 the page menu opens Erfana-drawn on a right-click and Open link in new tab opens it; the toolbar opens the address in the system browser', async ({
+  test('the page menu opens Erfana-drawn on a right-click and Open link in new tab opens it; the toolbar opens the address in the system browser', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -356,7 +356,7 @@ test.describe('built-in browser tab chrome', () => {
     await expect.poll(() => externalOpens(appWithTestProject), { timeout: WAIT_MS }).toContain(url)
   })
 
-  test("025-AC-011 the popup window's origin strip shows its host, read-only", async ({
+  test("the popup window's origin strip shows its host, read-only", async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers

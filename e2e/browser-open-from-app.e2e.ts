@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser, the ways in from the rest of Erfana (spec 025 commit 20):
+ * Built-in browser, the ways in from the rest of Erfana:
  * a terminal link opens a browser tab and Cmd/Ctrl-click the system browser
- * (025-AC-009); **Open in browser tab** in the HTML preview (025-AC-010); the
+ *; **Open in browser tab** in the HTML preview; the
  * confirmation before text dropped from outside Erfana reaches the terminal
- * (S-17); and the hung-page row as the user sees it, with **Reload**.
+ *; and the hung-page row as the user sees it, with **Reload**.
  *
  * Driven through Erfana's DOM and the terminal POM; main-side facts through
  * the test hooks. `shell.openExternal` is stubbed in main, so no system
@@ -108,7 +108,7 @@ test.describe('built-in browser, opened from the rest of Erfana', () => {
     }
   })
 
-  test('025-AC-009 a plain click on a terminal link opens a browser tab; Cmd/Ctrl-click opens the system browser instead', async ({
+  test('a plain click on a terminal link opens a browser tab; Cmd/Ctrl-click opens the system browser instead', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers
@@ -136,7 +136,7 @@ test.describe('built-in browser, opened from the rest of Erfana', () => {
     await expect(ui.editorTabs).toHaveCount(1)
   })
 
-  test('025-AC-010 Open in browser tab in the HTML preview opens the file in a browser tab as a file:// address; a tree click still opens the preview', async ({
+  test('Open in browser tab in the HTML preview opens the file in a browser tab as a file:// address; a tree click still opens the preview', async ({
     appWithTestProject,
     windowWithTestProject
   }) => {
@@ -157,7 +157,7 @@ test.describe('built-in browser, opened from the rest of Erfana', () => {
     await shot(windowWithTestProject, 'open-in-browser-tab')
   })
 
-  test('text dropped on the terminal from outside Erfana asks first when it holds a line break (S-17)', async ({
+  test('text dropped on the terminal from outside Erfana asks first when it holds a line break', async ({
     windowWithTestProject
   }) => {
     const terminalPage = new TerminalPage(windowWithTestProject)

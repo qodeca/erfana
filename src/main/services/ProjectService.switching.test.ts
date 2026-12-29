@@ -7,9 +7,9 @@
  * Issue #101 - Verify project switching and session token guards
  *
  * Coverage:
- * - 016-FR-007: Project switching step ordering
- * - AC-009: Project switch clears old and loads new
- * - AC-014: In-flight events silently dropped during switch
+ * Project switching step ordering
+ * Project switch clears old and loads new
+ * In-flight events silently dropped during switch
  * - Session token bumping across DirectoryWatcherService and GitWatcherService
  * - #211 W6: one path filter per project open, shared by the file service and
  *   the directory watcher; rejected exclude entries logged without values
@@ -222,7 +222,7 @@ describe('ProjectService switching – session token orchestration', () => {
     callOrder.length = 0
   }
 
-  describe('016-FR-007: Project switching step ordering', () => {
+  describe('Project switching step ordering', () => {
     it('calls stopAll watchers before updateServices during switch', async () => {
       const projectPath = projectDir('my-project')
 
@@ -290,7 +290,7 @@ describe('ProjectService switching – session token orchestration', () => {
     })
   })
 
-  describe('AC-009: Project switch clears old and loads new', () => {
+  describe('Project switch clears old and loads new', () => {
     it('suspends the file watches, stops the directory watchers and ends the old file watches', async () => {
       const projectPath = projectDir('my-project')
 
@@ -324,7 +324,7 @@ describe('ProjectService switching – session token orchestration', () => {
   // dropped: ProjectService guarantees stopAll → setProjectPath ordering,
   // and DirectoryWatcherService guarantees each of those calls increments
   // the session token, causing stale-version events to be rejected.
-  describe('AC-014: In-flight events silently dropped during switch', () => {
+  describe('In-flight events silently dropped during switch', () => {
     it('switchVersion is bumped during stopAll call (DirectoryWatcherService)', async () => {
       const projectPath = projectDir('my-project')
 

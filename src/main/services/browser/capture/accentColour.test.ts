@@ -21,7 +21,7 @@ function tokenHex(name: string, depth = 0): string {
 const hex = ({ r, g, b }: { r: number; g: number; b: number }): string => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
 
 describe('accentColour', () => {
-  it('025-AC-034 the outline colour is the --color-accent-primary token of the real design tokens, as the build inlines it', () => {
+  it('the outline colour is the --color-accent-primary token of the real design tokens, as the build inlines it', () => {
     expect(OUTLINE_TOKEN).toBe('--color-accent-primary')
     expect(hex(OUTLINE_COLOUR)).toBe(tokenHex(OUTLINE_TOKEN).toLowerCase())
     expect(__ERFANA_ACCENT_PRIMARY__).toBe(tokenHex(OUTLINE_TOKEN).toLowerCase())

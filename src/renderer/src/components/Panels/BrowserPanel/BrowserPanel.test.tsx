@@ -244,7 +244,7 @@ describe('BrowserPanel', () => {
     otherTab.remove()
   })
 
-  describe('an Erfana page arriving after Enter in the address bar (025-AC-021 race)', () => {
+  describe('an Erfana page arriving after Enter in the address bar (race)', () => {
     const certificate = { decisionId: 'd-1', host: 'selfsigned.test', code: -202, shownAt: 0 }
     const arrive = (): void => {
       act(() => useBrowserTabStore.getState().applyState(browserState({ erfanaPage: 'certificate', certificate })))
@@ -435,7 +435,7 @@ describe('BrowserPanel', () => {
     const field = screen.getByRole('combobox', { name: 'Address and search' })
     fireEvent.keyDown(field, { key: 'Escape' })
     expect(focusPage).toHaveBeenCalledTimes(1)
-    // The navigation row and the pick row are one toolbar zone, so F6 from either goes on to the page (025-FR-047).
+    // The navigation row and the pick row are one toolbar zone, so F6 from either goes on to the page.
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reload' }), { key: 'F6' })
     expect(focusPage).toHaveBeenCalledTimes(2)
     fireEvent.keyDown(screen.getByRole('button', { name: 'Select mode' }), { key: 'F6' })
@@ -515,7 +515,7 @@ describe('BrowserPanel', () => {
     expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
   })
 
-  it('025-AC-065 a hover-only tooltip on Select mode hides when the page\'s Esc ends Select mode', async () => {
+  it('a hover-only tooltip on Select mode hides when the page\'s Esc ends Select mode', async () => {
     renderPanel()
     host()
     act(() => useBrowserPickStore.getState().apply({ tabId: TAB, kind: 'mode', on: true }))
@@ -583,7 +583,7 @@ describe('BrowserPanel', () => {
     act(() => useBrowserPickStore.getState().forget(TAB))
   })
 
-  it('reserves the pick row under the navigation row and toggles Select mode from it (025-FR-025)', () => {
+  it('reserves the pick row under the navigation row and toggles Select mode from it', () => {
     renderPanel()
     host()
     const row = screen.getByTestId(BROWSER_TEST_IDS.PICK_ROW)
@@ -775,7 +775,7 @@ describe('BrowserPanel', () => {
       expect(screen.getByRole('dialog', { name: 'Change' })).toBeInTheDocument()
     })
 
-    it('closes an open dialog without sending when another editor tab hides this one (025-FR-052)', async () => {
+    it('closes an open dialog without sending when another editor tab hides this one', async () => {
       const { setVisible } = renderPanel()
       host()
       captureHeld('c'.repeat(32))

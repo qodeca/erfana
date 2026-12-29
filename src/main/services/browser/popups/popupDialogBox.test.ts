@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * A popup page's message box (025-FR-011, 025-FR-058): the tab's words on the
+ * A popup page's message box: the tab's words on the
  * popup's own window, one answer each, closed when the page or the popup goes.
  */
 import { describe, expect, it, vi } from 'vitest'

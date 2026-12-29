@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One popup window, main side (025-FR-011 rule 2, ADR 0011 decision 9,
- * S-7, S-22): host of kind `browserPopup`, content size and the strip, the
+ * One popup window, main side: host of kind `browserPopup`, content size and the strip, the
  * title from the committed address, the page source's navigation rules, and
  * every way it closes.
  */
@@ -128,7 +127,7 @@ describe('BrowserPopupWindow', () => {
     expect(callback).toHaveBeenCalledExactlyOnceWith(false, '')
   })
 
-  it('025-AC-011 opens a host of kind browserPopup that grows by the strip, the page view below the strip', () => {
+  it('opens a host of kind browserPopup that grows by the strip, the page view below the strip', () => {
     const { deps, host, page, popup, viewBounds } = setup()
     expect(deps.createHost).toHaveBeenCalledWith({ contentSize: { width: 500, height: 640 }, title: 'about:blank – opened by http://staging.test:8080' })
     expect(deps.registerHost).toHaveBeenCalledWith(host)
@@ -142,7 +141,7 @@ describe('BrowserPopupWindow', () => {
     expect(page.listenerCount('select-bluetooth-device')).toBe(1)
   })
 
-  it('025-AC-011 the title comes from the committed host, never the page title', () => {
+  it('the title comes from the committed host, never the page title', () => {
     const { host, page, popup } = setup()
     page.emit('did-navigate', {}, 'http://staging.test:8080/popup-child.html')
     expect(host.title).toBe('staging.test – Erfana')
@@ -154,7 +153,7 @@ describe('BrowserPopupWindow', () => {
     expect(popup.committed).toBeNull()
   })
 
-  it('025-AC-011 shrinks a window whose frame passes the work area, and centres it', () => {
+  it('shrinks a window whose frame passes the work area, and centres it', () => {
     const { host, popup } = setup({ features: { width: 99_999, height: 99_999 }, stripHeight: 0 })
     expect(host.getBounds().height).toBeLessThanOrEqual(900)
     expect(host.getBounds().width).toBeLessThanOrEqual(1440)
@@ -173,7 +172,7 @@ describe('BrowserPopupWindow', () => {
     expect(viewBounds.at(-1)).toEqual({ x: 0, y: 40, width: 1440, height: 200 })
   })
 
-  it('applies the page source to the popup, its frames and redirects; a served local folder is never reached (S-7)', () => {
+  it('applies the page source to the popup, its frames and redirects; a served local folder is never reached', () => {
     const { page } = setup()
     const allowed = preventable()
     page.emit('will-navigate', allowed, 'https://staging.test/next')

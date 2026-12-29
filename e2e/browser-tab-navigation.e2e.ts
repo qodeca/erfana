@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser tabs, main side (spec 025 commit 7): Back, Forward,
+ * Built-in browser tabs, main side: Back, Forward,
  * Reload and Stop, hidden tabs, DevTools, the input-harness probe, and the
- * user agent a page, a worker and a popup present (025-FR-024).
+ * user agent a page, a worker and a popup present.
  *
  * Tabs are driven through `window.api.browserTab` from Erfana's window (there
  * is no browser UI yet); pages are read and clicked through the main-process
@@ -18,7 +18,7 @@ interface Brand {
   version: string
 }
 
-/** What one browsing context presents as its browser (025-FR-024). */
+/** What one browsing context presents as its browser. */
 interface Presented {
   userAgent: string
   brands: Brand[] | null
@@ -50,7 +50,7 @@ async function secureTab(browserTabs: BrowserTabPage, servers: BrowserFixtureSer
 }
 
 /**
- * 025-FR-024: the Chromium version, in every place a site can read it, and no
+ * the Chromium version, in every place a site can read it, and no
  * Electron or Erfana token. `secChUa: 'required'` (a page, a popup) needs the
  * `Sec-CH-UA` header with the Chromium version; `'asChromiumSends'` (a worker)
  * accepts it absent – Chromium sends none on a worker's own request (owner
@@ -77,7 +77,7 @@ function expectNavigationClean(where: string, headers: Record<string, string>, m
 }
 
 test.describe('built-in browser tab', () => {
-  test('025-AC-003 Back, Forward, Reload and Stop', async ({ browserTabs, browserServers }) => {
+  test('Back, Forward, Reload and Stop', async ({ browserTabs, browserServers }) => {
     const { held, sites } = browserServers
     const pageA = sites.static.url('/index.html')
     const pageB = sites.static.url('/page-b.html')
@@ -125,7 +125,7 @@ test.describe('built-in browser tab', () => {
     await browserTabs.waitForState(tab, { committedUrl: sites.static.url('/plain.html'), canGoForward: false, canGoBack: true })
   })
 
-  test('025-AC-007 a hidden tab keeps its page state', async ({ browserTabs, browserServers }) => {
+  test('a hidden tab keeps its page state', async ({ browserTabs, browserServers }) => {
     const counterUrl = browserServers.sites.static.url('/counter.html')
     const page = await browserTabs.open()
     await browserTabs.navigate(page.tabId, counterUrl)
@@ -167,7 +167,7 @@ test.describe('built-in browser tab', () => {
     await expect.poll(() => page.eval<number>('window.__fixture.counter()')).toBeGreaterThan(shown)
   })
 
-  test('025-AC-013 DevTools opens in its own window and closes with the tab', async ({ browserTabs, browserServers }) => {
+  test('DevTools opens in its own window and closes with the tab', async ({ browserTabs, browserServers }) => {
     const url = browserServers.sites.static.url('/index.html')
     const page = await browserTabs.open()
     await browserTabs.navigate(page.tabId, url)
@@ -227,15 +227,15 @@ test.describe('built-in browser tab', () => {
 })
 
 /*
- * 025-AC-024 user agent. A page and a popup carry the Chromium version in
+ * the requirement user agent. A page and a popup carry the Chromium version in
  * `navigator.userAgent`, `navigator.userAgentData.brands` and the `Sec-CH-UA`
  * header of their own request. A worker carries it in its navigator; it sends
  * `Sec-CH-UA` only where Chromium sends it, which is none (Google Chrome 156
  * neither – probe 2026-11-03; owner decision, 2026-11-05), so the worker test
  * accepts the header absent and checks it only if present.
  */
-test.describe('025-FR-024 the user agent and client hints', () => {
-  test('025-AC-024 on a page: navigator.userAgent, userAgentData brands and Sec-CH-UA carry the Chromium version and no Electron or Erfana token', async ({
+test.describe('the user agent and client hints', () => {
+  test('on a page: navigator.userAgent, userAgentData brands and Sec-CH-UA carry the Chromium version and no Electron or Erfana token', async ({
     browserTabs,
     browserServers
   }) => {
@@ -247,7 +247,7 @@ test.describe('025-FR-024 the user agent and client hints', () => {
     expectChromium('page', await page.eval<Presented>(PRESENTED_EXPR), major)
   })
 
-  test('025-AC-024 in a dedicated worker: navigator.userAgent and userAgentData brands carry the Chromium version; its own request carries Sec-CH-UA only as Chromium sends it (none)', async ({ browserTabs, browserServers }) => {
+  test('in a dedicated worker: navigator.userAgent and userAgentData brands carry the Chromium version; its own request carries Sec-CH-UA only as Chromium sends it (none)', async ({ browserTabs, browserServers }) => {
     const { page, major } = await secureTab(browserTabs, browserServers)
     const url = browserServers.sites.static.url('/plain.html', { secure: true })
     await browserTabs.navigate(page.tabId, url)
@@ -259,7 +259,7 @@ test.describe('025-FR-024 the user agent and client hints', () => {
     expectChromium('worker', fromWorker, major, 'asChromiumSends')
   })
 
-  test('025-AC-024 in a popup (window.open, opener kept): the same, on its navigation, its navigator and its own request', async ({ browserTabs, browserServers }) => {
+  test('in a popup (window.open, opener kept): the same, on its navigation, its navigator and its own request', async ({ browserTabs, browserServers }) => {
     const app = browserTabs.app
     const { page, major } = await secureTab(browserTabs, browserServers)
     const url = browserServers.sites.static.url(`/popups.html?popup=${encodeURIComponent('/__headers')}`, { secure: true })

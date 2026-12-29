@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * A stand-in CLI agent for the built-in browser's send tests (spec 025,
- * 025-AC-032, 025-AC-060, 025-AC-070, 025-AC-077).
+ * A stand-in CLI agent for the built-in browser's send tests.
  *
  * Run in Erfana's terminal as `node stub-agent.cjs <record-file>`: `node` in
  * front is not a shell, so the shell guard lets a send through, as it does for

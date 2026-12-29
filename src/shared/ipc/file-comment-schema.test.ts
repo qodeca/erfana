@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `file-comment:*` payload schemas (spec 024 architecture note 001 § 4, § 8
- * C17, C18): strict objects, a named cap on every new field, thread
+ * `file-comment:*` payload schemas: strict objects, a named cap on every new field, thread
  * operations by keys only, and the answers' shapes.
  */
 import { describe, expect, it } from 'vitest'
@@ -33,7 +32,7 @@ const ADD = { panelId: 'p', filePath: '/proj/a.md', op: 'add', draftToken: 'a'.r
 const REPLY = { panelId: 'p', op: 'reply', fileKey: 'f1', threadKey: 't1', rawHash: 'b'.repeat(64), text: 'Hi' }
 const ok = (schema: { safeParse(v: unknown): { success: boolean } }, value: unknown): boolean => schema.safeParse(value).success
 
-describe('024-AC-028 item 5: every new field has a named cap', () => {
+describe('item 5: every new field has a named cap', () => {
   it('filePath: COMMENT_PATH_MAX_CHARS, shared with the HTML schemas', () => {
     expect(ok(FileCommentOpenDraftRequestSchema, { panelId: 'p', filePath: 'x'.repeat(COMMENT_PATH_MAX_CHARS) })).toBe(true)
     expect(ok(FileCommentOpenDraftRequestSchema, { panelId: 'p', filePath: 'x'.repeat(COMMENT_PATH_MAX_CHARS + 1) })).toBe(false)
@@ -70,7 +69,7 @@ describe('024-AC-028 item 5: every new field has a named cap', () => {
     expect(ok(FileCommentSaveRequestSchema, add({ exact: '', prefix: '', suffix: '' }))).toBe(false)
   })
 
-  it('W-10 a settled write keeps the shared rules, and may name its finer reason', () => {
+  it('a settled write keeps the shared rules, and may name its finer reason', () => {
     const token = 'a'.repeat(32)
     expect(ok(FileCommentSaveSettledSchema, { panelId: 'p', op: 'add', draftToken: token, ok: true })).toBe(true)
     expect(ok(FileCommentSaveSettledSchema, { panelId: 'p', op: 'add', draftToken: token, ok: false, code: ErrorCode.COMMENT_WRITE_FAILED, reason: 'changed-during-save' })).toBe(true)
@@ -87,7 +86,7 @@ describe('024-AC-028 item 5: every new field has a named cap', () => {
   })
 })
 
-describe('024-AC-028 item 4: an add names a draft token; thread operations name keys only', () => {
+describe('item 4: an add names a draft token; thread operations name keys only', () => {
   it('accepts an add and a reply', () => {
     expect(ok(FileCommentSaveRequestSchema, ADD)).toBe(true)
     expect(ok(FileCommentSaveRequestSchema, REPLY)).toBe(true)
@@ -122,7 +121,7 @@ describe('answers', () => {
     expect(ok(FileCommentListResultSchema, { ok: true, file, placements: [], text: 'x' })).toBe(false)
   })
 
-  it('024-AC-031 a draft answer may say generated-region, and nothing else, next to its token (W-08)', () => {
+  it('a draft answer may say generated-region, and nothing else, next to its token', () => {
     const draftToken = 'a'.repeat(32)
     expect(ok(FileCommentOpenDraftResultSchema, { ok: true, draftToken })).toBe(true)
     expect(ok(FileCommentOpenDraftResultSchema, { ok: true, draftToken, refused: 'generated-region' })).toBe(true)
@@ -130,22 +129,22 @@ describe('answers', () => {
     expect(ok(FileCommentOpenDraftResultSchema, { ok: true, draftToken, quote: 'x' })).toBe(false)
   })
 
-  it('024-AC-028 a release answer is strict', () => {
+  it('a release answer is strict', () => {
     expect(ok(FileCommentReleaseResultSchema, { ok: true, released: true })).toBe(true)
     expect(ok(FileCommentReleaseResultSchema, { ok: true })).toBe(false)
     expect(ok(FileCommentReleaseResultSchema, { ok: true, released: false, panelId: 'p' })).toBe(false)
   })
 })
 
-describe('024-AC-028 item 4: openDraft may carry the pick; a release names a panel only', () => {
-  it('024-AC-031 openDraft takes the pick under the add\'s own target caps', () => {
+describe('item 4: openDraft may carry the pick; a release names a panel only', () => {
+  it('openDraft takes the pick under the add\'s own target caps', () => {
     expect(ok(FileCommentOpenDraftRequestSchema, { panelId: 'p', filePath: '/a.md', target: TARGET })).toBe(true)
     expect(ok(FileCommentOpenDraftRequestSchema, { panelId: 'p', filePath: '/a.md', target: { ...TARGET, lineStart: FILE_COMMENT_LINE_MAX + 1 } })).toBe(false)
     expect(ok(FileCommentOpenDraftRequestSchema, { panelId: 'p', filePath: '/a.md', target: { ...TARGET, extra: 1 } })).toBe(false)
     expect(ok(FileCommentOpenDraftRequestSchema, { panelId: 'p', filePath: '/a.md', refused: 'generated-region' })).toBe(false)
   })
 
-  it('024-AC-028 a release is strict: a panel id and nothing else – no path, no window', () => {
+  it('a release is strict: a panel id and nothing else – no path, no window', () => {
     expect(ok(FileCommentReleaseRequestSchema, { panelId: 'p' })).toBe(true)
     expect(ok(FileCommentReleaseRequestSchema, { panelId: '' })).toBe(false)
     expect(ok(FileCommentReleaseRequestSchema, { panelId: 'p', filePath: '/a.md' })).toBe(false)

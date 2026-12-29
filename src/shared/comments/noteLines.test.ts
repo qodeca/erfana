@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The shared agent-note-line encoder and the hint lines (spec 024, 024-FR-008,
- * architecture note 001 § 8 C1; design `markdown-format.md` § 6).
+ * The shared agent-note-line encoder and the hint lines (architecture note 001 § 8 C1; design `markdown-format.md` § 6).
  */
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
@@ -105,7 +104,7 @@ describe('hint lines', () => {
     }
   })
 
-  it('024-FR-008 hostile words and source text: every hint is one safe note line', () => {
+  it('hostile words and source text: every hint is one safe note line', () => {
     const hostile = fc.oneof(hostileText(0, 40, 400), fc.constantFrom(...HOSTILE_PIECES))
     fc.assert(
       fc.property(hostile, hostile, hostile, (words, target, text) => {

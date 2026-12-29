@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The Markdown host's wiring of the comment window and of the marks it draws
- * into the content (spec 024 commit 14): the centred dialog (#530 slice 7, was the C-18 dock), the reveal of a
+ * into the content: the centred dialog (#530 slice 7, was the C-18 dock), the reveal of a
  * stepped-to thread (C-13), the parent retarget and the known refusal
- * (C-19.3, W-07, W-08), the draft keep-alive (C-14.2), words dropped said
- * once (024-FR-004), the Changed state on icons and words (C-06), and
+ * (C-19.3), the draft keep-alive (C-14.2), words dropped said
+ * once, the Changed state on icons and words (C-06), and
  * `aria-details` (C-11) – the real preview, host and window, with only the
  * bridge mocked.
  */
@@ -156,7 +156,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       fireEvent.keyDown(scroller(), { key: 'F9', code: 'F9', altKey: true, shiftKey: shift })
     }
 
-    it('024-AC-019 C-13 (Markdown) Alt+F9 in the preview opens the first open comment, brings its block into view', async () => {
+    it('C-13 (Markdown) Alt+F9 in the preview opens the first open comment, brings its block into view', async () => {
       await ready()
       const revealed = vi.spyOn(listItem(6), 'scrollIntoView')
       scroller().focus()
@@ -165,7 +165,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       expect(revealed).toHaveBeenCalled()
     })
 
-    it('024-AC-019 C-13 (Markdown) with the window open, Alt+F9 and Alt+Shift+F9 in the preview step the window itself', async () => {
+    it('C-13 (Markdown) with the window open, Alt+F9 and Alt+Shift+F9 in the preview step the window itself', async () => {
       await ready()
       altF9(true)
       await findCommentDialog('threads', 'Paragraph')
@@ -173,7 +173,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       await findCommentDialog('threads', 'List item')
     })
 
-    it('024-AC-019 C-13 (Markdown) any other F9 press is left to the preview', async () => {
+    it('C-13 (Markdown) any other F9 press is left to the preview', async () => {
       await ready()
       fireEvent.keyDown(scroller(), { key: 'F9', code: 'F9' })
       fireEvent.keyDown(scroller(), { key: 'F9', code: 'F9', altKey: true, ctrlKey: true })
@@ -183,7 +183,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
   })
 
   describe('C-19 (Markdown) refusals the window can act on', () => {
-    it('C-19 (Markdown) W-07 a render-check refusal offers the whole list, which opens a new comment on it', async () => {
+    it('C-19 (Markdown) a render-check refusal offers the whole list, which opens a new comment on it', async () => {
       const user = userEvent.setup()
       api.save.mockResolvedValueOnce({ ok: false, code: ErrorCode.COMMENT_RENDER_CHANGED, reason: 'render-changed' } as never)
       await ready()
@@ -195,7 +195,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       expect(api.openDraft).toHaveBeenCalledTimes(2)
     })
 
-    it('C-19 (Markdown) W-08 a block inside a generated region opens with the refusal and Save blocked, before anything is typed', async () => {
+    it('C-19 (Markdown) a block inside a generated region opens with the refusal and Save blocked, before anything is typed', async () => {
       const user = userEvent.setup()
       // Main's parse decides (§ 8 C19): its answer to the draft opened with the pick carries the refusal.
       api.openDraft.mockImplementation(async (request: { target?: { lineStart: number } }) =>
@@ -226,7 +226,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
     expect(renewed).not.toBe(DRAFT_TOKEN)
   })
 
-  it('024-FR-004 (Markdown) words main dropped are said by the window, and the host does not say them again', async () => {
+  it('(Markdown) words main dropped are said by the window, and the host does not say them again', async () => {
     const user = userEvent.setup()
     api.save.mockResolvedValue({ ok: true, threadKey: 'saved', wordsDropped: true } as never)
     await ready()
@@ -245,7 +245,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
     api.list.mockResolvedValue({ ok: true, file: fileView([thread('saved', 3, 'p')]), placements: [{ threadKey: 'saved', line: 3, tag: 'p' }] })
     await user.type(await screen.findByTestId('comment-new-field'), 'Which beta?')
     await user.click(screen.getByTestId('comment-save'))
-    // D-16: the Markdown window says the HTML window's sentence, with the target's kind.
+    // the Markdown window says the HTML window's sentence, with the target's kind.
     const shown = SELECTION_COPY.wordsNotInFile('paragraph')
     const dropped = SELECTION_COPY.wordsDropped('paragraph')
     await waitFor(() => expect(document.body).toHaveTextContent(shown))
@@ -312,7 +312,7 @@ describe('Markdown Preview comments – the window and the content marks', () =>
       expect(content().querySelector('[data-erf-comment-details]')).toBeNull()
     })
 
-    it('024-AC-032 (Markdown) a copy of commented content carries no comment attribute', async () => {
+    it('(Markdown) a copy of commented content carries no comment attribute', async () => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400))
       await ready()
       await waitFor(() => expect(listItem(6).hasAttribute('aria-details')).toBe(true))

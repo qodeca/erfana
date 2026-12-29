@@ -234,6 +234,13 @@ describe('checkLedger', () => {
     expect(checkLedger(ledger, { root }).findings[0].message).toMatch(/is a Markdown doc/)
   })
 
+  it.each(['specs/registry.json:1', './specs/registry.json:1', 'docs/../specs/registry.json:1'])('refuses the spec source %s, also when the text matches', (source) => {
+    const ledger = ledgerWith([{ ...OPEN_FOLDER, source, match: 'draft' }])
+    plant(ledger)
+    write({ 'specs/registry.json': '"status": "draft"\n' })
+    expect(checkLedger(ledger, { root }).findings.map((f) => f.message)).toEqual([expect.stringMatching(/is a spec/)])
+  })
+
   it('accepts a Markdown file under src/ – a shipped prompt template is code, not a doc', () => {
     const ledger = ledgerWith([{ ...OPEN_FOLDER, source: 'src/prompts/explain.md:1', match: 'Explain' }])
     plant(ledger)

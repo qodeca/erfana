@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Every string `commentCopy.ts` can produce (spec 024, 024-FR-020;
- * architecture note specs/spec-t3-024-unified-comments/architecture/001-shared-comment-base.md
+ * Every string `commentCopy.ts` can produce (architecture note the comments rework
  * § 6 commit 4, § 8 C26).
  *
  * CHARACTERISATION PIN. Each exported string, each string in an exported
  * table, and each exported function called with fixed arguments – on both
  * platforms – is snapshotted under its export name. Update the snapshot only
- * in a `feat:` commit that names the C-xx or OD-xx it serves (024-FR-007 and
- * C-03 will reword some of these); a `refactor:` commit that moves the module
+ * in a `feat:` commit that names the C-xx or OD-xx it serves; a `refactor:` commit that moves the module
  * must leave it unchanged.
  *
  * A new export fails PIN-C-012 until it is added to the table below, so no
@@ -86,7 +84,7 @@ function tableStrings(table: Record<string, unknown>): Record<string, string> {
   for (const [key, value] of Object.entries(table)) {
     if (typeof value === 'string') out[key] = value
     else if (table === copy.KIND_COPY) {
-      // D-04: each shared template with each preview's word in its slot.
+      // each shared template with each preview's word in its slot.
       for (const word of ['an element', 'a paragraph']) out[`${key} (${word})`] = (value as (word: string) => string)(word)
     } else throw new Error(`commentCopy: no fixed call for table entry ${key}`)
   }

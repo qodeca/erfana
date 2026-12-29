@@ -40,7 +40,6 @@
     "check:headers": "node scripts/check-spdx-headers.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:claims": "node scripts/check-claims.mjs",
-    "check:trace:025": "node scripts/check-spec025-trace.mjs",
     "check:no-test-hooks": "node scripts/check-no-test-hooks.mjs",
     "record:device-parity": "node scripts/device-parity/record.mjs",
     "lint:docs": "npm run lint:docs:prose && npm run lint:docs:markdown && npm run lint:docs:links",

@@ -3,11 +3,11 @@
 /**
  * A project's browser data survives restarts of the app. Checked after each of two restarts: the
  * cookie, the local-storage entry and the IndexedDB record a page wrote, the camera permission
- * answered with Allow, the site's zoom level, and tab restore (no tab comes back, 025-AC-006,
+ * answered with Allow, the site's zoom level, and tab restore (no tab comes back,
  * and a new tab on the site loads with all of the above).
  *
  * The zoom level and the permission are Erfana's own signed files. With no signing key (Linux
- * `basic_text`, S-26) they live in memory only and no restart keeps them: then the spec checks that
+ * `basic_text`) they live in memory only and no restart keeps them: then the spec checks that
  * no file was written and that each launch starts from the default. Condition-based waits only.
  */
 import * as fs from 'node:fs'
@@ -99,7 +99,7 @@ test.describe('browser data over app restarts', () => {
       await launched?.close()
       launched = null
       const next = await launch()
-      // Tab restore: no browser tab comes back after a restart (025-AC-006).
+      // Tab restore: no browser tab comes back after a restart.
       expect(await next.tabs.tabs()).toEqual([])
       return next
     }

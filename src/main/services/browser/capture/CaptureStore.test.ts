@@ -73,7 +73,7 @@ describe('CaptureStore', () => {
     expect(await readdir(captures)).toEqual([])
   })
 
-  it('names the reason for a forced failure and removes the partial files (025-AC-060)', async () => {
+  it('names the reason for a forced failure and removes the partial files', async () => {
     let count = 0
     const store = new CaptureStore(() => () => (++count === 2 ? Object.assign(new Error('no space'), { code: 'ENOSPC' }) : null))
     await expect(store.write(root, files)).rejects.toThrow('The disk is full')
@@ -81,14 +81,14 @@ describe('CaptureStore', () => {
     expect(logger.warn).toHaveBeenCalledWith('Browser capture write failed', { reason: 'ENOSPC' })
   })
 
-  it.skipIf(IS_WINDOWS || process.getuid?.() === 0)('names a read-only captures folder (025-AC-060)', async () => {
+  it.skipIf(IS_WINDOWS || process.getuid?.() === 0)('names a read-only captures folder', async () => {
     const store = new CaptureStore()
     await store.write(root, files.slice(0, 1))
     await chmod(captures, 0o500)
     await expect(store.write(root, [{ name: '20261102-210510Z-a1b2c3d4.md', data: 'x' }])).rejects.toThrow(`${CAPTURES_REL} is read-only`)
   })
 
-  it.runIf(CAN_SYMLINK)('refuses a planted link in place of the captures folder (025-AC-069)', async () => {
+  it.runIf(CAN_SYMLINK)('refuses a planted link in place of the captures folder', async () => {
     const outside = await realpath(await mkdtemp(path.join(tmpdir(), 'erfana-captures-out-')))
     try {
       await mkdir(path.dirname(captures), { recursive: true })
@@ -109,7 +109,7 @@ describe('CaptureStore', () => {
     await expect(store.remove(path.join(root, 'missing'), [`${NAME}.md`])).resolves.toBeUndefined()
   })
 
-  describe('expire (025-FR-039)', () => {
+  describe('expire', () => {
     const now = new Date(Date.UTC(2026, 10, 10, 12, 0, 0))
 
     it.runIf(CAN_SYMLINK)('deletes captures older than 7 days only; not 6-day-old ones, other names, folders or links', async () => {

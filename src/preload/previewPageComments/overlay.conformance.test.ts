@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The HTML overlay against the shared overlay behaviour suite (spec 024,
- * 024-FR-001, 024-FR-020; architecture note
- * specs/spec-t3-024-unified-comments/architecture/001-shared-comment-base.md
+ * The HTML overlay against the shared overlay behaviour suite (architecture note
  * § 2, § 6 commit 4).
  *
  * The driver runs the real controller and input guards through the preload

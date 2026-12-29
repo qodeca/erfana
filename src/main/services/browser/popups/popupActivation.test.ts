@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The popup blocker's counters (025-FR-011 rule 3, ADR 0011 decision 16):
+ * The popup blocker's counters:
  * a press the page received activates one open within 5 s; at most 5 opens
  * per tab per minute.
  */
@@ -81,7 +81,7 @@ describe('ActivationTracker', () => {
 })
 
 describe('OpenRateLimit', () => {
-  it('025-AC-011 lets 5 opens through in a minute and refuses the sixth until the minute passed', () => {
+  it('lets 5 opens through in a minute and refuses the sixth until the minute passed', () => {
     const clock = createManualClock(0)
     const rate = new OpenRateLimit(clock)
     for (let i = 0; i < MAX_OPENS_PER_MINUTE; i += 1) {

@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * HTML Preview comments – comments on selected words (spec 024 024-FR-004,
- * 024-AC-004; comments-v2 OD-01, C-16).
+ * HTML Preview comments – comments on selected words (comments-v2 OD-01, C-16).
  *
  * Real Chromium, real preload, real file on disk:
  *
- * - **024-AC-004 (b), C-16.** In Select mode a drag selects (it is no pick);
+ * - **C-16.** In Select mode a drag selects (it is no pick);
  *   Enter, a click or a right-click on the words opens the Selection menu –
  *   there is no Comment chip (#530 UAT 8, 10) – its Add comment opens the
  *   window on the words, and
  *   Save writes a block whose anchor carries `sel` – the words main found in
  *   the file.
- * - **OD-01, 024-AC-004 (a).** Outside Select mode, on a page main already
+ * - **OD-01.** Outside Select mode, on a page main already
  *   instruments (it has a comment), a right-click on selected words is the
  *   basic menu – Copy, no comment item (#530 A6); in Select mode it is the
  *   "Selection" menu, whose one "Add comment" opens the window on the words
@@ -98,12 +97,12 @@ function expectWordsBlock(before: Buffer, after: Buffer): string {
   return text
 }
 
-test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
+test.describe('HTML Preview comments – selected words', () => {
   test.afterEach(async ({ windowWithTestProject }) => {
     await resetCommentSettings(windowWithTestProject)
   })
 
-  test('024-AC-004 (b) C-16 in comment mode a drag selects; Enter opens the Selection menu, whose Add comment opens the window on the words; Save writes sel', async ({
+  test('C-16 in comment mode a drag selects; Enter opens the Selection menu, whose Add comment opens the window on the words; Save writes sel', async ({
     windowWithTestProject,
     appWithTestProject,
     testProject
@@ -131,7 +130,7 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     expect(text).toContain('Note-SEL-b')
   })
 
-  test('OD-01 024-AC-004 (a) outside Select mode a right-click on selected words is the basic menu with no comment item; in Select mode Add comment in the Selection menu writes sel', async ({
+  test('OD-01 (a) outside Select mode a right-click on selected words is the basic menu with no comment item; in Select mode Add comment in the Selection menu writes sel', async ({
     windowWithTestProject,
     appWithTestProject,
     testProject
@@ -237,7 +236,7 @@ test.describe('HTML Preview comments – selected words (024-AC-004)', () => {
     })
   }
 
-  test('D-09 outside comment mode a plain click on an underline opens its thread', async ({ windowWithTestProject, appWithTestProject }) => {
+  test('outside comment mode a plain click on an underline opens its thread', async ({ windowWithTestProject, appWithTestProject }) => {
     const app = appWithTestProject
     const page = windowWithTestProject
     const preview = new HtmlPreviewPage(page, app)

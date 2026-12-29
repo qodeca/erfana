@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments, end to end (spec 024 commit 13): the real app,
+ * Markdown Preview comments, end to end: the real app,
  * the real file on disk.
  *
  * - **Round trip** – Select mode, a click on a paragraph, Add comment in the
@@ -9,26 +9,26 @@
  *   Save: the `<!-- erfana:comment v1 … -->` block is on disk and an icon is
  *   drawn; the icon opens the thread: reply, resolve, re-open, delete – and
  *   the file is the original again, byte for byte.
- * - **024-AC-029** – keyboard only: the mode shortcut, Tab and Alt+Down to a
+ * - keyboard only: the mode shortcut, Tab and Alt+Down to a
  *   list item, Enter, Add comment, Ctrl/Cmd+Enter to save, Esc to leave.
  * - **Select mode (#507)** – Cmd/Ctrl+E toggles, a second press opens the
  *   Select menu for the hovered block (D16); typed in the source code tab it
  *   does nothing (M29); a tab switch ends the mode (D23); the mode tab follows
  *   focus into the menu and the prompt dialog, and Cancel hands focus back
  *   to the block (D20, F9).
- * - **024-AC-006** – the comment tools and the overlay live in the
+ * - the comment tools and the overlay live in the
  *   preview only; the source code tab shows none, and turning
  *   "Comments in Markdown preview" off removes them. This is E-020's
  *   successor ("has a comment entry when the setting is on, none when off").
- * - **024-AC-016** – an unsaved edit pauses comments: the band offers Save
+ * - an unsaved edit pauses comments: the band offers Save
  *   {file}, the toggle is unavailable, and saving brings Select mode back.
- * - **024-AC-005** (commit 14) – words selected and commented from the
+ * - words selected and commented from the
  *   right-click menu, and by a drag in Select mode and the Comment button:
  *   `anchor.sel` is on disk and the words are marked.
  * - **C-15, C-20 (Markdown), #509 M33** – the quieter toolbar and the
  *   drawer's icons checkbox, the three-cell filter and the sort menu, and a
  *   click on commented words offering Open thread first in the Select menu.
- * - **024-AC-001 (Markdown)** – the Playwright half of the shared overlay
+ * - the Playwright half of the shared overlay
  *   suite: each pin sits where the shared pin rule puts it for its block and
  *   takes the hit there, and commented words carry the underline mark.
  *
@@ -185,7 +185,7 @@ test.describe('Markdown Preview comments', () => {
     expect(await fsp.readFile(file, 'utf-8')).toContain(REPLY)
   })
 
-  test('024-AC-029 keyboard only: the shortcut, Tab to select and to move, Alt+Down to a list item, one Enter, Add comment, save, Esc twice', async ({
+  test('keyboard only: the shortcut, Tab to select and to move, Alt+Down to a list item, one Enter, Add comment, save, Esc twice', async ({
     windowWithTestProject,
     testProject
   }) => {
@@ -387,7 +387,7 @@ test.describe('Markdown Preview comments', () => {
     await expect(md.modeTab()).toHaveCount(0)
   })
 
-  test('024-AC-006 comment tools show in the preview only, and not at all with the setting off', async ({
+  test('comment tools show in the preview only, and not at all with the setting off', async ({
     windowWithTestProject
   }) => {
     const page = windowWithTestProject
@@ -414,7 +414,7 @@ test.describe('Markdown Preview comments', () => {
     await md.waitForComments()
   })
 
-  test('024-AC-016 an unsaved edit pauses comments; Save {file} brings them back', async ({ windowWithTestProject }) => {
+  test('an unsaved edit pauses comments; Save {file} brings them back', async ({ windowWithTestProject }) => {
     const page = windowWithTestProject
     const md = await openReview(page)
     const tabs = new TabBarPage(page)
@@ -446,7 +446,7 @@ test.describe('Markdown Preview comments', () => {
     await md.modeOn()
   })
 
-  test('024-AC-005 (a) select words, Add comment in the Selection menu, save: anchor.sel is on disk and the words are marked', async ({
+  test('select words, Add comment in the Selection menu, save: anchor.sel is on disk and the words are marked', async ({
     windowWithTestProject,
     testProject
   }) => {
@@ -464,7 +464,7 @@ test.describe('Markdown Preview comments', () => {
     await expect.poll(() => md.markedWords(), { timeout: MD_COMMENT_BUDGET_MS }).toEqual(['paragraph of'])
   })
 
-  test('024-AC-005 (b) in Select mode a drag selects words in a list item; a click on them, Add comment, saves them', async ({
+  test('in Select mode a drag selects words in a list item; a click on them, Add comment, saves them', async ({
     windowWithTestProject,
     testProject
   }) => {
@@ -775,7 +775,7 @@ test.describe('Markdown Preview comments', () => {
     await expect(win).toHaveCount(0, { timeout: MD_COMMENT_BUDGET_MS })
   })
 
-  test('024-AC-001 (Markdown) pins sit at their targets and commented words are underlined', async ({
+  test('(Markdown) pins sit at their targets and commented words are underlined', async ({
     windowWithTestProject
   }) => {
     const page = windowWithTestProject
@@ -828,7 +828,7 @@ test.describe('Markdown Preview comments', () => {
     }
 
     // The underline: the commented words – and only they – carry the comment mark, inside their paragraph,
-    // and the mark is drawn as an underline (D-08: a CSS custom highlight in the Markdown Preview).
+    // and the mark is drawn as an underline (a CSS custom highlight in the Markdown Preview).
     await expect.poll(() => md.markedWords(), { timeout: MD_COMMENT_BUDGET_MS }).toEqual(['paragraph of'])
     const mark = await page.evaluate(() => {
       const range = [...CSS.highlights.get('erf-comment')!][0] as Range
@@ -1148,7 +1148,7 @@ test.describe('Markdown Preview comments – the review loop (plan step 13)', ()
     await md.modeButton().click()
   }
 
-  test('024-AC-039 (Markdown) Resolve all changed comments, review first, then Delete all resolved comments; each one write', async ({
+  test('(Markdown) Resolve all changed comments, review first, then Delete all resolved comments; each one write', async ({
     windowWithTestProject,
     testProject
   }) => {

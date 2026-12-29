@@ -3,7 +3,7 @@
 /**
  * The tab input factory wires each router event to the owning window and
  * gives the router a way to pull OS keyboard focus back to the window
- * (025-AC-071).
+ *.
  *
  * @see tabInputFactory.ts
  */

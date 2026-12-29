@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Per-tab wiring of certificates and sign-in (025-FR-021, 025-FR-022): the
+ * Per-tab wiring of certificates and sign-in: the
  * tab's events reach the handlers, stores are shared per project, Clear
  * empties them, and a destroyed or detached tab stops listening.
  */
@@ -80,7 +80,7 @@ function certificateError(target: FakeContents, isMainFrame = true): boolean[] {
 }
 
 describe('SiteSecurity', () => {
-  it('025-AC-021 routes the tab\'s certificate error to the warning page and its answer back', async () => {
+  it('routes the tab\'s certificate error to the warning page and its answer back', async () => {
     const link = security.attachTab(ref, strip)
     const results = certificateError(contents)
     await vi.waitFor(() => expect(states.at(-1)?.warning).not.toBeFalsy())
@@ -104,7 +104,7 @@ describe('SiteSecurity', () => {
     expect(states.at(-1)).toEqual({ warning: null, sign: null })
   })
 
-  it('025-AC-021 routes a main-frame load failure to Back to safety answered before the refused load settled', async () => {
+  it('routes a main-frame load failure to Back to safety answered before the refused load settled', async () => {
     const link = security.attachTab(ref, strip)
     contents.commit('https://before.test/')
     certificateError(contents)
@@ -121,7 +121,7 @@ describe('SiteSecurity', () => {
     expect(ref.goBack).toHaveBeenCalledTimes(1)
   })
 
-  it('025-AC-022 routes the tab\'s login to a focused sign-in box for its main-frame navigation', async () => {
+  it('routes the tab\'s login to a focused sign-in box for its main-frame navigation', async () => {
     const link = security.attachTab(ref, strip)
     contents.emit('did-start-navigation', { url: 'https://a.test/start', isMainFrame: true })
     contents.emit('did-redirect-navigation', { url: 'https://a.test/basic', isMainFrame: true })
@@ -159,7 +159,7 @@ describe('SiteSecurity', () => {
     expect(again).toEqual([])
   })
 
-  it('025-AC-021 Clear forgets the project\'s certificate exceptions', async () => {
+  it('Clear forgets the project\'s certificate exceptions', async () => {
     const link = security.attachTab(ref, strip)
     const fp = { data: 'not a pem' }
     contents.emit('certificate-error', { preventDefault: vi.fn() }, PAGE, 'net::ERR_CERT_AUTHORITY_INVALID', fp, () => undefined, true)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** Browser-session requests to Erfana's own addresses (spec 025, 025-FR-005 rule 3). */
+/** Browser-session requests to Erfana's own addresses. */
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({}))
@@ -34,7 +34,7 @@ describe('installAppRequestFilter', () => {
     expect(answer('http://localhost:5173/@vite/client')).toBe(true)
   })
 
-  it('cancels every file: subresource and frame, and a network share even as the main frame (025-FR-005 rules 1 and 2)', () => {
+  it('cancels every file: subresource and frame, and a network share even as the main frame (rules 1 and 2)', () => {
     const fake = fakeSession()
     installAppRequestFilter(fake.session as never, () => app)
     const answer = (url: string, resourceType: string): boolean => {

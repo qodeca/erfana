@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Engine probes of the built-in browser (spec 025 solution design § 13
- * commit 8, design list T25): what Electron and Chromium actually do where
+ * Engine probes of the built-in browser: what Electron and Chromium actually do where
  * ADRs 0007, 0008, 0011 and 0012 rest on an assumption. Kept as permanent
  * regression tests, so an Electron update that changes an answer fails here
  * first. The results are recorded in each ADR's "Probe results (commit 8)".
@@ -199,7 +198,7 @@ function framesPainted(view: ProbeView, n: number): Promise<string> {
   return view.eval<string>(`window.__probe.frames(${n})`)
 }
 
-test.describe('spec 025 engine probes: input and frames', () => {
+test.describe('engine probes: input and frames', () => {
   test('ADR 0007: before-mouse-event in out-of-process frames – offset frame gives usable globalX/globalY, transformed frame does not', async ({
     appWithTestProject,
     windowWithTestProject: _window,
@@ -364,7 +363,7 @@ test.describe('spec 025 engine probes: input and frames', () => {
   })
 })
 
-test.describe('spec 025 engine probes: the CDP session', () => {
+test.describe('engine probes: the CDP session', () => {
   // Scale 1 on every host: the probes' pixel regions are CSS pixels, and a Retina Mac would capture at 2.
   test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--force-device-scale-factor=1'] })
   test('ADR 0007 decision 11: opening and closing DevTools does not detach the CDP session, and its commands keep working', async ({
@@ -581,7 +580,7 @@ test.describe('spec 025 engine probes: the CDP session', () => {
   })
 })
 
-test.describe('spec 025 engine probes: the view on screen', () => {
+test.describe('engine probes: the view on screen', () => {
   test('ADR 0011 decision 3: a view moved off-screen stays visible and keeps painting', async ({
     appWithTestProject,
     windowWithTestProject: _window,
@@ -673,7 +672,7 @@ test.describe('spec 025 engine probes: the view on screen', () => {
   })
 })
 
-test.describe('spec 025 engine probes: site behaviour', () => {
+test.describe('engine probes: site behaviour', () => {
   test('ADR 0012 decision 1: no Sec-Fetch-* header reaches an erfana-local handler; XHR still reads the folder', async ({
     appWithTestProject,
     windowWithTestProject: _window,
@@ -764,7 +763,7 @@ test.describe('spec 025 engine probes: site behaviour', () => {
     expect(await browserHook(appWithTestProject, 'probeHostEvents')).toEqual([])
   })
 
-  test('025-FR-019 test CA: the fixture HTTPS certificate is untrusted by default in a tab', async ({ browserTabs, browserServers }) => {
+  test('test CA: the fixture HTTPS certificate is untrusted by default in a tab', async ({ browserTabs, browserServers }) => {
     const page = await browserTabs.open()
     await browserHook(browserTabs.app, 'watchCertificates', page.tabId)
     const url = browserServers.sites.static.url('/index.html', { secure: true })
@@ -787,10 +786,10 @@ test.describe('spec 025 engine probes: site behaviour', () => {
   })
 })
 
-test.describe('spec 025 engine probes: capture end (fake camera)', () => {
+test.describe('engine probes: capture end (fake camera)', () => {
   test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
 
-  test('025-FR-019 / S-32: stopping a camera capture emits no webContents event', async ({
+  test('stopping a camera capture emits no webContents event', async ({
     appWithTestProject,
     windowWithTestProject: _window,
     browserServers

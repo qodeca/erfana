@@ -218,7 +218,7 @@ describe('keyboard picker (J-010)', () => {
     expect(moved()).toBe('li#one')
   })
 
-  it('024-AC-018 C-10 (HTML) Shift+Tab on the first element stays put', () => {
+  it('C-10 (HTML) Shift+Tab on the first element stays put', () => {
     userMove(10, 60) // li#one
     for (let i = 0; i < 6; i += 1) userKey({ key: 'Tab', shiftKey: true })
     expect(moved()).toBe('li#one')

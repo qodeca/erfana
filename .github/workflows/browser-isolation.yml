@@ -1,7 +1,6 @@
 name: Browser Isolation
 
-# The built-in browser's hostile-page suite (spec 025, 025-NFR-001,
-# 025-AC-046, 025-AC-068): pages that try to reach Erfana – its IPC,
+# The built-in browser's hostile-page suite: pages that try to reach Erfana – its IPC,
 # window.electron, custom schemes, the renderer entry and the dev-server
 # origin, popups, another local folder's server – must get nothing. The suite
 # is the `browser-isolation` Playwright project (playwright.config.ts), run
@@ -9,7 +8,7 @@ name: Browser Isolation
 # `npm run test:e2e:linux` (scripts/e2e-linux.sh, e2e/docker/Dockerfile).
 #
 # Advisory until the owner makes `Browser isolation` a required check in
-# GitHub after the spec 025 merge (decision Q9, 2026-11-03; solution design
+# GitHub (decision Q9, 2026-11-03; solution design
 # § 12). The triggers are already the ones a required check needs:
 #
 # - No paths filter on purpose (design § 12): a change anywhere can open a

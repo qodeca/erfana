@@ -13,7 +13,8 @@ read each section here. A rule lives in one of the two files, never in both.
 - Before filing, editing or closing an issue: [GitHub issues protocol](github-issues-protocol.md).
 - Mark each open question blocking or non-blocking. The maintainer may waive a readiness item by saying so
   on the ticket.
-- A covering spec adds the acceptance criteria (each with an ID), the business rules, the happy and main
+- A spec is optional and only a start plan (`SDLC.md` § Steps of a change); the acceptance criteria that
+  decide if the work is done go in the issue, each with an ID; copy them there from the spec. A spec can hold the business rules, the happy and main
   unhappy paths, the impact on data and permissions, the dependencies and, for a user-facing change, a link
   to the design.
 - Labels describe the work; no process or check reads them. Issues and pull requests carry GitHub's triage

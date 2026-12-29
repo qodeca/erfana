@@ -13,7 +13,7 @@ function renderBox(signIn: SignInRow = SIGN_IN): void {
   )
 }
 
-describe('SignInBox (025-FR-022)', () => {
+describe('SignInBox', () => {
   it('names Remember by its label only and keeps the storage note as its description', () => {
     renderBox()
     const remember = screen.getByRole('checkbox', { name: 'Remember for this project' })

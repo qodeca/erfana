@@ -116,9 +116,9 @@ describe('DirectoryWatcherService pipeline integration', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-001: External file creation refreshes tree within 500ms
+  // External file creation refreshes tree within 500ms
   // -------------------------------------------------------------------------
-  describe('AC-001: External file creation refreshes tree within 500ms', () => {
+  describe('External file creation refreshes tree within 500ms', () => {
     it('sends IPC after ThrottledWorker collection delay (75ms)', () => {
       seedWatchedDirectory(svc, '/proj')
 
@@ -149,9 +149,9 @@ describe('DirectoryWatcherService pipeline integration', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-002: External file deletion refreshes tree within 500ms
+  // External file deletion refreshes tree within 500ms
   // -------------------------------------------------------------------------
-  describe('AC-002: External file deletion refreshes tree within 500ms', () => {
+  describe('External file deletion refreshes tree within 500ms', () => {
     it('routes unlink through AtomicSaveDetector then sends IPC', async () => {
       mockStatResult = 'missing'
       seedWatchedDirectory(svc, '/proj')
@@ -173,9 +173,9 @@ describe('DirectoryWatcherService pipeline integration', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-003: External directory creation refreshes tree within 500ms
+  // External directory creation refreshes tree within 500ms
   // -------------------------------------------------------------------------
-  describe('AC-003: External directory creation refreshes tree within 500ms', () => {
+  describe('External directory creation refreshes tree within 500ms', () => {
     it('sends IPC for addDir event after collection delay', () => {
       seedWatchedDirectory(svc, '/proj')
 
@@ -279,9 +279,9 @@ describe('DirectoryWatcherService pipeline integration', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-008: Rapid event coalescing (50 files)
+  // Rapid event coalescing (50 files)
   // -------------------------------------------------------------------------
-  describe('AC-008: Rapid event coalescing (50 files)', () => {
+  describe('Rapid event coalescing (50 files)', () => {
     it('50 rapid add events produce a single IPC message', () => {
       seedWatchedDirectory(svc, '/proj')
 
@@ -326,9 +326,9 @@ describe('DirectoryWatcherService pipeline integration', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-013: Atomic save detection
+  // Atomic save detection
   // -------------------------------------------------------------------------
-  describe('AC-013: Atomic save detection', () => {
+  describe('Atomic save detection', () => {
     it('unlink with file reappearance emits single change event', async () => {
       mockStatResult = 'exists'
       seedWatchedDirectory(svc, '/proj')
@@ -557,7 +557,7 @@ describe('DirectoryWatcherService pipeline integration', () => {
   })
 
   // -------------------------------------------------------------------------
-  // 016-NFR-001: Main-process-only latency budget (< 200 ms, virtual clock)
+  // Main-process-only latency budget (< 200 ms, virtual clock)
   //
   // The e2e counterpart (`e2e/directory-watcher.e2e.ts`) asserts a wider
   // platform-dependent ceiling (6 s on Windows, 2 s on POSIX) because the
@@ -566,7 +566,7 @@ describe('DirectoryWatcherService pipeline integration', () => {
   // timers so the NFR-001 regression signal is preserved even when the
   // e2e test's wider ceiling masks incremental slowdowns.
   // -------------------------------------------------------------------------
-  describe('016-NFR-001: Main-process pipeline latency budget', () => {
+  describe('Main-process pipeline latency budget', () => {
     it('single file-add event reaches IPC within 200 ms virtual latency', () => {
       const NFR_001_MAIN_PROCESS_BUDGET_MS = 200
       seedWatchedDirectory(svc, '/proj')

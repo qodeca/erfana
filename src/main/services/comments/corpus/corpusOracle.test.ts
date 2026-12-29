@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The corpus round trip's oracle and corpus rules catch what they exist to
- * catch (spec 024 024-NFR-003): a corpus run that reports 0 failures is only
+ * catch: a corpus run that reports 0 failures is only
  * worth something if a changed byte, a split paragraph or a non-permissive
  * licence would have been seen.
  */

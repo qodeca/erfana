@@ -6,7 +6,7 @@ import { caption, LABEL_UI_NAMES, layoutProblems, lengthProblem, planStory, spee
 /** Nine back-to-back steps of `each` seconds from t = 10. */
 const steps = (each = 4) => STORY.map((s, i) => ({ id: s.id, start: 10 + i * each, end: 10 + (i + 1) * each }))
 
-describe('the story (023-FR-001, 023-FR-007)', () => {
+describe('the story', () => {
   it('has nine steps, each label six words or fewer', () => {
     expect(STORY.map((s) => s.id)).toEqual(['open', 'agent', 'import', 'edit', 'transcribe', 'html', 'comment', 'export', 'screenshot'])
     for (const s of STORY) expect(wordCount(s.label)).toBeLessThanOrEqual(VIDEO.maxLabelWords)
@@ -26,7 +26,7 @@ describe('the story (023-FR-001, 023-FR-007)', () => {
   })
 })
 
-describe('planStory (023-FR-008, 023-FR-009)', () => {
+describe('planStory', () => {
   it('plays everything at real speed when nothing waits', () => {
     const p = planStory({ steps: steps(6), waits: [] })
     expect(p.segments).toEqual([{ from: 10, to: 64, speed: 1 }])
@@ -68,7 +68,7 @@ describe('planStory (023-FR-008, 023-FR-009)', () => {
   })
 })
 
-describe('lengthProblem (023-NFR-003)', () => {
+describe('lengthProblem', () => {
   it('passes 50–70 s only', () => {
     expect(lengthProblem(60)).toBeNull()
     expect(lengthProblem(49.9)).toMatch(/under 50 s/)
@@ -76,7 +76,7 @@ describe('lengthProblem (023-NFR-003)', () => {
   })
 })
 
-describe('layoutProblems (023-FR-002)', () => {
+describe('layoutProblems', () => {
   const ok = { window: 1920, tree: 288, preview: 998, terminal: 634, columns: 86, editorVisible: false }
   it('passes the planned layout', () => {
     expect(layoutProblems(ok)).toEqual([])
@@ -89,7 +89,7 @@ describe('layoutProblems (023-FR-002)', () => {
   })
 })
 
-describe('speechModelProblem (023-AC-018)', () => {
+describe('speechModelProblem', () => {
   it('passes when the tiny model is listed, and names the missing model otherwise', () => {
     expect(speechModelProblem('[{"name":"tiny","downloaded":true}]')).toBeNull()
     expect(speechModelProblem('error: offline')).toMatch(/speech model is not downloaded \(error: offline\); nothing was recorded/)

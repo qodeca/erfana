@@ -3,7 +3,7 @@
 
 /**
  * Tests for the capture's ffmpeg argument lists (#138, design § Encoding) and
- * the README video's edit (spec 023). Each test names the break it catches in
+ * the README video's edit. Each test names the break it catches in
  * encode.mjs.
  */
 
@@ -34,7 +34,7 @@ describe('stillArgs', () => {
   })
 })
 
-describe('storyArgs (spec 023)', () => {
+describe('storyArgs', () => {
   const video = { fps: 12, labelSize: 24, titleBar: 32 }
   const base = {
     input: 'rec.mkv',
@@ -88,7 +88,7 @@ describe('storyArgs (spec 023)', () => {
   })
 })
 
-describe('storyWebpArgs (023-FR-010)', () => {
+describe('storyWebpArgs', () => {
   it('an endless, silent, animated WebP at the asked quality (break: a finite loop or audio)', () => {
     const a = storyWebpArgs('src.mkv', 'demo.webp', 85)
     expect(arg(a, '-c:v')).toBe('libwebp_anim')
@@ -97,7 +97,7 @@ describe('storyWebpArgs (023-FR-010)', () => {
     expect(a).toContain('-an')
   })
 
-  it('tries the qualities best first (023-NFR-002: sharpness wins up to the limit)', () => {
+  it('tries the qualities best first (sharpness wins up to the limit)', () => {
     expect([...WEBP_QUALITIES].sort((x, y) => y - x)).toEqual(WEBP_QUALITIES)
   })
 })

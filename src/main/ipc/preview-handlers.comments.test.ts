@@ -121,7 +121,7 @@ describe('SEC-07 the comment channels of registerPreviewHandlers', () => {
       from('erfana-preview://tok123/frame.html', true),
       from(RENDERER_URL, true),
       { sender: APP_SENDER, senderFrame: null },
-      // The renderer entry in a webContents that is not an Erfana window (025-NFR-001).
+      // The renderer entry in a webContents that is not an Erfana window.
       { sender: createFakeWebContents(), senderFrame: { url: RENDERER_URL, parent: null } }
     ]
     for (const sender of senders) {
@@ -145,7 +145,7 @@ describe('SEC-07 the comment channels of registerPreviewHandlers', () => {
   })
 })
 
-describe('the file-comment family at the composition root (spec 024)', () => {
+describe('the file-comment family at the composition root', () => {
   /** A session whose project changes are driven by the test. */
   function fakeSession() {
     const listeners: Array<(prev: ProjectSessionSnapshot | null, next: ProjectSessionSnapshot | null) => void> = []

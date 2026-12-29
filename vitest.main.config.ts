@@ -94,14 +94,12 @@ export default defineConfig({
         // The module is small and fully unit-reachable; measured at 100% when
         // this entry landed. See: docs/designs/large-projects/design-issue-60.md §2.6, §5
         'src/main/utils/rendererCrashHandlers.ts': { lines: 90, functions: 90, branches: 90, statements: 90 },
-        // The identity half of every IPC trust gate (spec 025 commit 1,
-        // 025-NFR-001): the set of Erfana window webContents. A gap here is an
+        // The identity half of every IPC trust gate: the set of Erfana window webContents. A gap here is an
         // unexercised path in deciding who may call the privileged IPC, so it is
         // pinned 2 points under the value measured when this entry landed.
         // measured 100/100/100/100
         'src/main/ipc/appWebContents.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Built-in browser isolation and profile guards (spec 025 commits 4–5,
-        // 025-NFR-001, 025-FR-016, ADR 0009, ADR 0012): which webContents skip the
+        // Built-in browser isolation and profile guards: which webContents skip the
         // baseline, which schemes are privileged, and every check that keeps the
         // profile folder, its marker and its deletes inside the project. Each
         // floor is pinned ~2 points under the value measured when it landed
@@ -124,7 +122,7 @@ export default defineConfig({
         // measured 100/100/100/100
         'src/main/services/browser/BrowserProfileService.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // The per-project Chromium folder under sessionData (ADR 0009 decision 1 as
-        // amended 2026-11-03, S-36). measured 98.97/100/81.33/95.72 (2026-11-03);
+        // amended 2026-11-03). measured 98.97/100/81.33/95.72 (2026-11-03);
         // the open branches are errno fallbacks and a case-sensitive-volume path.
         // Windows floors (owner decision 2026-12-18): the error paths at lines
         // 151-152, 221 and 263-264 are reached only by the chmod cases, which are
@@ -133,8 +131,7 @@ export default defineConfig({
         'src/main/services/browser/browserProfileFolders.ts': IS_WINDOWS
           ? { lines: 95, functions: 98, branches: 73, statements: 93 }
           : { lines: 96, functions: 98, branches: 79, statements: 93 },
-        // Built-in browser tabs and their gates (spec 025 commits 6–7, 025-NFR-001,
-        // 025-FR-005, 025-FR-019, S2, S7, A4, A16): the per-window-kind channel
+        // Built-in browser tabs and their gates: the per-window-kind channel
         // allow-list, the deny-by-default session policy, the pinned view settings,
         // the navigation sources, the app-address request filter, the tab, the tab
         // service and its IPC handlers. Pinned ~2 points under the value measured
@@ -162,14 +159,13 @@ export default defineConfig({
         // measured 95/100/100/96
         'src/main/services/browser/tabNavigationGuard.ts': { lines: 93, functions: 98, branches: 98, statements: 94 },
         // measured 100/100/100/100
-        // Built-in browser, main side (spec 025, commit 18): the keyring notices as strip
+        // Built-in browser, main side (commit 18): the keyring notices as strip
         // rows, the one place tab events are parsed and sent, and the tab's input wiring.
         // measured 100/100/100/100 each
         'src/main/services/browser/site/keyringStrip.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/main/services/browser/tabEventSend.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/main/services/browser/input/tabInputFactory.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Built-in browser local files (spec 025 commit 11, 025-FR-005 rule 1,
-        // ADR 0012 option 4 – the per-folder loopback server): the request path,
+        // Built-in browser local files: the request path,
         // the real-path confinement, the fetch-metadata policy, the server and
         // the registry. Pinned ~2 points under the value measured when they
         // landed (2026-11-03), never above 98.
@@ -184,8 +180,7 @@ export default defineConfig({
         'src/main/services/browser/local/LocalFolderServer.ts': { lines: 94, functions: 98, branches: 85, statements: 93 },
         // measured 100/100/93.97/100
         'src/main/services/browser/local/LocalFileServers.ts': { lines: 98, functions: 98, branches: 91, statements: 98 },
-        // Built-in browser page features (spec 025 commit 12h, 025-FR-008,
-        // 025-FR-012, 025-FR-023, 025-FR-056, 025-FR-059, 025-FR-063): load
+        // Built-in browser page features: load
         // errors, crash and hang notices, find, zoom per site, width presets
         // and the clipping parent, Clear and Forget, history, terminal
         // addresses, and their channels. Pinned ~2 points under the value
@@ -215,8 +210,7 @@ export default defineConfig({
         // measured 96.29/93.75/76.92/96.92
         'src/main/ipc/browserTab/page-handlers.ts': { lines: 94, functions: 91, branches: 74, statements: 94 },
         // Built-in browser window open, popups, leave-page prompt and page
-        // right-click menu (spec 025 commits 12e–g, 025-FR-011, 025-FR-057,
-        // 025-FR-058): the popup blocker and its row, pop-up exceptions, the
+        // right-click menu: the popup blocker and its row, pop-up exceptions, the
         // tab-or-window decision, the popup window's size, title and
         // navigation rules, the leave-page prompt and its guard, and the menu
         // that takes one offered action. A gap here is an untested way for a
@@ -253,8 +247,7 @@ export default defineConfig({
         'src/main/services/browser/contextMenu/TabContextMenu.ts': { lines: 98, functions: 98, branches: 91, statements: 98 },
         // measured 100/100/100/100
         'src/main/ipc/browserTab/popup-handlers.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Built-in browser pick and send, main side (spec 025 commits 14–15,
-        // 025-FR-025 to 025-FR-039, 025-FR-046, 025-FR-053, 025-FR-061): the hit
+        // Built-in browser pick and send, main side: the hit
         // test through frames, the highlight, the element chain and its facts,
         // the freeze, the capture files and their store and expiry, the shell
         // guard and the pinned page functions. A gap here is an untested way for
@@ -282,7 +275,7 @@ export default defineConfig({
         'src/main/services/browser/capture/sourceHints.ts': { lines: 98, functions: 98, branches: 96, statements: 98 },
         // measured 98.9/100/98.93/99.15 (2026-11-05)
         'src/main/services/browser/capture/sourceMapLocation.ts': { lines: 96, functions: 98, branches: 96, statements: 97 },
-        // The terminal foreground the shell guard reads (025-FR-061; design
+        // The terminal foreground the shell guard reads (design
         // § 9.4, Q8) and the Windows process snapshot it shares with the
         // Claude-status detector. A gap here is a bare shell read as an agent,
         // which types a prompt into the shell. Measured 2026-11-03 on their own
@@ -344,13 +337,12 @@ export default defineConfig({
         'src/main/ipc/browserTab/pick-handlers.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/main/ipc/browserTab/tabRequestGate.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // The still image under Erfana's surfaces (spec 025 commit 19, ADR 0011).
+        // The still image under Erfana's surfaces.
         // measured 100/100/100/100 (2026-11-03)
         'src/main/services/browser/capture/surfaceStill.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/main/testHooks/browserPickHook.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Built-in browser CDP session (spec 025 commit 9, 025-NFR-001 bullet 2,
-        // 025-FR-038, 025-FR-056, S6, S23): the only sendCommand caller, the
+        // Built-in browser CDP session: the only sendCommand caller, the
         // method allow-list and its pinned parameters, the flood budget, the log
         // buffer and the hang probe. A coverage drop in the allow-list is a hole
         // in the page isolation. Each floor is pinned ~2 points under the value
@@ -371,8 +363,7 @@ export default defineConfig({
         'src/main/services/browser/cdp/cdpLogCollector.ts': { lines: 98, functions: 98, branches: 95, statements: 98 },
         // measured 100/100/95.12/98.88
         'src/main/services/browser/cdp/browserHangProbe.ts': { lines: 98, functions: 98, branches: 93, statements: 96 },
-        // Built-in browser site permissions and downloads (spec 025 commits
-        // 12a–b, 025-FR-019, 025-FR-020, S-18, S-26): the strip's queue, input
+        // Built-in browser site permissions and downloads: the strip's queue, input
         // guard and gap, the per-pair saved decisions and their signed file,
         // the per-tab broker, the session-to-tab routing, the download name
         // and the save flow that deletes partial files. A gap here is an
@@ -393,8 +384,7 @@ export default defineConfig({
         'src/main/services/browser/downloads/downloadFileName.ts': { lines: 98, functions: 98, branches: 76, statements: 92 },
         // measured 97.67/80/88.13/96
         'src/main/services/browser/downloads/BrowserDownloads.ts': { lines: 95, functions: 78, branches: 86, statements: 94 },
-        // Built-in browser certificates, sign-in and private network (spec 025
-        // commits 12c–d, 025-FR-021, 025-FR-022, S-16, S-26): the warning page
+        // Built-in browser certificates, sign-in and private network: the warning page
         // and its guard, the 7-day exceptions, saved sign-ins encrypted and
         // signed, the auto-send rules, the address classifier and the
         // public-to-local refusal. A gap here is an untested way to trust a
@@ -419,12 +409,11 @@ export default defineConfig({
         'src/main/services/browser/site/siteSecurity.ts': { lines: 88, functions: 77, branches: 90, statements: 90 },
         // measured 100/100/100/100
         'src/main/services/browser/site/siteRequestHooks.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // The browser identity (025-FR-024): one Chromium user agent and client-hint set
+        // The browser identity: one Chromium user agent and client-hint set
         // for every page, popup and worker; a gap here is an untested way to leak an
         // Electron or Erfana token. measured 100/100/97.22/100 (2026-11-03)
         'src/main/services/browser/site/browserUserAgent.ts': { lines: 98, functions: 98, branches: 95, statements: 98 },
-        // Built-in browser key and mouse routing (spec 025 commit 13,
-        // 025-FR-014, 025-FR-047 to 025-FR-052, ADR 0011 decisions 11–16):
+        // Built-in browser key and mouse routing:
         // what reaches a page, what Erfana takes, the click guard and the
         // first-click rule. A gap here is a key or click that leaks to the
         // page or an app shortcut that fires from it. Pinned ~2 points under
@@ -471,8 +460,7 @@ export default defineConfig({
         'src/main/services/browserLaunch/BrowserLaunchService.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/shared/ipc/browser-schema.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Built-in browser shared modules (spec 025 commit 3, 025-NFR-001,
-        // 025-FR-014, 025-FR-036, S9, S10, S-15): the IPC payload gate, the
+        // Built-in browser shared modules: the IPC payload gate, the
         // key routing that decides what reaches a page, the context file's
         // untrusted fence, and every page string or origin Erfana draws. Each
         // floor is pinned ~2 points under the value measured when it landed
@@ -489,7 +477,7 @@ export default defineConfig({
         'src/shared/ipc/browser-tab-site-schema.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/98.11/100
         'src/shared/browser/contextFile.ts': { lines: 98, functions: 98, branches: 96, statements: 98 },
-        // measured 100/100/100/100 (download notice and executable-warning words, 025-FR-020)
+        // measured 100/100/100/100 (download notice and executable-warning words)
         'src/shared/browser/downloadNotice.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/shared/browser/pageText.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
@@ -535,24 +523,24 @@ export default defineConfig({
         'src/shared/htmlComments/splice.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/shared/htmlComments/anchor.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Spec 024 commit 8 split the three above into a kind-agnostic base and
+        // The comments rework split the three above into a kind-agnostic base and
         // the HTML entry; the split-off modules keep the same floor (measured
         // 100/100/100/100 each on 2026-10-30, Windows, comment suites).
         'src/shared/comments/blocks.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/shared/comments/splice.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/shared/comments/reattach.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/shared/comments/cutText.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // The file-kind seam and the HTML kind (spec 024 § 3; new in commit 8,
+        // The file-kind seam and the HTML kind (new in commit 8,
         // measured 100/100/100/100 on 2026-10-30, Windows).
         'src/shared/comments/fileKind.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/shared/comments/htmlKind.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Spec 024 format additions (commit 11, C1, C-01, C-02): `anchor.sel`, the
+        // Format additions (commit 11, C1, C-01, C-02): `anchor.sel`, the
         // agent-note-line encoder and hints, and the per-kind agent notes
         // (measured 100/100/100/100 each on 2026-10-30, Windows, comment suites).
         'src/shared/comments/anchorSel.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/shared/comments/noteLines.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/shared/comments/agentNotes.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Spec 024 overlayCore (ADR 0006): pure rules shared by both overlays; measured 100/100/100/100.
+        // overlayCore (ADR 0006): pure rules shared by both overlays; measured 100/100/100/100.
         'src/shared/comments/overlayCore/pinLayout.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/shared/comments/overlayCore/modeState.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         'src/shared/comments/overlayCore/gesture.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
@@ -588,8 +576,7 @@ export default defineConfig({
         'src/main/services/comments/CommentWriter.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/main/services/comments/commentFileAccess.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Which extensions take comments, feeding the confinement above (spec 024
-        // § 3, C18; new in commit 8, measured 100/100/100/100 on 2026-10-30).
+        // Which extensions take comments, feeding the confinement above.
         'src/main/services/comments/commentFileKinds.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/main/services/comments/commentFileLock.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
@@ -610,8 +597,7 @@ export default defineConfig({
         'src/main/services/comments/commentParseWorker.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/95.23/95.91/97.19
         'src/main/services/comments/CommentParseWorkerAdapter.ts': { lines: 98, functions: 93, branches: 93, statements: 95 },
-        // The parse worker split into a shared runner plus per-kind jobs (spec 024
-        // architecture note 001 § 8 C22): the entry that registers every kind's
+        // The parse worker split into a shared runner plus per-kind jobs: the entry that registers every kind's
         // job table, the HTML kind's table, and its typed view of the client
         // (2026-10-30, Windows, on the comment and preview suites).
         // measured 100/100/100/100
@@ -700,7 +686,7 @@ export default defineConfig({
         'src/main/services/comments/commentWriteCore.ts': { lines: 98, functions: 98, branches: 96, statements: 96 },
         // measured 100/100/100/100
         'src/shared/comments/identity.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Spec 024 – the Markdown comment kind (024-FR-003, 024-NFR-008), measured on the
+        // the Markdown comment kind, measured on the
         // markdownComments and comments/markdown suites alone (lines/functions/branches/statements):
         // measured 97.95/100/87.3/96.77
         'src/shared/markdownComments/markdownKind.ts': { lines: 97, functions: 98, branches: 86, statements: 96 },
@@ -730,8 +716,8 @@ export default defineConfig({
         'src/main/services/preview/PreviewRequestKindLedger.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 93.9/100/94.73/93.9
         'src/main/services/preview/previewPathResolve.ts': { lines: 91, functions: 98, branches: 92, statements: 91 },
-        // Built-in browser commit 20 (spec 025, S-17, 025-FR-042, 025-FR-053,
-        // 025-FR-060): page-clipboard marks, the load-failure log, the pick's
+        // Built-in browser commit 20 (
+        // page-clipboard marks, the load-failure log, the pick's
         // text and source, and the post-send flash. Pinned ~2 points under the
         // value measured when they landed (2026-11-03), never above 98.
         // measured 100/96.15/100/100 – the queue's catch runs only if an operation rejects, which none does today
@@ -754,7 +740,7 @@ export default defineConfig({
         '**/__test__/**',
         '**/__test-helpers__/**',
         '**/__fixtures__/**',
-        // Spec 024 shared test suites and test-only file kinds (overlay.suite.ts, the .txt preview).
+        // Shared test suites and test-only file kinds (overlay.suite.ts, the .txt preview).
         '**/__conformance__/**',
         'vitest.*.ts',
         'electron.vite.config.ts',

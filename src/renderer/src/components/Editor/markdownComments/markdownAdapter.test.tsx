@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The Markdown adapter against the real preview and main's own parse (spec
- * 024 architecture note 001 § 3, § 8 C7; 024-FR-003): every target the
+ * 024 architecture note 001 § 3, § 8 C7): every target the
  * preview offers is described so that main's `locateMarkdownTarget` finds
  * that very target – by line while the text hash matches, by quote after an
  * edit moved it – and a listed thread re-attaches to its element.
@@ -127,7 +127,7 @@ describe('markdownAdapter', () => {
     expect(adapter.targetAt(root)).toBeNull()
   })
 
-  it('names the frontmatter for its menu, but refuses a comment on it (M-18)', () => {
+  it('names the frontmatter for its menu, but refuses a comment on it', () => {
     const { root, adapter } = renderPreview(DOC)
     const frontmatter = root.querySelector<HTMLElement>('.frontmatter-wrapper, .frontmatter-error-wrapper')!
     const target = adapter.targetAt(frontmatter.querySelector('td') ?? frontmatter)!
@@ -153,12 +153,12 @@ describe('markdownAdapter', () => {
     expect(adapter.attach({ threadKey: 't2', line: 99, tag: 'p' })).toBeNull()
   })
 
-  describe('the target index (024-NFR-001)', () => {
+  describe('the target index', () => {
     /** A fresh adapter on the same content: its first read is a full scan, the answer the index must give. */
     const scanned = (root: HTMLElement) => createMarkdownAdapter({ root: () => root, text: () => DOC })
     const lineScans = (spy: { mock: { calls: unknown[][] } }): number => spy.mock.calls.filter(([selector]) => selector === '[data-line-start]').length
 
-    it('024-NFR-001 attaches every listed thread from one scan of the content, not one scan per thread', () => {
+    it('attaches every listed thread from one scan of the content, not one scan per thread', () => {
       const { root, adapter } = renderPreview(DOC)
       const spy = vi.spyOn(root, 'querySelectorAll')
       const placements = adapter.targetsInOrder().map((el, i) => ({ threadKey: `t${i}`, line: adapter.lineOf(el), tag: adapter.tagOf(el) }))
@@ -167,7 +167,7 @@ describe('markdownAdapter', () => {
       spy.mockRestore()
     })
 
-    it('024-NFR-001 answers what a full scan answers: the first target of the line and tag in document order, and null for none', () => {
+    it('answers what a full scan answers: the first target of the line and tag in document order, and null for none', () => {
       const { root, adapter } = renderPreview(DOC)
       const reference = scanned(root)
       const asked = [
@@ -184,7 +184,7 @@ describe('markdownAdapter', () => {
       expect(adapter.attach({ threadKey: 'k', line: 14, tag: 'th' })?.textContent).toBe('a')
     })
 
-    it('024-NFR-001 sees a change made earlier in the same task: a removed, a re-stamped, a re-classed and an added block', () => {
+    it('sees a change made earlier in the same task: a removed, a re-stamped, a re-classed and an added block', () => {
       const { root, adapter } = renderPreview(DOC)
       expect(adapter.attach({ threadKey: 'k', line: 6, tag: 'p' })).not.toBeNull()
 
@@ -209,7 +209,7 @@ describe('markdownAdapter', () => {
       expect(adapter.targetsInOrder()).toEqual(scanned(root).targetsInOrder())
     })
 
-    it('024-NFR-001 keeps the index across the overlay\'s own writes into the content, and after the observer delivered', async () => {
+    it('keeps the index across the overlay\'s own writes into the content, and after the observer delivered', async () => {
       const { root, adapter } = renderPreview(DOC)
       const first = adapter.attach({ threadKey: 'k', line: 9, tag: 'li' })
       const spy = vi.spyOn(root, 'querySelectorAll')
@@ -226,7 +226,7 @@ describe('markdownAdapter', () => {
       spy.mockRestore()
     })
 
-    it('024-NFR-001 reads a new content element afresh, and nothing while there is none', () => {
+    it('reads a new content element afresh, and nothing while there is none', () => {
       const one = renderPreview(DOC)
       const two = renderPreview(DOC.replace('# Plan', '# Other'))
       let root: HTMLElement | null = one.root
@@ -239,7 +239,7 @@ describe('markdownAdapter', () => {
       expect(adapter.targetsInOrder()).toEqual([])
     })
 
-    it('024-NFR-001 hiddenNow answers from the same scan as its line query did, and reads open or closed now', () => {
+    it('hiddenNow answers from the same scan as its line query did, and reads open or closed now', () => {
       const text = ['# Top', '', '<details><summary>More</summary>', '', 'Inside.', '', '</details>', '', 'After.', ''].join('\n')
       const { root, adapter } = renderPreview(text)
       const details = root.querySelector('details')!
@@ -259,7 +259,7 @@ describe('markdownAdapter', () => {
       spy.mockRestore()
     })
 
-    it('024-NFR-001 hands out a copy of the order: a caller that changes it does not change the next answer', () => {
+    it('hands out a copy of the order: a caller that changes it does not change the next answer', () => {
       const { adapter } = renderPreview(DOC)
       const order = adapter.targetsInOrder()
       const count = order.length
@@ -274,7 +274,7 @@ describe('markdownAdapter', () => {
     expect(collapsedText('x'.repeat(250))).toHaveLength(200)
   })
 
-  it('024-AC-024 C-19 (Markdown) W-08 the adapter never parses the file (§ 8 C19): it describes a generated-region pick that main\'s own parse refuses, and one outside it that main finds', () => {
+  it('C-19 (Markdown) the adapter never parses the file (§ 8 C19): it describes a generated-region pick that main\'s own parse refuses, and one outside it that main finds', () => {
     const text = ['# Top', '', '<!-- START toc -->', '', 'Generated line.', '', '<!-- END toc -->', '', 'Own words.', ''].join('\n')
     const { adapter, root } = renderPreview(text)
     const generated = root.querySelector<HTMLElement>('p[data-line-start="5"]')!

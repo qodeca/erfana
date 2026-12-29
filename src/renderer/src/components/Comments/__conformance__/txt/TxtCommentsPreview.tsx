@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The test-only `.txt` preview with comments (spec 024 024-FR-002,
- * 024-AC-002; architecture note 001 § 3): a scroller of `<p data-line-start>`
+ * The test-only `.txt` preview with comments (architecture note 001 § 3): a scroller of `<p data-line-start>`
  * paragraphs – the `.txt` kind's own paragraphs, so the renderer and main
  * agree on every line – plus the shared overlay host and the shared comment
  * surfaces: toolbar tools, overlay layer, drawer and window. The target

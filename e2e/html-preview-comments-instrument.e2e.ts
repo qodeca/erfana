@@ -215,7 +215,7 @@ test.describe('HTML Preview comments – instrumentation (P3 exit)', () => {
     await openTitled(preview, PLAIN, PLAIN_TITLE)
 
     expect(await preview.eval(DOM_TOKENS_EXPR, HtmlPreviewPage.target(PLAIN))).toBe('[]')
-    // OD-01 (spec 024): every page is instrumented while HTML comments are on – it was served raw before.
+    // OD-01: every page is instrumented while HTML comments are on – it was served raw before.
     const loads = await commentLoads(appWithTestProject)
     const plain = loads.filter(load => namesFile(load.realPath, PLAIN))
     expect(plain.map(load => ({ scope: load.scope, blocks: load.blocks }))).toEqual([{ scope: 'page', blocks: [] }])

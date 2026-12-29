@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * What changes under the guards at a moment a real run cannot hold still:
- * another set-up makes `.gitignore` between two looks at it (025-FR-053), or a
+ * another set-up makes `.gitignore` between two looks at it, or a
  * script swaps a file between its check and its open, or the folder during the wait for an empty file. Kept apart from `browserProfileGuards.test.ts`
  * because its module mock hoists.
  */

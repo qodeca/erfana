@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One tab's permission requests (spec 025, 025-FR-019): saved decisions per
+ * One tab's permission requests: saved decisions per
  * origin pair, Allow once, Block, Dismiss, screen sharing never saved, the
  * queue and withdrawal.
  */
@@ -58,7 +58,7 @@ const camera: PermissionAsk = { requesting: TOP, top: TOP, permissions: ['camera
 const location: PermissionAsk = { requesting: TOP, top: TOP, permissions: ['location'] }
 
 describe('TabPermissions', () => {
-  it('025-AC-019 prompts naming the host and permission; Allow is saved and later requests skip the prompt', () => {
+  it('prompts naming the host and permission; Allow is saved and later requests skip the prompt', () => {
     const first = request(location)
     expect(events[0]).toMatchObject({
       op: 'add',
@@ -75,7 +75,7 @@ describe('TabPermissions', () => {
     expect(events).toHaveLength(2)
   })
 
-  it('025-AC-019 Block is saved and later requests from that pair are denied with no prompt', () => {
+  it('Block is saved and later requests from that pair are denied with no prompt', () => {
     const first = request(location)
     answer('block')
     expect(first).toEqual([false])
@@ -85,7 +85,7 @@ describe('TabPermissions', () => {
     expect(events).toHaveLength(2)
   })
 
-  it('025-AC-019 closing the prompt denies for that page load, and the prompt returns on reload', () => {
+  it('closing the prompt denies for that page load, and the prompt returns on reload', () => {
     const first = request(camera)
     answer('dismiss')
     expect(first).toEqual([false])
@@ -98,7 +98,7 @@ describe('TabPermissions', () => {
     expect(events.at(-1)).toMatchObject({ op: 'add' })
   })
 
-  it('025-AC-019 the camera offers Allow once, which grants for this page load only', () => {
+  it('the camera offers Allow once, which grants for this page load only', () => {
     request(camera)
     expect(events[0]).toMatchObject({ row: { answers: ['block', 'allowOnce', 'allow', 'dismiss'], text: 'garden.test wants to use your camera' } })
     answer('allowOnce')
@@ -110,7 +110,7 @@ describe('TabPermissions', () => {
     expect(request(camera)).toEqual([])
   })
 
-  it('025-AC-019 a cross-origin frame request names both origins and is saved for the pair only', () => {
+  it('a cross-origin frame request names both origins and is saved for the pair only', () => {
     const fromFrame: PermissionAsk = { requesting: FRAME, top: TOP, permissions: ['location'] }
     request(fromFrame)
     expect(events[0]).toMatchObject({
@@ -125,7 +125,7 @@ describe('TabPermissions', () => {
     expect(tab.check({ requesting: FRAME, top: FRAME, permissions: ['location'] })).toBe(false)
   })
 
-  it('025-AC-019 screen sharing is never saved: allowed once, it asks again', () => {
+  it('screen sharing is never saved: allowed once, it asks again', () => {
     const screen: PermissionAsk = { requesting: TOP, top: TOP, permissions: ['screen'] }
     const first = request(screen)
     expect(events[0]).toMatchObject({ row: { answers: ['block', 'allow', 'dismiss'], remembered: 'never' } })
@@ -146,7 +146,7 @@ describe('TabPermissions', () => {
     expect(request(screen)).toEqual([])
   })
 
-  it('025-AC-019 queues two requests, and an answer decides the identical one waiting behind it', () => {
+  it('queues two requests, and an answer decides the identical one waiting behind it', () => {
     const first = request(camera)
     const second = request(camera)
     const other = request(location)
@@ -174,7 +174,7 @@ describe('TabPermissions', () => {
     expect(request({ requesting: TOP, top: TOP, permissions: ['camera', 'microphone'] })).toEqual([false])
   })
 
-  it('025-AC-019 a prompt withdrawn by navigation or tab close denies the request', () => {
+  it('a prompt withdrawn by navigation or tab close denies the request', () => {
     const first = request(camera)
     const queued = request(location)
     strip.withdrawAll()

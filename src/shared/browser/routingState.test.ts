@@ -23,8 +23,8 @@ const withMenu = run(picking, { type: 'enter', now: 1000 }, { type: 'captureRead
 const frozenMenu = run(picking, { type: 'pickShortcut', now: 1000 }, { type: 'captureReady' }, { type: 'frozen' }).state
 const withDialog = run(frozenMenu, { type: 'dialogOpen' }).state
 
-describe('routing modes (025-FR-014)', () => {
-  it('025-AC-014 derives exactly one of the five states while focus is in the tab, else out', () => {
+describe('routing modes', () => {
+  it('derives exactly one of the five states while focus is in the tab, else out', () => {
     expect(routingMode(INITIAL_ROUTING_STATE)).toBe('out')
     expect(routingMode(browsing)).toBe('browse')
     expect(routingMode(picking)).toBe('pick')
@@ -34,7 +34,7 @@ describe('routing modes (025-FR-014)', () => {
     expect(routingMode(run(browsing, { type: 'focusToolbar' }).state)).toBe('toolbar')
   })
 
-  it('025-AC-014 closes the menu without sending when focus leaves, but keeps the dialog', () => {
+  it('closes the menu without sending when focus leaves, but keeps the dialog', () => {
     const left = run(frozenMenu, { type: 'focusOut' })
     expect(left.state).toMatchObject({ surface: 'none', frozen: false, pick: true, outReason: 'menuClosedOnLeave' })
     expect(left.effects).toEqual([{ type: 'discardCapture' }, { type: 'unfreeze' }])
@@ -45,7 +45,7 @@ describe('routing modes (025-FR-014)', () => {
   })
 })
 
-describe('pick mode on and off (025-FR-025)', () => {
+describe('pick mode on and off', () => {
   it('starts pick mode with page focus, and refuses on an empty tab or Erfana page', () => {
     const r = run(browsing, { type: 'pickShortcut', now: 0 })
     expect(r.state).toMatchObject({ pick: true, focus: 'page' })
@@ -63,8 +63,8 @@ describe('pick mode on and off (025-FR-025)', () => {
   })
 })
 
-describe('key routing states (025-FR-047 to 025-FR-052)', () => {
-  it('025-AC-061 drops page clicks within 500 ms of a row shift over the page (499 vs 500)', () => {
+describe('key routing states', () => {
+  it('drops page clicks within 500 ms of a row shift over the page (499 vs 500)', () => {
     const shifted = run(browsing, { type: 'rowShift', now: 1000, pointerOverPage: true }).state
     expect(run(shifted, { type: 'pageClick', now: 1000 + CLICK_GUARD_MS - 1, doubleClickMs: DBL }).effects).toEqual([
       { type: 'dropClick' }
@@ -73,7 +73,7 @@ describe('key routing states (025-FR-047 to 025-FR-052)', () => {
     expect(run(browsing, { type: 'rowShift', now: 1000, pointerOverPage: false }).state.clickGuardUntil).toBe(0)
   })
 
-  it('025-AC-062 confirms by click and Enter; the guard drops both with the note (S-29)', () => {
+  it('confirms by click and Enter; the guard drops both with the note', () => {
     expect(run(picking, { type: 'pageClick', now: 5000, doubleClickMs: DBL }).effects).toEqual([
       { type: 'startCapture' }
     ])
@@ -93,7 +93,7 @@ describe('key routing states (025-FR-047 to 025-FR-052)', () => {
     expect(STATUS_NOTES.pageMoved).toEqual({ text: 'The page moved – click again', ms: 4000 })
   })
 
-  it('025-AC-062 first click after focus returns from outside only focuses the page', () => {
+  it('first click after focus returns from outside only focuses the page', () => {
     const out = run(picking, { type: 'focusOut' }).state
     const back = run(out, { type: 'pageClick', now: 1, doubleClickMs: DBL })
     expect(back.effects).toEqual([])
@@ -130,7 +130,7 @@ describe('key routing states (025-FR-047 to 025-FR-052)', () => {
     expect(run(picking, { type: 'enter', now: 5000 })).toEqual(run(picking, { type: 'pickShortcut', now: 5000 }))
   })
 
-  it('025-AC-062 one capture per confirm: presses while capturing are dropped', () => {
+  it('one capture per confirm: presses while capturing are dropped', () => {
     const capturing = run(picking, { type: 'enter', now: 1 }).state
     expect(capturing.capturing).toBe(true)
     expect(run(capturing, { type: 'enter', now: 2 }).effects).toEqual([])
@@ -138,19 +138,19 @@ describe('key routing states (025-FR-047 to 025-FR-052)', () => {
     expect(run(capturing, { type: 'captureFailed' }).state).toMatchObject({ capturing: false, pick: true, surface: 'none' })
   })
 
-  it('025-AC-063 a click on the page closes the menu without sending and keeps pick mode', () => {
+  it('a click on the page closes the menu without sending and keeps pick mode', () => {
     const r = run(frozenMenu, { type: 'pageClick', now: 9000, doubleClickMs: DBL })
     expect(r.state).toMatchObject({ surface: 'none', pick: true, frozen: false, focus: 'page' })
     expect(r.effects).toEqual([{ type: 'discardCapture' }, { type: 'unfreeze' }])
   })
 
-  it('025-AC-063 ignores the second click of the double-click that confirmed the pick', () => {
+  it('ignores the second click of the double-click that confirmed the pick', () => {
     const confirmed = run(picking, { type: 'pageClick', now: 1000, doubleClickMs: DBL }, { type: 'captureReady' }).state
     expect(run(confirmed, { type: 'pageClick', now: 1000 + DBL - 1, doubleClickMs: DBL }).state.surface).toBe('menu')
     expect(run(confirmed, { type: 'pageClick', now: 1000 + DBL, doubleClickMs: DBL }).state.surface).toBe('none')
   })
 
-  it('025-AC-063 Ctrl/Cmd+L, a toolbar click, F6 and Shift+F6 close the menu and move focus', () => {
+  it('Ctrl/Cmd+L, a toolbar click, F6 and Shift+F6 close the menu and move focus', () => {
     expect(run(frozenMenu, { type: 'menuClose', reason: 'focusAddress' }).effects).toEqual([
       { type: 'discardCapture' },
       { type: 'unfreeze' },
@@ -167,12 +167,12 @@ describe('key routing states (025-FR-047 to 025-FR-052)', () => {
     expect(run(browsing, { type: 'menuClose', reason: 'esc' }).effects).toEqual([])
   })
 
-  it('025-AC-064 the dialog is modal: page clicks and the pick button do nothing', () => {
+  it('the dialog is modal: page clicks and the pick button do nothing', () => {
     expect(run(withDialog, { type: 'pageClick', now: 9000, doubleClickMs: DBL })).toEqual({ state: withDialog, effects: [] })
     expect(run(withDialog, { type: 'pickButton' })).toEqual({ state: withDialog, effects: [] })
   })
 
-  it('025-AC-064 the dialog has no way back to the menu (no ← Actions, #509): it keeps the freeze until Cancel unfreezes', () => {
+  it('the dialog has no way back to the menu (no ← Actions, #509): it keeps the freeze until Cancel unfreezes', () => {
     const again = run(withDialog, { type: 'dialogOpen' })
     expect(again).toEqual({ state: withDialog, effects: [] })
     expect(withDialog.frozen).toBe(true)
@@ -181,13 +181,13 @@ describe('key routing states (025-FR-047 to 025-FR-052)', () => {
     expect(cancel.effects).toEqual([{ type: 'discardCapture' }, { type: 'unfreeze' }])
   })
 
-  it('025-AC-065 toolbar focus never leaves pick mode', () => {
+  it('toolbar focus never leaves pick mode', () => {
     const toolbar = run(picking, { type: 'focusToolbar' }).state
     expect(run(toolbar, { type: 'pickEsc' }).state.pick).toBe(true)
     expect(run(toolbar, { type: 'pickShortcut', now: 1 })).toEqual({ state: toolbar, effects: [] })
   })
 
-  it('025-AC-066 leaving by key or hiding the tab ends pick mode and discards without a notice', () => {
+  it('leaving by key or hiding the tab ends pick mode and discards without a notice', () => {
     for (const s of [picking, withMenu, frozenMenu, withDialog]) {
       const r = run(s, { type: 'endSilently' })
       expect(r.state).toMatchObject({ pick: false, surface: 'none', frozen: false })
@@ -202,7 +202,7 @@ describe('key routing states (025-FR-047 to 025-FR-052)', () => {
   })
 })
 
-describe('capture and send (025-FR-028, 025-FR-053)', () => {
+describe('capture and send', () => {
   it('every confirm starts a capture that freezes (plan D10)', () => {
     const confirms: RoutingEvent[] = [
       { type: 'pageClick', now: 5000, doubleClickMs: DBL },
@@ -252,7 +252,7 @@ describe('capture and send (025-FR-028, 025-FR-053)', () => {
     expect(run(withMenu, { type: 'sent', now: 1000, doubleClickMs: 500 })).toMatchObject({ state: { pick: true, surface: 'none' }, effects: [] })
   })
 
-  it('a key confirm within the double-press interval after a send, nothing outlined since, is the rest of that press: dropped, silently (025-FR-049, 025-FR-060)', () => {
+  it('a key confirm within the double-press interval after a send, nothing outlined since, is the rest of that press: dropped, silently', () => {
     const sent = run(withMenu, { type: 'sent', now: 1000, doubleClickMs: 500 }).state
     expect(sent.ignoreKeyConfirmsUntil).toBe(1500)
     for (const event of [{ type: 'enter', now: 1499 }, { type: 'pickShortcut', now: 1200 }] as const) {
@@ -290,8 +290,8 @@ describe('capture and send (025-FR-028, 025-FR-053)', () => {
   })
 })
 
-describe('frozen page under the menu (025-FR-065 "Page paused")', () => {
-  it('025-AC-081 is frozen only while the menu holds the capture; Esc in the menu unfreezes and keeps Select mode on', () => {
+describe('frozen page under the menu ("Page paused")', () => {
+  it('is frozen only while the menu holds the capture; Esc in the menu unfreezes and keeps Select mode on', () => {
     expect(frozenMenu).toMatchObject({ frozen: true, surface: 'menu', pick: true })
     expect(routingMode(frozenMenu)).toBe('menu')
     const esc = run(frozenMenu, { type: 'menuClose', reason: 'esc' })

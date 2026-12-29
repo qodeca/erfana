@@ -114,7 +114,7 @@ describe('pinned pick functions', () => {
       expect(value.selectors).toEqual(['section#host', 'b#deep'])
     })
 
-    it('ends the selectors at a closed shadow root and says so (025-FR-033)', () => {
+    it('ends the selectors at a closed shadow root and says so', () => {
       const root = byId('closed-host').attachShadow({ mode: 'closed' })
       root.innerHTML = '<em id="hidden">x</em>'
       const value = chainOf(root.querySelector('em')!)

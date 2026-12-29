@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Pick and prompt with the pointer alone (spec 025, 025-AC-083, 025-NFR-011),
+ * Pick and prompt with the pointer alone,
  * end to end.
  *
  * Every test arms {@link NoKeyTrap} once its setup is done (starting the stub
@@ -9,11 +9,11 @@
  * call or a keyboard `sendInputEvent` to the page fails the test at once, and
  * each test ends by checking that no key reached the page. The walk uses
  * `locator.click`, pointer moves and clicks to the page through main-side
- * `sendInputEvent` (S-27), Playwright's mouse on Erfana's own window, and
+ * `sendInputEvent`, Playwright's mouse on Erfana's own window, and
  * `fill` for the instruction. Main's test clock passes the click windows
- * (025-FR-047, 025-FR-049) – a hook, not a key. Condition-based waits only.
+ * – a hook, not a key. Condition-based waits only.
  *
- * The manual pointer-only pass per platform that 025-AC-083 also asks for is
+ * The manual pointer-only pass per platform that the requirement also asks for is
  * outside this lane.
  */
 import type { Locator } from '@playwright/test'
@@ -33,7 +33,7 @@ const PER_PROMPT = ECHO_AGENT.copiesPerLine
 /** A unique instruction per test run, so the terminal count reads this send alone. */
 const instruction = (what: string): string => `Make the ${what} blue ${Date.now().toString(36)}`
 
-/** Press on `control`, slide the pointer off it onto `off`, and release there: a press given up (025-NFR-011). */
+/** Press on `control`, slide the pointer off it onto `off`, and release there: a press given up. */
 async function pressAndSlideOff(control: Locator, off: Locator): Promise<void> {
   const box = (await control.boundingBox())!
   const away = (await off.boundingBox())!
@@ -45,7 +45,7 @@ async function pressAndSlideOff(control: Locator, off: Locator): Promise<void> {
   await window.mouse.up()
 }
 
-/** At least 24 × 24 CSS px (025-NFR-011). */
+/** At least 24 × 24 CSS px. */
 async function expectTarget24(control: Locator, name: string): Promise<void> {
   await expect(control, name).toBeVisible()
   const box = (await control.boundingBox())!
@@ -75,7 +75,7 @@ async function pageOutsideMenu(flow: PickFlow, selector: string, target: Box): P
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
+test.describe('pick and prompt with the pointer alone', () => {
   test('the whole walk – Select mode, hover, click, Change, the instruction, Send – sends one prompt, shows nothing after it, and Open last capture opens it', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -279,7 +279,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     await flow.pickByClick('#item-reports', 'a#item-reports ')
     await expect(flow.actions).toHaveAccessibleName(/^a#item-reports, /)
     // The page is frozen under the menu (ADR 0008, amended 2026-12-13) and answers no script: read it once a click
-    // outside the menu – on the still image over the page, never delivered to it (025-FR-049) – closed the menu and
+    // outside the menu – on the still image over the page, never delivered to it – closed the menu and
     // the page runs again.
     await flow.waitForFrozen(true)
     // On the still image, or – in the menu layer (#530 D14) – on the page itself.
@@ -333,7 +333,7 @@ test.describe('025-AC-083 pick and prompt with the pointer alone', () => {
     browserServers
   }) => {
     // The app opens a terminal as it starts, and the pick row's "No terminal open" comes only from a terminal session
-    // torn down (useXtermSession); so the terminal's process is ended and the send guard (main, 025-FR-061) is what
+    // torn down (useXtermSession); so the terminal's process is ended and the send guard (main) is what
     // finds no terminal.
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     const agent = new AgentTerminal(windowWithTestProject, flow)

@@ -126,7 +126,7 @@ describe('PreviewCommentsLayer', () => {
       await expectGreyedOut(props)
     })
 
-    it('M-10 comments unavailable for this file: even a draft main minted is greyed out', async () => {
+    it('comments unavailable for this file: even a draft main minted is greyed out', async () => {
       const { props } = setup({ menu: menuDraft(), unavailable: 'too-large' })
       await expectGreyedOut(props)
     })
@@ -145,16 +145,16 @@ describe('PreviewCommentsLayer', () => {
     })
   })
 
-  describe('OD-01 024-AC-004 the menu matrix in the HTML Preview', () => {
+  describe('OD-01 the menu matrix in the HTML Preview', () => {
     const WORDS = { text: 'We ship the beta to ten customers', start: 20, end: 33, cut: false }
 
-    it('M-01 A6 outside Select mode no comment item is offered: the basic menu (#530 replaces OD-01 "Comment on section")', () => {
+    it('A6 outside Select mode no comment item is offered: the basic menu (#530 replaces OD-01 "Comment on section")', () => {
       setup({ menu: menuDraft(), mode: false })
       expect(screen.getByRole('menu', { name: 'Preview actions' })).toBeVisible()
       expect(commentItems()).toHaveLength(0)
     })
 
-    it('M-03 in comment mode without a selection the one comment item is "Add comment", on the picked element', async () => {
+    it('in comment mode without a selection the one comment item is "Add comment", on the picked element', async () => {
       const user = userEvent.setup()
       const draft = menuDraft()
       const { props } = setup({ menu: draft, mode: true })
@@ -180,7 +180,7 @@ describe('PreviewCommentsLayer', () => {
       expect(screen.getByRole('menu', { name: 'Preview actions' })).toBeVisible()
     })
 
-    it('M-04 T14 (HTML) on a selection: one comment item, Add comment, on the selected words, in a menu named Selection (#530 replaces the two items)', async () => {
+    it('T14 (HTML) on a selection: one comment item, Add comment, on the selected words, in a menu named Selection (#530 replaces the two items)', async () => {
       const user = userEvent.setup()
       const draft = menuDraft({ selection: true, words: WORDS })
       const { props } = setup({ menu: draft, mode: true })

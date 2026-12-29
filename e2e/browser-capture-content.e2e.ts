@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * What a send writes, read back from disk (spec 025, 025-FR-033 to
- * 025-FR-039): the context file's fields, the screenshot and the crop, the
+ * What a send writes, read back from disk: the context file's fields, the screenshot and the crop, the
  * recent errors and the expiry sweep. Every capture here is a real send –
  * pick, **Explain**, the stub agent in the terminal – and the files are the
  * ones its prompt names. The context file is read with the shared parser
@@ -10,9 +9,9 @@
  * Condition-based waits only.
  *
  * Titles carry an AC id only where the whole criterion is proven here.
- * 025-AC-033: the golden file is an example of another page, so the match is
+ * the golden file is an example of another page, so the match is
  * its structure (its headings, in its order) with every field checked by
- * value. 025-AC-034: the live pick outline's line and fill get unique test
+ * value. The requirement: the live pick outline's line and fill get unique test
  * colours from main's pick hook (`setHighlightColours`, test builds only) and
  * the pick label one from a style on Erfana's window. The live outline is
  * Erfana's band, a native surface over the page (ADR 0007 decision 6, amended
@@ -22,10 +21,10 @@
  * The label is first seen drawn, then searched for. The 125 % and 150 % runs
  * the criterion names are Windows scaling:
  * they are covered by unit tests of the bitmap read at those scales
- * (`pickCaptureReads.test.ts`), not here. 025-AC-038 covers every case of the
+ * (`pickCaptureReads.test.ts`), not here. The requirement covers every case of the
  * criterion, plus no entry of Erfana's own making (the DevTools agent's
  * `net::ERR_CACHE_MISS` reads at pick start, Electron's development security
- * warnings) and a multi-line message that cannot forge an entry. 025-AC-039
+ * warnings) and a multi-line message that cannot forge an entry. The requirement
  * runs on macOS, where `chflags uchg` locks a file.
  */
 import { execFile } from 'node:child_process'
@@ -45,7 +44,7 @@ const IS_POSIX = process.platform !== 'win32'
 const GOLDEN = path.join(__dirname, 'fixtures', 'browser', 'context-file.golden.md')
 const TOKENS = path.join(__dirname, '..', 'src', 'renderer', 'src', 'styles', 'design-tokens.css')
 
-/** The computed styles 025-FR-033 lists. */
+/** The computed styles the requirement lists. */
 const STYLE_NAMES = [
   'display', 'position', 'top', 'right', 'bottom', 'left', 'width', 'height', 'min-width', 'max-width', 'min-height', 'max-height',
   'margin', 'padding', 'border', 'box-sizing', 'overflow', 'z-index', 'visibility', 'transform', 'flex', 'flex-direction', 'flex-wrap',
@@ -207,10 +206,10 @@ async function openSend(
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('025-AC-033 the context file', () => {
+test.describe('the context file', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
-  test('holds every field of 025-FR-033 in the golden file’s structure; the pick point of an Enter pick is the last mouse position', async ({
+  test('holds every field of in the golden file’s structure; the pick point of an Enter pick is the last mouse position', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -334,7 +333,7 @@ test.describe('025-AC-033 the context file', () => {
   })
 })
 
-test.describe('025-AC-034 the screenshot and the crop', () => {
+test.describe('the screenshot and the crop', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
   for (const scale of [1, 2]) {
@@ -367,7 +366,7 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
           const target = await driver.rect('[id="1abc"]')
           const centre = { x: Math.round(target.x + target.width / 2), y: Math.round(target.y + target.height / 2) }
           // At scale 2 the offer hides the page while it shows, which takes keyboard focus out of it: the label then
-          // says "click the page to continue" (#530), and that first click only gives the page its focus back (025-FR-048).
+          // says "click the page to continue" (#530), and that first click only gives the page its focus back.
           if ((await send.routingFocus()) !== 'page') {
             await driver.page.click(centre.x, centre.y)
             await expect.poll(() => send.routingFocus(), { timeout: SEND_WAIT_MS }).toBe('page')
@@ -542,7 +541,7 @@ test.describe('025-AC-034 the screenshot and the crop', () => {
       expect(retried.parsed.facts['Schema version']).toBe('2')
       expect((await fs.stat(retried.screenshot)).size).toBeGreaterThan(0)
 
-      // The retry comes back empty too: the 025-FR-046 path – a toast naming why, no menu, pick mode still on, nothing written.
+      // The retry comes back empty too: the failure path – a toast naming why, no menu, pick mode still on, nothing written.
       const files = await send.captureFiles()
       await send.fault('armEmptyCaptures', 2)
       if ((await send.pick.pickButton.getAttribute('aria-pressed')) !== 'true') await send.pick.pickButton.click()
@@ -581,7 +580,7 @@ function expectNoEngineNoise(parsed: ParsedContextFile): void {
   expect(consoleEntries(parsed).filter((e) => e.includes('Electron Security Warning'))).toEqual([])
 }
 
-test.describe('025-AC-038 recent errors in the context file', () => {
+test.describe('recent errors in the context file', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
   test('the last 20 console entries in time order and the failed requests; earlier entries are gone after a navigation; 21 failed requests list the last 20', async ({
@@ -744,7 +743,7 @@ const LOCKED = captureName(SEEDED_AT, 9 * DAY, '0000dddd', '.png')
 const OTHER = 'notes-20200101.txt'
 const LINK = captureName(SEEDED_AT, 10 * DAY, '0000eeee', '.png')
 
-test.describe('025-AC-039 old captures are deleted on project open and every 24 hours', () => {
+test.describe('old captures are deleted on project open and every 24 hours', () => {
   test.skip(process.platform !== 'darwin', 'A locked file is made with chflags uchg (macOS)')
   test.use({
     testProjectFiles: {

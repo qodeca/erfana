@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Electron half of a popup window (025-FR-011, ADR 0011 decision 9): a
+ * The Electron half of a popup window (ADR 0011 decision 9): a
  * sandboxed host with the popup strip's own preload and the dark background,
  * the strip's renderer loaded on its route, the page view
  * adopting the popup's `webContents`, the `browserPopup` kind, the work area

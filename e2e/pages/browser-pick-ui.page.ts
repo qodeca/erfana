@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The built-in browser's Select mode and send UI (spec 025; #509): the pick
+ * The built-in browser's Select mode and send UI (#509): the pick
  * row, the Select menu (the shared context menu, drawn in the portal root)
  * and the prompt dialog over the page's still image – driven the way a user
  * drives them, through Erfana's DOM, by role and accessible name. There is
@@ -280,7 +280,7 @@ export class BrowserPickUi {
 
   /**
    * Move main's test clock past the click guard, the double-click window of the last confirming click and the
-   * double-press interval after a send in which a key confirm is dropped (025-FR-047, 025-FR-049), so the next page
+   * double-press interval after a send in which a key confirm is dropped, so the next page
    * click or Enter counts – instead of waiting them out.
    */
   async passClickWindows(): Promise<void> {
@@ -310,7 +310,7 @@ export class BrowserPickUi {
       await this.panel.window.mouse.click(area!.x + x, area!.y + y)
       return
     }
-    // A user's click comes after the double-click window of the click that confirmed (025-FR-049): a press on the
+    // A user's click comes after the double-click window of the click that confirmed: a press on the
     // page within it is the second half of that double-click, and is dropped.
     await this.passClickWindows()
     const tabId = await this.panel.tabId()
@@ -402,8 +402,7 @@ export class BrowserPickUi {
    * box read again on each try, so a layout shift cannot leave the pointer on a neighbour) and open the Select menu
    * for it from the keyboard: Return selects the outlined element – its "…" bubble shows, no menu opens – and
    * Return again on the selected element opens the menu (owner decisions 2026-12-16). The label row's arrival moved
-   * the page under the pointer, and a confirm inside that click guard is dropped as "the page moved" (025-FR-047,
-   * S-29): main's clock is stepped past it first ({@link passClickWindows}), as `browser-send.e2e.ts` does.
+   * the page under the pointer, and a confirm inside that click guard is dropped as "the page moved": main's clock is stepped past it first ({@link passClickWindows}), as `browser-send.e2e.ts` does.
    */
   async confirm(selector: string, labelPrefix: string): Promise<void> {
     const driver = await this.driver()
@@ -472,7 +471,7 @@ export class BrowserPickUi {
   /**
    * Click the "…" bubble of the element selected at `selected` (top-level box, page CSS px) once it is drawn, and
    * wait for the Select menu it opens. The click that selected is not the first half of a double click with this one
-   * (025-FR-049): main's clock is stepped past that window first.
+   *: main's clock is stepped past that window first.
    */
   async openBubble(selected: Box, words = false): Promise<ViewPoint> {
     const at = await this.waitForBubble(selected, words)

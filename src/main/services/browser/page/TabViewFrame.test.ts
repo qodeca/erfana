@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * A tab's page view in its window (025-FR-007, 025-FR-012, ADR 0011
+ * A tab's page view in its window (ADR 0011
  * decision 6, #497): stale pushes dropped, hidden tabs detached, the page
  * area parent placed on the page area, presets re-placed at once, and the
  * shrink-to-fit emulation applied only on a change.
@@ -64,7 +64,7 @@ describe('TabViewFrame', () => {
     expect(frame.push({ bounds: AREA, clip: AREA }, 6, true)).toBeNull()
   })
 
-  it('025-AC-007 detaches a hidden tab without destroying it, and reports the move only while shown', () => {
+  it('detaches a hidden tab without destroying it, and reports the move only while shown', () => {
     const { frame, clip, contentView, onShown, onPageMoved } = setup(true)
     frame.push({ bounds: AREA, clip: AREA }, 1, true)
     frame.push({ bounds: { ...AREA, y: 120 }, clip: { ...AREA, y: 120 } }, 2, true)
@@ -80,7 +80,7 @@ describe('TabViewFrame', () => {
     expect(contentView.removeChildView).toHaveBeenCalledTimes(2)
   })
 
-  it('025-AC-012 re-places the view at once when the mode changes, and ignores the same mode', () => {
+  it('re-places the view at once when the mode changes, and ignores the same mode', () => {
     const { frame, view, emulate } = setup(true)
     frame.setMode({ width: 390 })
     expect(view.setBounds).not.toHaveBeenCalled()

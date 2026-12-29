@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * A tab arms the leave-page prompt before every load the user starts, with a
- * way to repeat it (025-FR-058, ADR 0011 decision 7); page-started loads,
+ * way to repeat it (ADR 0011 decision 7); page-started loads,
  * Stop and refused addresses arm nothing.
  */
 import { describe, expect, it, vi } from 'vitest'

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The note area in the serializer and the planners, and the readable-line
- * extension readers tolerate (spec 024, 024-FR-008, 024-FR-010; architecture
+ * extension readers tolerate (architecture
  * note 001 § 8 C1; comments-v2 § C-01).
  */
 import { describe, expect, it } from 'vitest'
@@ -89,7 +89,7 @@ describe('serializeBlock note area', () => {
   })
 })
 
-describe('planners and the note area (C1, 024-FR-010)', () => {
+describe('planners and the note area (C1)', () => {
   const page = '<!doctype html><main>\n  <p>Pricing</p>\n  <button class="cta">Buy now</button>\n</main>'
 
   function added(note?: typeof htmlKind) {

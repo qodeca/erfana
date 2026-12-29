@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The whole pick-and-send flow of one built-in browser tab, as a user drives
- * it (spec 025, 025-FR-025 to 025-FR-031, 025-FR-053, 025-FR-054,
- * 025-FR-065, 025-NFR-011): Erfana's controls through the DOM by role and
- * name, the page through main-side `webContents.sendInputEvent` (S-27), and
+ * it: Erfana's controls through the DOM by role and
+ * name, the page through main-side `webContents.sendInputEvent`, and
  * what main holds through the `pick` test hook.
  *
  * Builds on {@link BrowserPickUi} (the row, the Select menu and the prompt
@@ -397,7 +396,7 @@ export class PickFlow {
 
   /**
    * Move main's test clock past the click guard and the double-click window
-   * of the last confirming click (025-FR-047, 025-FR-049), so the next page
+   * of the last confirming click, so the next page
    * click counts – instead of waiting them out.
    */
   passClickWindows(): Promise<void> {
@@ -513,7 +512,7 @@ export class PickFlow {
   /**
    * In pick mode: hover `selector`, click it, and wait for the panel. When
    * keyboard focus came back to the tab from elsewhere (the terminal), the
-   * first page click only gives the page focus (025-FR-048): that click is
+   * first page click only gives the page focus: that click is
    * made first, and shown to pick nothing.
    */
   /**
@@ -536,7 +535,7 @@ export class PickFlow {
    * In Select mode: hover `selector`, select it with a left click – its "…" bubble shows and no menu opens (owner
    * decisions 2026-12-16) – then click the bubble and wait for the Select menu. `modifiers` are held for the
    * selecting click. When keyboard focus came back to the tab from elsewhere (the terminal), the first page click
-   * only gives the page focus (025-FR-048): that click is made first, and shown to pick nothing. Returns the
+   * only gives the page focus: that click is made first, and shown to pick nothing. Returns the
    * element's box and where the bubble was clicked (page view DIP).
    */
   async pickByClick(selector: string, prefix: string, how: { readonly modifiers?: readonly string[] } = {}): Promise<Box> {
@@ -555,7 +554,7 @@ export class PickFlow {
     const box = await this.hover(selector, prefix)
     const at = await this.aim(box)
     const routing = await this.routing()
-    // Only focus that came back from outside the tab makes the first click a focusing one (025-FR-048); from the
+    // Only focus that came back from outside the tab makes the first click a focusing one; from the
     // tab's own controls (the toolbar, the menu just closed) a click on the page selects at once.
     if (routing.focus === 'out' || routing.firstClickOnlyFocuses === true) {
       await this.click(at.x, at.y)
@@ -571,7 +570,7 @@ export class PickFlow {
     // What the click selects: the outlined element.
     const selected = (await mainHook<{ box: Box | null } | null>(this.app, 'pick', 'highlight', await this.tabId()))?.box ?? null
     expect(selected, `${selector} is outlined`).not.toBeNull()
-    // A new pick is never part of the double click that confirmed the last one (025-FR-049).
+    // A new pick is never part of the double click that confirmed the last one.
     await this.passClickWindows()
     await this.click(at.x, at.y, 'left', 1, how.modifiers ?? [])
     if (how.open === false) {
@@ -901,11 +900,11 @@ export class AgentTerminal {
 const TRAPPED_KEYBOARD = ['press', 'down', 'up', 'type', 'insertText'] as const
 
 /**
- * The no-key trap of 025-AC-083: once armed, any key press fails the test at
+ * The no-key trap of the requirement: once armed, any key press fails the test at
  * once – Playwright's `keyboard.press`/`down`/`up`/`type`/`insertText` in
- * Erfana's window throw, and a keyboard `sendInputEvent` to the page (S-27)
+ * Erfana's window throw, and a keyboard `sendInputEvent` to the page
  * throws in main and is recorded. `fill` stays allowed (typing the
- * instruction is the one allowed key use, 025-NFR-011). Arm it after the
+ * instruction is the one allowed key use). Arm it after the
  * setup that types (starting the stub agent).
  */
 export class NoKeyTrap {

@@ -3,7 +3,7 @@
 /**
  * What the shared window rules (`overlay.suite.ts`) leave to one host: the
  * rarer writes behind the identity step, the identity refusal from main, and
- * unsaved edits in a new comment and a thread (024-FR-015, 024-FR-022; P-F01,
+ * unsaved edits in a new comment and a thread (P-F01,
  * P-F02, P-F06). No test here uses the mouse.
  */
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'

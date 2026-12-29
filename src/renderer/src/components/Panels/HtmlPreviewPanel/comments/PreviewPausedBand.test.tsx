@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** The HTML Preview's paused band (024-FR-015, open decision 9). */
+/** The HTML Preview's paused band (open decision 9). */
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,7 +22,7 @@ describe('PreviewPausedBand', () => {
     expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_PAUSED)).toBeNull()
   })
 
-  it('F-02 says the same sentence as Markdown, and Save {file} saves', async () => {
+  it('says the same sentence as Markdown, and Save {file} saves', async () => {
     const user = userEvent.setup()
     guard.current = { ...guard.current, state: 'dirty' }
     render(<PreviewPausedBand filePath="/project/index.html" />)
@@ -34,7 +34,7 @@ describe('PreviewPausedBand', () => {
     expect(guard.current.save).toHaveBeenCalledTimes(1)
   })
 
-  it('F-03 changed on disk too: Go to tab, never a Save that overwrites', async () => {
+  it('changed on disk too: Go to tab, never a Save that overwrites', async () => {
     const user = userEvent.setup()
     guard.current = { ...guard.current, state: 'conflict' }
     render(<PreviewPausedBand filePath="/project/index.html" />)

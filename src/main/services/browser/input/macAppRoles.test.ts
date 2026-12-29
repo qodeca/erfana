@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** macOS application-menu roles from page focus (spec 025, 025-FR-047; ADR 0011 decision 12). */
+/** macOS application-menu roles from page focus (ADR 0011 decision 12). */
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import type { MacEditRole, ReservedOsAction } from '../../../../shared/browser/browserKeys'
 import { electronMacAppKeys, performMacAppKey, performMacEditRole, type MacAppKeyTargets } from './macAppRoles'

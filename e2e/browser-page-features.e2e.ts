@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser page features, main side (spec 025 commit 12h): the
+ * Built-in browser page features, main side: the
  * load-error page and Reload, the crashed page and the hung-page notice, find
  * in page, zoom per site, width presets in their clipping parent, Clear
  * browsing data and Forget, and the address history.
@@ -136,7 +136,7 @@ async function tapInView(app: ElectronApplication, page: Pick<BrowserPagePage, '
   await send('mouseUp')
 }
 
-/** The pointer leaves the page view (`mouseLeave`), so a placement change is not a move under it (025-FR-047). */
+/** The pointer leaves the page view (`mouseLeave`), so a placement change is not a move under it. */
 async function pointerLeaves(app: ElectronApplication, page: Pick<BrowserPagePage, 'tabId'>): Promise<void> {
   await app.evaluate(async ({ webContents }, id) => {
     const hooks = (globalThis as unknown as { __erfanaTestHooks?: { browser?: { tabs(): Promise<Array<{ tabId: string; webContentsId: number }>> } } }).__erfanaTestHooks
@@ -181,7 +181,7 @@ function isPageColour(p: { r: number; g: number; b: number }): boolean {
 }
 
 test.describe('built-in browser page features', () => {
-  test('025-AC-076 load-error page: focus by who started the load, and Reload once the server is up', async ({
+  test('load-error page: focus by who started the load, and Reload once the server is up', async ({
     browserTabs,
     browserServers
   }) => {
@@ -224,7 +224,7 @@ test.describe('built-in browser page features', () => {
     }
   })
 
-  test('025-AC-072 a crashed page shows "This page crashed", ends pick mode, and Reload loads it', async ({
+  test('a crashed page shows "This page crashed", ends pick mode, and Reload loads it', async ({
     browserTabs,
     browserServers,
     appWithTestProject,
@@ -255,7 +255,7 @@ test.describe('built-in browser page features', () => {
     await page.waitForLoaded(url)
   })
 
-  test('025-AC-072 a hung page shows the notice; Wait closes it and it returns after another 5 s', async ({
+  test('a hung page shows the notice; Wait closes it and it returns after another 5 s', async ({
     browserTabs,
     browserServers,
     windowWithTestProject
@@ -297,7 +297,7 @@ test.describe('built-in browser page features', () => {
     await page.waitFor(`document.getElementById('done').textContent === 'hang ended'`, 'the loop ended')
   })
 
-  test('025-AC-008 find in page: 1 of 3, next and previous, 0 of 0, and the bar closes', async ({
+  test('find in page: 1 of 3, next and previous, 0 of 0, and the bar closes', async ({
     browserTabs,
     browserServers,
     windowWithTestProject
@@ -325,7 +325,7 @@ test.describe('built-in browser page features', () => {
     await expect.poll(result, { timeout: WAIT_MS }).toMatchObject({ active: 1, total: 3 })
   })
 
-  test('025-AC-008 zoom steps per site: keys and buttons, the ends, reset, and two tabs on one site', async ({
+  test('zoom steps per site: keys and buttons, the ends, reset, and two tabs on one site', async ({
     browserTabs,
     browserServers,
     appWithTestProject,
@@ -369,7 +369,7 @@ test.describe('built-in browser page features', () => {
     await expect.poll(() => factor(tab), { timeout: WAIT_MS }).toBeCloseTo(1, 5)
   })
 
-  test('025-AC-012 width presets: Phone and Tablet are device mode, a narrow panel shrinks the device to fit, and a preset resets the zoom', async ({
+  test('width presets: Phone and Tablet are device mode, a narrow panel shrinks the device to fit, and a preset resets the zoom', async ({
     browserTabs,
     browserServers,
     appWithTestProject,
@@ -423,7 +423,7 @@ test.describe('built-in browser page features', () => {
     await expect.poll(() => page.eval<number>('window.__farClicks ?? 0'), { timeout: WAIT_MS }).toBe(1)
 
     // Two more resizes (the pointer leaves the page first, as on a drag of the panel edge – a page that moves
-    // under the pointer drops the next click, 025-FR-047): each tap maps with the scale the page answered, which
+    // under the pointer drops the next click): each tap maps with the scale the page answered, which
     // the state's fitScale follows – never the placed scale ahead of it.
     for (const [i, width] of [450, 300].entries()) {
       await pointerLeaves(appWithTestProject, page)
@@ -454,7 +454,7 @@ test.describe('built-in browser page features', () => {
     await expect.poll(async () => (await browserTabs.lastState(tab)) as unknown as Rec, { timeout: WAIT_MS }).not.toHaveProperty('fitScale')
   })
 
-  test('025-AC-012 #497 real pixels: a page shrunk to fit draws inside a narrow panel and nothing right of it', async ({
+  test('#497 real pixels: a page shrunk to fit draws inside a narrow panel and nothing right of it', async ({
     browserTabs,
     browserServers,
     appWithTestProject,
@@ -483,7 +483,7 @@ test.describe('built-in browser page features', () => {
     expect(isPageColour(await windowPixel(appWithTestProject, tab, outside))).toBe(false)
   })
 
-  test('025-AC-023 Clear browsing data: cookies and site data alone, a failed step is reported, and the tab reloads', async ({
+  test('Clear browsing data: cookies and site data alone, a failed step is reported, and the tab reloads', async ({
     browserTabs,
     browserServers,
     appWithTestProject,
@@ -520,7 +520,7 @@ test.describe('built-in browser page features', () => {
     }
   })
 
-  test('025-AC-023 Forget closes the project\'s tabs and deletes .erfana/browser and the project\'s Chromium data under user data', async ({
+  test('Forget closes the project\'s tabs and deletes .erfana/browser and the project\'s Chromium data under user data', async ({
     browserTabs,
     browserServers,
     testProject,
@@ -547,7 +547,7 @@ test.describe('built-in browser page features', () => {
     }
   })
 
-  test('025-AC-078 history: loaded addresses are suggested, the newest first, and local terminal addresses are announced', async ({
+  test('history: loaded addresses are suggested, the newest first, and local terminal addresses are announced', async ({
     browserTabs,
     browserServers,
     appWithTestProject,

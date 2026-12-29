@@ -90,7 +90,7 @@ describe('registerWebContentsBaseline', () => {
   })
 })
 
-describe('registerWebContentsBaseline with a gate (spec 025, ADR 0009 decision 5)', () => {
+describe('registerWebContentsBaseline with a gate (ADR 0009 decision 5)', () => {
   function created(): {
     emit: (wc: BaselineTarget) => void
     gate: { classify: ReturnType<typeof vi.fn>; refuse: ReturnType<typeof vi.fn> }

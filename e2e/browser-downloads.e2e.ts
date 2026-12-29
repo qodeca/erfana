@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Downloads ask first (spec 025, 025-FR-020): the parts of 025-AC-020 an e2e
+ * Downloads ask first: the parts of the requirement an e2e
  * build can show.
  *
  * Downloads start from `apps/static/downloads.html` (a link pressed through
@@ -11,7 +11,7 @@
  * them (`browser-tab:notice`); the several-files question is answered in the
  * browser panel's strip, as a user answers it.
  *
- * Every part of 025-AC-020 is shown here: the executable-type warning is
+ * Every part of the requirement is shown here: the executable-type warning is
  * read from the stubbed save dialog's options, and the notices are read both
  * as main sends them and as the toasts the window draws. One part is
  * platform-bound: the AC drives the unwritable folder through a test hook,
@@ -37,7 +37,7 @@ const BYTES = 4096
 /** A token unique to this test run, safe in a file name and a hold key. */
 const tokenOf = (label: string): string => `${label}-${test.info().workerIndex}-${test.info().repeatEachIndex}-${Date.now()}`
 
-test.describe('025-AC-020 downloads ask first', () => {
+test.describe('downloads ask first', () => {
   let out = ''
   let downloads: DownloadsDriver
 
@@ -76,7 +76,7 @@ test.describe('025-AC-020 downloads ask first', () => {
     await page.clickSelector('#e2e-download')
   }
 
-  test('025-AC-020 the save dialog opens in the Downloads folder with a sanitised name and an executable warning; Cancel leaves no file', async ({
+  test('the save dialog opens in the Downloads folder with a sanitised name and an executable warning; Cancel leaves no file', async ({
     browserTabs,
     browserServers
   }) => {
@@ -105,7 +105,7 @@ test.describe('025-AC-020 downloads ask first', () => {
     expect((await downloads.notices()).filter((n) => n.download.fileName.includes(token))).toEqual([])
   })
 
-  test('025-AC-020 Save writes the file, and the notice names it with Show in folder', async ({ browserTabs, browserServers }) => {
+  test('Save writes the file, and the notice names it with Show in folder', async ({ browserTabs, browserServers }) => {
     const page = await openDownloadsPage(browserTabs, browserServers.sites.static.url('/downloads.html'))
     const token = tokenOf('saved')
     const name = `report-${token}.txt`
@@ -131,7 +131,7 @@ test.describe('025-AC-020 downloads ask first', () => {
     await expect(downloads.doneToast(name)).toHaveCount(0)
   })
 
-  test('025-AC-020 a save target under .erfana is refused with a notice, and nothing is written there (S-18)', async ({
+  test('a save target under .erfana is refused with a notice, and nothing is written there', async ({
     browserTabs,
     browserServers,
     testProject
@@ -152,7 +152,7 @@ test.describe('025-AC-020 downloads ask first', () => {
     await expect(fs.access(target)).rejects.toThrow()
   })
 
-  test('025-AC-020 the server drops the connection halfway: the error notice names the file and the reason, and neither the file nor a partial file remains', async ({
+  test('the server drops the connection halfway: the error notice names the file and the reason, and neither the file nor a partial file remains', async ({
     browserTabs,
     browserServers
   }) => {
@@ -171,12 +171,12 @@ test.describe('025-AC-020 downloads ask first', () => {
     expect(await fs.readdir(out)).toEqual([])
   })
 
-  test('025-AC-020 the chosen folder cannot be written: the error notice names the file and the reason, and neither the file nor a partial file remains', async ({
+  test('the chosen folder cannot be written: the error notice names the file and the reason, and neither the file nor a partial file remains', async ({
     browserTabs,
     browserServers
   }) => {
     // The AC is platform-specific here: on Windows the unwritable folder comes from a test hook, and chmod cannot make one.
-    test.skip(process.platform === 'win32', 'Windows needs the unwritable-folder test hook (025-AC-020); chmod does not make a Windows folder read-only')
+    test.skip(process.platform === 'win32', 'Windows needs the unwritable-folder test hook; chmod does not make a Windows folder read-only')
     const page = await openDownloadsPage(browserTabs, browserServers.sites.static.url('/downloads.html'))
     const token = tokenOf('readonly')
     const name = `blocked-${token}.txt`
@@ -193,7 +193,7 @@ test.describe('025-AC-020 downloads ask first', () => {
     expect(await fs.readdir(out)).toEqual([])
   })
 
-  test('025-AC-020 a download continues when its tab closes', async ({ browserTabs, browserServers }) => {
+  test('a download continues when its tab closes', async ({ browserTabs, browserServers }) => {
     const { held } = browserServers
     const page = await openDownloadsPage(browserTabs, browserServers.sites.static.url('/downloads.html'))
     const token = tokenOf('held')
@@ -217,7 +217,7 @@ test.describe('025-AC-020 downloads ask first', () => {
     await downloads.waitForNoLeftovers(token)
   })
 
-  test('025-AC-020 a second download without a user action asks "This site wants to download several files" with Allow and Block; Block starts nothing', async ({
+  test('a second download without a user action asks "This site wants to download several files" with Allow and Block; Block starts nothing', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers

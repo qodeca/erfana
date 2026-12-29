@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Tests for the native-view rect store (issue #74 follow-up; spec 025,
+ * Tests for the native-view rect store (issue #74 follow-up; the original plan,
  * commit 16): `readNativeViewRects` returns the rects of every kind.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'

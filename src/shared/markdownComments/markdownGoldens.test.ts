@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Markdown placement goldens, locked (G-M01 …; spec 024 design
- * `markdown-format.md` § 8, 024-AC-003, 024-AC-031). One per kind of the
+ * The Markdown placement goldens, locked (G-M01 …; the comments rework design
+ * `markdown-format.md` § 8). One per kind of the
  * `@data` table and per slot rule: each is what an add writes, byte for byte,
  * with a fixed author, clock and random source; a SHA-256 lock holds them.
  * The frozen v0.23.1 parser reads every one `ok`, the current one reads it
@@ -48,11 +48,11 @@ const committed = (c: GoldenCase): string => {
 }
 
 describe('Markdown placement goldens (locked)', () => {
-  it.each(GOLDEN_CASES.map(c => [c.name, c] as const))('024-AC-003 %s is what an add writes, byte for byte', (_name, c) => {
+  it.each(GOLDEN_CASES.map(c => [c.name, c] as const))('%s is what an add writes, byte for byte', (_name, c) => {
     expect(encodeText(goldenOf(c))).toEqual(new Uint8Array(readFileSync(join(FOLDER, fileOf(c)))))
   })
 
-  it('024-AC-003 the SHA-256 lock matches every golden, with none missing or extra', () => {
+  it('the SHA-256 lock matches every golden, with none missing or extra', () => {
     const lock = JSON.parse(readFileSync(LOCK, 'utf8')) as { algorithm: string; files: Record<string, string> }
     const actual: Record<string, string> = {}
     for (const file of readdirSync(FOLDER).sort()) {
@@ -63,20 +63,20 @@ describe('Markdown placement goldens (locked)', () => {
     expect(Object.keys(actual)).toEqual(GOLDEN_CASES.map(c => `goldens/${fileOf(c)}`).sort())
   })
 
-  it('024-AC-003 a golden never names an outer list item whose text merely holds a nested item\'s words', () => {
+  it('a golden never names an outer list item whose text merely holds a nested item\'s words', () => {
     const doc = parseMd('- Prepare\n  - Write the notes.\n  - Check the links.\n- Ship\n')
     expect(() => unambiguousTargetBy(doc, 'item', 'Check the links')).toThrow(/holds ul:nth-of-type\(1\) > li:nth-of-type\(1\) > ul:nth-of-type\(1\) > li:nth-of-type\(2\)/)
     expect(unambiguousTargetBy(doc, 'item', 'Check the links', 1).path).toBe('ul:nth-of-type(1) > li:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(2)')
   })
 
-  it('024-AC-003 git keeps the goldens\' bytes (-text, C8)', () => {
+  it('git keeps the goldens\' bytes (-text, C8)', () => {
     const root = join(__dirname, '..', '..', '..')
     const file = relative(root, join(FOLDER, 'g-m27-crlf.md')).replaceAll('\\', '/')
     const out = execFileSync('git', ['check-attr', 'text', '--', file], { cwd: root, encoding: 'utf8' })
     expect(out.trim()).toBe(`${file}: text: unset`)
   })
 
-  it.each(GOLDEN_CASES.map(c => [c.name, c] as const))('024-AC-003 %s reads ok in v0.23.1, attached now, and delete restores the file', (_name, c) => {
+  it.each(GOLDEN_CASES.map(c => [c.name, c] as const))('%s reads ok in v0.23.1, attached now, and delete restores the file', (_name, c) => {
     const text = committed(c)
     expect(frozenAnalyze(text).state.blocks.map(b => b.kind)).toEqual(['ok'])
     const doc = parseMd(text)

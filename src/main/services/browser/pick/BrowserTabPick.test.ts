@@ -43,7 +43,7 @@ describe('BrowserTabPick', () => {
     h = pickHarness()
   })
 
-  describe('pick mode on and off (025-FR-025)', () => {
+  describe('pick mode on and off', () => {
     it('turns the engine side on with the routing: domains, focus emulation on every frame, default cursor (#507)', async () => {
       h.routing.dispatch({ type: 'pickButton' })
       await settle()
@@ -127,7 +127,7 @@ describe('BrowserTabPick', () => {
     })
   })
 
-  describe('a frame that goes while it holds the highlight (025-FR-029)', () => {
+  describe('a frame that goes while it holds the highlight', () => {
     it('ends the highlight and its label with no pointer move; pick mode stays on', async () => {
       await hovering(h, 415, 115)
       expect(h.pick.highlight.record?.node.sessionKey).toBe('S1')
@@ -160,7 +160,7 @@ describe('BrowserTabPick', () => {
     })
   })
 
-  describe('hover (025-FR-026)', () => {
+  describe('hover', () => {
     it('outlines the element under the pointer and sends its exact label', async () => {
       await hovering(h)
       expect(h.pick.highlight.record?.label).toBe('span#label 40 × 20')
@@ -319,7 +319,7 @@ describe('BrowserTabPick', () => {
     })
   })
 
-  describe('Up and Down before a confirm (025-FR-027)', () => {
+  describe('Up and Down before a confirm', () => {
     it('Up walks to the parent and Down to the first child; the ends are noted', async () => {
       await hovering(h)
       h.pick.refine('child')
@@ -531,7 +531,7 @@ describe('BrowserTabPick', () => {
     })
   })
 
-  describe('confirm and the held capture (025-FR-053)', () => {
+  describe('confirm and the held capture', () => {
     it('hides the highlight before the screenshot, holds the capture and sends the still image with the summary', async () => {
       const id = await confirmed(h)
       expect(kinds(h)).toEqual(expect.arrayContaining(['capturing', 'captured']))
@@ -547,7 +547,7 @@ describe('BrowserTabPick', () => {
       expect(h.bench.read('confirmToMenu')).toHaveLength(1)
     })
 
-    it('takes the screenshot only once the page drew two frames after the highlight was hidden (025-AC-034)', async () => {
+    it('takes the screenshot only once the page drew two frames after the highlight was hidden', async () => {
       let atWait: { hidden: boolean; captures: number } | null = null
       h.contents.onScript = () => {
         atWait = { hidden: h.page.cdp.sent.some((c) => c.method === 'Overlay.hideHighlight'), captures: h.contents.captures }
@@ -581,7 +581,7 @@ describe('BrowserTabPick', () => {
       expect(failing.contents.captures).toBe(1)
     })
 
-    it('records the viewport as the whole placed page view at the page zoom, a classic scrollbar included (025-FR-034)', async () => {
+    it('records the viewport as the whole placed page view at the page zoom, a classic scrollbar included', async () => {
       const placed = pickHarness({ viewSize: { width: 800, height: 600 } })
       // The layout viewport leaves out a 15 px classic scrollbar.
       placed.page.viewports.set('', { width: 785, height: 600 })
@@ -678,7 +678,7 @@ describe('BrowserTabPick', () => {
       expect(t.pick.capture?.moment).toMatchObject({ device: { kind: 'device', name: 'iPhone 12 Pro' }, pageDevicePixelRatio: 3 })
     })
 
-    it('#499 records the preset as the facts read with the capture decide it (025-FR-013), and tells device mode when the pick ends', async () => {
+    it('#499 records the preset as the facts read with the capture decide it, and tells device mode when the pick ends', async () => {
       const ended = vi.fn()
       const t = pickHarness({
         captureDevice: async () => ({ device: { kind: 'devTools' }, pageDevicePixelRatio: 2.625, record: { kind: 'none', width: 412, height: 915 } }),
@@ -752,7 +752,7 @@ describe('BrowserTabPick', () => {
       expect(captured).toMatchObject({ stillWidth: STILL_MAX_EDGE_PX })
     })
 
-    it('a key confirm while the next outline is still being drawn picks the shown element at its own point, not the newer pointer point (025-FR-053)', async () => {
+    it('a key confirm while the next outline is still being drawn picks the shown element at its own point, not the newer pointer point', async () => {
       await hovering(h)
       // The outline of the element the pointer moved on to has not been drawn yet.
       let draw: (() => void) | undefined
@@ -768,7 +768,7 @@ describe('BrowserTabPick', () => {
       expect(h.pick.capture?.moment.pickPoint).toEqual({ x: 35, y: 30 })
     })
 
-    it('a key confirm after the pointer moved within the outlined element picks it at the newer point (025-FR-053)', async () => {
+    it('a key confirm after the pointer moved within the outlined element picks it at the newer point', async () => {
       await hovering(h)
       h.contents.mouse('mouseMove', 36, 31)
       await settle()
@@ -826,7 +826,7 @@ describe('BrowserTabPick', () => {
       expect(h.events.at(-1)).toMatchObject({ kind: 'captureFailed', reason: 'The element under the pointer could not be read' })
     })
 
-    describe('a capture the routing cancels while it is taken (025-AC-063)', () => {
+    describe('a capture the routing cancels while it is taken', () => {
       /** Confirm by `event`, and leave the capture waiting for the page to paint before its screenshot. */
       async function confirmPending(event: 'enter' | 'pickShortcut'): Promise<void> {
         h.routing.dispatch({ type: event, now: h.clock.now() })
@@ -1181,7 +1181,7 @@ describe('BrowserTabPick', () => {
       expect(t.events.filter((e) => e.kind === 'highlight')).toEqual([{ tabId: 'tab-1', kind: 'highlight', label: 'span#label 40 × 20' }])
     })
 
-    it('F-02 the hover where the pointer already is lands before a key seed, and the seed keeps it: one outline, no race', async () => {
+    it('the hover where the pointer already is lands before a key seed, and the seed keeps it: one outline, no race', async () => {
       const { t, release } = slowStart()
       t.page.focusedId = 4
       t.contents.mouse('mouseMove', 35, 30)
@@ -1258,7 +1258,7 @@ describe('BrowserTabPick', () => {
       return () => release()
     }
 
-    it('F-02 a move that arrives while the start replays the earlier pointer is outlined, not dropped', async () => {
+    it('a move that arrives while the start replays the earlier pointer is outlined, not dropped', async () => {
       const t = pickHarness()
       t.page.cdp.gatePickDomains = true
       // The pointer rests on the body margin before Select mode (an e2e page's input probe leaves it there).
@@ -1275,7 +1275,7 @@ describe('BrowserTabPick', () => {
       expect(t.events.filter((e) => e.kind === 'highlight').at(-1)).toEqual({ tabId: 'tab-1', kind: 'highlight', label: 'span#label 40 × 20' })
     })
 
-    it('F-02 an Enter pressed while the start replays the earlier pointer confirms where the pointer went next', async () => {
+    it('an Enter pressed while the start replays the earlier pointer confirms where the pointer went next', async () => {
       const t = pickHarness()
       t.page.cdp.gatePickDomains = true
       t.contents.mouse('mouseMove', 5, 5)
@@ -1291,7 +1291,7 @@ describe('BrowserTabPick', () => {
       expect(t.pick.capture?.entry.name.id).toBe('label')
     })
 
-    it('F-02 a pointer that left the page is not replayed at the start: the key starts from the start target', async () => {
+    it('a pointer that left the page is not replayed at the start: the key starts from the start target', async () => {
       const { t, release } = slowStart()
       t.page.focusedId = 4
       t.contents.mouse('mouseMove', 35, 30)
@@ -1305,7 +1305,7 @@ describe('BrowserTabPick', () => {
       expect(t.events.some((e) => e.kind === 'highlight' && e.label === 'span#label 40 × 20')).toBe(false)
     })
 
-    it('F-05 an Up and a Down pressed in quick succession share one seed: the start target is read once, and no "move the mouse"', async () => {
+    it('an Up and a Down pressed in quick succession share one seed: the start target is read once, and no "move the mouse"', async () => {
       const { t, release } = slowStart()
       t.page.focusedId = 4
       t.routing.dispatch({ type: 'pickButton' })
@@ -1320,7 +1320,7 @@ describe('BrowserTabPick', () => {
       expect(t.events.some((e) => e.kind === 'note' && e.note === 'moveTheMouse')).toBe(false)
     })
 
-    it('F-03 Select mode turned off while it was turning on leaves no focus emulation on, and the pick domains off', async () => {
+    it('Select mode turned off while it was turning on leaves no focus emulation on, and the pick domains off', async () => {
       const { t, release } = slowStart()
       t.routing.dispatch({ type: 'pickButton' })
       await settle()
@@ -1425,7 +1425,7 @@ describe('BrowserTabPick', () => {
       expect(h.pick.capture).toBeNull()
     })
 
-    it('keeps the capture for an open dialog after the page navigated, then releases it at close (025-FR-053)', async () => {
+    it('keeps the capture for an open dialog after the page navigated, then releases it at close', async () => {
       const id = await confirmed(h)
       h.routing.dispatch({ type: 'dialogOpen' })
       h.contents.emit('did-navigate')
@@ -1456,7 +1456,7 @@ describe('BrowserTabPick', () => {
       expect(t.events.filter((e) => e.kind === 'ended').at(-1)).toEqual({ tabId: 'tab-1', kind: 'ended', reason: 'pageChanged', navigation: 'elsewhere' })
     })
 
-    it('ends pick mode with the page-changed reason when the page navigates under the open menu (025-FR-053)', async () => {
+    it('ends pick mode with the page-changed reason when the page navigates under the open menu', async () => {
       await confirmed(h)
       h.contents.emit('did-navigate')
       await settle()
@@ -1479,7 +1479,7 @@ describe('BrowserTabPick', () => {
     })
   })
 
-  describe('Pick this element (025-FR-057)', () => {
+  describe('Pick this element', () => {
     it('hit-tests at the menu point (page view px, zoom included) and captures that element at once', async () => {
       h.contents.zoom = 2
       await h.pick.pickAt({ x: 50, y: 44 })
@@ -1581,7 +1581,7 @@ describe('BrowserTabPick', () => {
       expect(h.pick.highlight.band?.strips.length).toBeGreaterThan(0)
     })
 
-    it('025-AC-034 hides the band before the screenshot is taken', async () => {
+    it('hides the band before the screenshot is taken', async () => {
       const { h, log } = withBand()
       await hovering(h)
       h.contents.onScript = () => log.push('paint wait')

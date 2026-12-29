@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The comment window – second-review findings (comments-v2 C-07, C-13; spec
- * 024 024-FR-004, 024-NFR-006):
+ * The comment window – second-review findings:
  *
  * - **M-B** "Resolve and next" announces where it landed counting the
  *   resolved comment as resolved: the file view still lists it open until
@@ -87,7 +86,7 @@ describe('CommentWindow – second-review findings', () => {
     resetCommentStepKeys()
   })
 
-  it('024-AC-029 M-B Resolve and next steps to the next open comment', async () => {
+  it('M-B Resolve and next steps to the next open comment', async () => {
     const user = userEvent.setup()
     const file = fileView({ threads: [thread(1), thread(2), thread(3)] })
     const onReveal = vi.fn()
@@ -97,7 +96,7 @@ describe('CommentWindow – second-review findings', () => {
     await waitFor(() => expect(onReveal).toHaveBeenCalledWith('t2'))
   })
 
-  it('024-AC-004 M-C stored words the field would call blank do not block an edit of the text alone', async () => {
+  it('M-C stored words the field would call blank do not block an edit of the text alone', async () => {
     const user = userEvent.setup()
     // The stored range is the space after "We": as stored, never chosen here.
     const { props } = setup({ list: ready([withWords({ text: TEXT, start: 2, end: 3, cut: false })]) })
@@ -108,7 +107,7 @@ describe('CommentWindow – second-review findings', () => {
     expect(props.onSave).toHaveBeenCalledWith(expect.not.objectContaining({ sel: expect.anything() }))
   })
 
-  it('024-AC-004 M-C a range the reader moved onto blanks still waits, and says why', async () => {
+  it('M-C a range the reader moved onto blanks still waits, and says why', async () => {
     const user = userEvent.setup()
     const { props } = setup({ list: ready([withWords({ text: TEXT, start: 0, end: 0, cut: false })]) })
     await openEdit(user)
@@ -117,7 +116,7 @@ describe('CommentWindow – second-review findings', () => {
     expect(props.onSave).not.toHaveBeenCalled()
   })
 
-  it('024-AC-004 M-D a re-list that changes the stored words during an edit puts the range back on them: no stale offsets are sent', async () => {
+  it('M-D a re-list that changes the stored words during an edit puts the range back on them: no stale offsets are sent', async () => {
     const user = userEvent.setup()
     const { props, rerenderWith } = setup({ list: ready([withWords({ text: TEXT, start: 0, end: 0, cut: false })]) })
     await openEdit(user)
@@ -130,21 +129,21 @@ describe('CommentWindow – second-review findings', () => {
     expect(props.onSave).toHaveBeenCalledWith(expect.not.objectContaining({ sel: expect.anything() }))
   })
 
-  it('024-AC-029 L-4 with nothing to step to, Alt+F9 from the preview is not swallowed by the window', () => {
+  it('L-4 with nothing to step to, Alt+F9 from the preview is not swallowed by the window', () => {
     setup({ drawerId: 'drawer-l4' })
     act(() => {
       expect(stepOpenWindow('drawer-l4', 'next')).toBe(false)
     })
   })
 
-  it('024-AC-029 L-4 a new-comment window takes no step from the preview', () => {
+  it('L-4 a new-comment window takes no step from the preview', () => {
     setup({ request: newRequest(), drawerId: 'drawer-new' })
     act(() => {
       expect(stepOpenWindow('drawer-new', 'next')).toBe(false)
     })
   })
 
-  it('024-AC-029 L-4 a threads window with a next comment still takes the step', () => {
+  it('L-4 a threads window with a next comment still takes the step', () => {
     const { props } = setup({ list: ready([fileView({ threads: [thread(1), thread(2)] })]), onReveal: vi.fn(), drawerId: 'drawer-two' })
     act(() => {
       expect(stepOpenWindow('drawer-two', 'next')).toBe(true)

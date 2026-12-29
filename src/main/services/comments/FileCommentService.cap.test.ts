@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * A file at the comment cap (spec 024 state table F-04, menu matrix § 2,
- * § 3, M-15): "At exactly 500 comments, replies, edits and resolves still
+ * A file at the comment cap: "At exactly 500 comments, replies, edits and resolves still
  * work; only new comments are refused." The list says so (`addRefusal`), so
  * the host turns comment mode and the add item off with the reason, and
  * `openDraft` mints no token for a new comment.
@@ -40,8 +39,8 @@ afterEach(async () => {
 
 const openDraft = () => h.service.openDraft(h.caller(), { panelId: PANEL, filePath: h.project.path('notes.txt') })
 
-describe('024-AC-035 F-04 a file at the comment cap takes no new comment, and keeps its threads writable', () => {
-  it('024-AC-035 F-04 at exactly 500 comments the list stays writable and reports no new comment, with its reason', async () => {
+describe('a file at the comment cap takes no new comment, and keeps its threads writable', () => {
+  it('at exactly 500 comments the list stays writable and reports no new comment, with its reason', async () => {
     await h.project.write('notes.txt', fileWith(LIMIT))
     const { file } = await h.listOk('notes.txt')
     expect(file.threads).toHaveLength(LIMIT)
@@ -49,13 +48,13 @@ describe('024-AC-035 F-04 a file at the comment cap takes no new comment, and ke
     expect(file.readOnlyReason).toBeUndefined()
   })
 
-  it('024-AC-035 F-04 at exactly 500 comments openDraft mints no token for a new comment', async () => {
+  it('at exactly 500 comments openDraft mints no token for a new comment', async () => {
     await h.project.write('notes.txt', fileWith(LIMIT))
     await h.listOk('notes.txt')
     expect(await openDraft()).toEqual({ ok: false, code: ErrorCode.COMMENT_LIMIT, reason: 'too-many-blocks' })
   })
 
-  it('024-AC-035 F-04 at exactly 500 comments a reply and a resolve still work', async () => {
+  it('at exactly 500 comments a reply and a resolve still work', async () => {
     await h.project.write('notes.txt', fileWith(LIMIT))
     const save = async (op: Record<string, unknown>) => {
       const { file } = await h.listOk('notes.txt')
@@ -66,7 +65,7 @@ describe('024-AC-035 F-04 a file at the comment cap takes no new comment, and ke
     expect(await save({ op: 'setStatus', status: 'resolved' })).toMatchObject({ ok: true })
   })
 
-  it('024-AC-035 F-04 one below the cap a new comment is still offered', async () => {
+  it('one below the cap a new comment is still offered', async () => {
     await h.project.write('notes.txt', fileWith(LIMIT - 1))
     const { file } = await h.listOk('notes.txt')
     expect(file.addRefusal).toBeUndefined()

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The hostile-page suite of the built-in browser (spec 025, 025-NFR-001,
- * 025-AC-046): one hostile fixture page per attack
+ * The hostile-page suite of the built-in browser: one hostile fixture page per attack
  * (`e2e/fixtures/browser/hostile/`), its canary report, and Erfana's side of
  * the outcome – the tab's committed address, the windows and `webContents`
  * that exist, what main was asked to open through `shell`.

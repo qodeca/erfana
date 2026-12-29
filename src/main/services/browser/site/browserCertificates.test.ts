@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Certificate errors of a tab (025-FR-021): the warning page for the main
+ * Certificate errors of a tab: the warning page for the main
  * frame, Proceed anyway with its 500 ms input guard, Back to safety, the
  * warning sign for subresources and proceeded hosts.
  */
@@ -97,7 +97,7 @@ async function certError(url: string, cert: { data: string }, isMainFrame: boole
 }
 
 describe('TabCertificates', () => {
-  it('025-AC-021 refuses an untrusted main-frame certificate and shows the warning page naming the host and the error', async () => {
+  it('refuses an untrusted main-frame certificate and shows the warning page naming the host and the error', async () => {
     expect(await certError(URL_A, CERT_1, true)).toEqual([false])
     expect(certs.state()).toEqual({
       warning: { decisionId: 'decision1', host: 'selfsigned.test:8443', code: -202, shownAt: 0 },
@@ -107,7 +107,7 @@ describe('TabCertificates', () => {
     expect(states).toHaveLength(1)
   })
 
-  it('025-AC-021 ignores Proceed anyway at 499 ms and loads the page from 500 ms, saving the exception', async () => {
+  it('ignores Proceed anyway at 499 ms and loads the page from 500 ms, saving the exception', async () => {
     await certError(URL_A, CERT_1, true)
     clock.advance(CERTIFICATE_INPUT_GUARD_MS - 1)
     expect(certs.answer('decision1', true)).toBe('guarded')
@@ -127,7 +127,7 @@ describe('TabCertificates', () => {
     expect(certs.state().sign).toBeNull()
   })
 
-  it('025-AC-021 warns again when an accepted host presents a new certificate, and after 7 days', async () => {
+  it('warns again when an accepted host presents a new certificate, and after 7 days', async () => {
     await store.add('selfsigned.test', FINGERPRINTS['cert-1']!)
     expect(await certError(URL_A, CERT_2, true)).toEqual([false])
     expect(certs.state().warning).not.toBeNull()
@@ -138,7 +138,7 @@ describe('TabCertificates', () => {
     expect(certs.state().warning?.decisionId).toBe('decision2')
   })
 
-  it('025-AC-021 Back to safety goes back over the failed entry, or shows the empty tab when there is no history', async () => {
+  it('Back to safety goes back over the failed entry, or shows the empty tab when there is no history', async () => {
     await certError(URL_A, CERT_1, true)
     tab.contents.url = URL_A
     tab.canGoBack = true
@@ -160,7 +160,7 @@ describe('TabCertificates', () => {
     expect(tab.goBack).toHaveBeenCalledTimes(1)
   })
 
-  it('025-AC-021 Back to safety answered before the refused load settled steps back once its entry comes', async () => {
+  it('Back to safety answered before the refused load settled steps back once its entry comes', async () => {
     await certError(URL_A, CERT_1, true)
     tab.contents.url = 'https://previous.test/'
     tab.canGoBack = true
@@ -192,7 +192,7 @@ describe('TabCertificates', () => {
     expect(certs.answer('nope', true)).toBe('unknown')
   })
 
-  it('025-AC-021 a bad subresource certificate keeps the page and shows the warning sign until the next document', async () => {
+  it('a bad subresource certificate keeps the page and shows the warning sign until the next document', async () => {
     expect(await certError('https://api.selfsigned.test/data', CERT_1, false)).toEqual([false])
     expect(certs.state()).toEqual({ warning: null, sign: 'subresourceFailed' })
     await certError('https://api.selfsigned.test/more', CERT_1, false)

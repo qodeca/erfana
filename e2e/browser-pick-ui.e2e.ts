@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser Select mode and send, renderer UI (spec 025; #509): the
+ * Built-in browser Select mode and send, renderer UI (#509): the
  * pick row and its toggle, the Select menu over the page's still image, Esc,
  * the shared modal prompt dialog (#530 slice 6), the shell guard's toast
  * after Explain, More's Open last

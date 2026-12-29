@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The commit 18 parts of the `browser-tab:*` handlers (spec 025, § 8):
+ * The commit 18 parts of the `browser-tab:*` handlers (§ 8):
  * `close` answers whether the window holds the tab and carries `byUser`, and
- * `openExternal` (025-FR-057) hands only `http` and `https` addresses of the
+ * `openExternal` hands only `http` and `https` addresses of the
  * sender's own tab to the checked external-open path.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'

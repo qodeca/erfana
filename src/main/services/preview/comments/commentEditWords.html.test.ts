@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The words of an existing HTML Preview comment (comments-v2 C-07 "Narrow to
- * words" on Edit of the first message; spec 024 024-FR-004, D-16). Runs the
+ * words" on Edit of the first message). Runs the
  * HTML writer's real jobs in process: add a comment from a page draft, list
  * it, edit its first message with and without words.
  */
@@ -56,18 +56,18 @@ async function edit(text: string, extra: Partial<Extract<ThreadChange, { op: 'ed
   return write(text, { op: 'thread', threadId: thread.threadId, rawHash: thread.rawHash, change })
 }
 
-describe('024-AC-004 C-07 Edit on an HTML comment\'s first message narrows it to words', () => {
-  it('024-AC-004 C-07 a listed thread carries the element\'s text from main\'s parse, and its stored words\' range', async () => {
+describe('C-07 Edit on an HTML comment\'s first message narrows it to words', () => {
+  it('C-07 a listed thread carries the element\'s text from main\'s parse, and its stored words\' range', async () => {
     expect((await list(await added())).threads[0].words).toEqual({ text: SHIP, start: 0, end: 0, cut: false })
     const narrowed = await added({ exact: 'ten customers', prefix: 'beta to ', suffix: ' by' })
     expect((await list(narrowed)).threads[0].words).toEqual({ text: SHIP, start: 20, end: 33, cut: false })
   })
 
-  it('024-AC-004 C-07 a script-built element has no words in the file: no field', async () => {
+  it('C-07 a script-built element has no words in the file: no field', async () => {
     expect((await list(await added(undefined, true))).threads[0].words).toBeUndefined()
   })
 
-  it('024-AC-004 C-07 sets, changes and clears anchor.sel', async () => {
+  it('C-07 sets, changes and clears anchor.sel', async () => {
     const set = (await edit(await added(), { sel: { exact: 'ten customers', prefix: 'beta to ', suffix: ' by' } })).text!
     expect((await list(set)).threads[0].words).toMatchObject({ start: 20, end: 33 })
     expect(set).toContain('comment is about the words (when commented): "ten customers"')
@@ -78,13 +78,13 @@ describe('024-AC-004 C-07 Edit on an HTML comment\'s first message narrows it to
     expect(cleared).not.toContain('comment is about the words')
   })
 
-  it('024-AC-004 C-07 D-16 words not found exactly once in their context are dropped, and the write says so', async () => {
+  it('C-07 words not found exactly once in their context are dropped, and the write says so', async () => {
     const { result, text } = await edit(await added(), { sel: { exact: 'Thursday', prefix: '', suffix: '' } })
     expect(result.ok && result.wordsDropped).toBe(true)
     expect((await list(text!)).threads[0]).toMatchObject({ words: { start: 0, end: 0 }, messages: [{ text: 'Edited.' }] })
   })
 
-  it('024-AC-004 C-07 an edit without sel writes what it always did and keeps the words', async () => {
+  it('C-07 an edit without sel writes what it always did and keeps the words', async () => {
     const before = await added({ exact: 'ten customers', prefix: 'beta to ', suffix: ' by' })
     const plain = await edit(before)
     expect((await edit(before, { sel: undefined })).text).toBe(plain.text)

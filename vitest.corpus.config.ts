@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 //
-// The slow, opt-in comment measurements of spec 024, never part of the
-// default suite. Each writes its report under
-// specs/spec-t3-024-unified-comments/verification/; the merge-time tests in
-// the same files read those reports in every ordinary run.
+// The slow, opt-in comment measurements of the original plan, never part of the
+// default suite. Each writes its report to the git-ignored temp/corpus/ and
+// checks that new report in the same run.
 //
-// - `npm run test:corpus` – the real-file corpus round trip (024-NFR-003):
+// - `npm run test:corpus` – the real-file corpus round trip:
 //   `corpus-collect` freezes the corpus in temp/corpus/, then `CORPUS_SHARDS`
 //   projects (default 8) each run their share of it in parallel, then
 //   `corpus-merge` writes the report. Each group starts only when the one
 //   before it has finished (`sequence.groupOrder`).
-// - `npm run test:timing` – the large-file timing (024-NFR-001), alone in its
+// - `npm run test:timing` – the large-file timing, alone in its
 //   own worker so no other test shares its time.
 //
 // Each project stands alone (`extends: false`) with the main-process test

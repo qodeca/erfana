@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `anchor.sel` (spec 024 Naming contracts, 024-FR-008, 024-FR-010): its rules
+ * `anchor.sel`: its rules
  * decide only whether the words are underlined; an invalid `sel` never makes
  * a block Damaged and is kept through every edit.
  */
@@ -58,7 +58,7 @@ describe('anchor.sel rules', () => {
   })
 })
 
-describe('anchor.sel in @data (024-FR-008, 024-FR-010)', () => {
+describe('anchor.sel in @data', () => {
   const invalidSels: unknown[] = [{ exact: '' }, 'words', 42, null, [1, 2], { exact: 'a  b', prefix: '', suffix: '', x: { y: 1 } }]
 
   it('is optional: a block without it is valid, and any sel – valid or not – keeps the block ok', () => {

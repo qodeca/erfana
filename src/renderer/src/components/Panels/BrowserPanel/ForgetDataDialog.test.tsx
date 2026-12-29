@@ -15,7 +15,7 @@ afterEach(() => {
   portalRoot.remove()
 })
 
-describe('ForgetDataDialog (025-FR-023)', () => {
+describe('ForgetDataDialog', () => {
   it('asks with the deck words and focuses Cancel', async () => {
     render(<ForgetDataDialog onClose={vi.fn()} forget={vi.fn(async () => undefined)} />)
     const dialog = screen.getByRole('dialog', { name: "Forget this project's browser data?" })

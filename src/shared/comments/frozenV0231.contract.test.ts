@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The frozen v0.23.1 comment parser and writer (spec 024, 024-AC-010,
- * architecture note § 8 C30): its bytes are locked, and nothing in it imports
+ * The frozen v0.23.1 comment parser and writer (architecture note § 8 C30): its bytes are locked, and nothing in it imports
  * outside its folder except the pinned packages.
  */
 import { createHash } from 'node:crypto'
@@ -16,7 +15,7 @@ const GOLDENS = join(__dirname, '__fixtures__', 'v1-compat')
 const PINNED_PACKAGES = new Set(['parse5-v0.23.1', 'zod-v0.23.1', '@noble/hashes/sha2', '@noble/hashes/utils'])
 
 describe('frozen v0.23.1 copy', () => {
-  it('024-AC-010 the SHA-256 lock matches every frozen file, with none missing or extra', () => {
+  it('the SHA-256 lock matches every frozen file, with none missing or extra', () => {
     const lock = JSON.parse(readFileSync(join(FROZEN, 'frozen.lock.json'), 'utf8')) as {
       algorithm: string
       files: Record<string, string>
@@ -30,7 +29,7 @@ describe('frozen v0.23.1 copy', () => {
     expect(actual).toEqual(lock.files)
   })
 
-  it('024-AC-010 nothing in the frozen folder imports outside it except the pinned packages', () => {
+  it('nothing in the frozen folder imports outside it except the pinned packages', () => {
     const outside: string[] = []
     for (const file of readdirSync(FROZEN).filter(f => f.endsWith('.ts'))) {
       const text = readFileSync(join(FROZEN, file), 'utf8')
@@ -44,7 +43,7 @@ describe('frozen v0.23.1 copy', () => {
     expect(outside).toEqual([])
   })
 
-  it('024-AC-010 the frozen parser reads the shipped v1 goldens as ok', () => {
+  it('the frozen parser reads the shipped v1 goldens as ok', () => {
     const pages = readdirSync(GOLDENS).filter(f => f.endsWith('.html'))
     expect(pages.length).toBeGreaterThan(0)
     for (const page of pages) {

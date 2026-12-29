@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Tests for the browser view bounds owner (spec 025, commit 16): the one
+ * Tests for the browser view bounds owner (commit 16): the one
  * `browser-tab:bounds` sender, merging the bounds hook's placement with the
  * guard's visibility.
  */

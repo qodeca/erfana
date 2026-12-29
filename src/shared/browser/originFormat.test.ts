@@ -60,7 +60,7 @@ describe('formatted origin (design Security UI rule 2)', () => {
 })
 
 describe('titles', () => {
-  it('uses the host with no path while no title is known (025-FR-004)', () => {
+  it('uses the host with no path while no title is known', () => {
     expect(tabTitleFallback('https://www.example.com:8443/deep/path', psl, 'New tab')).toBe('www.example.com')
     expect(tabTitleFallback('file:///Users/me/site/my%20page.html', psl, 'New tab')).toBe('my page.html')
     expect(tabTitleFallback('file:///Users/me/evil%E2%80%AElmth.exe', psl, 'New tab')).toBe('evillmth.exe')
@@ -68,7 +68,7 @@ describe('titles', () => {
     expect(tabTitleFallback('about:blank', psl, 'New tab')).toBe('New tab')
   })
 
-  it('names a popup from its committed address, never the page title (025-FR-011, S-22)', () => {
+  it('names a popup from its committed address, never the page title', () => {
     expect(popupWindowTitle('https://accounts.example.com/login', 'https://app.test/', psl)).toBe(
       'accounts.example.com – Erfana'
     )
@@ -104,7 +104,7 @@ describe('fitOrigin (design § States › Tiers, step 8)', () => {
   })
 })
 
-describe('attacker pass (spec 025 issue #448 DoD § 4)', () => {
+describe('attacker pass (issue #448 DoD § 4)', () => {
   it('F2: a trailing dot does not move the registrable domain one label right', () => {
     expect(web('https://evil.github.io./')).toMatchObject({ subdomain: '', registrableDomain: 'evil.github.io' })
     expect(web('https://accounts.google.com.evil.test./')).toMatchObject({

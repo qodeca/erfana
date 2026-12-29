@@ -137,7 +137,7 @@ describe('browser-tab event schemas', () => {
     expect(TabStateEventSchema.safeParse({ ...state, title: 'x'.repeat(201) }).success).toBe(false)
   })
 
-  it('refuses an in-use field: no camera, microphone or screen indicator is sent (025-FR-019)', () => {
+  it('refuses an in-use field: no camera, microphone or screen indicator is sent', () => {
     expect(TabStateEventSchema.safeParse(state).success).toBe(true)
     expect(TabStateEventSchema.safeParse({ ...state, inUse: { camera: true, microphone: false, screen: false } }).success).toBe(false)
   })
@@ -215,7 +215,7 @@ describe('browser-tab event schemas', () => {
   })
 })
 
-describe('strip rows and download notices (025-FR-019, 025-FR-020)', () => {
+describe('strip rows and download notices', () => {
   const web = { kind: 'web', scheme: null, subdomain: '', registrableDomain: 'a.test', port: null, punycode: false }
   const row = { requestId: 'r1', kind: 'permission', text: 'a.test wants to use your camera', answers: ['block', 'allow'], takesFocus: false }
 

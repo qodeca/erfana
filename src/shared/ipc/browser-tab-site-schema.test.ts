@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The certificate page and sign-in row payload parts (025-FR-021,
- * 025-FR-022), alone and inside the state and strip events.
+ * The certificate page and sign-in row payload parts, alone and inside the state and strip events.
  */
 import { describe, expect, it } from 'vitest'
 import { StripRowSchema, TabStateEventSchema } from './browser-tab-schema'

@@ -144,7 +144,7 @@ describe('DeviceModeSends.rotate (#499 addition)', () => {
   })
 })
 
-describe('DeviceModeSends.identity – before a preset reload (025-FR-012)', () => {
+describe('DeviceModeSends.identity – before a preset reload', () => {
   function rig(options: { attached?: boolean; hung?: boolean; answer?: 'resolve' | 'reject' | 'hang' } = {}) {
     const calls: string[] = []
     const port = {

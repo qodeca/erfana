@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * React component and source hints in the context file (spec 025,
- * 025-FR-037, 025-AC-037), on the React 18 and React 19 fixture apps
+ * React component and source hints in the context file, on the React 18 and React 19 fixture apps
  * (`apps/react18`, `apps/react19`): development, production and
  * no-source-map builds, the source attributes of `?page=inspector`, forced
  * hint failures (the pick test hook), and the parent's hints after a
@@ -15,7 +14,7 @@
  * (every map answers 404) says "source not found", as does a production
  * build of either.
  *
- * Proven elsewhere, not here: the resolved-source exclusions (S-13) in
+ * Proven elsewhere, not here: the resolved-source exclusions in
  * `sourceHints.test.ts` (`isResolvableSourcePath`, `resolveSourcePath`), and
  * that no page function runs while the page is frozen in
  * `sourceHints.test.ts` ("no lookup while frozen") – a frozen page cannot
@@ -43,7 +42,7 @@ test.use({ needsOsFocus: true })
 test.describe('React hints in the context file', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
-  test('025-AC-037 a development build on React 18 and on React 19 names the component, up to 5 owners and the source file and line', async ({
+  test('a development build on React 18 and on React 19 names the component, up to 5 owners and the source file and line', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -65,7 +64,7 @@ test.describe('React hints in the context file', () => {
     }
   })
 
-  test('025-AC-037 a production build on React 18 and on React 19 says "source not found" and the prompt is sent', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
+  test('a production build on React 18 and on React 19 says "source not found" and the prompt is sent', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
     const send = await BrowserSendUi.open(appWithTestProject, windowWithTestProject, testProject.path)
     const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
     for (const site of ['react18', 'react19'] as const) {
@@ -75,7 +74,7 @@ test.describe('React hints in the context file', () => {
     }
   })
 
-  test('025-AC-037 a React 19 development build without source maps says "source not found" and the prompt is sent', async ({
+  test('a React 19 development build without source maps says "source not found" and the prompt is sent', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -91,7 +90,7 @@ test.describe('React hints in the context file', () => {
     expect(items).toContain('Source: unknown')
   })
 
-  test('025-AC-037 source attributes are reported first', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
+  test('source attributes are reported first', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {
     const send = await BrowserSendUi.open(appWithTestProject, windowWithTestProject, testProject.path)
     const agent = await send.startStubAgent(test.info().outputPath('agent-input.bin'))
     const parsed = await hints(send, agent, browserServers.sites.react18.url('/?page=inspector'), '.inspector-button')
@@ -104,7 +103,7 @@ test.describe('React hints in the context file', () => {
     expect(listItems(parsed.sections['React'])).toEqual(['none'])
   })
 
-  test('025-AC-037 a hint lookup that throws, or that takes 2 s, never blocks the send: past the 750 ms limit it says "source not found"', async ({
+  test('a hint lookup that throws, or that takes 2 s, never blocks the send: past the 750 ms limit it says "source not found"', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -126,7 +125,7 @@ test.describe('React hints in the context file', () => {
     }
   })
 
-  test('025-AC-037 a Ctrl/Cmd+E pick names the component and source and freezes the page after the hints; Up in the menu never refines the frozen capture (plan D34)', async ({
+  test('a Ctrl/Cmd+E pick names the component and source and freezes the page after the hints; Up in the menu never refines the frozen capture (plan D34)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,

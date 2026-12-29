@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Purpose-bound signing (spec 025, ADR 0009 decisions 3, 6, 7 and 11), run per
+ * Purpose-bound signing (ADR 0009 decisions 3, 6, 7 and 11), run per
  * `safeStorage` backend. Split from lockHmac.test.ts because these tests move
  * `process.platform`.
  */

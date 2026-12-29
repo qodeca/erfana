@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
- * 025-AC-011 on the `<webview>` page host (engine plan A8, owner decision A8-Q2): a guest page's
+ * the requirement on the `<webview>` page host (engine plan A8, owner decision A8-Q2): a guest page's
  * opens reach the tab's window-open handler (`popups/TabWindowOpen.ts`) exactly as on the native
  * view – the guest runs with `disablePopups: false` (`webview/attachGuard.ts`). An allowed open
  * without an opener becomes a tab that adopts the `webContents` Chromium created; one that keeps its
@@ -109,8 +109,8 @@ async function backTo(window: Page, panelId: string): Promise<void> {
   await expect.poll(() => dock(window, { kind: 'active' }), { timeout: WAIT_MS }).toBe(panelId)
 }
 
-test.describe('025-AC-011 on the <webview> page host', () => {
-  test('025-AC-011 _blank link, middle-click and noopener open adopted tabs; the opener-keeping opens are popups', async ({ browserTabs, browserServers }) => {
+test.describe('on the <webview> page host', () => {
+  test('_blank link, middle-click and noopener open adopted tabs; the opener-keeping opens are popups', async ({ browserTabs, browserServers }) => {
     const app = browserTabs.app
     const window = browserTabs.window
     await needWebviewEngine(window)
@@ -178,7 +178,7 @@ test.describe('025-AC-011 on the <webview> page host', () => {
     await waitForPopupCount(app, 0)
   })
 
-  test('025-AC-011 opens without a user action are blocked with "Pop-up blocked"; Allow once opens one after the guard', async ({ browserTabs, browserServers }) => {
+  test('opens without a user action are blocked with "Pop-up blocked"; Allow once opens one after the guard', async ({ browserTabs, browserServers }) => {
     const app = browserTabs.app
     const window = browserTabs.window
     await needWebviewEngine(window)

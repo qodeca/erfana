@@ -438,7 +438,7 @@ test.describe('A6: Select mode outlines drawn by the engine (<webview> page host
     await expectLine(app, contentsId, onLine(T), true, 'the hover outline is in the guest’s picture')
 
     // A real click selects #t; the engine draws its line and the band draws the bubble.
-    // The first click on a page that did not have focus only gives it focus (025-FR-048): click until it selects.
+    // The first click on a page that did not have focus only gives it focus: click until it selects.
     await expect
       .poll(
         async () => {

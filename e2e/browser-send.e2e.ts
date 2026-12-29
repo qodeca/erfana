@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser send, end to end (spec 025; #509): select an element,
+ * Built-in browser send, end to end (#509): select an element,
  * choose an action in the Select menu or the prompt dialog, and check what
  * reaches the terminal and the disk – and that nothing visible follows a
  * send (plan D24).
@@ -65,7 +65,7 @@ test.use({ needsOsFocus: true })
 test.describe('built-in browser send through the template path', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
-  test('025-AC-032 each action types its rendered template as one bracketed paste and Enter; the deny-rule offer shows once', async ({
+  test('each action types its rendered template as one bracketed paste and Enter; the deny-rule offer shows once', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -161,7 +161,7 @@ async function expectNothingSentInDialog(send: BrowserSendUi, agent: StubAgent, 
   expect((await send.pickState()).active).toBe(true)
 }
 
-test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
+test.describe('a capture that cannot be saved sends nothing', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell; a read-only folder is a POSIX mode')
 
   for (const fault of ['read-only folder', 'forced write failure'] as const) {
@@ -176,7 +176,7 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
       await send.recordToasts()
       await send.load(browserServers.sites.static.url('/elements.html'))
       // A Linux host without a keyring adds its own row above the page after the load; its coming and going moves
-      // the page under the pick and starts the click guard (025-FR-047). Gone first, as on a host with a keyring.
+      // the page under the pick and starts the click guard. Gone first, as on a host with a keyring.
       await send.panel.dismissHostRows()
       const captures = path.join(testProject.path, CAPTURES_REL)
       const arm = async (): Promise<void> => {
@@ -243,14 +243,14 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
       await send.recordToasts()
     await send.load(browserServers.sites.static.url('/elements.html'))
     // A Linux host without a keyring adds its own row above the page after the load; its coming and going moves the
-    // page under the pick and starts the click guard (025-FR-047). Gone first, as on a host with a keyring.
+    // page under the pick and starts the click guard. Gone first, as on a host with a keyring.
     await send.panel.dismissHostRows()
     const driver = await send.driver()
     // Ctrl/Cmd+E starts picking; with the pointer on the element, Ctrl/Cmd+E again picks it and freezes the page.
     await driver.key('e', [MOD])
     await expect.poll(async () => (await driver.state()).active, { timeout: SEND_WAIT_MS }).toBe(true)
     // The Select label row takes room above the page as pick mode starts: the page moves under the pointer, and a
-    // confirm inside the click guard is dropped (025-FR-047). On a busy machine that move came after the hover, and
+    // confirm inside the click guard is dropped. On a busy machine that move came after the hover, and
     // after the guard was passed, so the key below was dropped (#720): wait for the move itself first.
     await send.pick.settle()
     await driver.hoverSelector('#save-label', 'span#save-label ')
@@ -336,7 +336,7 @@ test.describe('025-AC-060 a capture that cannot be saved sends nothing', () => {
   })
 })
 
-test.describe('025-AC-070 the send notice and the terminal reveal', () => {
+test.describe('the send notice and the terminal reveal', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
   test('plan D24: after a send nothing visible appears or comes later – no notice, no toast, no buttons; only Open last capture turns on', async ({

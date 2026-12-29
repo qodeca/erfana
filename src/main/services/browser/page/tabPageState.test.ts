@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The page features' part of a tab's state (025-FR-056, 025-FR-059,
- * 025-FR-008): which Erfana page shows, the failed address committed, where
+ * The page features' part of a tab's state: which Erfana page shows, the failed address committed, where
  * focus goes, and the zoom level.
  */
 import { describe, expect, it } from 'vitest'
@@ -32,7 +31,7 @@ function baseState(over: Partial<TabStateEvent> = {}): TabStateEvent {
 }
 
 describe('loadErrorFor', () => {
-  it('025-AC-076 sends focus to Reload when the user started the load, to the heading otherwise', () => {
+  it('sends focus to Reload when the user started the load, to the heading otherwise', () => {
     expect(loadErrorFor(-102, true)).toEqual({ code: -102, focus: 'reload' })
     expect(loadErrorFor(-102, false)).toEqual({ code: -102, focus: 'heading' })
   })
@@ -46,7 +45,7 @@ describe('loadErrorFor', () => {
 })
 
 describe('decorateTabState', () => {
-  it('025-AC-076 commits the failed address on the load-error page, with its origin and security', () => {
+  it('commits the failed address on the load-error page, with its origin and security', () => {
     const state = decorateTabState(
       baseState({ committedUrl: 'https://app.test/', security: 'secure', erfanaPage: 'empty' }),
       { ...NO_PAGE_FACTS, failedUrl: 'http://localhost:4100/', loadError: { code: -102, focus: 'reload' } },
@@ -72,7 +71,7 @@ describe('decorateTabState', () => {
     expect(state.security).toBe('proceeded')
   })
 
-  it('025-AC-072 shows the crashed page over a load error, and the certificate page over both', () => {
+  it('shows the crashed page over a load error, and the certificate page over both', () => {
     const facts = { ...NO_PAGE_FACTS, crashed: true, failedUrl: 'http://x.test/', loadError: { code: -102, focus: 'reload' as const } }
     expect(decorateTabState(baseState(), facts, resolve).erfanaPage).toBe('crashed')
     expect(decorateTabState(baseState(), facts, resolve).loadError).toBeUndefined()

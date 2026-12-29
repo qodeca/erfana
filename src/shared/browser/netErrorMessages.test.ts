@@ -11,7 +11,7 @@ import {
   showsLoadErrorPage
 } from './netErrorMessages'
 
-describe('load-error messages (025-FR-059)', () => {
+describe('load-error messages', () => {
   it('maps the causes the spec names to one sentence each', () => {
     expect(netErrorMessage(-102)).toMatch(/refused the connection/)
     expect(netErrorMessage(-105)).toMatch(/could not be found/)

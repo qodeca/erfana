@@ -53,7 +53,7 @@ describe('PREVIEW_HOST_FOCUS_KEYS', () => {
   })
 })
 
-it('024-AC-019 C-13 a comment step key hands focus to the host: the comment window it opens takes it', () => {
+it('C-13 a comment step key hands focus to the host: the comment window it opens takes it', () => {
   expect(movesFocusToHost('comment-next')).toBe(true)
   expect(movesFocusToHost('comment-previous')).toBe(true)
 })

@@ -87,7 +87,11 @@ What goes into a release is tracked by a `release-<version>` issue label (for ex
 
 Before any signing job starts, `prepare` checks the engine. It downloads the engine build that `electron-engine.lock.json` pins for macOS, Windows and Linux, and checks the hash, size, checksum list, build record and fuses. Erfana does not ship for Linux, but its tests run on that engine, so a fault in the Linux files stops the release too. Three rules depend on `qodeca/erfana-engine`:
 
-- **The engine release must not be a GitHub pre-release.** The owner promotes it first; the rules are in [spec 027](../../specs/spec-t3-027-erfana-engine-ship-ready/requirements/02-requirements.md) (FR-022).
+- **The engine release must not be a GitHub pre-release.** Only the owner promotes it, and only after these four checks pass on an Erfana commit that pins the engine tag for all three systems:
+  1. The workflow `E2E (Linux, xvfb)`.
+  2. `node scripts/release-supply-chain.mjs --engine own --dry-run`.
+  3. A dry run of `release.yml`.
+  4. A full `npm run test:e2e` on macOS and one on Windows, each started by hand, because check 1 runs only on Linux. The touch test in `e2e/browser-webview-defects.e2e.ts` must be among the tests that ran on Windows. On Windows, a failed test that is in `docs/testing/flake-ledger.md` counts when it then passes 3 times in a row alone. Only the owner accepts any other failure, by name and for this build. The results name every skipped test.
 - **The engine must be built on a stable or beta Electron**, not on an alpha or nightly.
 - **The engine must be built from a commit on the `main` branch** of `erfana-engine`.
 

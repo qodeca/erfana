@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Pop-up exceptions (025-FR-011 rule 3, 025-FR-023, ADR 0009 decisions 6–7,
- * S-26): per site origin, a signed `popups.json` at the home generation,
+ * Pop-up exceptions: per site origin, a signed `popups.json` at the home generation,
  * memory only without a key, untrusted or replayed files ignored.
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -33,7 +32,7 @@ afterEach(() => {
 })
 
 describe('PopupExceptionStore', () => {
-  it('025-AC-011 Always allow is kept per site, across a restart, and no other site is covered', async () => {
+  it('Always allow is kept per site, across a restart, and no other site is covered', async () => {
     const store = await PopupExceptionStore.open(root, home, testSigner('k'))
     expect(store.persistence).toBe('saved')
     await store.add(SITE)
@@ -44,7 +43,7 @@ describe('PopupExceptionStore', () => {
     expect(reopened.allows(SITE)).toBe(true)
   })
 
-  it('025-AC-023 Clear removes every exception, in memory and in the file', async () => {
+  it('Clear removes every exception, in memory and in the file', async () => {
     const store = await PopupExceptionStore.open(root, home, testSigner('k'))
     await store.add(SITE)
     await store.clear()
@@ -52,7 +51,7 @@ describe('PopupExceptionStore', () => {
     expect((await PopupExceptionStore.open(root, home, testSigner('k'))).size()).toBe(0)
   })
 
-  it('keeps exceptions in memory only without a signing key, writing no file and taking no generation (S-26)', async () => {
+  it('keeps exceptions in memory only without a signing key, writing no file and taking no generation', async () => {
     const store = await PopupExceptionStore.open(root, home, testSigner(null))
     expect(store.persistence).toBe('session')
     await store.add(SITE)

@@ -15,7 +15,7 @@
  *   The context-menu test is marked `test.fail`: T13 is confirmed there on both engines, and the owner
  *   accepted that risk (owner decision A8-Q1); the marker goes when the fix lands.
  * - **G-21** – a page that knows a served local folder's address (or a `file:` address) cannot
- *   open it by a page open or the context menu (025-FR-005: a local file opens only from the
+ *   open it by a page open or the context menu (a local file opens only from the
  *   sources in `LOCAL_FILE_SOURCES`; the context menu refuses a served-folder address before any tab
  *   opens, owner decision A8-Q3). Each refused open is followed by a web open on the same path,
  *   which must arrive – so "nothing opened" is not a race. Page opens must open on both engines

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Generation counters of the signed profile files (spec 025, ADR 0009
+ * Generation counters of the signed profile files (ADR 0009
  * decision 6): kept at home per canonical project path and kind, monotonic
  * under concurrent writes, fail closed on a missing or malformed record,
  * never logging a path.

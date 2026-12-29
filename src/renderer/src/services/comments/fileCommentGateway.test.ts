@@ -3,7 +3,7 @@
 /**
  * The file-comment gateway never throws: a missing bridge, a throwing bridge
  * and a rejected invoke all answer "refused", so the comment window keeps the
- * reviewer's text (spec 024 architecture note 001 § 4).
+ * reviewer's text.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
@@ -70,7 +70,7 @@ describe('fileCommentGateway', () => {
     expect(onBulkSettled).toHaveBeenCalledWith(callback)
   })
 
-  it('W-10 onSaveSettled: no bridge is a no-op, a throwing bridge too, and a bridge is subscribed', () => {
+  it('onSaveSettled: no bridge is a no-op, a throwing bridge too, and a bridge is subscribed', () => {
     expect(fileCommentGateway.onSaveSettled(() => {})).toBeTypeOf('function')
     const off = vi.fn()
     const callback = vi.fn()

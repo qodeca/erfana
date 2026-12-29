@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The page right-click menu's items (025-FR-057): which show, in which order.
+ * The page right-click menu's items: which show, in which order.
  */
 import { describe, expect, it } from 'vitest'
 import { contextMenuItems, isWebAddress, type MenuParams } from './contextMenuItems'
@@ -27,7 +27,7 @@ describe('contextMenuItems', () => {
     expect(contextMenuItems({ ...PLAIN, isEditable: true }, NO_HISTORY)).toEqual(['reload', 'paste', 'selectAll', 'inspect'])
   })
 
-  it('025-AC-074 on a link: open in a new tab (web links only), in the system browser, copy its address', () => {
+  it('on a link: open in a new tab (web links only), in the system browser, copy its address', () => {
     expect(contextMenuItems({ ...PLAIN, linkURL: 'https://app.test/a' }, NO_HISTORY)).toEqual([
       'reload',
       'selectAll',
@@ -45,7 +45,7 @@ describe('contextMenuItems', () => {
     ])
   })
 
-  it('025-AC-074 on an image: copy it, and open it in a new tab when it is a web address', () => {
+  it('on an image: copy it, and open it in a new tab when it is a web address', () => {
     expect(contextMenuItems({ ...PLAIN, mediaType: 'image', srcURL: 'http://app.test/i.png' }, NO_HISTORY)).toEqual([
       'reload',
       'selectAll',

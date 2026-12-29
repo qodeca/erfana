@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Zoom levels per site (025-FR-008; ADR 0009 decisions 6–7; S-26): kept
+ * Zoom levels per site (ADR 0009 decisions 6–7): kept
  * across a restart in a signed `zoom.json` at the home generation, memory
  * only without a key, replayed or foreign files ignored.
  */
@@ -41,7 +41,7 @@ describe('zoomKeyOf', () => {
 })
 
 describe('BrowserZoomStore', () => {
-  it('025-AC-008 keeps a site level across a restart, and 100% is the default', async () => {
+  it('keeps a site level across a restart, and 100% is the default', async () => {
     const store = await BrowserZoomStore.open(root, home, testSigner('k'))
     expect(store.persistence).toBe('saved')
     expect(store.level('app.test')).toBe(100)
@@ -58,7 +58,7 @@ describe('BrowserZoomStore', () => {
     expect(readFileSync(file, 'utf8')).not.toContain('app.test')
   })
 
-  it('S-26 keeps levels in memory only without a signing key, and writes no file', async () => {
+  it('keeps levels in memory only without a signing key, and writes no file', async () => {
     const store = await BrowserZoomStore.open(root, home, testSigner(null))
     expect(store.persistence).toBe('session')
     await store.set('app.test', 150)

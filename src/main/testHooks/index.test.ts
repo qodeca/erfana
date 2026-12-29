@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The test-hook surface (spec 025 solution design § 12, T3): installed once on
+ * The test-hook surface: installed once on
  * a global, carrying the sentinel the bundle check looks for, with every hook
  * method deferred off the inspector interrupt (#547). That the sentinel
  * matches `scripts/check-no-test-hooks.mjs` is checked by that script's own

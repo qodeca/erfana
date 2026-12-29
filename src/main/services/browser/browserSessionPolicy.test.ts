@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Deny-by-default hardening of the browser session (spec 025, 025-FR-019,
- * 025-FR-024; solution design § 3.3 step 3).
+ * Deny-by-default hardening of the browser session (solution design § 3.3 step 3).
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -99,7 +98,7 @@ describe('permission table per platform', () => {
   })
 })
 
-describe('browserUserAgent (025-FR-024)', () => {
+describe('browserUserAgent', () => {
   it.each([
     ['darwin', 'Macintosh; Intel Mac OS X 10_15_7'],
     ['win32', 'Windows NT 10.0; Win64; x64'],
@@ -184,7 +183,7 @@ describe('hardenBrowserSession', () => {
   })
 })
 
-describe('hardenBrowserSession with the site hooks (025-FR-019, 025-FR-020)', () => {
+describe('hardenBrowserSession with the site hooks', () => {
   function hooks() {
     return {
       permissionRequest: vi.fn(),

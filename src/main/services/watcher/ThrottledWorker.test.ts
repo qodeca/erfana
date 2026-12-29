@@ -252,7 +252,7 @@ describe('ThrottledWorker', () => {
     })
   })
 
-  describe('event buffer overflow at production scale (016-AC-017)', () => {
+  describe('event buffer overflow at production scale', () => {
     it('should not trigger overflow with exactly 30,000 events', () => {
       const onWork = vi.fn()
       const onOverflow = vi.fn()

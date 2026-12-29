@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Responses the server holds until the test releases them (spec 025
- * acceptance, "Test rules": a fixture's state changes only when the test says
- * so, never on a wall-clock wait).
+ * Responses the server holds until the test releases them.
  *
  * Any site answers `GET /__hold/<key>` by keeping the request open. The test
  * waits for it to arrive, asserts whatever "while loading" state it needs, then

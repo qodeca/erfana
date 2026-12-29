@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `window.open` features and the popup's content size (025-FR-011 rule 2,
- * ADR 0011 decision 9, S-22).
+ * `window.open` features and the popup's content size.
  */
 import { describe, expect, it } from 'vitest'
 import {
@@ -24,7 +23,7 @@ describe('parseWindowFeatures', () => {
     expect(parseWindowFeatures('')).toEqual({ width: null, height: null, noopener: false })
   })
 
-  it('caps an absurd size and ignores left, top and unknown keys (S-22)', () => {
+  it('caps an absurd size and ignores left, top and unknown keys', () => {
     expect(parseWindowFeatures('width=99999999999,left=0,top=0,screenX=5,popup')).toEqual({ width: 100_000, height: null, noopener: false })
   })
 
@@ -39,17 +38,17 @@ describe('parseWindowFeatures', () => {
 })
 
 describe('popupContentSize', () => {
-  it('025-AC-011 gives the requested content size, and 800 × 600 when none is named', () => {
+  it('gives the requested content size, and 800 × 600 when none is named', () => {
     expect(popupContentSize({ width: 500, height: 600 }, LIMITS)).toEqual({ width: 500, height: 600 })
     expect(popupContentSize({ width: null, height: null }, LIMITS)).toEqual(POPUP_DEFAULT_CONTENT)
     expect(popupContentSize({ width: 700, height: null }, LIMITS)).toEqual({ width: 700, height: 600 })
   })
 
-  it('025-AC-011 fits a huge request inside the work area, less the strip', () => {
+  it('fits a huge request inside the work area, less the strip', () => {
     expect(popupContentSize({ width: 99_999, height: 99_999 }, { ...LIMITS, stripHeight: 40 })).toEqual({ width: 1440, height: 860 })
   })
 
-  it('025-AC-011 raises a narrow request to 320 px, or to what the origin strip needs', () => {
+  it('raises a narrow request to 320 px, or to what the origin strip needs', () => {
     expect(popupContentSize({ width: 200, height: 400 }, LIMITS)).toEqual({ width: POPUP_MIN_CONTENT_WIDTH, height: 400 })
     expect(popupContentSize({ width: 200, height: 400 }, { ...LIMITS, originMinWidth: 410.2 })).toEqual({ width: 411, height: 400 })
     expect(popupContentSize({ width: 500, height: 10 }, LIMITS)).toEqual({ width: 500, height: POPUP_MIN_CONTENT_HEIGHT })

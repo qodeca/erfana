@@ -247,7 +247,7 @@ describe('frames on a preview page (P2-AC3)', () => {
     expect(page.hostBlocked).not.toHaveBeenCalled()
   })
 
-  it('loads a frame from a dot folder, and lists nothing (026-FR-002)', async () => {
+  it('loads a frame from a dot folder, and lists nothing', async () => {
     const page = await openPage()
     const frame = await page.load(page.url('frames', '.hidden', 'x.html'), 'subFrame')
 

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
  * Device mode on the `<webview>` engine (engine plan A5, `docs/engine/plan/03-app-migration.md` § P5;
- * 025-FR-012):
+ * 
  *
  * - **Fit (T5.1)**: at Phone, Tablet and both landscapes the page element is placed where main placed the
  *   page – fitted and centred in the page area, as the native view is – and the page answered that scale;
@@ -219,7 +219,7 @@ test.describe('A5 device mode on the <webview> engine', () => {
     const note = `${process.platform}: ${JSON.stringify(shot)} in ${Date.now() - started} ms; ${differing} of ${frames} pictures of the element taken meanwhile differ from before`
     test.info().annotations.push({ type: 'A5 T5.2 device screenshot', description: note })
     console.log(`A5 T5.2 device screenshot ${note}`)
-    // Unlike the native view on Linux (025-FR-034 documented limit), the <webview> guest answers, at 390 × 844 × 3.
+    // Unlike the native view on Linux, the <webview> guest answers, at 390 × 844 × 3.
     expect(shot).toEqual({ width: 1170, height: 2532 })
     // Afterwards the page is placed and drawn as before (a few pixels of anti-aliasing aside).
     await expect.poll(onPlacement, { timeout: WAIT_MS }).toBeLessThanOrEqual(1)

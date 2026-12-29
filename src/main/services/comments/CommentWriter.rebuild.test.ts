@@ -86,7 +86,7 @@ describe('CommentWriter.rebuildDamagedBlock (OD-05)', () => {
     expect(block).toMatchObject({ kind: 'ok', data: { status: 'resolved', resolved: { by: { name: 'Ada Lovelace' } } } })
   })
 
-  it('024-AC-014 a hash that no longer matches the file is refused as changed, and nothing is written', async () => {
+  it('a hash that no longer matches the file is refused as changed, and nothing is written', async () => {
     await handEdited()
     const before = await snapshot(project.path('index.html'))
 

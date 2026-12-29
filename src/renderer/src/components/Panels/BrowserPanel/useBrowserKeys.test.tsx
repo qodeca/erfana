@@ -196,7 +196,7 @@ describe('useBrowserKeys – forwarded keys', () => {
     send('devTools')
     expect(gateway.devTools).toHaveBeenCalledWith('browser-tab-1')
     send('closeTab')
-    // The user's close asks main first (025-FR-058); the lifecycle removes the editor tab.
+    // The user's close asks main first; the lifecycle removes the editor tab.
     expect(lifecycle.requestBrowserPanelClose).toHaveBeenCalledWith('browser-panel-1', expect.any(Function))
     expect(api.close).toHaveBeenCalledOnce()
     send('newTab')
@@ -211,7 +211,7 @@ describe('useBrowserKeys – forwarded keys', () => {
     expect(logger.debug).toHaveBeenCalledTimes(1)
   })
 
-  it('closes the open Select menu before Ctrl/Cmd+L moves to the address bar (025-FR-049)', () => {
+  it('closes the open Select menu before Ctrl/Cmd+L moves to the address bar', () => {
     const closeMenu = vi.fn()
     const focusAddress = vi.fn()
     render(<ZonesHarness pickSurface="menu" closeMenu={closeMenu} focusAddress={focusAddress} />)
@@ -295,7 +295,7 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     expect(gateway.toolbarFocus).not.toHaveBeenCalled()
   })
 
-  it('reports toolbar focus again after main says the page took focus with no blur in the panel (025-AC-065)', () => {
+  it('reports toolbar focus again after main says the page took focus with no blur in the panel', () => {
     render(<Harness api={makeGroup().api} />)
     act(() => screen.getByRole('button', { name: 'Reload' }).focus())
     // Another tab's page, and a page losing focus, change nothing.
@@ -345,7 +345,7 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     }
   })
 
-  it('keeps toolbar focus while focus is in a menu the tab drew in the portal root (025-FR-030)', () => {
+  it('keeps toolbar focus while focus is in a menu the tab drew in the portal root', () => {
     const portalRoot = document.createElement('div')
     portalRoot.id = 'portal-root'
     const item = document.createElement('div')
@@ -398,7 +398,7 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     expect(focusPageArea).toHaveBeenCalledOnce()
     fireEvent.keyDown(screen.getByRole('button', { name: 'In page' }), { key: 'F6' })
     expect(focusAddress).toHaveBeenCalledOnce()
-    // Shift+F6 from the page area: the last zone's last control – here the toolbar's, the field (025-FR-047).
+    // Shift+F6 from the page area: the last zone's last control – here the toolbar's, the field.
     fireEvent.keyDown(screen.getByRole('button', { name: 'In page' }), {
       key: 'F6',
       shiftKey: true
@@ -415,7 +415,7 @@ describe('useBrowserKeys – toolbar focus and keys', () => {
     expect(focusPageArea).toHaveBeenCalledTimes(1)
   })
 
-  it('cycles F6 through the toolbar – one zone for both rows (#508) – and the strip, and Shift+F6 back (025-FR-047)', () => {
+  it('cycles F6 through the toolbar – one zone for both rows (#508) – and the strip, and Shift+F6 back', () => {
     const focusAddress = vi.fn()
     const focusPageArea = vi.fn()
     render(<ZonesHarness focusAddress={focusAddress} focusPageArea={focusPageArea} />)

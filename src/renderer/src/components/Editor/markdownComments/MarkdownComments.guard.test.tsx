@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * What comment mode keeps from the Markdown Preview's own content, and what
- * it must not take from Erfana (spec 024 024-AC-001, 024-FR-004, D-06;
- * `Comments/overlay/contentGuard.ts`): the real preview and host, with only
+ * it must not take from Erfana (`Comments/overlay/contentGuard.ts`): the real preview and host, with only
  * the bridge mocked. The shared overlay suite pins the gestures
  * (`MarkdownComments.overlay.conformance.test.tsx`); these cases pin the
  * preview's own handlers and Erfana's listeners around it.
@@ -37,7 +36,7 @@ function middleClick(el: Element): void {
   fireEvent(el, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
 }
 
-describe('comment mode and the Markdown Preview’s own listeners (024-AC-001)', () => {
+describe('comment mode and the Markdown Preview’s own listeners', () => {
   let api: FileCommentsMock
   let openExternal: ReturnType<typeof vi.fn>
   let portalRoot: HTMLDivElement
@@ -94,7 +93,7 @@ describe('comment mode and the Markdown Preview’s own listeners (024-AC-001)',
     expect(screen.queryByTestId('comment-window')).toBeNull()
   })
 
-  it('024-FR-004 #530: in Select mode a drag that selects words keeps them and opens nothing – no Comment chip; Enter then opens the Selection menu', async () => {
+  it('#530: in Select mode a drag that selects words keeps them and opens nothing – no Comment chip; Enter then opens the Selection menu', async () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
     vi.spyOn(Range.prototype, 'getClientRects').mockReturnValue([new DOMRect(100, 200, 80, 20)] as unknown as DOMRectList)
     const user = await ready()
@@ -117,7 +116,7 @@ describe('comment mode and the Markdown Preview’s own listeners (024-AC-001)',
     expect(await screen.findByRole('menu', { name: SELECTION_COPY.menuLabel })).toBeVisible()
   })
 
-  it('OVL-G-01 / D-06: a pointer pick is the pick – the block takes the host’s tabindex and focus, and gets it back when the window closes', async () => {
+  it('OVL-G-01 / a pointer pick is the pick – the block takes the host’s tabindex and focus, and gets it back when the window closes', async () => {
     const user = await ready()
     await user.click(modeTool())
     await addCommentOn(user, paragraph())
@@ -129,7 +128,7 @@ describe('comment mode and the Markdown Preview’s own listeners (024-AC-001)',
     expect(paragraph()).toHaveFocus()
   })
 
-  it('024-AC-003 (Markdown) a comment on list item 1 is labelled as the list item – its icon names the item, not the list', async () => {
+  it('(Markdown) a comment on list item 1 is labelled as the list item – its icon names the item, not the list', async () => {
     // jsdom has no layout: every block gets a box, so its icon has room.
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 300))
     await ready()

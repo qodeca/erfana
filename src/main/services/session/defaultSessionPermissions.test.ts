@@ -138,7 +138,7 @@ describe('default session permissions', () => {
     expect(result.check).toBe(expected)
   })
 
-  describe('webContents identity (025-NFR-001)', () => {
+  describe('webContents identity', () => {
     const camera = { ...app, mediaTypes: ['video'] }
 
     it('denies the camera to the renderer URL in a webContents that is not an Erfana window', () => {

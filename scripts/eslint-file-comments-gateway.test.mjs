@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 /**
- * 024-NFR-005 item 10, proven to fire: only
+ * Rule item 10, proven to fire: only
  * `src/renderer/src/services/comments/fileCommentGateway.ts` may touch
- * `window.api.fileComments` (spec 024 architecture note 001 § 8 C15).
+ * `window.api.fileComments`.
  *
  * Each case lints a sample as if it lived at a real renderer path, so a config
  * edit that drops the selectors, downgrades them to a warning, or lets a later
@@ -35,7 +35,7 @@ const SAMPLES = {
   destructure: 'export const f = ({ fileComments }: { fileComments: unknown }): unknown => fileComments\n'
 }
 
-describe('024-AC-028 item 10: only fileCommentGateway.ts touches window.api.fileComments', () => {
+describe('item 10: only fileCommentGateway.ts touches window.api.fileComments', () => {
   it.each(Object.entries(SAMPLES))('fails a component that reaches the bridge (%s), as an error', async (_name, code) => {
     const messages = await fileCommentMessages('src/renderer/src/components/Comments/probe.tsx', code)
     expect(messages.length).toBeGreaterThan(0)

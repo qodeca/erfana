@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The process-wide popups (025-FR-011, 025-FR-023): per-tab policies, popup
+ * The process-wide popups: per-tab policies, popup
  * windows by host, closing with their tab, and pop-up exceptions per project.
  */
 import { EventEmitter } from 'node:events'
@@ -125,7 +125,7 @@ function setup(overrides: Partial<BrowserPopupsDeps> = {}) {
 }
 
 describe('BrowserPopups', () => {
-  it('025-AC-011 opens a popup window for an opener-keeping open, found by its host, and closes it with its tab', () => {
+  it('opens a popup window for an opener-keeping open, found by its host, and closes it with its tab', () => {
     const { link, openPopup, popups } = setup()
     const page = new FakePage()
     openPopup(page)
@@ -188,7 +188,7 @@ describe('BrowserPopups', () => {
     expect(page.close).toHaveBeenCalledWith({ waitForBeforeUnload: false })
   })
 
-  it('025-AC-011 Always allow saves the site for the project; 025-AC-023 Clear forgets it', async () => {
+  it('Always allow saves the site for the project; Clear forgets it', async () => {
     const clock = createManualClock(0)
     const { handler, link, popups } = setup({ clock })
     expect(handler(details()).action).toBe('deny')

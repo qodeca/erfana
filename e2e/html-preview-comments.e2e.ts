@@ -667,7 +667,7 @@ test.describe('HTML Preview comments – the reviewer journeys (P7)', () => {
     await chrome.openDrawer()
     await chrome.filter('resolved').click()
     // C-10: a row is named by its first comment's words; its Open button still names the element.
-    // R-10: only the active row keeps its Open button, so find the row by its code, which shows on hover (D-03).
+    // R-10: only the active row keeps its Open button, so find the row by its code, which shows on hover.
     const resolvedRow = chrome.drawerRows().filter({ has: page.locator('[title$="button#cta.btn"]') })
     await expect(resolvedRow).toHaveCount(1, { timeout: PREVIEW_BUDGET_MS })
     await expect(chrome.filter('resolved')).toContainText('Resolved 2')
@@ -1566,7 +1566,7 @@ test.describe('HTML Preview comments – the review loop (plan step 13)', () => 
     await resetCommentSettings(windowWithTestProject)
   })
 
-  test('024-AC-039 (HTML) Resolve all changed comments, review first, then Delete all resolved comments; each one write', async ({
+  test('(HTML) Resolve all changed comments, review first, then Delete all resolved comments; each one write', async ({
     windowWithTestProject,
     appWithTestProject,
     testProject

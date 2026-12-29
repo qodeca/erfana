@@ -44,7 +44,7 @@ describe('NavigationRow', () => {
       expect(button).toHaveAttribute('aria-disabled', 'true')
       expect(button).not.toBeDisabled()
     }
-    // Toolbar tooltips are `data-tip`, never a native title (025-AC-065).
+    // Toolbar tooltips are `data-tip`, never a native title.
     expect(back).toHaveAttribute('data-tip', 'Back – no earlier page')
     expect(forward).toHaveAttribute('data-tip', 'Forward – no later page')
     expect(back).not.toHaveAttribute('title')

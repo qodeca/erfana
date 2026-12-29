@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The `.txt` conformance kind: the main-process half of the test-only `.txt`
- * preview that proves the seam (spec 024 024-FR-002, 024-AC-002;
- * architecture note 001 § 3 "`.txt` test preview").
+ * preview that proves the seam (architecture note 001 § 3 "`.txt` test preview").
  *
  * It supplies only what a file kind must – where a target is, where a block
  * may go and how a comment finds its target again – and takes everything

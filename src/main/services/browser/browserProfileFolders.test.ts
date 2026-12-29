@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The per-project Chromium folder under `<sessionData>/browser-profiles/`
- * (025-FR-015; ADR 0009 decision 1): the naming rule, collisions, links,
+ * (ADR 0009 decision 1): the naming rule, collisions, links,
  * set-aside and Forget, on a real temporary folder.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -3,7 +3,7 @@
 
 # Claude Code gate samples (spec 024)
 
-The samples of the Claude Code gate ([024-FR-016](../../../../../specs/spec-t3-024-unified-comments/requirements/02-requirements.md), 024-NFR-004): eleven Markdown files with Erfana comments, which Claude Code acts on three times each before the Markdown placement rules and agent note lock. The report of the current round is [`verification/claude-code-gate.md`](../../../../../specs/spec-t3-024-unified-comments/verification/claude-code-gate.md); it links the reports of earlier rounds.
+The samples of the Claude Code gate ([024-FR-016](../../../../../specs/spec-t3-024-unified-comments/requirements/02-requirements.md), 024-NFR-004): eleven Markdown files with Erfana comments, which Claude Code acts on three times each before the Markdown placement rules and agent note lock. The report of the current round is [`claude-code-gate.md`](claude-code-gate.md); it links the reports of earlier rounds.
 
 The gate is in **round 2** (`GATE_ROUND` in `src/main/services/comments/markdown/__test-helpers__/gateReport.ts`). Round 1 failed on `gate-05-nested-list-item`: the sample writer took the first list item whose text held the words, which was the outer item, so the comment was about the wrong item. Round 2 names the nested item, and the writer now refuses a target that holds another match.
 
@@ -13,8 +13,9 @@ The gate is in **round 2** (`GATE_ROUND` in `src/main/services/comments/markdown
 | `samples/gate-*.md` | Each sample after Erfana's writer added its comments (the Markdown kind's job table and the shared write core), by the made-up `Gate Reviewer <gate@example.invalid>`, with a fixed clock and seeds | `markdownGate.test.ts` with `GATE_SAMPLES_WRITE=1` |
 | `prompt.txt` | The one prompt every run gets (no line break) | Same |
 | `gate.lock.json` | SHA-256 of every sample, of the Markdown agent note text (its lines joined with LF) and of the prompt, written **before any run** | Same |
+| `claude-code-gate.md` | The report of the current round | `run-gate.sh` |
 | `run-gate.sh` | Runs the gate and writes the report | By hand |
-| `round-<n>/samples/`, `round-<n>/gate.lock.json` | An earlier round's samples and lock, moved here unchanged; its report is `verification/claude-code-gate-round-<n>.md` | Moved with `git mv` |
+| `round-<n>/samples/`, `round-<n>/gate.lock.json` | An earlier round's samples and lock, moved here unchanged; its report is `claude-code-gate-round-<n>.md` | Moved with `git mv` |
 
 ## Rules
 
@@ -24,9 +25,9 @@ The gate is in **round 2** (`GATE_ROUND` in `src/main/services/comments/markdown
 
 ## A new round
 
-A round's samples, lock and report are history once a new round starts: they are moved, never edited or deleted.
+A round's samples, lock and report are history once a new round starts: they are moved, never edited or deleted. Only a link that a move breaks may change.
 
-1. Move the current round, byte for byte: `git mv samples round-<n>/samples`, `git mv gate.lock.json round-<n>/gate.lock.json`, and `git mv` the report to `verification/claude-code-gate-round-<n>.md`.
+1. Move the current round, byte for byte: `git mv samples round-<n>/samples`, `git mv gate.lock.json round-<n>/gate.lock.json`, and `git mv` the report to `claude-code-gate-round-<n>.md`.
 2. Add the round to `GATE_HISTORY` and raise `GATE_ROUND` in `gateReport.ts`.
 3. Write the new samples (below) and run the gate.
 

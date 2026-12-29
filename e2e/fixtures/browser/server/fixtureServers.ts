@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Starts the spec 025 browser fixture servers (see `../serve.ts`, which wraps
+ * Starts the browser fixture servers (see `../serve.ts`, which wraps
  * them in the Playwright worker fixture, and `../README.md`). Kept free of
  * Playwright, so the device parity recorder (`scripts/device-parity/`) can
  * start the very same servers outside a test run.

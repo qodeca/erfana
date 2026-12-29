@@ -44,7 +44,7 @@ function pageFetch(files: Record<string, string | Response>): PageFetch & { urls
 
 const lookup = (fetch: PageFetch, signal = new AbortController().signal) => ({ frameOrigin: ORIGIN, fetch, signal })
 
-describe('sourceMapLocation (025-FR-037, React 19)', () => {
+describe('sourceMapLocation (React 19)', () => {
   describe('ownerStackFrame and parseFrame', () => {
     it("takes the frame after the JSX call, as React's own formatOwnerStack does", () => {
       expect(ownerStackFrame(stackAt(SCRIPT_URL, 7, 12))).toEqual({ url: SCRIPT_URL, line: 7, column: 12 })

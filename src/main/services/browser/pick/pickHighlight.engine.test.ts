@@ -38,7 +38,7 @@ describe('PickHighlight with the engine’s outline (engine plan A6)', () => {
     ])
   })
 
-  it('025-AC-034 a test hook’s line colour reaches the engine’s outline too', async () => {
+  it('a test hook’s line colour reaches the engine’s outline too', async () => {
     const { highlight, colours } = setup({ testColours: () => ({ line: { r: 0, g: 200, b: 100, a: 1 }, fill: { r: 1, g: 2, b: 3, a: 1 } }) })
     await highlight.show(top(4))
     expect(colours()).toEqual([{ r: 0, g: 200, b: 100, a: 1 }])

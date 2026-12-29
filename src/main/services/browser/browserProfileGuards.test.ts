@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The `.erfana/browser` guards on a real temporary folder (025-FR-016, ADR 0009
+ * The `.erfana/browser` guards on a real temporary folder (ADR 0009
  * decisions 2 and 11). Symlink cases are skipped on Windows, where creating a
  * symlink needs a privilege the CI user may not have.
  */
@@ -65,15 +65,15 @@ describe('canonicalProjectPath', () => {
   })
 })
 
-describe('ensureBrowserFolder (025-FR-016)', () => {
-  it('025-AC-016 writes .gitignore holding exactly * before any other file exists in the folder', async () => {
+describe('ensureBrowserFolder', () => {
+  it('writes .gitignore holding exactly * before any other file exists in the folder', async () => {
     await ensureBrowserFolder(project)
     const browserDir = join(project, '.erfana', 'browser')
     expect(await readdir(browserDir)).toEqual(['.gitignore'])
     expect(await readFile(join(browserDir, '.gitignore'), 'utf8')).toBe('*')
   })
 
-  it('two first set-ups at once both succeed: the one that loses the create checks what the other wrote (025-FR-053)', async () => {
+  it('two first set-ups at once both succeed: the one that loses the create checks what the other wrote', async () => {
     const runs = await Promise.allSettled([ensureBrowserFolder(project), ensureBrowserFolder(project), ensureBrowserFolder(project)])
     // The reason, not only the status, so a refusal names its cause
     expect(runs.map((r) => (r.status === 'rejected' ? String(r.reason) : r.status))).toEqual(['fulfilled', 'fulfilled', 'fulfilled'])
@@ -82,7 +82,7 @@ describe('ensureBrowserFolder (025-FR-016)', () => {
     expect(await readFile(join(browserDir, '.gitignore'), 'utf8')).toBe('*')
   })
 
-  it('waits for a .gitignore another set-up has created and not yet filled, and does not replace it (025-FR-053)', async () => {
+  it('waits for a .gitignore another set-up has created and not yet filled, and does not replace it', async () => {
     const file = join(project, '.erfana', 'browser', '.gitignore')
     await mkdir(join(project, '.erfana', 'browser'), { recursive: true })
     const other = await open(file, 'wx')
@@ -116,21 +116,21 @@ describe('ensureBrowserFolder (025-FR-016)', () => {
     expect(await readFile(join(outside, 'target'), 'utf8')).toBe('outside')
   })
 
-  it("025-AC-016 never touches the project's own .gitignore", async () => {
+  it("never touches the project's own .gitignore", async () => {
     const own = 'node_modules\n# keep\n'
     await writeFile(join(project, '.gitignore'), own)
     await ensureBrowserFolder(project)
     expect(await readFile(join(project, '.gitignore'), 'utf8')).toBe(own)
   })
 
-  it('025-AC-016 writes the file again when it was deleted', async () => {
+  it('writes the file again when it was deleted', async () => {
     await ensureBrowserFolder(project)
     await rm(join(project, '.erfana', 'browser', '.gitignore'))
     await ensureBrowserFolder(project)
     expect(await readFile(join(project, '.erfana', 'browser', '.gitignore'), 'utf8')).toBe('*')
   })
 
-  it('025-AC-016 rewrites a .gitignore with other content to exactly * (spec change S-20)', async () => {
+  it('rewrites a .gitignore with other content to exactly * (spec change)', async () => {
     await mkdir(join(project, '.erfana', 'browser'), { recursive: true })
     await writeFile(join(project, '.erfana', 'browser', '.gitignore'), '!profile\n*.log\n')
     await ensureBrowserFolder(project)
@@ -170,7 +170,7 @@ describe('ensureBrowserFolder (025-FR-016)', () => {
     await expectRefusal(ensureBrowserFolder(project), 'wrong-type', '.erfana/browser/.gitignore')
   })
 
-  itPosix('025-AC-016 refuses the tab with the reason when the folder is read-only', async () => {
+  itPosix('refuses the tab with the reason when the folder is read-only', async () => {
     if (runsAsRoot) return // root writes through any mode
     await chmod(project, 0o500)
     const error = await ensureBrowserFolder(project).catch((e: unknown) => e)
@@ -178,19 +178,19 @@ describe('ensureBrowserFolder (025-FR-016)', () => {
     expect((error as Error).message).toMatch(/EACCES|EPERM|EROFS/)
   })
 
-  itPosix('025-AC-069 refuses a symlinked .erfana', async () => {
+  itPosix('refuses a symlinked .erfana', async () => {
     await symlink(outside, join(project, '.erfana'), 'dir')
     await expectRefusal(ensureBrowserFolder(project), 'link', '.erfana')
   })
 
-  itPosix('025-AC-069 refuses a symlinked .erfana/browser', async () => {
+  itPosix('refuses a symlinked .erfana/browser', async () => {
     await mkdir(join(project, '.erfana'))
     await symlink(outside, join(project, '.erfana', 'browser'), 'dir')
     await expectRefusal(ensureBrowserFolder(project), 'link', '.erfana/browser')
     expect(await readdir(outside)).toEqual([])
   })
 
-  itPosix('025-AC-069 refuses a symlinked .gitignore and writes nothing through it', async () => {
+  itPosix('refuses a symlinked .gitignore and writes nothing through it', async () => {
     const target = join(outside, 'victim')
     await writeFile(target, 'keep')
     await mkdir(join(project, '.erfana', 'browser'), { recursive: true })
@@ -223,13 +223,13 @@ describe('ensureProfileTree', () => {
     expect(await readdir(join(browserDir, 'profile'))).toEqual(['Erfana'])
   })
 
-  itPosix('025-AC-069 refuses a symlinked profile', async () => {
+  itPosix('refuses a symlinked profile', async () => {
     await ensureBrowserFolder(project)
     await symlink(outside, join(project, '.erfana', 'browser', 'profile'), 'dir')
     await expectRefusal(ensureProfileTree(project), 'link', '.erfana/browser/profile')
   })
 
-  itPosix('025-AC-069 refuses a symlinked captures folder', async () => {
+  itPosix('refuses a symlinked captures folder', async () => {
     await ensureBrowserFolder(project)
     await symlink(outside, join(project, '.erfana', 'browser', 'captures'), 'dir')
     await expectRefusal(ensureProfileTree(project), 'link', '.erfana/browser/captures')
@@ -317,7 +317,7 @@ describe('guardDeleteTarget (ADR 0009 decision 11)', () => {
     await expectRefusal(guardDeleteTarget(project, segments), 'invalid-path', segments.join('/'))
   })
 
-  itPosix('025-AC-069 refuses a target reached through a symlinked captures folder', async () => {
+  itPosix('refuses a target reached through a symlinked captures folder', async () => {
     await rm(join(project, '.erfana', 'browser', 'captures'), { recursive: true })
     await writeFile(join(outside, 'old.png'), 'x')
     await symlink(outside, join(project, '.erfana', 'browser', 'captures'), 'dir')

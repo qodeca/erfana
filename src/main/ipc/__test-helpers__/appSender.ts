@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Fake `webContents` for the IPC trust gates (spec 025 commit 1).
+ * Fake `webContents` for the IPC trust gates.
  *
  * Every gate now requires the sending `webContents` to be a registered Erfana
  * window (`appWebContents.ts`) as well as the right frame URL. Suites that

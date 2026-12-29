@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Downloads from a built-in browser tab (spec 025, 025-FR-020; 025-AC-020):
+ * Downloads from a built-in browser tab:
  * the save dialog, the notices main sends, **Show in folder**, and what is
  * left on disk.
  *

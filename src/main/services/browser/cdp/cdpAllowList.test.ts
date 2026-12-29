@@ -33,7 +33,7 @@ function refusal(fn: () => unknown): CdpRefusedError {
   throw new Error('expected a refusal')
 }
 
-describe('cdpAllowList – the pinned method lists (§ 5, 025-NFR-001)', () => {
+describe('cdpAllowList – the pinned method lists (§ 5)', () => {
   it('pins the tab-kind list exactly', () => {
     expect(allowedMethods('tab')).toEqual([
       'CSS.disable',
@@ -329,7 +329,7 @@ describe('cdpAllowList – parameter pinning (S23)', () => {
     ['tab', 'Network.setUserAgentOverride'],
     ['popup', 'Emulation.setUserAgentOverride'],
     ['popup', 'Network.setUserAgentOverride']
-  ] as const)('025-FR-024 pins %s %s to the browser identity and nothing else', (kind, method) => {
+  ] as const)('pins %s %s to the browser identity and nothing else', (kind, method) => {
     const identity = currentBrowserUserAgentOverride()
     expect(checkCdpCommand(kind, method, identity)).toEqual(identity)
     const leaky = { ...identity, userAgent: `${identity.userAgent} Electron/44.9.3` }
@@ -389,7 +389,7 @@ const CHILD = 'child-session-1'
 /** A session whose only recorded Erfana isolated world is context 7. */
 const ERFANA_WORLD_7: CdpCheckContext = { isErfanaWorld: (id) => id === 7 }
 
-describe('cdpAllowList – device emulation (#499, 025-NFR-001)', () => {
+describe('cdpAllowList – device emulation (#499)', () => {
   describe('device emulation params are pinned', () => {
     it.each(['phone', 'phoneLandscape', 'tablet', 'tabletLandscape'] as const)('accepts the %s metrics exactly, at scales 1, 0.5 and the floor', profile => {
       for (const scale of [1, 0.5, MIN_FIT_SCALE]) {
