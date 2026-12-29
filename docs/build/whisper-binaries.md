@@ -208,11 +208,11 @@ Quarterly integrity task: download and re-verify a random shipped binary against
 
 ## Cost
 
-`qodeca/erfana` is a **public** repository, and every job in this workflow runs on a GitHub-hosted **standard** runner (`macos-14`, `windows-latest`, `ubuntu-latest`). Those are billed at zero minutes for public repos, so a whisper rebuild costs **no GitHub Actions spend** — at any cadence, not just the typical 4–6 rebuilds per year.
+`qodeca/erfana` is a **public** repository, and every job in this workflow runs on a GitHub-hosted **standard** runner (`macos-15`, `windows-latest`, `ubuntu-latest`). Those are billed at zero minutes for public repos, so a whisper rebuild costs **no GitHub Actions spend** — at any cadence, not just the typical 4–6 rebuilds per year.
 
 The real budget is wall-clock, not money:
 
-- `macos-14` build + sign + notarize — ~15 min, plus ~5–10 min of notary queue
+- `macos-15` build + sign + notarize — ~15 min, plus ~5–10 min of notary queue
 - `windows-latest` build — ~8 min
 - `ubuntu-latest` publish — ~2 min
 
@@ -313,7 +313,7 @@ What `src/main/utils/secureDownloader.ts` enforces for every whisper download (b
 
 1. **PowerShell `Compress-Archive` for Windows zips**. Produces stream-format zips that `yauzl` rejects on long or non-ASCII paths. Since v0.22.0 the Erfana client unpacks the zip with `yauzl` 3.4.0 directly (`src/main/utils/zipArchive.ts`, which also refuses symbolic-link and other non-regular entries); the workflow's round-trip step still checks the zip with `extract-zip@2.0.1`, a thin wrapper over `yauzl`, so it remains a close proxy rather than the exact client code. Use `7z a -tzip -mx=9 ...` as currently. A cleanup PR removing 7z as "redundant since Windows has native zip" would break every Erfana Windows install silently — the round-trip extract-zip check in the workflow catches it at CI time, but only if the check isn't removed too. **Leave 7z + extract-zip round-trip test in place.**
 2. **Live-log grep for leaked secrets from inside the runner job.** Infeasible — the runner doesn't have read access to its own rendered log (logs stream out to GitHub storage). The current impl scans `$GITHUB_STEP_SUMMARY` + `manifest.json` for credential patterns as a belt-and-suspenders check; the primary defense is GitHub's built-in `::add-mask::` redaction.
-3. **"Latest" Xcode on `macos-14` runner.** The runner image ships a specific Xcode version; `latest` is a moving target that can break notarization or cmake detection. `macos-14` currently ships 16.2 as latest (16.3 is NOT available as of 2026-04-22). Bump carefully when the runner image updates — check the `runner-images` repo release notes first.
+3. **"Latest" Xcode on the `macos-15` runner.** The runner image ships a specific Xcode version; `latest` is a moving target that can break notarization or cmake detection. The workflow pins 16.2, which `macos-15` has but not as its default (16.4 as of 2026-12-29). `MACOS_MIN_VERSION` in the workflow sets the oldest macOS the binary starts on (14.0); without it that would be the runner's own version, and a verify step fails the build if it differs. Bump carefully when the runner image updates — check the `runner-images` repo release notes first.
 4. **Pin to ggml-org releases (Option B).** Never worked for macOS — no CLI binary published. See [ADR 0001](../adrs/0001-self-host-whisper-binaries.md) for the full rejection.
 5. **Bundle whisper inside the Erfana installer.** Rejected in ADR 0001 — balloons installer size by ~8 MB for users who never turn on local transcription. The current lazy-download UX is better.
 

@@ -28,7 +28,8 @@ permissions:
 jobs:
   macos-notarization-canary:
     name: macOS notarization credentials
-    runs-on: macos-14
+    # The newest macOS: a numbered image gets retired, and the job then ends before its first step (macos-14 did, #500).
+    runs-on: macos-latest
     timeout-minutes: 10
     environment: production-signing
     steps:
