@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 // Tests and specs have no connection (SDLC.md § Steps of a change): a spec is
 // a start plan that goes out of date. No test file names a spec ID or a file
-// under specs/. The comment
-// fixtures (`__fixtures__`) are left out: their bytes are locked.
+// under specs/. The comment fixtures (`__fixtures__`) are left out, as their
+// bytes are locked; of the browser fixtures it reads the code, pages and notes
+// (`.ts`, `.tsx`, `.html`, `.md`).
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -11,11 +12,16 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-/** This file, and the two that name a spec path only to refuse or skip it. */
+/**
+ * This file, the two that name a spec path only to refuse or skip it, and one
+ * page whose text is in the macOS and Windows screenshot baselines
+ * (`browser-pick-over-still`): its IDs can go when those are taken again.
+ */
 const ALLOWED = [
   'scripts/no-spec-links.test.mjs',
   'scripts/check-claims.test.mjs',
-  'src/main/services/comments/corpus/__test-helpers__/corpusSources.ts'
+  'src/main/services/comments/corpus/__test-helpers__/corpusSources.ts',
+  'e2e/fixtures/browser/apps/static/elements.html'
 ]
 const TEST_FILE = /\.(?:test|e2e|guide|bench)\.\w+$|^e2e\/(?!.*\/bundle\/).*\.tsx?$|^e2e\/fixtures\/browser\/(?!.*\/bundle\/).*\.(?:html|md)$|^tests\/.*\.ts$|\/__(?:test-helpers|conformance)__\/|^(?:vitest|playwright)[\w.]*config\.ts$/
 const SPEC_LINK = /\b(?:AC|FR|NFR)-\d{1,3}[a-z]?\b|\b[Ss]pec[- ]#?0\d\d\b|\bspec-t\d-|\bspecs\/spec-/
