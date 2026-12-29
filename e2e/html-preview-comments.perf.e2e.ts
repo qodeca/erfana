@@ -246,6 +246,22 @@ async function setCommentsFlag(page: Page, enabled: boolean): Promise<void> {
   await setGlobalSetting(page, 'htmlPreview', { enabled: true, comments: { enabled } })
 }
 
+/**
+ * Click Save, and give the time the window got the press. Playwright first looks at the button – is it there, still,
+ * on top – which took 227–670 ms on Linux in Docker (#683, measured 2026-12-29); no user waits for it.
+ */
+async function pressSave(page: Page): Promise<number> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __savePressedAt?: number }
+    delete w.__savePressedAt
+    document.addEventListener('click', () => (w.__savePressedAt = Date.now()), { capture: true, once: true })
+  })
+  await page.getByTestId('comment-save').click()
+  const pressedAt = await page.evaluate(() => (window as unknown as { __savePressedAt?: number }).__savePressedAt)
+  if (pressedAt === undefined) throw new Error('the window got no click on Save')
+  return pressedAt
+}
+
 test.describe('HTML Preview comments – performance records (P7)', () => {
   test.afterEach(async ({ windowWithTestProject }) => {
     await resetCommentSettings(windowWithTestProject)
@@ -279,12 +295,16 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
       await chrome.chooseAddComment()
       await expect(chrome.window()).toHaveAttribute('data-view', 'new', { timeout: PREVIEW_BUDGET_MS })
       await page.getByTestId('comment-new-field').fill(`Perf sample ${i}`)
-      const started = Date.now()
-      await page.getByTestId('comment-save').click()
+      const before = await preview.eval('performance.timeOrigin', target)
+      const started = await pressSave(page)
       let elapsed = -1
       await expect
         .poll(
           async () => {
+            // Only the page loaded after the save can show the saved pin: the one before it already has a mark of the
+            // same colour there, on the selected element.
+            const loaded = await preview.eval('performance.timeOrigin', target).catch(() => before)
+            if (loaded === before) return false
             const box = await elementBox(app, id, target)
             const coverage = box === null ? null : await pinCoverage(app, box, target)
             if (coverage !== null && coverage >= PIN_DRAWN_COVERAGE) elapsed = Date.now() - started
