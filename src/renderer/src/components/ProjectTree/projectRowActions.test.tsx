@@ -96,6 +96,13 @@ describe('buildProjectRowActions icons and tooltips (#452)', () => {
     expect(importAction.busy).toBe(true)
   })
 
+  it('Refresh is busy, never disabled, while a refresh runs: a disabled button would lose the keyboard focus', () => {
+    const busy = action(buildProjectRowActions(input({ isAnyRefreshing: true })), 'refresh')
+    expect(busy).toMatchObject({ busy: true, busyLabel: 'Refreshing…' })
+    expect(busy.disabled).toBeFalsy()
+    expect(action(buildProjectRowActions(input()), 'refresh').busy).toBe(false)
+  })
+
   it('Refresh spins only while a refresh runs; Import never borrows its arrows', () => {
     const idle = action(buildProjectRowActions(input()), 'refresh')
     const busy = action(buildProjectRowActions(input({ isAnyRefreshing: true })), 'refresh')

@@ -235,7 +235,7 @@
       "quote": "# HTML Preview comments (v0.23.0): PreviewCommentService",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/PreviewCommentService.ts:91",
+      "source": "src/main/services/preview/comments/PreviewCommentService.ts:93",
       "match": "export class PreviewCommentService",
       "note": "Said \"37 modules\"; a file count no single line pins, so it was dropped (37 non-test files today)."
     },
@@ -18970,7 +18970,7 @@
       "quote": "pointer drags in two tests – \"dragging a file onto a folder still moves it\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/tree-keyboard.e2e.ts:207",
+      "source": "e2e/tree-keyboard.e2e.ts:213",
       "match": "test('dragging a file onto a folder still moves it'",
       "test": "e2e/tree-keyboard.e2e.ts",
       "note": "Claimed no e2e spec drives a drag over the tree (and \"37 spec files\"); tree-keyboard.e2e.ts drives two pointer drags."
@@ -24407,7 +24407,7 @@
       "quote": "| `e2e/tree-keyboard.e2e.ts:108` (`the focused row shows the standard focus ring`)",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/tree-keyboard.e2e.ts:108",
+      "source": "e2e/tree-keyboard.e2e.ts:114",
       "match": "test('the focused row shows the standard focus ring'"
     },
     {
@@ -24417,7 +24417,7 @@
       "quote": "| `e2e/tree-keyboard.e2e.ts:183` (`a right-click opens the menu at the pointer`)",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/tree-keyboard.e2e.ts:183",
+      "source": "e2e/tree-keyboard.e2e.ts:189",
       "match": "test('a right-click opens the menu at the pointer'"
     },
     {
@@ -27737,7 +27737,7 @@
       "quote": "Should see: 📝 File changed externally: [redacted]/file.md",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/watcher/FileWatchCore.ts:265",
+      "source": "src/main/services/watcher/FileWatchCore.ts:266",
       "match": "File changed externally: ${redactPath(entry.filePath)}",
       "note": "Reworded by #478: the old anchor was removed (S8-S11 watch layer)"
     },
@@ -27748,7 +27748,7 @@
       "quote": "File is paused (during save operation)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/watcher/FileWatchCore.ts:261",
+      "source": "src/main/services/watcher/FileWatchCore.ts:262",
       "match": "if (sub.paused) sub.missed = true",
       "note": "Re-anchored by #478 (S8-S11 watch layer)"
     },
@@ -40312,7 +40312,7 @@
       "quote": "A file inside an excluded folder that is already open in a tab keeps refreshing when it changes on disk.",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/services/watcher/FileWatchCore.ts:223",
+      "source": "src/main/services/watcher/FileWatchCore.ts:224",
       "match": "createSingleFileWatcher(",
       "test": "e2e/guide-tasks/claims-user-3.guide.ts",
       "note": "Real-app test: scratch/ excluded, scratch/note.md opened from a Markdown preview link, rewritten on disk, the tab shows the new text.; Re-anchored by #478 (S8-S11 watch layer)"
@@ -49719,7 +49719,7 @@
       "quote": "publishChanged fires only when counts change (PreviewCommentService.ts:481-488)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/PreviewCommentService.ts:480",
+      "source": "src/main/services/preview/comments/PreviewCommentService.ts:482",
       "match": "if (text === this.lastChanged && !force) return"
     },
     {
@@ -52878,7 +52878,7 @@
       "quote": "After a real delete, `FileWatcherService` drops the map entry.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/watcher/atomicRearm.ts:94",
+      "source": "src/main/services/watcher/atomicRearm.ts:96",
       "match": "deps.discardWatch(watched)",
       "note": "Re-anchored by #478 (S8-S11 watch layer)"
     },

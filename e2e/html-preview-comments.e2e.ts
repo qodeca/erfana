@@ -63,6 +63,7 @@ import * as path from 'path'
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { test, expect, CLIPBOARD_TAG, OS_FOCUS_TAG } from './fixtures/index'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
+import { holdAutosave as holdTabAutosave } from './utils/autosave'
 import { byTestId } from './utils/locators'
 import { runGit } from './utils/git-helpers'
 import { toastOfType } from './utils/toast'
@@ -456,8 +457,7 @@ test.describe('HTML Preview comments – the reviewer path (P6 exit)', () => {
     // The source tab's panel: the preview's id with the editor's prefix (`openFileInPanel.ts`).
     const sourcePanelId = panelId.replace(/^preview-/, 'editor-')
     /** Hold or let go the source tab's autosave (`editorTestHook.ts`); resolves whether it is held. */
-    const holdAutosave = (on: boolean): Promise<boolean> =>
-      page.evaluate(({ id, hold }) => window.__erfanaTest?.autosaveHold(id, hold) ?? null, { id: sourcePanelId, hold: on }).then((held) => held === true)
+    const holdAutosave = (on: boolean): Promise<boolean> => holdTabAutosave(page, sourcePanelId, on)
     /**
      * An unsaved edit in the source tab, then the new-comment window on
      * #target with its unsaved banner up – and `then` run while the edit is

@@ -10,8 +10,9 @@
 </head>
 <body>
 <h1 id="busy-title">Busy main thread</h1>
-<p>Plan #507 QG-4a: once armed, the next <code>pointermove</code> blocks the page's main thread for 5 s, so a
-Select-mode confirm and its send run while the page cannot answer. <code>window.__busy.arm()</code> arms it;
+<p>Plan #507 QG-4a: once armed, the next <code>pointermove</code> blocks the page's main thread for 4 s, so a
+Select-mode confirm and its send run while the page cannot answer. At 5 s Erfana calls the page
+not responding and ends Select mode (025-FR-056). <code>window.__busy.arm()</code> arms it;
 <code>window.__busy.blocked</code> counts the blocks.</p>
 <button id="busy-target" type="button">Busy target</button>
 <script>
@@ -20,9 +21,9 @@ Select-mode confirm and its send run while the page cannot answer. <code>window.
     if (!window.__busy.armed) return
     window.__busy.armed = false
     window.__busy.blocked++
-    const until = performance.now() + 5000
+    const until = performance.now() + 4000
     while (performance.now() < until) {
-      // Busy: the page answers nothing for 5 s.
+      // Busy: the page answers nothing for 4 s.
     }
   }, true)
 </script>

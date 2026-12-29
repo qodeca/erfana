@@ -49,6 +49,8 @@ export interface AtomicRearmDeps {
    * the path stays.
    */
   discardWatch(entry: WatchEntry): void
+  /** The file is missing right after an atomic save: decide again once the atomic-save window has passed (#701). */
+  lookAgain(entry: WatchEntry): void
   notifyDeleted(entry: WatchEntry): void
   notifyWatchDead(entry: WatchEntry, reason: WatchEndReason): void
   /** Re-enter the service's change path (never notify directly). */
@@ -108,7 +110,10 @@ async function rearmWatch(watched: WatchEntry, deps: AtomicRearmDeps): Promise<v
   }
 
   if (outcome !== 'armed') {
-    await endUnarmed(watched, outcome, deps)
+    // A writer that replaces the file again leaves it missing for a moment: that is one more unlink, not yet a
+    // delete, and it gets the same window as the first one (#701). A file still missing after it is reported there.
+    if (outcome === 'missing') deps.lookAgain(watched)
+    else await endUnarmed(watched, outcome, deps)
     return
   }
 
@@ -122,8 +127,7 @@ async function rearmWatch(watched: WatchEntry, deps: AtomicRearmDeps): Promise<v
     return
   }
   if (!stillThere) {
-    deps.notifyDeleted(watched)
-    deps.discardWatch(watched)
+    deps.lookAgain(watched)
     return
   }
 

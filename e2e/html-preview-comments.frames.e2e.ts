@@ -39,6 +39,7 @@ import { KeyboardHelper } from './pages/keyboard.helper'
 import { MonacoPage } from './pages/monaco.page'
 import { ProjectTreePage } from './pages/project-tree.page'
 import { TabBarPage } from './pages/tab-bar.page'
+import { holdAutosave, insertTextWithAutosaveHeld } from './utils/autosave'
 import { runGit } from './utils/git-helpers'
 import { commentLoads, newestLoad, waitForCommentLoad } from './pages/html-preview.comments'
 import {
@@ -314,19 +315,22 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
     const panelId = await openCommentPage(preview, app, HOST, '-HPC-FRAMES-')
     await chrome.modeOn(app, panelId, HOST_TARGET)
 
-    // An edit in the source tab, then a pick in the frame – retried with a new
-    // edit when autosave saved the last one first (E-008's pattern).
+    // An edit in the source tab, then a pick in the frame. The tab's autosave is held from the edit on: the way to
+    // the comment window takes about as long as its 2 s on a slow host.
     let attempt = 0
+    let sourcePanelId = ''
     await expect(async () => {
       if ((await chrome.window().count()) > 0) await page.keyboard.press('Escape')
       if ((await chrome.menu().count()) > 0) await chrome.pressInMenu('Escape')
       await expect(chrome.window()).toHaveCount(0)
       await expect(chrome.menu()).toHaveCount(0)
+      // An attempt that failed left its edit held: let autosave write it before the next one.
+      if (sourcePanelId !== '') await holdAutosave(page, sourcePanelId, false)
+      await expect(tabs.dirtyDot('child.html')).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
       await tabs.activate('child.html')
       await monaco.focus()
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End')
-      await page.keyboard.insertText(`<!-- E006UNSAVED${++attempt} -->`)
-      await expect(tabs.dirtyDot('child.html')).toBeVisible()
+      sourcePanelId = await insertTextWithAutosaveHeld(page, `<!-- E006UNSAVED${++attempt} -->`)
       await previewTabs(page).filter({ hasText: 'index.html' }).click()
       // The editor-tab switch ended Select mode (#507 D23): turned on again on the way back.
       await expect(chrome.modeButton()).toHaveAttribute('aria-pressed', 'false', { timeout: PREVIEW_BUDGET_MS })
@@ -340,7 +344,10 @@ test.describe('HTML Preview comments – script-built pages and frames (P7)', ()
       await page.getByTestId('comment-new-field').fill('Blocked-P7')
       await expect(page.getByTestId('comment-save')).toHaveAttribute('aria-disabled', 'true')
     }).toPass({ timeout: PREVIEW_BUDGET_MS * 2 })
-    // Nothing was written into the frame's file by the window.
+    // Nothing was written into the frame's file by the window, nor once the edit itself is saved.
+    expect(await fsp.readFile(childFile, 'utf-8')).not.toContain('Blocked-P7')
+    expect(await holdAutosave(page, sourcePanelId, false), "the source tab's autosave runs again").toBe(false)
+    await expect(tabs.dirtyDot('child.html')).toHaveCount(0, { timeout: PREVIEW_BUDGET_MS })
     expect(await fsp.readFile(childFile, 'utf-8')).not.toContain('Blocked-P7')
   })
 

@@ -86,7 +86,7 @@ export const TIMING_PROFILES = {
     settleMs: 75,
     pollMs: 25,
     gateCapMs: 5_000,
-    throttleMs: 250,
+    throttleMs: 200, // a held-back change shows when the window ends, so it bounds P1's 250 ms median (#727)
     poolCoalesceMs: 0,
     readRetryDelaysMs: READ_RETRY_DELAYS_MS,
     deleteConfirmMs: 500,
@@ -99,7 +99,7 @@ export const TIMING_PROFILES = {
     settleMs: 75,
     pollMs: 25,
     gateCapMs: 5_000,
-    throttleMs: 250,
+    throttleMs: 200, // a held-back change shows when the window ends, so it bounds P1's 250 ms median (#727)
     poolCoalesceMs: 0,
     readRetryDelaysMs: READ_RETRY_DELAYS_MS,
     deleteConfirmMs: 500,

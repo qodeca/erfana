@@ -84,6 +84,7 @@ export async function commentServiceFixture(pageHtml: string, overrides: Partial
   const unsaved = createCommentUnsavedSources({ projectRoot: () => project.root })
   const captureFresh = vi.fn(async () => true)
   const reload = vi.fn()
+  const reloadSaved = vi.fn()
   let page = pagePath
   const service = new PreviewCommentService({
     panelId: 'html-preview-index',
@@ -112,6 +113,7 @@ export async function commentServiceFixture(pageHtml: string, overrides: Partial
     geometry: { viewRect: () => ({ x: 0, y: 40, width: 800, height: 600 }), contentBounds: () => ({ x: 0, y: 0 }), hostZoom: () => 1 },
     currentPage: () => page,
     reload,
+    reloadSaved,
     now: () => now,
     frameFromIds: (_pid, routingId) => framesById.get(routingId),
     ...overrides
@@ -180,6 +182,7 @@ export async function commentServiceFixture(pageHtml: string, overrides: Partial
     unsaved,
     captureFresh,
     reload,
+    reloadSaved,
     service,
     navigate,
     hello,

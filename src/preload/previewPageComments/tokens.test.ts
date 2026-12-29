@@ -98,12 +98,19 @@ describe('TokenRegistry – capture and strip', () => {
     // Only the capped registry watches: the shared one would strip first.
     registry.stop()
     const capped = new TokenRegistry(document, true)
-    // Reach the cap without building that many nodes: fill the private map.
-    const internals = capped as unknown as { byToken: Map<string, WeakRef<Element>> }
-    for (let i = 0; i < MAX_TOKENS_PER_DOCUMENT; i += 1) internals.byToken.set(`k${i}`, new WeakRef(document.body))
+    // Reach the cap without building that many nodes or entries: the private map reports one entry below it, plus its own.
+    const { byToken } = capped as unknown as { byToken: Map<string, WeakRef<Element>> }
+    const entries = Object.getOwnPropertyDescriptor(Map.prototype, 'size')!.get!
+    Object.defineProperty(byToken, 'size', { get: () => MAX_TOKENS_PER_DOCUMENT - 1 + (entries.call(byToken) as number) })
     capped.start()
+    document.body.append(served('div', 'last', token(6)))
+    await microtasks()
+    // The last token under the cap is mapped, the next one is not.
+    expect(capped.size).toBe(MAX_TOKENS_PER_DOCUMENT)
+    expect(capped.elementOf(token(6))).toBe(document.getElementById('last'))
     document.body.append(served('div', 'over', token(7)))
     await microtasks()
+    expect(capped.size).toBe(MAX_TOKENS_PER_DOCUMENT)
     expect(capped.elementOf(token(7))).toBeUndefined()
     expect(document.getElementById('over')?.hasAttribute(TOKEN_ATTRIBUTE)).toBe(false)
     capped.stop()

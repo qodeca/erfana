@@ -37,6 +37,7 @@ import { deviceState, type DevicePreset } from './pages/browser-device.page'
 import { BrowserPanelUi } from './pages/browser-tab-ui.page'
 import type { BrowserTabPage } from './pages/browser-tab.page'
 import { MacosRealInput } from './utils/macosRealInput'
+import { parkPointerOffWindow } from './utils/parkPointer'
 import { WindowsRealInput } from './utils/windowsRealInput'
 
 const WAIT_MS = 15_000
@@ -111,22 +112,6 @@ const real = {
   }
 }
 
-/** macOS: move the real pointer to the screen's bottom-right corner, off the window at the work area's top left. */
-async function parkPointerOffWindow(app: ElectronApplication): Promise<void> {
-  const corner = await app.evaluate(({ screen }) => {
-    const { bounds } = screen.getPrimaryDisplay()
-    return { x: bounds.x + bounds.width - 1, y: bounds.y + bounds.height - 1 }
-  })
-  onMacos().move(corner.x, corner.y)
-  const pointerOverWindow = (): Promise<boolean> =>
-    app.evaluate(({ BrowserWindow, screen }) => {
-      const b = BrowserWindow.getAllWindows()[0]!.getBounds()
-      const c = screen.getCursorScreenPoint()
-      return c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height
-    })
-  await expect.poll(pointerOverWindow, { timeout: WAIT_MS, message: 'the pointer must rest off the window' }).toBe(false)
-}
-
 /**
  * Fail on the own-engine lane instead of skipping (a skip would count as a pass there); bounded exec; per-OS
  * setup before the first real input: the X display on Linux; on macOS the window on the work area (the fixture
@@ -150,7 +135,7 @@ async function prepare(app: ElectronApplication, window: Page): Promise<void> {
     const { width, height } = win.getBounds()
     win.setBounds({ x: area.x, y: area.y, width: Math.min(width, area.width), height: Math.min(height, area.height) })
   })
-  if (process.platform === 'darwin') await parkPointerOffWindow(app)
+  if (process.platform === 'darwin') await parkPointerOffWindow(app, onMacos())
 }
 
 /**

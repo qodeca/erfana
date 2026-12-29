@@ -8,8 +8,12 @@
  * - An `event` read, made right after main's write gate, reads at once and
  *   settles only when that read finds the file moving, or no longer at the
  *   stamp the gate saw the writes settle at: the event can reach a busy tab,
- *   or wait behind another read, after a new writer started (P3). Every other
- *   read settles first. A settle that does not end within the gate cap is a
+ *   or wait behind another read, after a new writer started (P3). A `trailing`
+ *   read – up to a throttle window after its change – does the same when the
+ *   change brought that stamp: a file still at it has had no writer since, so
+ *   settling again would only show it later (#727). Without a stamp (a forced
+ *   change, an atomic-save re-arm) it settles first, as every other read does.
+ *   A settle that does not end within the gate cap is a
  *   failed attempt (QG-11a K1/V1).
  * - A failed read is retried 3×; Reload and dispose bump the epoch, so a read
  *   started before them is dropped.
@@ -24,7 +28,7 @@ import { settleRead, type SettleProbe, type SettledOutcome } from './settleRead'
 import { isSameStat } from './stamp'
 import type { TimingProfile } from './timingProfiles'
 
-/** How a read was triggered: only an `event` read, made right after main's gate, skips the settle. */
+/** How a read was triggered: `event`, and `trailing` with the stamp main's gate saw settle, read before they settle. */
 export type ReadMode = 'event' | 'trailing' | 'catch-up' | 'check' | 'forced'
 
 /** What the pipeline reads with and reports to. */
@@ -44,7 +48,7 @@ export interface TrackerReadsHost<V> {
 const FAILED: ReadOutcome<never> = { status: 'failed' }
 
 /**
- * An event read that may not be shown as read: the file moved while it was
+ * A change's read that may not be shown as read: the file moved while it was
  * read, or it is not the version the gate saw the writes settle at.
  */
 function needsSettle<V>(outcome: ReadOutcome<V>, settledAt: FileStamp | undefined): boolean {
@@ -63,7 +67,7 @@ export class TrackerReads<V> {
 
   constructor(private readonly host: TrackerReadsHost<V>) {}
 
-  /** A `changed` arrived: an event read must find the file at `stamp`, when the change brought one. */
+  /** A `changed` arrived: its read must find the file at `stamp`, when the change brought one. */
   noteChange(stamp: FileStamp | undefined): void {
     this.settledAt = stamp
   }
@@ -126,7 +130,7 @@ export class TrackerReads<V> {
     return { status: 'unknown' }
   }
 
-  /** One read attempt: an event read reads at once; every other read settles first (decision 34). */
+  /** One read attempt: a change's read reads at once; every other read settles first (decision 34). */
   private attempt(mode: ReadMode, epoch: number): Promise<SettledOutcome<V>> {
     const settled = (): Promise<SettledOutcome<V>> =>
       settleRead({
@@ -137,8 +141,9 @@ export class TrackerReads<V> {
         read: this.read,
         isCancelled: () => this.isCancelled(epoch),
       })
-    if (mode !== 'event') return settled()
     const settledAt = this.settledAt
+    const readsAtOnce = mode === 'event' || (mode === 'trailing' && settledAt !== undefined)
+    if (!readsAtOnce) return settled()
     return this.read().then((outcome) => (needsSettle(outcome, settledAt) ? settled() : outcome))
   }
 }

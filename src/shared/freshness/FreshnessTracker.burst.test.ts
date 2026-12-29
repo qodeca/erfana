@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { FILE, TextTab } from './__test__/trackerHarness'
 import type { FileStamp } from './freshnessTypes'
+import { TIMING_PROFILES } from './timingProfiles'
 
 /** The stat-only stamp main's write gate sends with a settled change. */
 function statOnly(stamp: FileStamp): FileStamp {
@@ -45,7 +46,7 @@ describe('FreshnessTracker – bursts', () => {
     await tab.open()
     tab.disk.write(FILE, 'v1 END')
     await tab.run(100)
-    // A second change inside the throttle window: its read trails, at 250 ms
+    // A second change inside the throttle window: its read trails, at the window's end
     tab.disk.write(FILE, 'v2 END')
     await tab.run(50)
     // A writer starts streaming before the trailing read; main's gate holds its
@@ -89,6 +90,54 @@ describe('FreshnessTracker – bursts', () => {
     tab.source.emit({ watchId: tab.tracker.watchId as string, kind: 'changed', stamp: settledAt })
     await tab.clock.flush()
     expect(tab.shown).toBe('v1 END')
+  })
+
+  it('P1 (#727): a trailing change still at the stamp it settled at shows at the end of the window, without a second settle', async () => {
+    const tab = new TextTab()
+    await tab.open()
+    const start = tab.clock.now()
+    const settle = (text: string): void => {
+      tab.disk.write(FILE, text, { silent: true })
+      const stamp = statOnly(tab.disk.stamp(FILE) as FileStamp)
+      tab.source.emit({ watchId: tab.tracker.watchId as string, kind: 'changed', stamp })
+    }
+    settle('v1')
+    await tab.clock.flush()
+    await tab.run(100)
+    settle('v2')
+    // Still inside the window: the burst guard holds the second change back
+    await tab.run(TIMING_PROFILES.editor.throttleMs - 1 - (tab.clock.now() - start))
+    expect(tab.shown).toBe('v1')
+    const probes = tab.source.probeCalls
+    await tab.run(1)
+    expect(tab.shown).toBe('v2')
+    expect(tab.source.probeCalls).toBe(probes)
+  })
+
+  it('P3 (#727): a trailing read that finds a new writer at work settles, and never shows the half-written file', async () => {
+    const tab = new TextTab()
+    await tab.open()
+    const settledChange = (): void => {
+      const stamp = statOnly(tab.disk.stamp(FILE) as FileStamp)
+      tab.source.emit({ watchId: tab.tracker.watchId as string, kind: 'changed', stamp })
+    }
+    tab.disk.write(FILE, 'v1 END', { silent: true })
+    settledChange()
+    await tab.run(100)
+    tab.disk.write(FILE, 'v2 END', { silent: true })
+    settledChange()
+    await tab.run(50)
+    // The next writer starts inside the window and is still writing when it ends
+    tab.disk.write(FILE, 'v3', { silent: true })
+    for (let i = 0; i < 20; i++) {
+      tab.disk.append(FILE, ` chunk${i}`, { silent: true })
+      await tab.run(25)
+    }
+    tab.disk.append(FILE, ' END', { silent: true })
+    await tab.run(1_000)
+
+    expect(tab.applied.filter((text) => !text.endsWith('END'))).toEqual([])
+    expect(tab.shown).toMatch(/^v3 .* END$/)
   })
 
   it('P3 (F8): a forced change – the gate cap – settles before it reads a stream that ends inside the cap', async () => {

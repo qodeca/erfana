@@ -47,7 +47,9 @@
   on('fetch-cors', function () { settle(fetch(otherOrigin + '/__status/200'), 'cors-blocked') })
   on('fetch-cors-ok', function () { settle(fetch(otherOrigin + '/__cors'), 'cors-open') })
   on('fetch-21', function () {
-    for (var n = 1; n <= 21; n += 1) settle(fetch('/__status/404?n=' + n), 'failed-' + n)
+    // One after the other: requests sent together finish in any order, and a test expects the last 20 of them.
+    var sent = Promise.resolve()
+    for (let n = 1; n <= 21; n += 1) sent = sent.then(function () { return settle(fetch('/__status/404?n=' + n), 'failed-' + n) })
   })
   on('worker-fail', function () {
     var worker = new Worker('/console-worker.js')

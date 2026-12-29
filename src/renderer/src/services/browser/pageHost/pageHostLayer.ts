@@ -19,7 +19,9 @@
  * Keys (engine plan A4, L10): when focus moves from a page to one of Erfana's own controls – a click, a
  * key or a script (the find row, the address bar, the palette, a dialog) – the layer claims the window's
  * key guard in main (`browser-tab:claimFocus`, `src/main/services/browser/input/keyGuard.ts`), so the
- * window's pages get no keys until the user clicks or tabs into one, or Erfana focuses one.
+ * window's pages get no keys until the user clicks or tabs into one, or Erfana focuses one. Main hears a click in a
+ * page from the page itself; a press on a page that the engine gives to this window instead focuses the element, and
+ * main would go on dropping the page's keys – so the layer hands that press on ({@link ElementFocusLink.pressed}, #721).
  *
  * Page focus: the guest's own `webContents` says it is focused even while a toolbar button is, so main takes
  * page focus from here. The layer reports each change of the page element that has the window's focus
@@ -99,6 +101,8 @@ interface Entry {
 export interface ElementFocusLink {
   report(tabId: string, focused: boolean): void
   listen(focus: (tabId: string) => void): void
+  /** The user pressed on this tab's page element, and this document got the press: the page may have the keys. */
+  pressed?(tabId: string): void
 }
 
 /**
@@ -123,7 +127,9 @@ export function createPageHostLayer(
   listenFit: (apply: (tabId: string, page: BrowserRect | null) => void) => void = () => undefined,
   elementFocus: ElementFocusLink = { report: () => undefined, listen: () => undefined },
   /** Whether the engine keeps a frozen page's old place for the mouse here; macOS does not. */
-  keepsOldPlace: () => boolean = () => false
+  keepsOldPlace: () => boolean = () => false,
+  /** Whether a press is the user's own, not one a script made. Only tests replace it. */
+  isRealPress: (event: Event) => boolean = (event) => event.isTrusted
 ): PageHostLayer {
   let root: HTMLElement | null = null
   let listening = false
@@ -167,7 +173,7 @@ export function createPageHostLayer(
     timersOf().clearTimeout(blink)
     const doc = docOf()
     const active = doc.activeElement
-    const page = isPage(active) ? (active?.closest<HTMLElement>('.erf-page-host__clip')?.dataset.tabId ?? null) : null
+    const page = tabOfPage(active)
     const tabId = doc.hasFocus() ? page : null
     if (tabId === focusedTab) return
     // The window lost its focus, not the element: main hears of it once it is no blink.
@@ -180,6 +186,10 @@ export function createPageHostLayer(
     if (before !== null) elementFocus.report(before, false)
     if (tabId !== null) elementFocus.report(tabId, true)
   }
+
+  /** The tab whose page element `target` is, or null. */
+  const tabOfPage = (target: EventTarget | null): string | null =>
+    isPage(target) ? ((target as Element).closest<HTMLElement>('.erf-page-host__clip')?.dataset.tabId ?? null) : null
 
   const focus = (tabId: string): boolean => {
     const panelId = panelOfTab.get(tabId)
@@ -229,6 +239,11 @@ export function createPageHostLayer(
     // Every way focus moves: within the document, and to or from another window, app or frame.
     for (const event of ['focusin', 'focusout'] as const) doc.addEventListener(event, reportFocus, true)
     for (const event of ['focus', 'blur'] as const) doc.defaultView?.addEventListener(event, reportFocus)
+    // A press in a page reaches the page alone, and no page can send one here; a script of this window is not heard.
+    doc.addEventListener('pointerdown', (event) => {
+      const tabId = isRealPress(event) ? tabOfPage(event.target) : null
+      if (tabId !== null) elementFocus.pressed?.(tabId)
+    }, true)
     // A10: while Erfana's own press or drag runs, every page lets the pointer through (pageHostDrags.ts).
     watchErfanaDrags(doc, (on) => {
       through = on
@@ -383,6 +398,9 @@ export const pageHostLayer: PageHostLayer = createPageHostLayer(
     report: (tabId, focused) => browserTabGateway.elementFocus(tabId, focused),
     listen: (focus) => {
       browserTabGateway.onFocusElement((event) => focus(event.tabId))
+    },
+    pressed: (tabId) => {
+      browserTabGateway.focusPage(tabId).catch((error: unknown) => logger.warn('Browser page press not handed on', { error: String(error) }))
     }
   },
   // Measured on Linux; Windows is not measured, and there the two frames do no harm.

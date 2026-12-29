@@ -142,6 +142,8 @@ case "move":
     fail("could not create a mouse event")
   }
   event.post(tap: .cghidEventTap)
+  // As after every other mouse event here: the process does not exit in the moment it posted.
+  usleep(30_000)
 case "down", "dragto", "up":
   guard args.count >= 4, let x = Double(args[2]), let y = Double(args[3]) else { fail("usage: \(args[1]) <x> <y>") }
   let point = CGPoint(x: x, y: y)

@@ -464,7 +464,7 @@ export function wirePreviewLiveView(owner: PreviewLiveWiringOwner): PreviewLiveP
     clock: realClock
   })
   // Last: it never throws (a failure leaves the view without comments).
-  const comments = createPreviewLiveComments(params, { page, pipeline, bounds, visibility })
+  const comments = createPreviewLiveComments(params, { page, pipeline, reloadPolicy, bounds, visibility })
   late.comments = comments
 
   return {

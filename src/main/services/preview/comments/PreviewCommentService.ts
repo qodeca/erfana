@@ -76,6 +76,8 @@ export interface PreviewCommentServiceDeps {
   readonly currentPage: () => string
   /** Reload the view (`pipeline.reload(false)`). */
   readonly reload: () => void
+  /** Reload the view now for a save that wrote the file at `realPath`, ahead of the file's watcher. */
+  readonly reloadSaved: (realPath: string) => void
   readonly now: () => number
   readonly platform?: NodeJS.Platform
   /** Resolve a frame from its process and routing ids; `webFrameMain.fromId` by default. */

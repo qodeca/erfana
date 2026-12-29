@@ -68,6 +68,7 @@ export abstract class FileWatchCore {
     getWatch: key => this.entries.get(key),
     rearm: entry => this.arm(entry),
     discardWatch: entry => this.discardWatch(entry),
+    lookAgain: entry => this.handleFileDeleted(entry),
     notifyDeleted: entry => this.deliver(this.subsOf(entry), { kind: 'deleted' }),
     notifyWatchDead: (entry, reason) => this.deliver(this.subsOf(entry), { kind: 'ended', reason }),
     emitChange: entry => this.emitChange(entry),

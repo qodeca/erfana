@@ -62,7 +62,7 @@ describe('ImageViewerPanel integration', () => {
       h.readBytes.mockResolvedValue(`data:image/png;base64,X${i}`)
       h.emitChanged(PATH)
 
-      // The tracker throttles reads (250 ms), so each change gets its own read
+      // The tracker throttles reads (200 ms), so each change gets its own read
       await waitFor(() => expect(h.readBytes).toHaveBeenCalledTimes(i + 2), { timeout: 2_000 })
     }
 

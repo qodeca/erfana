@@ -353,6 +353,20 @@ describe('deviceModeState – reliability', () => {
     expect(run(run(INITIAL_DEVICE_MODE_STATE, { type: 'devTools', open: true }).state, { type: 'devTools', open: false }).effects).toEqual([])
   })
 
+  it('an answer still in flight when DevTools opens re-sends nothing: the close re-asserts', () => {
+    const open = run(at('phone'), { type: 'devTools', open: true }).state
+    const late: DeviceModeEvent[] = [
+      { type: 'verified', generation: open.generation, match: false },
+      { type: 'timeout', operation: 'apply', generation: open.generation, counted: true },
+      { type: 'timeout', operation: 'reassert', generation: open.generation, counted: true }
+    ]
+    for (const event of late) {
+      const after = run(open, event, event)
+      expect(after.effects, event.type).toEqual([])
+      expect(run(after.state, { type: 'devTools', open: false }).effects.map((effect) => effect.type)).toEqual(['reassert', 'verify'])
+    }
+  })
+
   it('devTools close while frozen emits nothing until unfreeze', () => {
     const open = run(at('phone'), { type: 'devTools', open: true }, { type: 'frozen', frozen: true }).state
     const closed = run(open, { type: 'devTools', open: false })

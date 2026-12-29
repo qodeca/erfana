@@ -106,7 +106,9 @@ export function buildProjectRowActions(p: ProjectRowActionsInput): ToolbarAction
             ariaLabel: 'Refresh project tree and git status',
             shortcut: refreshShortcut,
             onSelect: p.onRefresh,
-            disabled: p.isAnyRefreshing,
+            // Busy, not disabled: a refresh in the background must not take the keyboard focus from the button.
+            busy: p.isAnyRefreshing,
+            busyLabel: 'Refreshing…',
             testId: TEST_IDS.PROJECT_TREE_BTN_REFRESH
           }
         ]

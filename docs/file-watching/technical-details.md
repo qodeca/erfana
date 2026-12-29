@@ -10,7 +10,7 @@ Performance considerations, security measures, edge case handling, and integrati
 
 **File Watcher**: a per-profile write-finish wait, no main-side debounce (#478). Figures are in `TIMING_PROFILES` (`src/shared/freshness/timingProfiles.ts`); the table is in the [README](./README.md#following-a-file-the-freshness-capability-478)
 - Editor and image tabs: the file's size must hold still for 75 ms (polled every 25 ms, at most 5 s), then the tab reads it – expected 130–200 ms from the end of a write to the new text, asserted at p50 ≤ 250 ms and p95 ≤ 400 ms
-- A burst is throttled in the tab, leading plus trailing at 250 ms: the first change is read at once, and the last version is always shown
+- A burst is throttled in the tab, leading plus trailing at 200 ms: the first change is read at once, and the last version is always shown when the window ends, with no second settle while the file is still as the write gate saw it (#727)
 - HTML preview: a 50 ms wait plus the pool's 30 ms coalesce, unchanged by #478
 - Before #478 the wait was 300 ms plus a 300 ms debounce, about 0.7 s per change
 

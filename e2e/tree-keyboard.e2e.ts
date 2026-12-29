@@ -17,6 +17,7 @@ import { stat } from 'fs/promises'
 import type { Page, Locator } from '@playwright/test'
 import { test, expect } from './fixtures/index'
 import { ProjectTreePage } from './pages/project-tree.page'
+import { TerminalPage } from './pages/terminal.page'
 import { TEST_IDS } from '../src/renderer/src/constants/testids'
 import { byTestId } from './utils/locators'
 
@@ -40,7 +41,12 @@ function rel(path: string | null, projectPath: string): string | null {
 
 /** Tab from the toolbar's last button into the tree. */
 async function tabIntoTree(page: Page): Promise<void> {
-  await byTestId(page, TEST_IDS.PROJECT_TREE_BTN_REFRESH).focus()
+  // The panels are still being laid out until the terminal is there.
+  await new TerminalPage(page).waitForPrompt()
+  const refresh = byTestId(page, TEST_IDS.PROJECT_TREE_BTN_REFRESH)
+  await expect(refresh).toBeEnabled()
+  await refresh.focus()
+  await expect(refresh).toBeFocused()
   await page.keyboard.press('Tab')
   await expect.poll(async () => (await focused(page)).role).toBe('treeitem')
 }

@@ -5,11 +5,14 @@
  * (docs/designs/comments/html-preview-comments.md §7.5 steps 3, 5–6, §19; spike S2;
  * tests M-013, M-040, M-041, M-042, M-058).
  *
- * A save does not reload the view itself. Before the write, the top frame's
- * scroll and hash are read (world 996). After it, the write is ARMED here:
- * - the normal watcher path reloads the page – the page's own file watch, or
- *   the frame watch for a frame's file – and every other preview of the file
- *   reloads through its own watcher, as for any outside edit;
+ * Before the write, the top frame's scroll and hash are read (world 996).
+ * After it, the write is ARMED here:
+ * - a single save's flow then reloads the view at once (`reloadSaved`,
+ *   `previewSaveFlows.ts`, #683), and the watcher's change comes later as the
+ *   echo below. After a bulk write the normal watcher path reloads the page –
+ *   the page's own file watch, or the frame watch for a frame's file. Every
+ *   other preview of the file always reloads through its own watcher, as for
+ *   any outside edit;
  * - if no reload of this view has started 300 ms later, this view reloads
  *   once (`pipeline.reload(false)`, which waits out a pending navigation);
  * - once a reload started, a watcher change to the written file whose bytes
@@ -48,7 +51,7 @@ import type { LandedWrite } from '../../comments/commentSaveFlow'
 import { samePathKey } from '../../comments/commentUnsavedSources'
 import type { PaintContents } from './commentStillCapture'
 
-/** How long a write waits for the watcher's reload before reloading itself (S2: never needed). */
+/** How long a write waits for a reload to start before the view reloads itself (one a pending navigation held back, or a bulk write the watcher missed). */
 export const FALLBACK_RELOAD_MS = 300
 /** How long after its reload started a write's own watcher echo is dropped. */
 export const ECHO_WINDOW_MS = 2_000

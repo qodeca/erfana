@@ -51,6 +51,19 @@ describe('WindowKeyGuard (engine plan A4, L10)', () => {
     expect(toPage(key('keyDown', 'a'))).toBe(false)
   })
 
+  it('says at the first dropped key that keys are dropped, once per claim, and whether the page ever had them', () => {
+    const { guard, toPage } = setup()
+    const line = 'Browser key guard drops the keys of a page'
+    toPage(key('keyDown', 'a'))
+    toPage(key('keyDown', 'b'))
+    expect(mockLogger.info.mock.calls).toEqual([[line, { since: 'start' }]])
+    guard.release('app focus')
+    mockLogger.info.mockClear()
+    guard.claim()
+    toPage(key('keyDown', 'c'))
+    expect(mockLogger.info.mock.calls).toEqual([[line, { since: 'claim' }]])
+  })
+
   it('Erfana focusing the page releases', () => {
     const { guard, toPage } = setup()
     guard.release('app focus')

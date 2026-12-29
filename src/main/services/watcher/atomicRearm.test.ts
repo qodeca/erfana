@@ -66,6 +66,7 @@ function createHarness(filePath: string): Harness {
       events.push('discard')
       state.held = undefined
     },
+    lookAgain: () => events.push('look again'),
     notifyDeleted: () => events.push('deleted'),
     notifyWatchDead: (_entry, reason) => {
       events.push('dead')
@@ -118,22 +119,37 @@ describe('resolveDeletedWatch - genuine delete', () => {
     expect(harness.events).toEqual(['deleted', 'discard'])
   })
 
-  it('drops the entry when the file vanishes between the re-arm and the check after it', async () => {
+  it('looks again when the file vanishes between the re-arm and the check after it, then drops the entry (#701)', async () => {
     // TOCTOU: the replacement watcher is already bound to nothing.
     harness.state.duringRearm = () => unlinkSync(file)
 
     await resolveDeletedWatch(file, true, harness.deps)
+    expect(harness.events).toEqual(['rearm', 'look again'])
 
-    expect(harness.events).toEqual(['rearm', 'deleted', 'discard'])
+    // The window has passed and the file is still gone
+    await resolveDeletedWatch(file, false, harness.deps)
+    expect(harness.events).toEqual(['rearm', 'look again', 'deleted', 'discard'])
   })
 
-  it('reports a delete when the re-arm found the file missing', async () => {
+  it('looks again when the re-arm found the file missing, then reports a delete (#701)', async () => {
     harness.state.outcome = 'missing'
     harness.state.duringRearm = () => unlinkSync(file)
 
     await resolveDeletedWatch(file, true, harness.deps)
+    expect(harness.events).toEqual(['rearm', 'look again'])
 
-    expect(harness.events).toEqual(['rearm', 'deleted', 'discard'])
+    await resolveDeletedWatch(file, false, harness.deps)
+    expect(harness.events).toEqual(['rearm', 'look again', 'deleted', 'discard'])
+  })
+
+  it('keeps the watch when the file is back by the second look (#701)', async () => {
+    harness.state.outcome = 'missing'
+    await resolveDeletedWatch(file, true, harness.deps)
+    harness.state.outcome = 'armed'
+
+    await resolveDeletedWatch(file, true, harness.deps)
+
+    expect(harness.events).toEqual(['rearm', 'look again', 'rearm', 'change'])
   })
 })
 

@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { logger } from '../LoggingService'
 import { PreviewCommentService } from './comments/PreviewCommentService'
 import { createPreviewLiveComments, type PreviewLiveCommentParts } from './previewLiveComments'
+import { createPreviewReloadPolicy } from './PreviewReloadPolicy'
 import type { PreviewLiveViewParams } from './previewLiveTypes'
 
 vi.mock('../LoggingService', () => ({
@@ -40,6 +41,7 @@ function params(overrides: { shared?: object | undefined; serving?: object | und
 const parts = (): PreviewLiveCommentParts => ({
   page: { currentPage: vi.fn(() => '/root/index.html') },
   pipeline: { reload: vi.fn() },
+  reloadPolicy: { record: vi.fn(), flush: vi.fn() },
   bounds: { lastRect: vi.fn(() => RECT), lastCssSize: vi.fn(() => ({ width: 300, height: 200 })) },
   visibility: { isDrawn: vi.fn(() => true) }
 })
@@ -78,6 +80,23 @@ describe('createPreviewLiveComments', () => {
     first.reload()
     expect(viewParts.pipeline.reload).toHaveBeenCalledWith(false)
     expect(first.now?.()).toBe(42)
+  })
+
+  it('#683 a save reloads through the reload policy, flushed: a change already waiting there makes no second reload', () => {
+    const onDecision = vi.fn()
+    const reloadPolicy = createPreviewReloadPolicy({ onDecision })
+    createPreviewLiveComments(params(), { ...parts(), reloadPolicy })
+    vi.useFakeTimers()
+    try {
+      // The watcher reported the write before the save's own answer got here.
+      reloadPolicy.record('/root/index.html')
+      built()[0].reloadSaved('/root/index.html')
+      expect(onDecision).toHaveBeenCalledExactlyOnceWith({ action: 'reload' })
+      vi.runAllTimers()
+      expect(onDecision).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a service that cannot start leaves the view without comments, logged by digest only', () => {

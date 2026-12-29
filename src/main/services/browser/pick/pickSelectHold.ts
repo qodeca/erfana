@@ -28,7 +28,9 @@
  *   is out of the window – a toast or another surface covers it and its still
  *   picture shows – or while it is busy: the freeze then waits
  *   ({@link PickSelectHoldDeps.painted}), asked again every
- *   {@link HOLD_RETRY_MS}; the pointer is held meanwhile. A freeze skipped
+ *   {@link HOLD_RETRY_MS}; the pointer is held meanwhile. The same while the
+ *   element's place is not known – a read that failed: a frozen page is not
+ *   read again, so its bubble would never come (issue #720). A freeze skipped
  *   because a page function is still running is tried again the same way,
  *   {@link HOLD_DRAIN_TRIES} times in all; then the pointer goes back to the
  *   running page.
@@ -70,6 +72,11 @@ export interface PickSelectHoldDeps {
    */
   readonly wanted: () => boolean
   /**
+   * Whether the selected element's place is known: a frozen page is not read again, so its bubble would never come.
+   * Asked a few times, then the page gets the pointer back. Left out: always known.
+   */
+  readonly placed?: () => boolean
+  /**
    * Whether the page has drawn the selected mark: a frame with it is on the screen (`PickPageMark.painted`). False
    * while the page draws no frame. Never rejects. Left out: nothing is waited for.
    */
@@ -86,7 +93,8 @@ export interface PickSelectHoldDeps {
 export const HOLD_RETRY_MS = 250
 
 /**
- * How many times a hold whose freeze was skipped – a page function still running – is tried again before the
+ * How many times a hold whose freeze was skipped – a page function still running, or an element whose place is not
+ * known – is tried again before the
  * pointer is given back: a page that cannot be frozen must not go on missing the pointer's moves.
  */
 export const HOLD_DRAIN_TRIES = 3
@@ -110,7 +118,7 @@ export class PickSelectHold {
   private walkDrew = false
   /** The hold asked again after {@link HOLD_RETRY_MS}, while that wait is pending. */
   private retry: TimerHandle | undefined
-  /** Freezes of this hold skipped so far because a page function was still running. */
+  /** Freezes of this hold skipped so far ({@link HOLD_DRAIN_TRIES}). */
   private drainMisses = 0
 
   constructor(private readonly deps: PickSelectHoldDeps) {}
@@ -183,6 +191,7 @@ export class PickSelectHold {
     this.pointer = true
     return this.step(async () => {
       if (turn !== this.turn || this.frozen || !this.deps.wanted()) return
+      if (this.deps.placed?.() === false) return this.drainMissed(turn, 'the place of the element is not known')
       // Asked before the gate closes: the page runs, and is read, until it has drawn the mark.
       if (this.deps.painted !== undefined && !(await this.deps.painted())) return this.holdLater(turn)
       if (turn !== this.turn || !this.deps.wanted()) return
@@ -192,7 +201,7 @@ export class PickSelectHold {
         // The page's main thread is busy with a page function: a pause now could leave it without an answer.
         logger.info('Browser pick: select freeze skipped – a page call is still running', { pending: this.deps.gate.pending })
         this.reopen()
-        return this.drainMissed(turn)
+        return this.drainMissed(turn, 'the page stays busy')
       }
       if (turn !== this.turn || !this.deps.wanted()) return this.reopen()
       await this.deps.freeze()
@@ -211,10 +220,10 @@ export class PickSelectHold {
   }
 
   /** The freeze was skipped: try again, a few times; then the page gets the pointer back, as it runs. */
-  private drainMissed(turn: number): void {
+  private drainMissed(turn: number, reason: string): void {
     if (turn !== this.turn) return
     if (++this.drainMisses < HOLD_DRAIN_TRIES) return this.holdLater(turn)
-    logger.info('Browser pick: select hold given up – the page stays busy', { tries: this.drainMisses })
+    logger.info(`Browser pick: select hold given up – ${reason}`, { tries: this.drainMisses })
     this.pointer = false
   }
 

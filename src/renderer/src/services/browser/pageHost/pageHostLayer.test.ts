@@ -222,6 +222,37 @@ describe('pageHostLayer focus reports', () => {
     expect(report.mock.calls.slice(3)).toEqual([['browser-tab-2', false]])
   })
 
+  it('names the page of a press the engine gave to the window; a press on a control of Erfana names none (#721)', async () => {
+    const pressed = vi.fn<(tabId: string) => void>()
+    let real = true
+    const layer = createPageHostLayer(undefined, undefined, undefined, undefined, { report: vi.fn(), listen: vi.fn(), pressed }, undefined, () => real)
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    const page = pageOf('browser-panel-1')!
+    page.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(pressed).not.toHaveBeenCalled()
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    document.body.appendChild(document.createElement('button')).dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(pressed).not.toHaveBeenCalled()
+    page.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(pressed.mock.calls).toEqual([['browser-tab-1']])
+    real = false
+    page.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(pressed).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes no press that a script made: it would release the key guard (#721)', async () => {
+    const pressed = vi.fn<(tabId: string) => void>()
+    const layer = createPageHostLayer(undefined, undefined, undefined, undefined, { report: vi.fn(), listen: vi.fn(), pressed })
+    const mounted = layer.mount('browser-panel-1', TICKET)
+    attach('browser-panel-1')
+    await mounted
+    layer.adopt('browser-panel-1', 'browser-tab-1')
+    pageOf('browser-panel-1')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(pressed).not.toHaveBeenCalled()
+  })
+
   describe('when the window loses its focus with the page element still the active one', () => {
     let report: Mock<(tabId: string, focused: boolean) => void>
     let hasFocus: MockInstance<() => boolean>
