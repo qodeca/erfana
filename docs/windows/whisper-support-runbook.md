@@ -200,6 +200,8 @@ The monthly canary (`.github/workflows/whisper-binaries-canary.yml`) probes Appl
 gh workflow run whisper-binaries-canary.yml --repo qodeca/erfana
 ```
 
+The run then waits for an approval, as every canary run does ([whisper-binaries.md § Scheduled canary](../build/whisper-binaries.md#scheduled-canary-wired--runs-monthly)).
+
 ### Healthy `macos-notarization-canary` output looks like
 
 ```
@@ -211,6 +213,7 @@ notarytool history probe succeeded.
 
 ### Failure signals
 
+- **No step ran** (`gh run view <run-id>` shows it) → not a credential problem. If nobody approved the run in time, start a new one and approve it ([release.md § Approval gate](../build/release.md#approval-gate-production-signing)). If GitHub retired the runner image, change the image ([ci.md § Troubleshooting](../ci.md#troubleshooting)).
 - **Non-zero exit from `notarytool history`** → Apple app-specific password rotated out. Regenerate at https://appleid.apple.com, update `APPLE_APP_SPECIFIC_PASSWORD` secret in `production-signing` environment.
 - **`jq` assertion failed** → notarytool returned a non-JSON error (network or server-side). Retry; if persistent, check Apple Developer status page.
 - **`signtool.exe not found`** → Windows runner image regressed. File an issue to pin the runner image version.

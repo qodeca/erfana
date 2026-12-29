@@ -33,6 +33,7 @@ Why this pin exists: the `erfana1` macOS `whisper-cli` was a shared build whose 
 | Archive SHA-256 | `2f73a24866acbd7f446344856cc1a86112cd0235e31480117c54cfa499514ab2` |
 | Size | 2,361,432 bytes (~2.3 MB) |
 | Architectures | arm64 + x86_64 (universal) |
+| Built for | macOS 14.0 or newer – `minos` in both slices ([why](../build/whisper-binaries.md#the-oldest-macos-the-binary-is-built-for)) |
 | Signing | Developer ID Application (Apple, team `DZ477VK57L`) + notarized, hardened runtime |
 | Linkage | static – `otool -L` lists only `/usr/lib/` and `/System/Library/` entries on both slices |
 

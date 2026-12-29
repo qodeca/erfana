@@ -180,7 +180,7 @@ Owner: release engineer on rotation (currently documented under repo owner email
 
 Both build legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`), so **every release pauses for a human approval after `prepare` and before any signing credential is attached**. This is the single manual step inside an otherwise unattended pipeline, and it is the most common reason a release run looks stalled.
 
-What it looks like: `prepare` completes, then `gh run view` reports the run as `waiting` with `Build macOS` and `Build Windows` both in `waiting` — not `in_progress`, and not failed. Nothing further happens until someone approves.
+What it looks like: `prepare` completes, then `gh run view` reports the run as `waiting` with `Build macOS` and `Build Windows` both in `waiting` — not `in_progress`, and not failed. Nothing further happens until someone approves; GitHub fails a job that nobody approves [within 30 days](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
 
 Approve either way:
 
@@ -194,10 +194,10 @@ ENV_ID=$(gh api "repos/qodeca/erfana/actions/runs/$RUN_ID/pending_deployments" -
 # the POST below fails with an opaque 422.
 [ -n "$ENV_ID" ] && [ "$ENV_ID" != "null" ] || { echo "no pending deployment on run $RUN_ID"; exit 1; }
 # `environment_ids` must be a JSON array of integers, so the body goes in as JSON.
-# The `-f`/`-F` form cannot express it: `-F "environment_ids[]=$ENV_ID"` is rejected
-# with `422 Invalid request. For 'items', "<id>" is not an integer` (observed on the
-# v0.20.0 release, gh 2.9x). All three params are required; omitting `comment`
-# returns 422 as well, with a different message.
+# Older gh (2.9x, v0.20.0 release) rejects `-F "environment_ids[]=$ENV_ID"` with
+# `422 Invalid request. For 'items', "<id>" is not an integer`; gh 2.103.3 accepts it
+# (2026-12-29). The JSON body works on both. All three params are required; omitting
+# `comment` returns 422 as well, with a different message.
 printf '{"environment_ids":[%s],"state":"approved","comment":"release approved"}' "$ENV_ID" \
   | gh api -X POST "repos/qodeca/erfana/actions/runs/$RUN_ID/pending_deployments" --input -
 ```
@@ -208,9 +208,9 @@ Inspect the rule anytime:
 gh api repos/qodeca/erfana/environments/production-signing --jq '.protection_rules'
 ```
 
-`marcinobel` is the sole required reviewer, `prevent_self_review` is `false`, and `can_admins_bypass` is `true` — the gate is an anti-mistake control, not a defence against a compromised admin account. The same environment gates `whisper-binaries.yml`; see [whisper-binaries.md §4](./whisper-binaries.md) for the credential-scoping rationale.
+`marcinobel` is the sole required reviewer, `prevent_self_review` is `false`, and `can_admins_bypass` is `true` — the gate is an anti-mistake control, not a defence against a compromised admin account. The same environment gates `whisper-binaries.yml` and its monthly check, `whisper-binaries-canary.yml`, and the commands above work for any waiting run; see [whisper-binaries.md §4](./whisper-binaries.md) for the credential-scoping rationale.
 
-**Consequences for tooling.** Any watcher over `release.yml` must treat `waiting` as a normal, unbounded state:
+**Consequences for tooling.** Any watcher over `release.yml` must treat `waiting` as a normal state that can last up to 30 days:
 
 - A fixed polling ceiling will otherwise expire mid-wait and report a healthy release as failed. On v0.17.0 the legs were approved 2 h 22 min after `prepare` finished — well past the release skill's 88-minute ceiling (the skill now leaves polls that see `waiting` out of that budget).
 - A stuck-leg detector that matches only `status == "in_progress"` never fires here, because a leg awaiting approval reports `waiting` or `queued`. Detect `waiting` explicitly and prompt for approval rather than counting it toward a timeout.
@@ -402,7 +402,7 @@ First-time Windows installs will see a SmartScreen warning on a newly provisione
 | Tag pushed; `prepare` failed on a repo-content assertion (e.g., release-notes file missing) | **Bump to the next patch version.** The tag ruleset carries a `deletion` rule with no bypass actors, so `git push --delete origin v${version}` is rejected (`push declined due to repository rule violations`) — the version cannot be reused. `gh run rerun` does not help either: it replays the same tagged commit, which still lacks the fix. No draft to clean. |
 | Tag pushed; `prepare` failed on the [engine check](#engine-check) | **Do not bump the version first.** The check reads GitHub live, and it reports a network or login failure as a missing release, file or commit. Run the check locally, without `--dry-run`. **It passes:** `gh run rerun <id>`. **`… is still a GitHub pre-release` or `… is not on erfana-engine main`:** ask the owner to promote the release or to merge the commit in `qodeca/erfana-engine`, then `gh run rerun <id>`. **Any other line that stays** (hash, size, version, build record, fuses, wrong engine): the fault is in the tagged lock or in the engine build – fix it and bump to the next patch version. Nothing is drafted before this check, so a rerun should pass on the same tag (read from the code, not yet done). |
 | Tag pushed; `prepare` failed on `No green checks.yml run for <sha>` | **Not a red build — a race.** `checks.yml` had not yet reached `completed`/`success` for the tagged SHA when `prepare` queried it. Wait until `gh api "repos/qodeca/erfana/actions/workflows/checks.yml/runs?head_sha=$SHA&status=success"` reports `total_count ≥ 1`, then `gh run rerun <id>` — the same run id, no new tag. **The tag is not burned**: nothing was built, signed, or drafted. If instead the run for that SHA finished `failure` only in an advisory job (`Windows checks`), no wait helps: run `gh run rerun <checks-run-id> --failed`, wait for it to go green, then `gh run rerun <release-run-id>` ([Lessons from v0.24.1](#lessons-from-v0241)). Prevention: poll the *workflow run* to completion before tagging, not just the seven required check contexts (the advisory `windows-checks` job keeps the run `in_progress` for ~3 min after they go green). See [`docs/release-incidents/v0.17.0-attempt-1.md`](../release-incidents/v0.17.0-attempt-1.md). |
-| Run sits in `waiting`, both build legs unstarted | The `production-signing` environment approval is pending. Approve via **Review deployments** in the Actions UI, or the CLI recipe in [Approval gate](#approval-gate-production-signing) (send the body as JSON via `--input -`; the `-F "environment_ids[]=…"` form returns HTTP 422 `not an integer`, and omitting `comment` returns 422 too). Not a failure; the tag is not burned. |
+| Run sits in `waiting`, both build legs unstarted | The `production-signing` environment approval is pending. Approve via **Review deployments** in the Actions UI, or the CLI recipe in [Approval gate](#approval-gate-production-signing) (send the body as JSON via `--input -`; with older gh the `-F "environment_ids[]=…"` form returns HTTP 422 `not an integer`, and omitting `comment` returns 422 too). Not a failure; the tag is not burned. |
 | Tag pushed; `prepare` succeeded; any matrix leg failed | `cleanup` deletes the draft and exits red. Bump to the next patch — any signed artifact, even in a draft, burns the version. The tag itself cannot be deleted (ruleset `deletion` rule, no bypass actors); `git tag -d v${version}` clears only the local copy. |
 | Tag pushed; build all-green; `finalize` failed | Draft exists without a signed `SHA256SUMS`. `cleanup` does **not** fire – its condition watches only `prepare`, `build_mac` and `build_win` – so delete the draft by hand (`gh release delete v${version} --yes --cleanup-tag=false`). Bump to next patch. |
 | Build all-green; operator rejects at skill Phase 4 (verify-then-approve) | `gh release delete v${version} --yes --cleanup-tag=false`. Bump to next patch. |

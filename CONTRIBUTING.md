@@ -79,7 +79,7 @@ machine and CI run the same build. `npm run tools` downloads all of them at once
 | `test:e2e` | Headless: Docker (Linux), Tart (Apple Silicon macOS) or a Hyper-V VM (Windows; one-time setup in [e2e-windows-vm.md](docs/testing/e2e-windows-vm.md#one-time-setup)). A desktop session with `-- --show` and on Intel Macs | macOS, Linux, Windows |
 | `test:e2e:browser-isolation` | a desktop session (the app opens windows) | macOS, Windows |
 | `test:e2e:visual` | a desktop session, or on Apple Silicon the VM: `npm run test:e2e:macos-vm -- --project=visual`. Baselines exist for macOS and Windows only | macOS, Windows; not on CI |
-| `test:e2e:linux` | bash and Docker (Docker Desktop, Colima or OrbStack) sharing the checkout into its VM | macOS, Linux; Windows from WSL or Git Bash |
+| `test:e2e:linux` | bash and Docker (Docker Desktop, Colima or OrbStack) sharing the checkout into its VM; [an amd64 machine](docs/testing/e2e-testing.md#on-an-apple-silicon-mac) on Apple Silicon | macOS, Linux; Windows from WSL or Git Bash |
 | `test:e2e:macos-vm` | Tart and a macOS VM (created on first run, about 33 GB); no desktop session, so it runs while the screen is locked | macOS on Apple Silicon |
 | `test:corpus` | network once, for `npm run corpus:fetch` (pinned HTML doc sets) | everywhere |
 | `build:mac*` | macOS, Xcode; signing variables for a signed build | macOS |
