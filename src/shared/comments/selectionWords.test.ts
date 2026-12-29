@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The selected-words rules both previews share (spec 024 024-FR-004,
- * comments-v2 C-07): collapse with a range, the choice, and finding the
+ * The selected-words rules both previews share (comments-v2 C-07): collapse with a range, the choice, and finding the
  * words again.
  */
 import { describe, expect, it } from 'vitest'
@@ -75,8 +74,8 @@ function seeded(seed: number): () => number {
 /** Pieces a target's text is made of: words, every kind of blank, a decomposed accent, an astral character, a lone surrogate. */
 const PIECES = ['a', 'Ship', 'é', 'é', '😀', '\uD83D', ' ', '  ', '\n', '\r\n', '\t', ' ', ' ', '　', '.', 'ß']
 
-describe('024-NFR-003 collapseRange stays linear on the long targets the corpus found', () => {
-  it('024-NFR-003 the linear collapse equals the old one on varied texts and ranges, the edges included', () => {
+describe('collapseRange stays linear on the long targets the corpus found', () => {
+  it('the linear collapse equals the old one on varied texts and ranges, the edges included', () => {
     const random = seeded(24_003)
     const pick = (n: number): number => Math.floor(random() * n)
     const texts = ['', ' ', '   ', 'a', ' a ', '\n\na\t\tb\n', 'café au lait', 'é   é']
@@ -90,7 +89,7 @@ describe('024-NFR-003 collapseRange stays linear on the long targets the corpus 
     }
   })
 
-  it('024-NFR-003 a 2,000,000-character target collapses in well under the 34.6 s an 800,000-character one took', () => {
+  it('a 2,000,000-character target collapses in well under the 34.6 s an 800,000-character one took', () => {
     const random = seeded(800_000)
     const parts: string[] = []
     let length = 0
@@ -184,7 +183,7 @@ describe('locateWords and the context helpers', () => {
 })
 
 describe('locateWords after the selected copy was edited', () => {
-  it('024-FR-004 the words do not jump to another copy that kept neither side of their context', () => {
+  it('the words do not jump to another copy that kept neither side of their context', () => {
     const sel = { exact: 'colour', prefix: 'The ', suffix: ' of the sky' }
     const before = 'The colour of the sky and the colour of the sea.'
     expect(locateWords(before, sel)).toEqual({ start: 4, end: 10 })
@@ -192,7 +191,7 @@ describe('locateWords after the selected copy was edited', () => {
     expect(locateWords('The color of the sky and the colour of the sea.', sel)).toBeNull()
   })
 
-  it('024-FR-004 the one remaining copy that kept one side is still found', () => {
+  it('the one remaining copy that kept one side is still found', () => {
     const sel = { exact: 'colour', prefix: 'The ', suffix: ' of the sky' }
     expect(locateWords('The colour of the sea.', sel)).toEqual({ start: 4, end: 10 })
   })

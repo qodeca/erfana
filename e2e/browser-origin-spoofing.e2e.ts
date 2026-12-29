@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser, origin spoofing (spec 025, issue #448 DoD § 4: each
+ * Built-in browser, origin spoofing (issue #448 DoD § 4: each
  * attack that works becomes a regression test; record:
- * `specs/spec-t4-025-built-in-browser/verification/attacker-pass.md`).
+ * the attacker-pass record).
  *
  * Every test names its finding (F1–F7) or probe (P1–P5). The attacks run
  * against Erfana's own surfaces – the address bar at rest and while edited,
@@ -397,7 +397,7 @@ test.describe('origin spoofing – attacker pass (issue #448)', () => {
     await panel.waitForState({ committedUrl: target, loading: false })
   })
 
-  // The engine refuses full screen in a window without the keyboard (027-FR-021).
+  // The engine refuses full screen in a window without the keyboard.
   test('P5 page full screen keeps the navigation row and the strip in view', { tag: OS_FOCUS_TAG }, async ({
     appWithTestProject,
     windowWithTestProject,

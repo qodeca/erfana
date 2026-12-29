@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The private-network rule (S-16, 025-FR-005) and the session request hooks
+ * The private-network rule and the session request hooks
  * that apply it and report finished requests for sign-in saving.
  */
 import { describe, expect, it, vi } from 'vitest'

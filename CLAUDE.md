@@ -33,9 +33,9 @@ Index: [docs/README.md](docs/README.md). Documents go under `docs/` by subject: 
 - **Windows enablement**: roadmap and status in [`docs/windows/implementation-plan.md`](docs/windows/implementation-plan.md); index in [docs/windows/README.md](docs/windows/README.md).
 
 ## Feature specifications
-`specs/registry.json` is the authoritative list – check it before implementing a new feature. Each `path` is relative to `specs/`; a spec is active unless its status is `archived` (`specs/archived/`).
+A spec is only a start plan: the owner makes new decisions while testing, and the spec is not updated. The code, its tests and the issue are the truth. The rule is in SDLC.md § Steps of a change.
 
-**Before implementing a feature**, read its overview (`requirements/01-overview.md`), requirements (`requirements/02-requirements.md`) and acceptance criteria (`requirements/03-acceptance.md` for T3; `requirements/04-acceptance.md` for T4, where `03` is use-cases).
+`specs/registry.json` lists the specs; look there for a plan before you start a big feature. Each `path` is relative to `specs/`.
 
 ## Code Style & Conventions
 - Component styling: plain co-located global CSS files imported by the component (`import './Dialog.css'`); `*.module.css` is the rare exception

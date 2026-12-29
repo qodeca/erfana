@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * No "in use" indicator for the camera or microphone (spec 025, 025-FR-019,
- * 025-AC-019; owner decision, 2026-11-05: the engine never reports that a
+ * No "in use" indicator for the camera or microphone (owner decision, 2026-11-05: the engine never reports that a
  * capture ends, so Erfana shows no indicator at all). A site is allowed the
  * camera and, separately, the microphone through the strip prompt; while the
  * fake device's capture is live, neither the address bar's chips, the browser
@@ -20,9 +19,9 @@ import { BROWSER_TEST_IDS } from '../src/renderer/src/components/Panels/BrowserP
 
 test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
 
-test.describe('025-FR-019 no in-use indicator', () => {
+test.describe('no in-use indicator', () => {
   for (const device of ['camera', 'microphone'] as const) {
-    test(`025-AC-019 with the ${device} allowed and capturing, no in-use indicator shows in the address bar, the tab or the tab strip`, async ({
+    test(`with the${device} allowed and capturing, no in-use indicator shows in the address bar, the tab or the tab strip`, async ({
       appWithTestProject,
       windowWithTestProject,
       browserServers

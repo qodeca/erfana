@@ -73,7 +73,7 @@ describe('BrowserSessionRegistry', () => {
     expect(registry.isBrowserSession(undefined)).toBe(false)
   })
 
-  describe('in web-contents-created (025-NFR-001, S8)', () => {
+  describe('in web-contents-created (S8)', () => {
     it('keeps the baseline on a webContents outside browser sessions', () => {
       const { app, emit } = fakeApp()
       registerWebContentsBaseline(app, registry)
@@ -233,7 +233,7 @@ describe('BrowserSessionRegistry', () => {
     })
   })
 
-  describe('DevTools front ends (FR-013, open note in § 3.1)', () => {
+  describe('DevTools front ends (open note in § 3.1)', () => {
     function devTools(session: object = browserSession): FakeContents {
       const contents = fakeContents(session)
       contents.getType = () => 'remote'
@@ -286,7 +286,7 @@ describe('BrowserSessionRegistry', () => {
     })
   })
 
-  describe('page-opened windows (025-FR-011, commit 12e)', () => {
+  describe('page-opened windows (commit 12e)', () => {
     function pageWindow(session: object = browserSession): FakeContents {
       const contents = fakeContents(session)
       contents.getType = () => 'window'

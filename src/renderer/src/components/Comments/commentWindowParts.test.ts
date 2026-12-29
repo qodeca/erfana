@@ -3,7 +3,7 @@
 /**
  * The comment window's pure v2 parts: thread states, the stepper's position
  * and keys, the C-19 refusal table and the Markdown heading text (comments-v2
- * C-03, C-05, C-06, C-13, C-19; spec 024 state table S-02 – S-05, W-07). The
+ * C-03, C-05, C-06, C-13, C-19). The
  * docked placement went with #530 slice 7: the window is a centred dialog.
  */
 import { describe, expect, it } from 'vitest'
@@ -18,18 +18,18 @@ import { allResolved, resolveLeads, stepPosition, threadStateOf } from './commen
 const was = { state: 'changed' as const, was: 'Buy now', now: 'Buy today' }
 
 describe('thread states (state table § 4)', () => {
-  it('S-02 an attached open thread is open, and not-visible when main says so', () => {
+  it('an attached open thread is open, and not-visible when main says so', () => {
     expect(threadStateOf(thread(1))).toBe('open')
     expect(threadStateOf(thread(1, { notVisible: true }))).toBe('not-visible')
     expect(threadStateOf(thread(1), new Set(['t1']))).toBe('not-visible')
   })
 
-  it('C-06 S-03 / S-04 changed and words changed rank above not visible', () => {
+  it('C-06 changed and words changed rank above not visible', () => {
     expect(threadStateOf(thread(1, { change: was, notVisible: true }))).toBe('changed')
     expect(threadStateOf(thread(1, { change: { state: 'words', was: 'cheap' } }))).toBe('words')
   })
 
-  it('C-05 S-05 not found ranks above changed; resolved ranks above all', () => {
+  it('C-05 not found ranks above changed; resolved ranks above all', () => {
     expect(threadStateOf(thread(1, { attached: false, change: was }))).toBe('not-found')
     expect(threadStateOf(thread(1, { attached: false, status: 'resolved' }))).toBe('resolved')
   })
@@ -64,7 +64,7 @@ describe('C-13 stepper position', () => {
     expect(stepPosition(one, ['t9'])).toBeNull()
   })
 
-  it('W-11 all resolved only when no thread is open (an empty file counts)', () => {
+  it('all resolved only when no thread is open (an empty file counts)', () => {
     expect(allResolved(file)).toBe(false)
     expect(allResolved(fileView({ threads: [thread(2, { status: 'resolved' })] }))).toBe(true)
     expect(allResolved(fileView())).toBe(true)
@@ -114,7 +114,7 @@ describe('C-19 refusal table', () => {
     })
   })
 
-  it('W-07 a render change re-targets to the parent when there is one, and says copy otherwise', () => {
+  it('a render change re-targets to the parent when there is one, and says copy otherwise', () => {
     const none = refusalCopy(ErrorCode.COMMENT_RENDER_CHANGED, undefined, context)
     expect(none?.retarget).toBeUndefined()
     expect(none?.text).toContain('comment on a nearby paragraph')

@@ -83,7 +83,7 @@ describe('commentSaveFlow add', () => {
     expect(f.landed.mock.calls[0][0]).toMatchObject({ frameRestore: { realPath: PAGE, x: 5, y: 9 } })
   })
 
-  it('024-AC-004 (h) a write that dropped the selected words says so in its answer', async () => {
+  it('a write that dropped the selected words says so in its answer', async () => {
     const f = flow(Promise.resolve({ ...wrote(), wordsDropped: true } as unknown as CommentWriteResult))
     const token = f.keys.mintDraft(BINDING, draft())
     expect(await f.save({ panelId: 'panel', op: 'add', draftToken: token, text: 'Hi' })).toEqual({
@@ -254,7 +254,7 @@ describe('commentSaveFlow thread and block changes', () => {
     expect(k.writer.changeThread).toHaveBeenNthCalledWith(2, expect.objectContaining({ change: { op: 'editMessage', messageId: 'm-abcdefghijklmnop', text: 'E', sel: null } }))
   })
 
-  it('024-AC-004 C-07 an edit whose words were not kept says so in its answer', async () => {
+  it('C-07 an edit whose words were not kept says so in its answer', async () => {
     const k = keyed()
     k.writer.changeThread.mockResolvedValueOnce({ ...wrote('c-1'), wordsDropped: true } as unknown as CommentWriteResult)
     expect(await k.save({ ...target(k), op: 'editMessage', messageId: 'm-abcdefghijklmnop', text: 'E', sel: null })).toEqual({

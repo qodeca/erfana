@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The real-file corpus of the comment round trip (spec 024 024-NFR-003,
- * 024-AC-026): which files, from where, under which licence – built at run
+ * The real-file corpus of the comment round trip: which files, from where, under which licence – built at run
  * time from files on disk, never committed. The only download is
  * `scripts/fetch-corpus.mjs` (`npm run corpus:fetch`): pinned, SHA-256-checked
  * archives into the git-ignored `temp/corpus/sources/`.
@@ -10,7 +9,7 @@
  * Sources, in order:
  * - `repo` – the repository's own tracked `.md`/`.markdown`/`.html`/`.htm`
  *   files (`git ls-files`), minus test fixtures (made-up edge files, not real
- *   ones) and this spec's verification folder (the reports the run writes);
+ *   ones) and the old reports of these comment checks;
  * - `node_modules` – every such file in the installed packages, each under
  *   the licence its owning package's `package.json` declares; only
  *   permissive licences are kept ({@link isPermissive});
@@ -63,7 +62,7 @@ const MARKDOWN_EXT = /\.(?:md|markdown)$/i
 const HTML_EXT = /\.html?$/i
 /** The repository's own files are its own, used here in place, never copied. */
 export const REPO_LICENCE = 'GPL-3.0-only (this repository)'
-/** Repository paths that hold made-up test files or this run's own output. */
+/** Repository paths that hold made-up test files or old reports of these comment checks. */
 const REPO_EXCLUDED = [/(^|\/)__fixtures__\//, /^e2e\/fixtures\//, /^tests\/fixtures\//, /^specs\/spec-t3-024-unified-comments\/verification\//]
 
 /**

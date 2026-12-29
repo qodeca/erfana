@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The clock test hook (spec 025 solution design § 12, T1): it moves main's
+ * The clock test hook: it moves main's
  * clock, fires what fell due, and waits for every follower. That the move
  * runs off the inspector interrupt is the registry's job, tested in
  * `index.test.ts` (#547).

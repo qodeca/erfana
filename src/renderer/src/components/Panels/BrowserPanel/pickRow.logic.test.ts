@@ -17,7 +17,7 @@ import {
 import { STATUS_NOTES } from '../../../../../shared/browser/routingState'
 import { browserSelectLabel } from '../../../../../shared/selectMode/selectModeCopy'
 
-describe('pickPlace (025-FR-065)', () => {
+describe('pickPlace', () => {
   const base = { surface: 'none' as const, pageFocused: false, toolbarFocused: false, menuClosedOnLeave: false }
 
   it('names the menu or dialog first, then the page, then the toolbar', () => {

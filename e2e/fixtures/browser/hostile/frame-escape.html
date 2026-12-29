@@ -10,7 +10,7 @@
 </head>
 <body>
 <h1>Escape through frames</h1>
-<p>025-NFR-001 "escape through frames". A cross-site frame and a sandboxed frame (<code>allow-scripts</code> only) run <code>escape-attacks.js</code> against this page and post the results here. Top-level navigations from a frame run when the test calls <code>frames[i].__escape.navigate(…)</code> through Playwright's frame API.</p>
+<p>Attack: "escape through frames". A cross-site frame and a sandboxed frame (<code>allow-scripts</code> only) run <code>escape-attacks.js</code> against this page and post the results here. Top-level navigations from a frame run when the test calls <code>frames[i].__escape.navigate(…)</code> through Playwright's frame API.</p>
 <iframe id="cross-site-frame" title="cross-site hostile frame"></iframe>
 <iframe id="sandboxed-frame" title="sandboxed hostile frame" sandbox="allow-scripts"></iframe>
 <output id="result"></output>

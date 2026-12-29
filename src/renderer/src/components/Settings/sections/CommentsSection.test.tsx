@@ -173,7 +173,7 @@ describe('CommentsSection – R-014', () => {
     expect(name().closest('.erf-field')).toHaveClass('erf-comment-field--disabled')
   })
 
-  it('024-AC-023 with HTML comments off and Markdown comments on, the name and email fields stay usable', () => {
+  it('with HTML comments off and Markdown comments on, the name and email fields stay usable', () => {
     useGlobalSettingsStore.setState({ settings: settingsWith({ authorName: 'Ada', identityNoticeSeen: true }, false, true) })
     render(<CommentsSection />)
     expect(screen.getByTestId('settings-toggle-html-comments')).not.toBeChecked()
@@ -182,7 +182,7 @@ describe('CommentsSection – R-014', () => {
     expect(email()).toBeEnabled()
   })
 
-  it('024-AC-023 Settings describes both previews: the Markdown switch, default on, and the shared texts', async () => {
+  it('Settings describes both previews: the Markdown switch, default on, and the shared texts', async () => {
     const user = userEvent.setup()
     render(<CommentsSection />)
     const flag = screen.getByTestId('settings-toggle-md-comments')
@@ -196,7 +196,7 @@ describe('CommentsSection – R-014', () => {
     expect(updateMarkdownPreviewCommentsEnabled).toHaveBeenCalledWith(false)
   })
 
-  it('024-AC-023 the identity notice covers both file types', () => {
+  it('the identity notice covers both file types', () => {
     expect(IDENTITY_COPY.notice).toMatch(/in the file next to each comment/)
     expect(IDENTITY_COPY.notice).toMatch(/Scripts on HTML pages can read them too/)
     expect(IDENTITY_COPY.notice).not.toMatch(/HTML file next/)

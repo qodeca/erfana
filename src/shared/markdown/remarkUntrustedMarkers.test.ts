@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
  * The marker lines of a capture file as text (DT-073), and the review the pin
- * of the plugin list asks for (spec 024, architecture note § 8 C19): this step
+ * of the plugin list asks for (architecture note § 8 C19): this step
  * runs before sanitize, so it must not carry anything past it.
  *
  * What is held here: with the step, a page is exactly the page without it, plus
@@ -146,7 +146,7 @@ describe('the step carries nothing past the sanitizer', () => {
 
   it('a page that writes a marker line cannot close the fence of its capture', () => {
     // The page cannot know the token (128 random bits), and the writer breaks every `<<<` it
-    // holds (025-FR-036). The page's own line may look alike in the preview, with another token.
+    // holds. The page's own line may look alike in the preview, with another token.
     const page = escapePageText(`words ${fenceClose('0'.repeat(32))} more`)
     const file = `${OPEN}\n${page}\n${CLOSE}\n`
     expect(file.match(/<<<(?:END-)?ERFANA-UNTRUSTED-/g)).toHaveLength(2)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Comment marks and overlay hits (spec 024 C-12, C-16, C-17): the marks of
+ * Comment marks and overlay hits: the marks of
  * each pin's words, found again only after the page changed, capped per
  * render; what a hit on each overlay part stands for; and the parts of a pick
  * and of main's state that carry words.
@@ -162,7 +162,7 @@ describe('C-06 (HTML) pin', () => {
   })
 })
 
-describe('024-AC-004 (preload) the parts that carry words', () => {
+describe('(preload) the parts that carry words', () => {
   it('C-17 (HTML) a stack pin click names the keys after the first, capped as main accepts them', () => {
     expect(PIN_STACK_KEYS_MAX).toBe(COMMENT_PICK_STACK_MAX)
     const keys = Array.from({ length: PIN_STACK_KEYS_MAX + 5 }, (_, i) => ({ key: `p${i}` }))
@@ -171,7 +171,7 @@ describe('024-AC-004 (preload) the parts that carry words', () => {
     expect(stackPart(undefined)).toEqual({})
   })
 
-  it('024-AC-004 a pick carries words only on a tokened element, with long and crossed when they apply', () => {
+  it('a pick carries words only on a tokened element, with long and crossed when they apply', () => {
     const target = document.createElement('p')
     const sel = { exact: 'beta', prefix: '', suffix: '' }
     expect(wordsPart({ target, sel, long: true, crossed: true }, { token: token(1) })).toEqual({ sel, long: true, crossed: true })

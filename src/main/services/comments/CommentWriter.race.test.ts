@@ -38,7 +38,7 @@ vi.mock('node:fs/promises', async importOriginal => {
   return { ...actual, rename: hooks.rename, open: hooks.open, lstat: hooks.lstat }
 })
 
-// The write core verifies every kind through the shared `verifyKindSplice` (spec 024 § 5).
+// The write core verifies every kind through the shared `verifyKindSplice`.
 vi.mock('../../../shared/comments/splice', async importOriginal => {
   const actual = await importOriginal<typeof import('../../../shared/comments/splice')>()
   return { ...actual, verifyKindSplice: hooks.verifyKindSplice }

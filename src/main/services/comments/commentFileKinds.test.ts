@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** The comment file-kind registry (spec 024 architecture note 001 § 3, § 8 C1, C18, C24). */
+/** The comment file-kind registry. */
 import { describe, expect, it } from 'vitest'
 import type { CommentFileKind } from '../../../shared/comments/fileKind'
 import { htmlKind } from '../../../shared/comments/htmlKind'

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Scene `readme-demo`: the README showcase video (spec 023,
- * specs/spec-t3-023-readme-video). One continuous take of the real app, real
- * Claude Code and real macOS dialogs, recorded from the screen (023-FR-012).
+ * Scene `readme-demo`: the README showcase video. One continuous take of the real app, real
+ * Claude Code and real macOS dialogs, recorded from the screen.
  *
  * The scene records and logs; `run.mjs` plans the edit (demo-story.mjs),
  * checks it and encodes. The log has, on the wall clock: every step's start
@@ -15,7 +14,7 @@
  * - the window goes to a screen that holds 1920 × 1080 with its title bar, at
  *   that screen's own scale (the owner declined switching a screen's mode for
  *   2×, 2026-10-29);
- * - the speech model is downloaded (the only download spec 023 allows), and
+ * - the speech model is downloaded (the only download the original plan allows), and
  *   kept in .local/capture/whisper for later runs;
  * - the panel widths are set as a user drags them, and the transcription
  *   backend and reviewer name as a user picks them in Settings;
@@ -50,7 +49,7 @@ const ROWS = ['readme/demo-webp', 'readme/demo-still']
 /** The window's content; with its 32 px title bar the window is 1920 × 1080. */
 const CONTENT = { width: 1920, height: 1048 }
 /**
- * Panel widths of 1920 (023-FR-002): tree ≈ 12.5 %, preview ≈ 50 %, terminal
+ * Panel widths of 1920: tree ≈ 12.5 %, preview ≈ 50 %, terminal
  * ≈ 33 % (at least 80 columns). The two activity bars take the rest.
  */
 const TREE_WIDTH = 240
@@ -211,7 +210,7 @@ async function openFromTree(page: Page, rel: string): Promise<void> {
   }).toPass({ timeout: 30_000 })
 }
 
-/** The widths of the three areas now, for 023-FR-002. */
+/** The widths of the three areas now, for the requirement. */
 async function measureLayout(page: Page, step: string): Promise<DemoLog['layout'][number]> {
   const width = async (l: ReturnType<Page['locator']>): Promise<number> => (await l.first().boundingBox())?.width ?? 0
   const preview = page.locator(`[data-testid="${TEST_IDS.EDITOR_PREVIEW}"], .html-preview-panel`).filter({ visible: true })
@@ -354,7 +353,7 @@ test('readme-demo', async () => {
     await magenta(page, false)
     await beat(600)
 
-    // ---- On camera: the nine steps (023-FR-001) ----
+    // ---- On camera: the nine steps ----
     await step('open', async () => {
       from = await ptyLength(page)
       await recent.click()
@@ -364,7 +363,7 @@ test('readme-demo', async () => {
       await dragPanelWidths(page)
       await waitForShellPrompt(page, { from })
       await expect(new ProjectTreePage(page).fileRow('README.md')).toBeVisible()
-      // A document in the preview from step 2 on (023-FR-002).
+      // A document in the preview from step 2 on.
       await openFromTree(page, 'README.md')
       await expect(visible(page, TEST_IDS.EDITOR_PREVIEW)).toBeVisible({ timeout: 15_000 })
       await beat(1200)
@@ -422,7 +421,7 @@ test('readme-demo', async () => {
       const preview = visible(page, TEST_IDS.EDITOR_PREVIEW)
       await wait(async () => {
         await page.keyboard.press('Enter')
-        // The preview shows the table: measured from the write before it, in real time (023-FR-004).
+        // The preview shows the table: measured from the write before it, in real time.
         // Not the front matter, which the preview also draws as a table.
         await expect(preview.locator('table', { hasText: 'Variety' }).first()).toBeVisible({ timeout: 5 * 60_000 })
         log.editLatencyMs = writtenAt ? Date.now() - writtenAt : null

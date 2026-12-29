@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Tests for the native-view kinds (spec 025, commit 16): the reason
+ * Tests for the native-view kinds (commit 16): the reason
  * precedence and the browser tab kind over the bounds owner.
  */
 import { describe, expect, it, vi } from 'vitest'

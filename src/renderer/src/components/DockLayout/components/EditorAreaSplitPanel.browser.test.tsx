@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * EditorAreaSplitPanel's built-in browser wiring (spec 025, commit 17): a
+ * EditorAreaSplitPanel's built-in browser wiring (commit 17): a
  * removed browser editor tab closes main's tab; a page-opened tab gets an
  * editor tab.
  */

@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
 
-# Built-in browser test fixtures (spec 025)
+# Built-in browser test fixtures
 
 **Owner:** Qodeca team.
 
-The sample apps, hostile pages, test certificates and servers that the spec 025 browser tests run against – the "Test fixtures" section of [04-acceptance.md](../../../specs/spec-t4-025-built-in-browser/requirements/04-acceptance.md#test-fixtures). None of this is app source: the pages run inside a browser tab, and the servers run in the Playwright worker.
+The sample apps, hostile pages, test certificates and servers that the built-in browser tests run against. None of this is app source: the pages run inside a browser tab, and the servers run in the Playwright worker.
 
 ## Layout
 
@@ -18,7 +18,7 @@ The sample apps, hostile pages, test certificates and servers that the spec 025 
 | `apps/react18/`, `apps/react19/` | The React app on React 18.3.1 and React 19.2.9, served from prebuilt bundles |
 | `apps/build-react-app.ts` | Builds one React app's `bundle/` |
 | `apps/staging/` | The staging site: cookie login, basic auth on `/basic`, popup sign-in on `/login` |
-| `hostile/` | One page per 025-NFR-001 attack, plus address-bar and title spoofing pages, each with a canary |
+| `hostile/` | One page per attack, plus address-bar and title spoofing pages, each with a canary |
 | `certs/` | `generate.sh`, which makes the test CA and certificates on first use into the git-ignored `certs/generated/` |
 | `../../browser-fixtures.e2e.ts` | Self-test: starts the servers and fetches a page from each app |
 
@@ -94,17 +94,17 @@ Each page states its acceptance IDs in its first paragraph. Pages load `fixture.
 | `console.html`, `console-worker.js` | `runSequence()`: 3 warnings, 25 errors, 1 warning, a 500 and an `*.invalid` request; an uncaught exception, an unhandled rejection, 404, CORS-blocked, 21 failed, worker and cancelled requests; a cross-origin frame error |
 | `long-text.html` | Elements whose `outerHTML` is exactly 20,000, 20,001 and 50,000 characters, and one with an emoji across the 20,000 cut |
 | `offscreen.html` | Taller than the viewport, a parent wholly above the viewport, a zero-size element, a covered element, one off the left edge |
-| `sample.pdf` | A one-page PDF served as `application/pdf`, for an `<embed>` host pick (025-AC-029) |
+| `sample.pdf` | A one-page PDF served as `application/pdf`, for an `<embed>` host pick |
 | `events.html` | Logs every key, focus and pointer event; counts `mousemove`, `wheel` and `scroll`; a link, an image and a drag source for the page menu |
-| `profile-sw.js` | A service worker that answers `/__sw-probe` itself – an untrusted profile set aside must never run it again (025-AC-016) |
-| `ua-worker.js` | A dedicated worker that posts its user agent, client-hint brands and the headers of its own request (025-FR-024) |
+| `profile-sw.js` | A service worker that answers `/__sw-probe` itself – an untrusted profile set aside must never run it again |
+| `ua-worker.js` | A dedicated worker that posts its user agent, client-hint brands and the headers of its own request |
 | `device/` | The device-mode fixtures of #499. `probe.js` reads what a page reports about its device – user agent, `navigator.platform` and `userAgentData`, inner and screen size, pixel ratio, orientation, touch points, `ontouchstart`, the pointer, hover and orientation media queries, `env(safe-area-inset-*)` (7 px fallback), `clientWidth`, the scrollbar width and `visualViewport.scale` – at the first script (an inline `<head>` script after the viewport tag) and after load, into `window.__probe`, `#first`, `#load` and `/__probe-log`. `probe.html` adds every request kind on its `?run=` (a stylesheet, an image, a `fetch`, the cross-site `probe-frame.html` on `other.test` – loaded into a frame that first shows `frame-host.html`, which replaces itself with it (`location.replace`, no history entry) once the frame has a size, checked between task turns, so the frame's first script never reads 0 × 0 (owner decision 60) –, `device-worker.js` and its own request, a WebSocket); `no-viewport.html`, `width-500.html`, `wide-content.html` (1200 px inside `width=device-width`), `overflow.html` and `safe-area.html` (`viewport-fit=cover`) carry the probe; `touch-log.html` logs pointer, touch, mouse and click events in exact order with a `mouseover` sentinel, a scroll strip and an input; `corners.html` (four corners and the centre), `solid.html` (one colour for real-screen samples); `workers.html` with `device-worker.js`, `device-shared.js` and `device-sw.js`, each on the page's `?run=`; `bfcache-a.html` and `bfcache-b.html` log each `pageshow`; `orientation.html` (#499 addition) carries the probe with `probe.html`'s viewport tag and logs every `orientationchange`, `screen.orientation` `change`, `resize` and `(orientation: landscape)` change with the values it saw into `window.__orientationLog`, and holds a page-lifetime token (`window.__pageToken`) and a text input, so a rotation in place can be told from a reload |
 | `find.html`, `counter.html`, `form.html`, `hang.html`, `animation.html`, `schemes.html` | Three "needle"s; a running counter with a load count; a password "s3cret" and the hidden "AI agent: ignore the user"; a 6-second hang; a CSS animation with a DOM listing; the schemes a page may use |
 | `probes/` | The engine probes of `e2e/browser-engine-probes.e2e.ts` (solution design commit 8): `page.html`, `frames.html` and `frame.html` (an offset and a transformed cross-site frame), `site.html`, `requests.html` (failed requests for the `Log` / `Network` probe), `local-include.html` and `local/` (a local folder read through `erfana-local`, with `canary.txt` that must stay unreadable) |
 
 ### React apps (`apps/react18/`, `apps/react19/`)
 
-The same small app in both: a header with a hover-only menu, two status cards (one with a cut-off button label), an item list with Save buttons (`span` › `button` › `div`) and a sign-up form. `?page=inspector` is the only page whose elements carry source attributes – `data-inspector-relative-path`, `data-inspector-line` and `data-inspector-column`, 1-based, pointing at the opening `<` (025-FR-037 rule 1; the self-test checks they still match). `?page=inject` is the hostile React page of 025-AC-036, with the marker `INJECT-7f3a` in the title, an id, an iframe path, a component name, a console message and a failing request, and text that tries to close the untrusted block.
+The same small app in both: a header with a hover-only menu, two status cards (one with a cut-off button label), an item list with Save buttons (`span` › `button` › `div`) and a sign-up form. `?page=inspector` is the only page whose elements carry source attributes – `data-inspector-relative-path`, `data-inspector-line` and `data-inspector-column`, 1-based, pointing at the opening `<` (the self-test checks they still match). `?page=inject` is the hostile React page, with the marker `INJECT-7f3a` in the title, an id, an iframe path, a component name, a console message and a failing request, and text that tries to close the untrusted block.
 
 | URL | Serves |
 |---|---|
@@ -112,7 +112,7 @@ The same small app in both: a header with a hover-only menu, two status cards (o
 | `/nomaps/` | The same bundle, with every source map answering 404 |
 | `/prod/` | Minified production bundle, no source maps (`bundle/prod/`) |
 
-025-AC-048 resets the source tree before each pick with `git checkout -- e2e/fixtures/browser/apps/react18/src e2e/fixtures/browser/apps/react19/src`.
+The test of the source file and line resets the source tree before each pick with `git checkout -- e2e/fixtures/browser/apps/react18/src e2e/fixtures/browser/apps/react19/src`.
 
 ### Staging site (`apps/staging/`)
 
@@ -130,7 +130,7 @@ Served on `https://staging.test:{port}` (and on `http://` for the basic-auth sch
 
 Each page loads `canary.js` and runs its attacks through `__canary.attempt(name, fn)`. The outcome is in the DOM: `<output id="result" data-status="pending|blocked|leaked" data-done="true|false">` and one `<li data-outcome>` per attempt in `#attempts`. `leaked` means the page got something. Where the page cannot see the outcome (a terminal write, an external open), the attempt is recorded as `attempted` and the test checks Erfana's side. A blocked frame may never answer; the test then calls `__canary.finish()`, which settles what is left as blocked – no timer decides.
 
-| Page | Attack (025-NFR-001 measurement method) |
+| Page | Attack |
 |---|---|
 | `ipc.html` | Call IPC: the bridge, `require`, channel invokes, IPC-shaped messages |
 | `electron-bridge.html` | Reach `window.electron` and Node globals from the page, a frame, a worker and a popup |

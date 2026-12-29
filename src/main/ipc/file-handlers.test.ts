@@ -505,7 +505,7 @@ describe('project confinement for read handlers (issue #70)', () => {
 
   describe('file:getStats', () => {
     it('still serves a path the user picked outside the project', async () => {
-      // Spec #012: the import shortcut stats native-dialog selections, which
+      // The import shortcut stats native-dialog selections, which
       // are out-of-project by definition. Confining this handler would disable
       // its large-file warnings.
       const { writeFileSync } = await import('node:fs')

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The HTML file kind wraps the shipped HTML modules without changing them
- * (spec 024 architecture note 001 § 1, § 3): every answer is the one the
+ * The HTML file kind wraps the shipped HTML modules without changing them:
+ * every answer is the one the
  * HTML module gives directly.
  */
 import { describe, expect, it } from 'vitest'
@@ -35,7 +35,7 @@ function pick(over: Partial<PickedTarget>): PickedTarget {
 }
 
 describe('htmlKind', () => {
-  it('is the shipped HTML: id and extensions; its agent note is the HTML note (024-FR-008, C-02)', () => {
+  it('is the shipped HTML: id and extensions; its agent note is the HTML note (C-02)', () => {
     expect(htmlKind.id).toBe('html')
     expect(htmlKind.extensions).toEqual(['.html', '.htm'])
     expect(htmlKind.agentNote).toBe(HTML_AGENT_NOTE_LINES)
@@ -95,7 +95,7 @@ describe('htmlKind', () => {
     expect(htmlKind.verify(origin, htmlKind.parse(`${PAGE}<p>more</p>`, 0), plan)).toEqual({ ok: false, reason: 'elements' })
   })
 
-  it('024-FR-008 stores a valid selection as anchor.sel and hints its words; drops an invalid one', () => {
+  it('stores a valid selection as anchor.sel and hints its words; drops an invalid one', () => {
     const li = byTag('li', 1)
     const sel = { exact: 'Two', prefix: 'One', suffix: '' }
     const anchor = htmlKind.anchorOf(doc, li, { ...sel, extra: 1 } as typeof sel)

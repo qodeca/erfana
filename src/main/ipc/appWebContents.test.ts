@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The identity set behind every IPC trust gate (spec 025 commit 1,
- * 025-NFR-001).
+ * The identity set behind every IPC trust gate.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -78,7 +77,7 @@ describe('appWebContents', () => {
     expect(isAppWebContents(b)).toBe(true)
   })
 
-  describe('window kinds (spec 025 § 8, S7, A16)', () => {
+  describe('window kinds (S7, A16)', () => {
     it.each(['main', 'screenshotOverlay', 'browserPopup'] as const)('records the kind %s', (kind) => {
       const wc = createFakeWebContents()
       registerAppWebContents(wc, kind)

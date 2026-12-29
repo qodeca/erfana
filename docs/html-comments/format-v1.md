@@ -261,7 +261,7 @@ Erfana shows a file's comments but writes none when: it holds a complete git con
 
 ## In Markdown files
 
-**Locked on 2026-10-30.** The placement rules and the Markdown note to agents in this section passed the Claude Code gate of spec 024: round 2, 11 of 11 samples, each in at least 2 of 3 runs, with Claude Code `2.1.314 (Claude Code)` and model `claude-opus-5-5` – report: [Claude Code gate – Markdown comments](../../specs/spec-t3-024-unified-comments/verification/claude-code-gate.md). A change to the placement rules or to the Markdown note means running the whole gate again; the placement goldens, their lock and the gate's lock of the note text hold them in place until then.
+**Locked on 2026-10-30.** The placement rules and the Markdown note to agents in this section passed the Claude Code gate of spec 024: round 2, 11 of 11 samples, each in at least 2 of 3 runs, with Claude Code `2.1.314 (Claude Code)` and model `claude-opus-5-5` – report: [Claude Code gate – Markdown comments](../../src/shared/markdownComments/__fixtures__/gate/claude-code-gate.md). A change to the placement rules or to the Markdown note means running the whole gate again; the placement goldens, their lock and the gate's lock of the note text hold them in place until then.
 
 Markdown files (`.md`, `.markdown`) use the same `erfana:comment v1` blocks as HTML files: the same grammar, the same `@data` and its optional fields (`anchor.runtime`, `anchor.sel`, `edited`, `resolved`), the same escaping and the same readable lines. Two things differ: the note to agents is the Markdown wording, and every block carries the Markdown target hint (see [The note to agents and hint lines](#the-note-to-agents-and-hint-lines)).
 

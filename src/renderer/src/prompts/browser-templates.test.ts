@@ -12,7 +12,7 @@ import {
 import { MUTATE_DOCUMENT_FOOTER } from './applyFooter'
 import type { PromptVariables } from './types'
 
-/** Template ids from the spec 025 naming contract "Prompt template ids". */
+/** Template ids: the naming contract "Prompt template ids". */
 const BROWSER_TEMPLATE_IDS = ['browser-explain', 'browser-ask', 'browser-change', 'browser-prompt'] as const
 
 const CONTEXT_REF = '@.erfana/browser/captures/20261103-101500Z-0a1b2c3d.md'
@@ -70,7 +70,7 @@ describe('browser prompt templates', () => {
       expect(rendered).toContain(CONTEXT_REF)
     })
 
-    it('025-AC-036 keeps text from non-capture variables out of the rendered prompt', () => {
+    it('keeps text from non-capture variables out of the rendered prompt', () => {
       const marker = 'INJECT-7f3a'
       const rendered = render(id, {
         selectedText: marker,
@@ -91,12 +91,12 @@ describe('browser prompt templates', () => {
     expect(flagged).toEqual([...BROWSER_TEMPLATE_IDS].sort())
   })
 
-  it('025-AC-030 lists exactly Explain, Ask, Change and Prompt, in that order – no "…" (#530 A2)', () => {
+  it('lists exactly Explain, Ask, Change and Prompt, in that order – no "…" (#530 A2)', () => {
     expect(getPromptsForArea('browser').map((p) => p.label)).toEqual(['Explain', 'Ask', 'Change', 'Prompt'])
     expect(getPromptsForArea('browser').map((p) => p.id)).toEqual([...BROWSER_TEMPLATE_IDS])
   })
 
-  it('025-AC-031 needs an instruction for Ask, Change and Prompt but not for Explain', () => {
+  it('needs an instruction for Ask, Change and Prompt but not for Explain', () => {
     expect(getPrompt('browser-explain')?.requiresInput).toBe(false)
     expect(getPrompt('browser-ask')?.requiresInput).toBe(true)
     expect(getPrompt('browser-change')?.requiresInput).toBe(true)
@@ -108,13 +108,13 @@ describe('browser prompt templates', () => {
     expect(rendered).toContain('label cut off')
   })
 
-  it('025-AC-032 browser-change asks the agent to locate and edit the source that renders the element', () => {
+  it('browser-change asks the agent to locate and edit the source that renders the element', () => {
     const rendered = render('browser-change', { contextRef: CONTEXT_REF, screenshotRef: SCREENSHOT_REF, userInput: 'label cut off' })
     expect(rendered).toContain('Locate the source in this project that renders the element')
     expect(rendered).toContain('edit it to make the change above')
   })
 
-  it('025-AC-032 a {{x}} token in the instruction arrives as text', () => {
+  it('a {{x}} token in the instruction arrives as text', () => {
     const rendered = render('browser-prompt', {
       contextRef: CONTEXT_REF,
       screenshotRef: SCREENSHOT_REF,

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments – large-file timing (spec 024 024-NFR-001,
- * 024-AC-024): the Markdown half. HTML's half is the shipped gate F-001 in
+ * Markdown Preview comments – large-file timing: the Markdown half. HTML's half is the shipped gate F-001 in
  * `html-preview-comments.perf.e2e.ts`, which stays as it is.
  *
  * The fixture is the seeded generator of the main-side timing run
@@ -20,11 +19,11 @@
  * the content) never answers from an earlier sample.
  *
  * The numbers are recorded first – an `MD-TIMING {…}` line on stdout, a test
- * annotation and a JSON attachment – then gated where 024-NFR-001 says: P50
+ * annotation and a JSON attachment – then gated: P50
  * and P95 of pins ≤ 500 ms on macOS and Linux; save P50 and P95 ≤ 1,000 ms on
  * macOS, and on Linux P50 ≤ 3,500 ms and P95 ≤ 4,000 ms (measured on the CI
  * runners, owner decision 2026-12-18, #467). Windows records only, and is over
- * budget (verification/known-limits.md).
+ * budget.
  *
  * "Reading comments…" while the list loads is not checked here: the read now
  * runs while the preview renders, and the renderer is busy rendering until the
@@ -50,19 +49,19 @@ import { LARGE_FILE_COMMENTS, largeMarkdown } from '../src/main/services/comment
 const FILE = 'large.md'
 const NAME = 'Reviewer Timing Md24'
 const SAMPLES = 20
-/** 024-NFR-001: P50 and P95 of each measure. */
+/** P50 and P95 of each measure. */
 const PINS_BUDGET_MS = 500
 const SAVE_BUDGET_MS = 1_000
 /**
- * 024-NFR-001 on Linux (owner decision 2026-12-18, #467): the save is two full parses of the 1 MB text – main's
+ * Linux (owner decision 2026-12-18, #467): the save is two full parses of the 1 MB text – main's
  * write check, then the preview's render – so it scales with the CPU. Set from 29 CI Linux runs since 2026-11-15
  * (slowest P50 2,819 / P95 3,179 ms): about 25 % above the slowest, and below twice the typical run (P50 1,929 /
- * P95 2,078 ms), so a 2× slowdown fails. Data: verification/large-file-timing.md § Linux save budget.
+ * P95 2,078 ms), so a 2× slowdown fails.
  */
 const LINUX_SAVE_BUDGET_MS = { p50: 3_500, p95: 4_000 } as const
 const SAVE_BUDGET = process.platform === 'linux' ? LINUX_SAVE_BUDGET_MS : { p50: SAVE_BUDGET_MS, p95: SAVE_BUDGET_MS }
 /**
- * 024-NFR-001 gates macOS and Linux; Windows numbers are recorded, not gated. So are the
+ * The budget gates macOS and Linux; Windows numbers are recorded, not gated. So are the
  * numbers from the macOS VM (`npm run test:e2e:macos-vm` sets ERFANA_E2E_MACOS_VM=1): a
  * virtual machine is not the reference hardware – its save P50 was 1,256 ms against about
  * 780 ms on the host Mac (2026-11-10).
@@ -72,7 +71,7 @@ const GATED = process.platform !== 'win32' && !IN_MACOS_VM
 /**
  * Longest one open or one save may take before the sample is called lost: a
  * guard, not a wait for state. The Windows host reads the file's comments in
- * about 3.5 s main-side (verification/large-file-timing.md).
+ * about 3.5 s main-side.
  */
 const STEP_GUARD_MS = 60_000
 
@@ -121,21 +120,21 @@ function summary(samples: number[], budgetMs: number, budgetP95Ms = budgetMs): S
 
 /** Record the run: stdout (`MD-TIMING {…}`), a test annotation and a JSON attachment. */
 async function record(info: TestInfo, data: Record<string, unknown>): Promise<void> {
-  const line = JSON.stringify({ id: '024-AC-024', kind: 'markdown', platform: process.platform, arch: process.arch, vm: IN_MACOS_VM, gated: GATED, ...data })
+  const line = JSON.stringify({ id: 'markdown-large-file', kind: 'markdown', platform: process.platform, arch: process.arch, vm: IN_MACOS_VM, gated: GATED, ...data })
   console.log(`MD-TIMING ${line}`)
-  info.annotations.push({ type: '024-AC-024', description: line })
+  info.annotations.push({ type: 'markdown-large-file', description: line })
   const file = info.outputPath('markdown-comments-timing.json')
   await fsp.writeFile(file, `${line}\n`, 'utf-8')
   await info.attach('markdown-comments-timing', { path: file, contentType: 'application/json' })
 }
 
-test.describe('Markdown Preview comments – large-file timing (024-NFR-001)', () => {
+test.describe('Markdown Preview comments – large-file timing', () => {
   test.afterEach(async ({ windowWithTestProject }) => {
     await setGlobalSetting(windowWithTestProject, 'comments', { identityNoticeSeen: false })
     await setGlobalSetting(windowWithTestProject, 'markdownPreview', { comments: { enabled: true } })
   })
 
-  test(`024-AC-024 Markdown: ${SAMPLES} samples on 1 MB with ${LARGE_FILE_COMMENTS} comments – pins after preview-rendered and Save to saved comment, P50 and P95 (gated on macOS/Linux)`, async ({
+  test(`Markdown:${SAMPLES} samples on 1 MB with ${LARGE_FILE_COMMENTS} comments – pins after preview-rendered and Save to saved comment, P50 and P95 (gated on macOS/Linux)`, async ({
     windowWithTestProject,
     testProject
   }, testInfo) => {
@@ -197,10 +196,10 @@ test.describe('Markdown Preview comments – large-file timing (024-NFR-001)', (
       openToPins: summary(openToPins, PINS_BUDGET_MS)
     })
     if (GATED) {
-      expect(pinsSummary.p50, '024-NFR-001 pins P50').toBeLessThanOrEqual(PINS_BUDGET_MS)
-      expect(pinsSummary.p95, '024-NFR-001 pins P95').toBeLessThanOrEqual(PINS_BUDGET_MS)
-      expect(saveSummary.p50, '024-NFR-001 save P50').toBeLessThanOrEqual(SAVE_BUDGET.p50)
-      expect(saveSummary.p95, '024-NFR-001 save P95').toBeLessThanOrEqual(SAVE_BUDGET.p95)
+      expect(pinsSummary.p50, 'pins P50').toBeLessThanOrEqual(PINS_BUDGET_MS)
+      expect(pinsSummary.p95, 'pins P95').toBeLessThanOrEqual(PINS_BUDGET_MS)
+      expect(saveSummary.p50, 'save P50').toBeLessThanOrEqual(SAVE_BUDGET.p50)
+      expect(saveSummary.p95, 'save P95').toBeLessThanOrEqual(SAVE_BUDGET.p95)
     }
   })
 })

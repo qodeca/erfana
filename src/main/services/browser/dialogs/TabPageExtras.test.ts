@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * One tab's window open, leave-page prompt and right-click menu, attached
- * together (025-FR-011, 025-FR-057, 025-FR-058).
+ * together.
  */
 import { EventEmitter } from 'node:events'
 import type { WebContents } from 'electron'
@@ -89,7 +89,7 @@ describe('TabPageExtras', () => {
     extras.detach()
   })
 
-  it('025-AC-075 asks to stay on a close by the user, with the page origin; answers reach the right row', () => {
+  it('asks to stay on a close by the user, with the page origin; answers reach the right row', () => {
     const { clock, contents, extras, outlet, strip } = setup()
     extras.closeByUser()
     expect(contents.close).toHaveBeenCalledWith({ waitForBeforeUnload: true })
@@ -139,7 +139,7 @@ describe('TabPageExtras', () => {
     expect(tab.devTools).toHaveBeenLastCalledWith({ x: 621, y: 305 })
   })
 
-  it('025-AC-075 a message box is a row; its answer reaches the page, with the stop choice', () => {
+  it('a message box is a row; its answer reaches the page, with the stop choice', () => {
     const { clock, contents, extras, strip } = setup(false, undefined, undefined, true)
     const asked = [1, 2, 3].map(() => vi.fn())
     for (const callback of asked) {
@@ -219,7 +219,7 @@ describe('TabPageExtras', () => {
     expect(menuActions.writeClipboardText).toHaveBeenCalledWith('https://app.test/a')
   })
 
-  it('S-17 Copy tells the shared menu actions before the page copies, then copies', async () => {
+  it('Copy tells the shared menu actions before the page copies, then copies', async () => {
     const { contents, extras, outlet, menuActions } = setup()
     const order: string[] = []
     const copied = vi.fn(async () => {

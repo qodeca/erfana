@@ -7,7 +7,6 @@
  * keyboard interaction, and Done button behavior.
  *
  * @see Issue #134 - LiteParse frontend UI
- * @see Spec #021 - LiteParse document import
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'

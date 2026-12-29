@@ -42,7 +42,7 @@ describe('commentCopy', () => {
     platform.mac = false
   })
 
-  describe('R-021 M-10 unavailable sentence with each reason – "for this file" (menu matrix § 3)', () => {
+  describe('R-021 unavailable sentence with each reason – "for this file" (menu matrix § 3)', () => {
     it.each(CommentUnavailableReasonSchema.options)('has wording for %s', reason => {
       expect(unavailableTooltip(reason)).toBe(`You can't comment on this file: ${UNAVAILABLE_REASON_TEXT[reason]}.`)
     })
@@ -164,7 +164,7 @@ describe('commentCopy', () => {
     expect(modeTooltip(true)).toBe(modeTooltip(false))
   })
 
-  it('024-AC-007 A-05 A-10: the drawer action and the not-found tag read the Markdown words', () => {
+  it('A-05 A-10: the drawer action and the not-found tag read the Markdown words', () => {
     expect(COPY.showInPreview).toBe('Show in preview')
     expect(DRAWER_COPY.notFound).toBe('Not found')
   })

@@ -30,7 +30,7 @@ describe('wantsSystemBrowser', () => {
   })
 })
 
-describe('openTerminalLink (025-AC-009)', () => {
+describe('openTerminalLink', () => {
   it.each(['http://localhost:4100/', 'https://github.test/qodeca/erfana'])('opens %s in a browser tab on a plain click', async url => {
     const d = deps(true)
     await openTerminalLink(url, click(), d)

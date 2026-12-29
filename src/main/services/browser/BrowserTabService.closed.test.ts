@@ -4,7 +4,7 @@
  * The tab service's commit 18 parts: `tabClosed` goes to the owning window
  * once, whichever way a tab goes; the user's close and Erfana's close
  * (`byUser: false`) differ only in the leave-page prompt; and the keyring
- * notices of the first tab (025-FR-018) are strip rows answered here.
+ * notices of the first tab are strip rows answered here.
  */
 import type { WebContents } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -100,7 +100,7 @@ describe('BrowserTabService tabClosed', () => {
     expect(service.list()).toHaveLength(0)
   })
 
-  it('byUser false closes without asking (S-31)', async () => {
+  it('byUser false closes without asking', async () => {
     const service = make()
     const tabId = await open(service)
     expect(service.close(host.host.id, tabId, false)).toBe(true)
@@ -120,7 +120,7 @@ describe('BrowserTabService tabClosed', () => {
   })
 })
 
-describe('BrowserTabService keyring notices (025-FR-018)', () => {
+describe('BrowserTabService keyring notices', () => {
   it('shows the first tab\'s notices as strip rows and routes their answers', async () => {
     const clock = createManualClock(0)
     const take = vi.fn(async () => ({ weakProtection: true, keyringReset: true }))

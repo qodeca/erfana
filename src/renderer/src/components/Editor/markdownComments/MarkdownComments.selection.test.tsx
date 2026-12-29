@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Selection comments in the Markdown Preview (spec 024 commit 14,
- * 024-FR-004, 024-AC-005): the real preview, host, menu and window, with
+ * Selection comments in the Markdown Preview: the real preview, host, menu and window, with
  * only the bridge mocked. A selection is set on the rendered DOM the way a
  * drag leaves it.
  *
- * Menu-matrix rows covered here (024-AC-035): M-12, M-14, M-16, M-19, M-21 –
+ * Menu-matrix rows covered here: M-12, M-14, M-16, M-19, M-21 –
  * as #530 reshaped them: comments are added in Select mode only, through the
  * Select menu's one "Add comment" (on the selection when there is one); outside
  * the mode a right-click shows the basic menu, Copy and Select all.
@@ -101,7 +100,7 @@ function itemsOf(menu: HTMLElement): string[] {
     .map(el => el.querySelector('.context-menu-label')?.textContent ?? el.textContent ?? '')
 }
 
-describe('Markdown Preview selection comments (024-AC-005)', () => {
+describe('Markdown Preview selection comments', () => {
   let api: FileCommentsMock
   let portalRoot: HTMLDivElement
   let unregister: () => void
@@ -161,7 +160,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(menu.getAttribute('aria-label')).toMatch(/, line \d+$/)
   })
 
-  it('024-AC-005 (a) M-12 #530: in Select mode, three words, their "…" bubble, Add comment saves them as anchor.sel on the paragraph', async () => {
+  it('#530: in Select mode, three words, their "…" bubble, Add comment saves them as anchor.sel on the paragraph', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -180,7 +179,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     })
   })
 
-  it('024-AC-005 (a) M-12: a press outside the selection menu closes it, however soon after it opened', async () => {
+  it('a press outside the selection menu closes it, however soon after it opened', async () => {
     await ready()
     // The clock stands still: the press comes in the same millisecond the menu opened (a fast
     // machine's test click – the macOS run's menu stayed open).
@@ -194,7 +193,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   })
 
-  it('024-AC-005 (b) M-14: in Select mode a drag selects words in a list item instead of opening the menu; the menu offers the comment items first, then the prompts', async () => {
+  it('in Select mode a drag selects words in a list item instead of opening the menu; the menu offers the comment items first, then the prompts', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -212,7 +211,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(saved).toMatchObject({ target: { lineStart: 8, tag: 'li' }, sel: { exact: 'load test' } })
   })
 
-  it('024-AC-005 (c): Add comment from a heading\'s Select menu comments on it, with no words', async () => {
+  it('Add comment from a heading\'s Select menu comments on it, with no words', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -222,7 +221,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(saved).not.toHaveProperty('sel')
   })
 
-  it('024-AC-005 (d): 250 selected characters are cut at 200, and the notice shows outside the quote', async () => {
+  it('250 selected characters are cut at 200, and the notice shows outside the quote', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -235,7 +234,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect([...(saved.sel as { exact: string }).exact].length).toBeLessThanOrEqual(SEL_EXACT_MAX_CHARS)
   })
 
-  it('024-AC-005 (e): with the keyboard only, Comment on specific words chooses words in the field and saves them', async () => {
+  it('with the keyboard only, Comment on specific words chooses words in the field and saves them', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -256,7 +255,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(saved).toMatchObject({ sel: { exact: 'the beta', prefix: 'We ship ', suffix: ' to ten customers by Friday.' } })
   })
 
-  it('024-AC-005 (f) M-19 M-21 #530: a selection in the frontmatter – outside Select mode the basic menu; in it Add comment greyed out with no reason line, and nothing is written', async () => {
+  it('#530: a selection in the frontmatter – outside Select mode the basic menu; in it Add comment greyed out with no reason line, and nothing is written', async () => {
     const user = userEvent.setup()
     await ready()
     const frontmatter = block('.frontmatter-wrapper, .frontmatter-error-wrapper')
@@ -280,7 +279,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(api.save).not.toHaveBeenCalled()
   })
 
-  it('024-AC-005 (g) M-16 #530: in a read-only file Select mode stays off, and a right-click on words shows the basic menu – no comment item', async () => {
+  it('#530: in a read-only file Select mode stays off, and a right-click on words shows the basic menu – no comment item', async () => {
     api.list.mockResolvedValue({ ok: true, file: fileView([], { writable: false, readOnlyReason: 'link' }), placements: [] })
     await ready()
     await waitFor(() => expect(modeTool()).toHaveAttribute('aria-disabled', 'true'))
@@ -293,7 +292,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(api.openDraft).not.toHaveBeenCalled()
   })
 
-  it('024-AC-005 (h): a drag from the end of one paragraph into the next saves on the first, with the cut notice', async () => {
+  it('a drag from the end of one paragraph into the next saves on the first, with the cut notice', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -318,7 +317,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(saved).toMatchObject({ target: { tag: 'ul' } })
   })
 
-  it('024-AC-005 (i): a selection of only spaces is refused as words – the menu is about the block', async () => {
+  it('a selection of only spaces is refused as words – the menu is about the block', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -334,7 +333,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(screen.queryByTestId(TEST_IDS.COMMENT_WORDS)).toBeNull()
   })
 
-  it('024-AC-005: a selection equal to the whole paragraph saves a comment on the paragraph, without anchor.sel', async () => {
+  it('a selection equal to the whole paragraph saves a comment on the paragraph, without anchor.sel', async () => {
     const user = userEvent.setup()
     await ready()
     await user.click(modeTool())
@@ -345,7 +344,7 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
     expect(saved).not.toHaveProperty('sel')
   })
 
-  it('024-AC-005: the words of an open selection comment are marked while they are found; a resolved one is not', async () => {
+  it('the words of an open selection comment are marked while they are found; a resolved one is not', async () => {
     api.list.mockResolvedValue({
       ok: true,
       file: fileView([thread('w1', 6, 'p'), thread('w2', 13, 'p', { status: 'resolved' })]),
@@ -371,11 +370,11 @@ describe('Markdown Preview selection comments (024-AC-005)', () => {
       expect((highlight as FakeHighlight).ranges.map(range => range.toString())).toEqual(['ten customers'])
       expect((highlight as FakeHighlight).priority).toBe(COMMENT_HIGHLIGHT_PRIORITY)
     })
-    // Nothing is added to the rendered content: the mark is paint only (024-FR-024).
+    // Nothing is added to the rendered content: the mark is paint only.
     expect(paragraph().childElementCount).toBe(0)
   })
 
-  it('024-AC-005 #530 UAT 8, 10: no Comment chip over a selection, in or out of Select mode; in it a click on the words keeps them, and their "…" bubble opens the Selection menu, whose Add comment opens the window on them', async () => {
+  it('#530 UAT 8, 10: no Comment chip over a selection, in or out of Select mode; in it a click on the words keeps them, and their "…" bubble opens the Selection menu, whose Add comment opens the window on them', async () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
     vi.spyOn(Range.prototype, 'getClientRects').mockReturnValue([new DOMRect(100, 200, 80, 20)] as unknown as DOMRectList)
     const user = userEvent.setup()

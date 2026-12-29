@@ -99,7 +99,7 @@ describe('PreviewEligibilityService', () => {
     expect(gitignore.isIgnored).not.toHaveBeenCalled()
   })
 
-  // A dot folder is a folder like any other (026-FR-001). Agents write their
+  // A dot folder is a folder like any other. Agents write their
   // reports to git-ignored ones, so git is not asked there.
   it.each(['.claude/report.html', 'docs/.drafts/page.htm', '.page.html'])('previews %s, git-ignored too', async (rel) => {
     gitignore.isIgnored.mockResolvedValue(true)

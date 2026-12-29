@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The lock on the Markdown placement rules and the Markdown agent note (spec
- * 024 024-FR-016, 024-AC-017; architecture note 001 § 6 commit 16).
+ * The lock on the Markdown placement rules and the Markdown agent note.
  *
  * The rules and the note were locked on the day the Claude Code gate passed,
  * and `__fixtures__/markdownFormat.lock.json` records what passed: the note
  * text's SHA-256, a digest of the placement goldens' lock, and the gate round,
  * Claude Code version and model of the report. A later change to the note or
- * to any placement golden fails here – FR-016: "any change to the note or the
+ * to any placement golden fails here: "any change to the note or the
  * placement means a full re-run". Run the gate again (`gate/README.md`), then
  * update this lock together with the report.
  */
@@ -41,22 +40,22 @@ function goldensDigest(files: Readonly<Record<string, string>>): string {
 }
 
 describe('Markdown placement rules and agent note, locked after the Claude Code gate', () => {
-  it('024-AC-017 the Markdown agent note is the note the gate ran: its hash equals the lock and the gate lock', () => {
+  it('the Markdown agent note is the note the gate ran: its hash equals the lock and the gate lock', () => {
     const gateLock = readJson<{ agentNote: string }>(join(FIXTURES, 'gate', 'gate.lock.json'))
     const now = sha256(MARKDOWN_AGENT_NOTE_LINES.join('\n'))
-    // A failure here means the note changed after the gate: run the whole gate again (024-FR-016).
+    // A failure here means the note changed after the gate: run the whole gate again.
     expect(now).toBe(lock.agentNote)
     expect(gateLock.agentNote).toBe(lock.agentNote)
   })
 
-  it('024-AC-017 the placement goldens are the ones locked with the gate: the goldens lock is current', () => {
+  it('the placement goldens are the ones locked with the gate: the goldens lock is current', () => {
     const goldensLock = readJson<{ algorithm: string; files: Record<string, string> }>(join(FIXTURES, 'goldens.lock.json'))
     expect(goldensLock.algorithm).toBe('sha256')
-    // A failure here means a placement golden changed after the gate: run the whole gate again (024-FR-016).
+    // A failure here means a placement golden changed after the gate: run the whole gate again.
     expect(goldensDigest(goldensLock.files)).toBe(lock.goldens)
   })
 
-  it('024-AC-017 the lock names the gate report it rests on, and the report passed with that round, version and model', () => {
+  it('the lock names the gate report it rests on, and the report passed with that round, version and model', () => {
     const report = readFileSync(join(ROOT, lock.gate.report), 'utf8')
     expect(report).toMatch(new RegExp(`^Round ${lock.gate.round}\\.`, 'm'))
     expect(report).toContain(`- Claude Code version: \`${lock.gate.claudeCode}\``)

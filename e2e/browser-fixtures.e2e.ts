@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Self-test of the spec 025 browser fixture servers (e2e/fixtures/browser/).
+ * Self-test of the browser fixture servers (e2e/fixtures/browser/).
  *
  * No Electron app is launched: every request goes from Node straight to
  * 127.0.0.1 with the `*.test` name in the Host header and as the TLS server
- * name, which is what `--host-resolver-rules` does for Chromium. Titles do not
- * start with an acceptance ID on purpose – this checks the fixtures, it covers
- * no criterion (scripts/check-spec025-trace.mjs).
+ * name, which is what `--host-resolver-rules` does for Chromium.
  */
 
 import * as fs from 'node:fs'

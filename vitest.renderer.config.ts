@@ -82,7 +82,7 @@ export default defineConfig({
         'src/renderer/src/components/Comments/CommentMessage.tsx': { lines: 98, functions: 98, branches: 95, statements: 98 },
         // measured 100/100/100/100
         'src/renderer/src/components/Panels/HtmlPreviewPanel/comments/commentLive.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // split from the commentLive.ts above (spec 024 § 8 C22); same floor
+        // split from the commentLive.ts above; same floor
         'src/renderer/src/components/Comments/commentLive.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/renderer/src/components/Comments/CommentToolbarTools.tsx': { lines: 98, functions: 98, branches: 98, statements: 98 },
@@ -118,7 +118,7 @@ export default defineConfig({
         'src/renderer/src/hooks/useCommentDirtyGuard.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/renderer/src/hooks/useUnsavedSourcesFeed.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Built-in browser, renderer side (spec 025, commit 17): the tab lifetime, the
+        // Built-in browser, renderer side (commit 17): the tab lifetime, the
         // page's placement and the keys that route into it. A regression here shows
         // as a page left on screen over the wrong tab or a key acting on the wrong
         // tab. Each floor ~2 points under the value measured when it landed.
@@ -128,7 +128,7 @@ export default defineConfig({
         'src/renderer/src/services/browser/browserTabLifecycle.ts': { lines: 98, functions: 98, branches: 86, statements: 98 },
         // measured 100/100/100/100
         'src/renderer/src/services/browser/browserTabEvents.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Download notices as toasts with Show in folder (025-FR-020). measured 100/100/91.66/100
+        // Download notices as toasts with Show in folder. measured 100/100/91.66/100
         'src/renderer/src/services/browser/browserDownloadNotices.ts': { lines: 98, functions: 98, branches: 89, statements: 98 },
         // measured 100/100/100/100
         'src/renderer/src/utils/openBrowserTab.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
@@ -142,7 +142,7 @@ export default defineConfig({
         'src/renderer/src/components/Panels/BrowserPanel/useBrowserKeys.ts': { lines: 98, functions: 98, branches: 92, statements: 96 },
         // measured 100/100/95/100
         'src/renderer/src/components/Panels/BrowserPanel/useBrowserPageFocus.ts': { lines: 98, functions: 98, branches: 93, statements: 98 },
-        // Built-in browser, renderer side (spec 025, commit 18): the strip rows and their
+        // Built-in browser, renderer side (commit 18): the strip rows and their
         // input guard, the Erfana pages' words, the menus and the data actions. A
         // regression here shows as an answer sent inside the guard, a wrong sentence on
         // an error page, or a menu acting on the wrong item. Each floor ~2 points under
@@ -163,7 +163,7 @@ export default defineConfig({
         'src/renderer/src/components/Panels/BrowserPanel/browserDataActions.ts': { lines: 98, functions: 98, branches: 89, statements: 98 },
         // measured 100/100/88/100
         'src/renderer/src/browserPopup/PopupStrip.tsx': { lines: 98, functions: 98, branches: 86, statements: 98 },
-        // Built-in browser, renderer side (spec 025, commit 19): pick and send – the pick
+        // Built-in browser, renderer side (commit 19): pick and send – the pick
         // row's words, the panel's placement, the suggestions' rows, the send, the
         // target and its re-ask, the still image and the pick state. A regression
         // here shows as a send to the wrong terminal, a guard banner that never
@@ -189,8 +189,8 @@ export default defineConfig({
         'src/renderer/src/stores/useBrowserPickStore.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/renderer/src/stores/useBrowserStillStore.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Built-in browser commit 20 (spec 025, 025-FR-009, 025-FR-010, S-17,
-        // 025-FR-023): terminal links, the paste and drop guard, opening a
+        // Built-in browser, ways in and out:
+        // terminal links, the paste and drop guard, opening a
         // tab at an address or file, the width preset menu and Forget's
         // dialog. Pinned ~2 points under the value measured when they landed
         // (2026-11-03), never above 98.
@@ -224,7 +224,7 @@ export default defineConfig({
         '**/__test__/**',
         '**/__test-helpers__/**',
         '**/__fixtures__/**',
-        // Spec 024 shared test suites and test-only file kinds (overlay.suite.ts, the .txt preview).
+        // Shared test suites and test-only file kinds (overlay.suite.ts, the .txt preview).
         '**/__conformance__/**',
         '**/__test-utils__/**',
         '**/test-utils/**',

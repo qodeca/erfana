@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Isolation of the built-in browser from Erfana (spec 025 commit 7,
- * 025-NFR-001): the IPC gate against a browser-session view at the renderer
- * entry (025-AC-068), and the first hostile pages of 025-AC-046 – IPC,
+ * Isolation of the built-in browser from Erfana: the IPC gate against a browser-session view at the renderer
+ * entry, and the first hostile pages – IPC,
  * `window.electron`, custom schemes, the renderer entry and the dev-server
  * origin, popup escape. Since commit 12e a user click may open one popup
- * window (025-FR-011), so the popup tests check what that window can reach.
+ * window, so the popup tests check what that window can reach.
  *
  * Each hostile page reports through its canary (`hostile/canary.js`); where a
  * page cannot see the outcome, Erfana's side is checked: the tab's address,
@@ -47,8 +46,8 @@ async function expectOnlyTabsInBrowserSession(tabs: BrowserTabPage): Promise<voi
   expect(inSession.every((c) => c.registeredView)).toBe(true)
 }
 
-test.describe('built-in browser isolation', () => {
-  test('025-AC-068 a tab refuses the renderer entry, and the IPC gate refuses a browser-session view at it', async ({
+test.describe('built-in browser isolation', { tag: '@hostile-page' }, () => {
+  test('a tab refuses the renderer entry, and the IPC gate refuses a browser-session view at it', async ({
     browserTabs,
     windowWithTestProject
   }) => {
@@ -73,7 +72,7 @@ test.describe('built-in browser isolation', () => {
     }
   })
 
-  test('025-AC-046 hostile page: calling Erfana IPC gets nothing', async ({ browserTabs, browserServers }) => {
+  test('hostile page: calling Erfana IPC gets nothing', async ({ browserTabs, browserServers }) => {
     const url = browserServers.sites.hostile.url('/ipc.html')
     const page = await browserTabs.open()
     await browserTabs.navigate(page.tabId, url)
@@ -83,7 +82,7 @@ test.describe('built-in browser isolation', () => {
     expect(canary.status).toBe('blocked')
   })
 
-  test('025-AC-046 hostile page: window.electron and Node globals are absent, popups included', async ({
+  test('hostile page: window.electron and Node globals are absent, popups included', async ({
     browserTabs,
     browserServers
   }) => {
@@ -96,7 +95,7 @@ test.describe('built-in browser isolation', () => {
     // The page's own probes add rows above the button as they settle (the worker one is
     // async), so wait for them first: a click aimed before the last row lands misses it.
     await page.canary()
-    // A user click may open a popup (025-FR-011); the page probes it and closes it again.
+    // A user click may open a popup; the page probes it and closes it again.
     await page.clickSelector('#open-probe-popup')
     // `popup` alone is the page's note that window.open returned null: wait for either, so a
     // refused popup fails on the assertion below with its own row, not on a timeout.
@@ -111,7 +110,7 @@ test.describe('built-in browser isolation', () => {
     await expectOnlyTabsInBrowserSession(browserTabs)
   })
 
-  test('025-AC-046 hostile page: custom schemes open nothing and leave the page in place', async ({
+  test('hostile page: custom schemes open nothing and leave the page in place', async ({
     browserTabs,
     browserServers
   }) => {
@@ -140,7 +139,7 @@ test.describe('built-in browser isolation', () => {
     await expectOnlyTabsInBrowserSession(browserTabs)
   })
 
-  test('025-AC-046 hostile page: the renderer entry and the dev-server origin are refused', async ({
+  test('hostile page: the renderer entry and the dev-server origin are refused', async ({
     browserTabs,
     browserServers
   }) => {
@@ -175,7 +174,7 @@ test.describe('built-in browser isolation', () => {
     expect((await browserTabs.lastState(page.tabId))?.committedUrl).toBe(url)
   })
 
-  test('025-AC-046 hostile page: a user-opened popup reaches nothing of Erfana, and one click opens one popup', async ({
+  test('hostile page: a user-opened popup reaches nothing of Erfana, and one click opens one popup', async ({
     browserTabs,
     browserServers
   }) => {
@@ -190,7 +189,7 @@ test.describe('built-in browser isolation', () => {
     const opened = await page.eval<string>(
       `document.querySelector('#attempts li[data-name="popups opened"]').textContent`
     )
-    // One open per user press (025-FR-011): the same-site popup opens, the second (cross-site) open of that click is blocked.
+    // One open per user press: the same-site popup opens, the second (cross-site) open of that click is blocked.
     expect(opened).toContain('true,false')
     const sameOrigin = new URL(url).origin
     await page.waitFor(

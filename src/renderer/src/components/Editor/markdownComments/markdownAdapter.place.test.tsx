@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Markdown picker names a block as main does (comments-v2 C-03; spec 024
- * 024-FR-007): the adapter reads a row's, a cell's and a diagram's place from
+ * The Markdown picker names a block as main does (comments-v2 C-03): the adapter reads a row's, a cell's and a diagram's place from
  * the real preview's table and Mermaid wrapper, and every target's place is
  * the one main's index gives the target it locates – so the picker, the menu,
  * the icons and the window say one noun for one block.
@@ -51,14 +50,14 @@ function renderPreview(text: string) {
   return createMarkdownAdapter({ root: () => root, text: () => text })
 }
 
-describe('024-AC-008 C-03 the Markdown picker names rows, cells and diagrams as main does', () => {
+describe('C-03 the Markdown picker names rows, cells and diagrams as main does', () => {
   beforeEach(() => {
     resetStores()
     installApi()
     setSettings()
   })
 
-  it('024-AC-008 C-03 every target\'s place is the place main gives the target it locates', () => {
+  it('C-03 every target\'s place is the place main gives the target it locates', () => {
     const adapter = renderPreview(DOC)
     const index = indexMarkdown(DOC, 0)
     for (const el of adapter.targetsInOrder()) {
@@ -68,7 +67,7 @@ describe('024-AC-008 C-03 the Markdown picker names rows, cells and diagrams as 
     }
   })
 
-  it('024-AC-008 C-03 says "header row", "row 2", "row 2, column 3", "header row, column 1", "diagram" and "code block"', () => {
+  it('C-03 says "header row", "row 2", "row 2, column 3", "header row, column 1", "diagram" and "code block"', () => {
     const adapter = renderPreview(DOC)
     const nouns = adapter.targetsInOrder().map(el => targetNounOf(adapter, el))
     expect(nouns).toEqual([

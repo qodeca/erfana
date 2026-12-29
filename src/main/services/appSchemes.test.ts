@@ -22,7 +22,7 @@ function registeredEntries(): Entry[] {
   return registerSchemesAsPrivileged.mock.calls[0][0] as Entry[]
 }
 
-describe('registerAppSchemes (spec 025 ADR 0012 decision 2)', () => {
+describe('registerAppSchemes (ADR 0012 decision 2)', () => {
   beforeEach(() => {
     registerSchemesAsPrivileged.mockClear()
   })

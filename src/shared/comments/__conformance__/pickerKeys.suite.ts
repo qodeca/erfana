@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * One key table, both previews (plan step 6; K-4, K-12, K-25, K-6, K-10, K-11,
- * I-17, K-8, K-26, I-25; differences table A-15, 024-NFR-006, 024-AC-029).
+ * I-17, K-8, K-26, I-25; differences table A-15).
  *
  * {@link runPickerKeySuite} presses the picker's keys in the page, and
  * {@link runPanelKeySuite} the panel's keys around it. Neither uses a mouse:
@@ -101,7 +101,7 @@ const NOT_PICKER_KEYS: ReadonlyArray<readonly [string, PickerKeyPress]> = [
  * @param makeDriver - A fresh driver, comment mode off. Called once per test.
  */
 export function runPickerKeySuite(name: string, makeDriver: () => OverlayDriver | Promise<OverlayDriver>): void {
-  const title = `024-AC-029 (${name}) `
+  const title = `(${name}) `
 
   describe(`the picker's keys – ${name}`, () => {
     let d: OverlayDriver
@@ -368,7 +368,7 @@ const CHROME: readonly ModeLeavePlace[] = ['toggle', 'drawer', 'group']
  * @param makeDriver - A fresh driver on a laid-out panel, comment mode off. Called once per test.
  */
 export function runPanelKeySuite(name: string, makeDriver: () => PanelKeyDriver | Promise<PanelKeyDriver>): void {
-  const title = `024-AC-029 (${name}) `
+  const title = `(${name}) `
 
   describe(`the panel's keys – ${name}`, () => {
     let d: PanelKeyDriver

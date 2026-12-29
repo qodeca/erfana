@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The size data of the Markdown corpus that sets the Markdown limits (spec
- * 024 024-NFR-008: "about 10 times its 99th percentile, and never less than
- * 2 MB"; architecture note 001 § 8 C19). Measured independently of
+ * The size data of the Markdown corpus that sets the Markdown limits. Measured independently of
  * `markdownLimits.ts`:
  *
  * - bytes and lines (CR, LF and CRLF each end one);
@@ -94,7 +92,7 @@ const MEASURES: ReadonlyArray<readonly [keyof MarkdownSize, string, number]> = [
   ['emphasisNesting', 'Emphasis nesting', limits.MARKDOWN_COMMENT_MAX_EMPHASIS_NESTING]
 ]
 
-/** 2 MB, the floor 024-NFR-008 sets for the size limit. */
+/** 2 MB, the floor of the size limit. */
 const MIN_BYTES = 2 * 1024 * 1024
 
 /** The limits table: P50, P99, max, 10 × P99 and the limit in force, per measure. */

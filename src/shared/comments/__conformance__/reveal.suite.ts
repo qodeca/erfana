@@ -22,7 +22,7 @@ export function runRevealSuite(name: string, makeDriver: () => RevealDriver | Pr
       await d.dispose()
     })
 
-    it(`024-AC-001 (${name}) REV-01 a target in view scrolls in and flashes, and the flash goes by itself`, async () => {
+    it(`(${name}) REV-01 a target in view scrolls in and flashes, and the flash goes by itself`, async () => {
       await d.show('plain')
       expect(d.scrolledTo()).toBe('plain')
       expect(d.flashed()).toBe('plain')
@@ -30,7 +30,7 @@ export function runRevealSuite(name: string, makeDriver: () => RevealDriver | Pr
       expect(d.flashed()).toBeNull()
     })
 
-    it(`024-AC-001 (${name}) REV-02 a target in a closed section: the section opens, then the scroll and the flash`, async () => {
+    it(`(${name}) REV-02 a target in a closed section: the section opens, then the scroll and the flash`, async () => {
       expect(d.sectionOpen()).toBe(false)
       await d.show('folded')
       expect(d.sectionOpen()).toBe(true)
@@ -38,7 +38,7 @@ export function runRevealSuite(name: string, makeDriver: () => RevealDriver | Pr
       expect(d.flashed()).toBe('folded')
     })
 
-    it(`024-AC-001 (${name}) REV-03 a target that cannot show gets no flash`, async () => {
+    it(`(${name}) REV-03 a target that cannot show gets no flash`, async () => {
       await d.show('hidden')
       expect(d.flashed()).toBeNull()
     })

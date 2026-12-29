@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The format document covers both file types (spec 024 024-FR-011,
- * 024-AC-012; design `markdown-format.md`; architecture note 001 § 6
+ * The format document covers both file types (design `markdown-format.md`; architecture note 001 § 6
  * commit 16).
  *
- * Each part FR-011 names is read out of `docs/html-comments/format-v1.md`
+ * Each part of the format is read out of `docs/html-comments/format-v1.md`
  * and checked against what the code writes, not against a second copy of
  * the words: the `target:` lines of the Markdown `@data` table against the
  * locked placement goldens, the Markdown limits against `markdownLimits.ts`,
  * the slot count against the save's cap, the lock line against the gate
  * lock. The example blocks are checked byte for byte by
- * `spec024.golden.test.ts`.
+ * `formatAdditions.golden.test.ts`.
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -77,8 +76,8 @@ function goldenTargetLine(name: string): string {
 
 const MARKDOWN = section(DOC, '## In Markdown files')
 
-describe('024-AC-012 the format document covers HTML and Markdown files', () => {
-  it('024-AC-012 is titled for both file types and has the section "In Markdown files" with every part', () => {
+describe('the format document covers HTML and Markdown files', () => {
+  it('is titled for both file types and has the section "In Markdown files" with every part', () => {
     expect(DOC.split('\n', 1)[0]).toBe('# Erfana comments – format v1 (HTML and Markdown)')
     for (const part of [
       '### For coding agents, in Markdown',
@@ -95,7 +94,7 @@ describe('024-AC-012 the format document covers HTML and Markdown files', () => 
     }
   })
 
-  it('024-AC-012 describes every optional field, and says Markdown blocks keep them', () => {
+  it('describes every optional field, and says Markdown blocks keep them', () => {
     const data = section(DOC, '## `@data` – the single source of truth')
     for (const field of ['"id"?', '"cls"?', '"quote"?', '"runtime"?', '"sel"?', '"hash"?', '"edited"?', '"resolved"?']) {
       expect(data, field).toContain(field)
@@ -120,13 +119,13 @@ describe('024-AC-012 the format document covers HTML and Markdown files', () => 
     ['Image (alone in its paragraph)', 'g-m18-image'],
     ['Divider', 'g-m20-divider'],
     ['HTML block', 'g-m21-html-block']
-  ])('024-AC-012 the Markdown @data table row "%s" shows the target: line its locked golden %s writes', (kind, golden) => {
+  ])('the Markdown @data table row "%s" shows the target: line its locked golden %s writes', (kind, golden) => {
     const row = rowNamed(tableRows(section(MARKDOWN, '### The Markdown `@data` table')), kind)
     expect(row).toHaveLength(6)
     expect(unquote(row[5])).toBe(goldenTargetLine(golden))
   })
 
-  it('024-AC-012 the Markdown @data table lists every commentable kind, words and frontmatter', () => {
+  it('the Markdown @data table lists every commentable kind, words and frontmatter', () => {
     const kinds = tableRows(section(MARKDOWN, '### The Markdown `@data` table')).map(row => row[0])
     for (const kind of ['Whole list', 'Diagram (Mermaid fence)', 'Any of the above, on selected words', 'Frontmatter']) {
       expect(kinds, kind).toContain(kind)
@@ -135,7 +134,7 @@ describe('024-AC-012 the format document covers HTML and Markdown files', () => 
     expect(MARKDOWN).toContain('"snapshotSource": "page"')
   })
 
-  it('024-AC-012 states the placement rules: one line-start shape, the slot carrier, a slot per kind, preconditions, other tools, regions and the render check', () => {
+  it('states the placement rules: one line-start shape, the slot carrier, a slot per kind, preconditions, other tools, regions and the render check', () => {
     const rules = section(MARKDOWN, '### Where a block goes')
     expect(rules).toContain('**One insert shape, `line-start`.** An add inserts exactly `indent + block + eol` at a line start')
     expect(rules).toContain('never a tab, never 4 or more columns past the container column')
@@ -158,7 +157,7 @@ describe('024-AC-012 the format document covers HTML and Markdown files', () => 
     expect(rules).toContain('a Markdown comment needs a text (quote) match')
   })
 
-  it('024-AC-012 shows the Markdown agent note as Erfana writes it, and the Markdown section says what it asks', () => {
+  it('shows the Markdown agent note as Erfana writes it, and the Markdown section says what it asks', () => {
     const note = section(DOC, '## The note to agents and hint lines')
     const shown = MARKDOWN_AGENT_NOTE_LINES.map((line, i) => (i === 0 ? line : `  ${line}`)).join('\n')
     expect(note).toContain('In a Markdown file:\n\n```text\n' + shown + '\n```')
@@ -166,11 +165,11 @@ describe('024-AC-012 the format document covers HTML and Markdown files', () => 
     expect(MARKDOWN_AGENT_NOTE_LINES[0]).toContain('Change the Markdown after this block (in a list, the next item)')
     expect(agents).toContain('`Change the Markdown after this block (in a list, the next item)`')
     expect(agents).toContain('target in Markdown (when commented):')
-    // FR-011: an agent checks anchor.sel when the words hint is missing.
+    // an agent checks anchor.sel when the words hint is missing.
     expect(agents).toContain('When it is missing, check `anchor.sel` in `@data`')
   })
 
-  it('024-AC-012 the Markdown limits table holds the limits the Markdown kind enforces', () => {
+  it('the Markdown limits table holds the limits the Markdown kind enforces', () => {
     const rows = tableRows(section(MARKDOWN, '### Markdown limits'))
     const n = (value: number): string => value.toLocaleString('en-US')
     const expected: ReadonlyArray<readonly [string, string]> = [
@@ -188,7 +187,7 @@ describe('024-AC-012 the format document covers HTML and Markdown files', () => 
     for (const [label, value] of expected) expect(rowNamed(rows, label)[1], label).toContain(value)
   })
 
-  it('024-AC-012 states per file type which file rules apply: the charset prescan is HTML-only; size limits, links and conflict hunks apply to both', () => {
+  it('states per file type which file rules apply: the charset prescan is HTML-only; size limits, links and conflict hunks apply to both', () => {
     const rows = tableRows(section(MARKDOWN, '### File rules per file type'))
     const both = (row: string[]): [string, string] => [row[1], row[2]]
     const startsWith = (prefix: string): string[] => {
@@ -203,13 +202,13 @@ describe('024-AC-012 the format document covers HTML and Markdown files', () => 
     expect(section(MARKDOWN, '### Read-only Markdown files')).toContain('`--!>` included')
   })
 
-  it('024-AC-012 lists the comment before a first heading as a known difference for tools that read the first line', () => {
+  it('lists the comment before a first heading as a known difference for tools that read the first line', () => {
     const known = section(MARKDOWN, '### Known difference')
     expect(known).toContain('usually its first heading')
     expect(known).toContain("reads a Markdown file's first line as its title")
   })
 
-  it('024-AC-012 the rules are marked locked on the lock date, naming the gate report, its round, Claude Code version and model', () => {
+  it('the rules are marked locked on the lock date, naming the gate report, its round, Claude Code version and model', () => {
     const lock = JSON.parse(readFileSync(join(MD_FIXTURES, 'markdownFormat.lock.json'), 'utf8')) as {
       lockedOn: string
       gate: { report: string; round: number; claudeCode: string; model: string }
@@ -222,7 +221,7 @@ describe('024-AC-012 the format document covers HTML and Markdown files', () => 
     expect(first).toContain(`(../../${lock.gate.report})`)
   })
 
-  it('024-AC-012 every Markdown example in the section is a locked placement golden, and there is more than one', () => {
+  it('every Markdown example in the section is a locked placement golden, and there is more than one', () => {
     const examples = [...MARKDOWN.matchAll(/^```markdown\n([\s\S]*?)^```/gm)].map(match => match[1])
     expect(examples.length).toBeGreaterThanOrEqual(2)
     const goldens = readdirSync(GOLDENS).map(file => {

@@ -81,7 +81,7 @@ export default defineConfig({
       testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],
     },
     {
-      // Timing gates (`*.timing.e2e.ts`, e.g. 024-NFR-001): they assert a P95
+      // Timing gates (`*.timing.e2e.ts`): they assert a P95
       // budget, so they run alone, after the functional suite, with no second
       // Electron app sharing the CPU (owner decision 2026-11-04: in the full
       // run the save P95 missed 1000 ms by 1 ms, while it is ~780 ms alone).
@@ -109,15 +109,12 @@ export default defineConfig({
       workers: 1,
     },
     {
-      // The built-in browser's hostile-page suite (spec 025, 025-NFR-001,
-      // 025-AC-046, 025-AC-068): what the `Browser isolation` CI job runs
-      // (browser-isolation.yml). A subset of the `electron` project, so a bare
-      // `playwright test` runs these twice – every script names its project.
-      // Files and titles together pick the suite: every test of
-      // browser-tab-isolation.e2e.ts carries 025-AC-046 or 025-AC-068, every
-      // test of browser-hostile-pages.e2e.ts and browser-hostile-terminal.e2e.ts
-      // carries 025-AC-046 or "hostile", and browser-local-files.e2e.ts adds
-      // its hostile local folder test.
+      // The built-in browser's hostile-page suite: what the `Browser isolation`
+      // CI job runs (browser-isolation.yml). A subset of the `electron` project,
+      // so a bare `playwright test` runs these twice – every script names its
+      // project. The `@hostile-page` tag picks the suite, never a title, so a
+      // reworded title cannot drop a test: it sits on every describe of the first
+      // three files and on the hostile local folder test of the fourth.
       // Retries 0, also on CI: a hostile page that gets through once and not
       // on the retry is an attack that worked, not a flake.
       // Run: npm run test:e2e:browser-isolation
@@ -128,7 +125,7 @@ export default defineConfig({
         '**/browser-hostile-terminal.e2e.ts',
         '**/browser-local-files.e2e.ts'
       ],
-      grep: /025-AC-046|025-AC-068|hostile/,
+      grep: /@hostile-page/,
       retries: 0,
     },
     {
@@ -173,7 +170,7 @@ export default defineConfig({
       // electron project ignores the same files (`**/visual-regression*`).
       name: 'visual',
       testMatch: '**/visual-regression*.e2e.ts',
-      retries: 0, // Visual diffs must be investigated, not retried (spec 019-FR-003)
+      retries: 0, // Visual diffs must be investigated, not retried
       snapshotDir: './e2e/screenshots',
       snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}',
       expect: {

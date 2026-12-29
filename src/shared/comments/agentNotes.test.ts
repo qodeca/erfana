@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The agent note of each file kind (spec 024, 024-FR-008, 024-AC-009;
- * comments-v2 § C-02). The required wording is written out here, not taken
+ * The agent note of each file kind (comments-v2 § C-02). The required wording is written out here, not taken
  * from `agentNotes.ts`, so a change to a note cannot quietly drop a rule.
  *
  * The notes checked are every kind's note this version has: the HTML kind's
  * (registered in main's `commentFileKinds.ts`) and the Markdown note, whose
- * kind is registered with the Markdown kind (spec 024 commit 12).
+ * kind is registered with the Markdown kind.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,7 +21,7 @@ const NOTES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['markdown', MARKDOWN_AGENT_NOTE_LINES]
 ]
 
-/** What every note must say (024-FR-008), as whole phrases. */
+/** What every note must say, as whole phrases. */
 const REQUIRED = [
   'If the target already does what the comment asks, leave it.',
   'To resolve or reply, do not edit the block; tell the user to resolve it in Erfana.',
@@ -34,14 +33,14 @@ const REQUIRED = [
 
 const total = (note: readonly string[]): number => note.join('\n').length
 
-describe('agent notes per kind (024-AC-009)', () => {
-  it.each(NOTES)('024-AC-009 the %s note holds every required sentence and the full format-document link', (_, note) => {
+describe('agent notes per kind', () => {
+  it.each(NOTES)('the %s note holds every required sentence and the full format-document link', (_, note) => {
     const text = note.join(' ')
     for (const phrase of REQUIRED) expect(text, phrase).toContain(phrase)
     expect(text).toContain(FORMAT_DOC_URL)
   })
 
-  it.each(NOTES)('024-AC-009 the %s note starts "note to agents:", is ASCII, holds no -- and passes registration', (_, note) => {
+  it.each(NOTES)('the %s note starts "note to agents:", is ASCII, holds no -- and passes registration', (_, note) => {
     expect(note[0].startsWith('note to agents:')).toBe(true)
     for (const line of note) {
       expect(line).toMatch(/^[\x20-\x7e]+$/)
@@ -52,11 +51,11 @@ describe('agent notes per kind (024-AC-009)', () => {
     expect(agentNoteProblem(note)).toBeUndefined()
   })
 
-  it('024-AC-009 the Markdown note is no longer than the HTML note', () => {
+  it('the Markdown note is no longer than the HTML note', () => {
     expect(total(MARKDOWN_AGENT_NOTE_LINES)).toBeLessThanOrEqual(total(HTML_AGENT_NOTE_LINES))
   })
 
-  it('024-FR-008 the link names one release-independent address: main, the branch of released code', () => {
+  it('the link names one release-independent address: main, the branch of released code', () => {
     expect(FORMAT_DOC_URL).toBe('https://github.com/qodeca/erfana/blob/main/docs/html-comments/format-v1.md')
   })
 

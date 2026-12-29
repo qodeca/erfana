@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * HTTP sign-in of a tab (025-FR-022, S-16): the sign-in box on the strip,
+ * HTTP sign-in of a tab: the sign-in box on the strip,
  * auto-send rules per scheme and address class, Remember only after the
  * site accepted, refusals, cancel, frames, focus, and what is not ours.
  */
@@ -109,7 +109,7 @@ function answer(value: 'signIn' | 'cancel', fields?: StripFields): string {
 }
 
 describe('TabAuth', () => {
-  it('025-AC-022 shows the box naming the host, focused after a user-started navigation, and signs in', async () => {
+  it('shows the box naming the host, focused after a user-started navigation, and signs in', async () => {
     auth.mainNavigation(BASIC)
     pendingUser = true
     const result = await login(BASIC)
@@ -126,13 +126,13 @@ describe('TabAuth', () => {
     expect(result.calls).toEqual([['staging', 'typed']])
   })
 
-  it('025-AC-022 a challenge the page caused shows the box without taking focus', async () => {
+  it('a challenge the page caused shows the box without taking focus', async () => {
     pendingUser = true
     await login('https://staging.test/basic/api', { navigation: false })
     expect(shownRow().takesFocus).toBe(false)
   })
 
-  it('025-AC-022 Remember saves only once the site accepted the sign-in', async () => {
+  it('Remember saves only once the site accepted the sign-in', async () => {
     auth.mainNavigation(BASIC)
     await login(BASIC)
     answer('signIn', { username: 'staging', password: 'right', remember: true })
@@ -142,7 +142,7 @@ describe('TabAuth', () => {
     expect(await store.get(KEY)).toEqual({ username: 'staging', password: 'right' })
   })
 
-  it('025-AC-022 a wrong password with Remember ticked saves nothing, and the box returns with an error line', async () => {
+  it('a wrong password with Remember ticked saves nothing, and the box returns with an error line', async () => {
     auth.mainNavigation(BASIC)
     await login(BASIC)
     answer('signIn', { username: 'staging', password: 'wrong', remember: true })
@@ -155,7 +155,7 @@ describe('TabAuth', () => {
     expect(await store.get(KEY)).toBeUndefined()
   })
 
-  it('025-AC-022 a 401 or a failed request after Remember saves nothing', async () => {
+  it('a 401 or a failed request after Remember saves nothing', async () => {
     auth.mainNavigation(BASIC)
     await login(BASIC)
     answer('signIn', { username: 'staging', password: 'x', remember: true })
@@ -168,14 +168,14 @@ describe('TabAuth', () => {
     expect(store.size()).toBe(0)
   })
 
-  it('025-AC-022 Cancel cancels the challenge and saves nothing', async () => {
+  it('Cancel cancels the challenge and saves nothing', async () => {
     const result = await login(BASIC)
     answer('cancel')
     expect(result.calls).toEqual([[undefined, undefined]])
     expect(store.size()).toBe(0)
   })
 
-  it('025-AC-022 sends a saved https sign-in without a box, and shows the saved-error box when it is refused', async () => {
+  it('sends a saved https sign-in without a box, and shows the saved-error box when it is refused', async () => {
     await store.set(KEY, SAVED)
     const first = await login(BASIC)
     expect(first.calls).toEqual([['staging', 'saved-pass']])
@@ -184,7 +184,7 @@ describe('TabAuth', () => {
     expect(shownRow().signIn).toMatchObject({ username: 'staging', savedPassword: false, rejected: 'saved' })
   })
 
-  it('025-AC-022 sends a saved http sign-in to localhost without a box, but not on another port or realm', async () => {
+  it('sends a saved http sign-in to localhost without a box, but not on another port or realm', async () => {
     const local: CredentialKey = { scheme: 'http', host: 'localhost', port: 4000, realm: 'Staging' }
     await store.set(local, SAVED)
     topUrl = 'http://localhost:4000/'
@@ -196,7 +196,7 @@ describe('TabAuth', () => {
     expect((await login('http://localhost:4000/basic', { challenge: { ...challenge, realm: 'Other' } })).calls).toEqual([])
   })
 
-  it('025-AC-022 opens the box pre-filled with the warning for a saved sign-in to a remote http host', async () => {
+  it('opens the box pre-filled with the warning for a saved sign-in to a remote http host', async () => {
     const remote: CredentialKey = { scheme: 'http', host: 'staging.test', port: 80, realm: 'Staging' }
     await store.set(remote, SAVED)
     topUrl = 'http://staging.test/'
@@ -209,14 +209,14 @@ describe('TabAuth', () => {
     expect(result.calls).toEqual([['staging', 'saved-pass']])
   })
 
-  it('025-AC-022 a credential saved over https is not offered for http on the same host', async () => {
+  it('a credential saved over https is not offered for http on the same host', async () => {
     await store.set({ ...KEY, port: 80 }, SAVED)
     topUrl = 'http://staging.test/'
     await login('http://staging.test/basic', { challenge: { port: 80 } })
     expect(shownRow().signIn).toMatchObject({ username: '', savedPassword: false, insecure: true })
   })
 
-  it('S-16 does not send a saved local sign-in when the top-level page is public', async () => {
+  it('does not send a saved local sign-in when the top-level page is public', async () => {
     await store.set({ scheme: 'http', host: '192.168.1.5', port: 80, realm: 'Staging' }, SAVED)
     topUrl = 'https://public.example/'
     const result = await login('http://192.168.1.5/x', { challenge: { host: '192.168.1.5', port: 80 }, navigation: false })
@@ -224,7 +224,7 @@ describe('TabAuth', () => {
     expect(shownRow().signIn).toMatchObject({ savedPassword: true, insecure: false })
   })
 
-  it('025-AC-022 a challenge from a cross-origin frame names the frame host first', async () => {
+  it('a challenge from a cross-origin frame names the frame host first', async () => {
     topUrl = 'https://app.test/'
     auth.mainNavigation('https://app.test/')
     await login('https://frame.test/basic', { challenge: { host: 'frame.test' } })
@@ -235,7 +235,7 @@ describe('TabAuth', () => {
     })
   })
 
-  it('025-AC-022 on Linux basic_text Remember is not offered, and a ticked box saves nothing', async () => {
+  it('on Linux basic_text Remember is not offered, and a ticked box saves nothing', async () => {
     await setup('session')
     auth.mainNavigation(BASIC)
     await login(BASIC)

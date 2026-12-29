@@ -12,7 +12,7 @@ interface HoverMenuProps {
   items: MenuItem[]
 }
 
-/** Opens on hover only – there is no click or keyboard way in (025-UC-004). */
+/** Opens on hover only – there is no click or keyboard way in. */
 export function HoverMenu({ label, items }: HoverMenuProps) {
   const [open, setOpen] = useState(false)
   return (

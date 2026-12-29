@@ -10,7 +10,7 @@ import {
   EXECUTABLE_WARNING_TITLE
 } from './downloadNotice'
 
-describe('download notice words (025-FR-020)', () => {
+describe('download notice words', () => {
   it('names the file in both titles', () => {
     expect(downloadDoneTitle('a.pdf')).toBe('Downloaded a.pdf')
     expect(downloadFailedTitle('a.pdf')).toBe('Couldn’t download a.pdf')

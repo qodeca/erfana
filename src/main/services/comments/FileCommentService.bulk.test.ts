@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** `file-comment:bulk` over a real write (024-FR-028): keys, the panel's own file, and comments off. */
+/** `file-comment:bulk` over a real write: keys, the panel's own file, and comments off. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorCode } from '../../../shared/errors'
 import { fileCommentHarness, PANEL, type FileCommentHarness } from './__test-helpers__/fileCommentHarness'
@@ -23,7 +23,7 @@ describe('FileCommentService.bulk', () => {
     return { panelId: PANEL, change, files: [{ fileKey: file.fileKey, threads: file.threads.map(t => ({ threadKey: t.threadKey, rawHash: t.rawHash })) }] }
   }
 
-  it('024-FR-028 resolves, then deletes, every thread, and the file is the file before them', async () => {
+  it('resolves, then deletes, every thread, and the file is the file before them', async () => {
     const resolved = await h.service.bulk(h.caller(), await requestFor('resolve'))
     expect(resolved).toMatchObject({ ok: true, files: [{ ok: true, done: 3 }] })
     expect((await h.listOk(FILE)).file.threads.map(t => t.status)).toEqual(['resolved', 'resolved', 'resolved'])
@@ -31,7 +31,7 @@ describe('FileCommentService.bulk', () => {
     expect((await h.project.read(FILE)).toString('utf8')).toBe('One.\n\nTwo.\n\nThree.\n')
   })
 
-  it('024-FR-028 refuses a window whose panel does not show the file: keys are per panel', async () => {
+  it('refuses a window whose panel does not show the file: keys are per panel', async () => {
     const request = await requestFor('resolve')
     expect(await h.service.bulk(h.caller(2), request)).toMatchObject({ ok: false, reason: 'not-open' })
     await h.listOk(FILE, { windowId: 2, panelId: 'other-panel' })
@@ -41,7 +41,7 @@ describe('FileCommentService.bulk', () => {
     })
   })
 
-  it('024-AC-038 unsaved edits refuse the write and leave the file byte-identical', async () => {
+  it('unsaved edits refuse the write and leave the file byte-identical', async () => {
     const before = await h.project.read(FILE)
     const request = await requestFor('resolve')
     h.dirty.add(h.project.path(FILE))
@@ -49,7 +49,7 @@ describe('FileCommentService.bulk', () => {
     expect((await h.project.read(FILE)).equals(before)).toBe(true)
   })
 
-  it('024-FR-028 comments off in Settings refuses before any key is read', async () => {
+  it('comments off in Settings refuses before any key is read', async () => {
     const request = await requestFor('resolve')
     const off = await fileCommentHarness({ service: { isKindEnabled: () => false } })
     await off.project.write(FILE, 'One.\n')

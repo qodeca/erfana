@@ -3,7 +3,7 @@
 /**
  * The unsaved-sources feed to main (docs/designs/comments/html-preview-comments.md
  * §7.8, decision 13; R-007), widened to every commentable file and gated on
- * either preview's comments being on (spec 024 024-FR-026, § 8 C6).
+ * either preview's comments being on (§ 8 C6).
  */
 import { act, renderHook } from '@testing-library/react'
 import type { DockviewApi } from 'dockview'
@@ -31,7 +31,7 @@ const panelsBy = (entries: Record<string, unknown>) =>
   >
 
 describe('unsavedCommentSources', () => {
-  it('lists the dirty commentable files once each, sorted: HTML and Markdown (024-FR-026)', () => {
+  it('lists the dirty commentable files once each, sorted: HTML and Markdown', () => {
     const api = panelsBy({
       a: { filePath: '/p/b.html' },
       b: { filePath: '/p/a.htm' },
@@ -140,7 +140,7 @@ describe('useUnsavedSourcesFeed', () => {
     })
   })
 
-  describe('024-FR-026 runs while either preview comments are on', () => {
+  describe('runs while either preview comments are on', () => {
     const withComments = (html: boolean, markdown: boolean): void => {
       const defaults = getDefaultGlobalSettings()
       useGlobalSettingsStore.setState({

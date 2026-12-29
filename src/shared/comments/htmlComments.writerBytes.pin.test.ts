@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Writer byte pins (spec 024, 024-FR-020; architecture note
- * specs/spec-t3-024-unified-comments/architecture/001-shared-comment-base.md
+ * Writer byte pins (architecture note
  * § 6 commit 4, § 8 C26).
  *
  * INVARIANT PINS – never updated. They freeze what the v0.23.1 write path puts

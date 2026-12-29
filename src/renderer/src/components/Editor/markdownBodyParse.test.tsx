@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The preview body's parse reuse (spec 024 024-NFR-001): a render React
+ * The preview body's parse reuse: a render React
  * throws away and restarts reuses the parse of the same inputs, and anything
  * else parses afresh.
  */
@@ -17,14 +17,14 @@ const components: Components = {}
 const inputs: BodyParseInputs = { source: '# Title\n\nText.', remarkPlugins, rehypePlugins, components }
 
 describe('reuseOrParse', () => {
-  it('024-NFR-001 reuses the last parse of the same text, plugins and components, without parsing', () => {
+  it('reuses the last parse of the same text, plugins and components, without parsing', () => {
     const first = reuseOrParse(null, inputs, () => <p>one</p>)
     const parse = vi.fn(() => <p>two</p>)
     expect(reuseOrParse(first, { ...inputs }, parse)).toBe(first)
     expect(parse).not.toHaveBeenCalled()
   })
 
-  it('024-NFR-001 parses afresh for a new text, or new plugins or components by identity', () => {
+  it('parses afresh for a new text, or new plugins or components by identity', () => {
     const first = reuseOrParse(null, inputs, () => <p>one</p>)
     const changes: BodyParseInputs[] = [
       { ...inputs, source: `${inputs.source} ` },
@@ -49,14 +49,14 @@ describe('ParsedMarkdown', () => {
     return { plugins: [() => () => void (runs += 1)], runs: () => runs }
   }
 
-  it('024-NFR-001 renders what react-markdown renders', () => {
+  it('renders what react-markdown renders', () => {
     const own = render(<ParsedMarkdown {...inputs} />)
     const reference = render(<Markdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>{inputs.source}</Markdown>)
     expect(own.container.innerHTML).toBe(reference.container.innerHTML)
     expect(own.container.querySelector('h1')?.textContent).toBe('Title')
   })
 
-  it('024-NFR-001 a render again with the same inputs reuses the parse; a new text parses once more', () => {
+  it('a render again with the same inputs reuses the parse; a new text parses once more', () => {
     const counter = counting()
     const props = { ...inputs, rehypePlugins: counter.plugins }
     const view = render(<ParsedMarkdown {...props} />)
@@ -68,7 +68,7 @@ describe('ParsedMarkdown', () => {
     expect(view.container.querySelector('h1')?.textContent).toBe('Other')
   })
 
-  it('024-AC-024 a saved file\'s new text always draws the new text: no parse of another text is kept, back and forth', () => {
+  it('a saved file\'s new text always draws the new text: no parse of another text is kept, back and forth', () => {
     const view = render(<ParsedMarkdown {...inputs} source={'- item\n'} />)
     // The text a comment save wrote: a new block above the item, so the item moves down.
     view.rerender(<ParsedMarkdown {...inputs} source={'<!-- c -->\n\n- item\n'} />)

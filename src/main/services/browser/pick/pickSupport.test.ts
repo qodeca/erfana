@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { BENCH_SAMPLES, PickBench, PickFaults } from './pickSupport'
 
-describe('PickBench (025-AC-049, 025-AC-050 bench hooks)', () => {
+describe('PickBench (bench hooks)', () => {
   it('keeps the latest 500 samples per stage', () => {
     const bench = new PickBench()
     for (let i = 0; i < BENCH_SAMPLES + 3; i++) bench.record('highlight', i)

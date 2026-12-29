@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const row = (status, ...paths) => ({ status, paths })
 
 describe('check-seam-commit', () => {
-  it('024-AC-002 accepts a commit of new test-only files plus composition-root edits', () => {
+  it('accepts a commit of new test-only files plus composition-root edits', () => {
     const rows = [
       row('A', 'src/shared/comments/__conformance__/txt/txtKind.ts'),
       row('A', 'src/shared/comments/__conformance__/fileKind.suite.ts'),
@@ -22,7 +22,7 @@ describe('check-seam-commit', () => {
     expect(checkRows(rows)).toEqual({ problems: [], added: 5, roots: 1 })
   })
 
-  it('024-AC-002 fails on an edited, deleted or renamed base file, and on a new production module', () => {
+  it('fails on an edited, deleted or renamed base file, and on a new production module', () => {
     const { problems } = checkRows([
       row('M', 'src/shared/comments/splice.ts'),
       row('D', 'src/shared/comments/blocks.ts'),

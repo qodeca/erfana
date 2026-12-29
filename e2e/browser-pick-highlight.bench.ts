@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Benchmark: pick highlight latency (spec 025, 025-AC-049, 025-NFR-004).
+ * Benchmark: pick highlight latency.
  *
  * Not a test of behaviour: it asserts only that each run was valid and records
  * numbers. Excluded from the normal e2e run; it runs through the env-gated
@@ -12,10 +12,10 @@
  * ERFANA_E2E_BENCH=1 npx playwright test --project=bench e2e/browser-pick-highlight.bench.ts
  * ```
  *
- * Method (025-NFR-004): pick mode on the React sample app; 20 warm-up mouse
+ * Method: pick mode on the React sample app; 20 warm-up mouse
  * moves, then 200 measured ones, each to the centre of a different element so
  * every move crosses an element boundary. Pointer input goes through main-side
- * `sendInputEvent` (S-27), as in the e2e lanes. The live outline is Erfana's
+ * `sendInputEvent`, as in the e2e lanes. The live outline is Erfana's
  * band (`pickBand.ts`, ADR 0007 decision 6 as amended 2026-11-05): strips on
  * a click-through child window over the page, drawn by the browser process's
  * own compositor for that window, not by the page. One Chromium performance
@@ -61,7 +61,7 @@ import { machine, summarise, writeBenchRecord } from './utils/bench-stats'
 
 const WARM_UP_MOVES = 20
 const MEASURED_MOVES = 200
-/** 025-NFR-004: the 95th percentile is at most this. */
+/** the 95th percentile is at most this. */
 const TARGET_P95_MS = 50
 /** Page animation frames the next move waits for once the band was drawn. */
 const SETTLE_FRAMES = 3
@@ -224,7 +224,7 @@ function analyse(frames: readonly FrameRecord[], events: readonly TraceEvent[], 
   })
 }
 
-test('025-NFR-004 bench: pick highlight latency on the React app', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
+test('bench: pick highlight latency on the React app', async ({ appWithTestProject: app, windowWithTestProject: window, browserServers }) => {
   test.setTimeout(600_000)
   const flow = await PickFlow.open(app, window)
   const url = browserServers.sites.react18.url('/')

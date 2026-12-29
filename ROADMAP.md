@@ -33,7 +33,7 @@ As of v0.24.1:
 
 ## Graph engine chain (on the `graph` branch)
 
-> **The graph chain (004–008) is already underway on the `graph` branch, not here.** Before starting any of 004–008, branch off `graph` (`git checkout -b feature/<name> graph`) and read its `specs/` and design set first; starting from `develop` means re-implementing work that already exists. See the Branching model section in `CLAUDE.md`.
+> **The graph chain (004–008) is already underway on the `graph` branch, not here.** Before starting any of 004–008, branch off `graph` (`git checkout -b feature/<name> graph`) and read the issues and the frozen contracts in code first (the specs are only the start plan); starting from `develop` means re-implementing work that already exists. See the Branching model section in `CLAUDE.md`.
 
 **What the R1 contract freeze already landed on `graph`**, and what `develop` therefore deliberately does not carry: the schemas, the STRICT DDL, the `IGraph*` interfaces, the `GRAPH_*` / `MCP_*` error codes and the `docs/designs/sd-021-*` design set. The refreshed spec requirements for 004–008 live there too.
 

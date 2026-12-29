@@ -101,7 +101,7 @@ describe('preview comment handlers', () => {
     expect(unsaved.set).toHaveBeenCalledWith(1, ['/p/index.html'])
   })
 
-  describe('preview:commentBulk (024-FR-028)', () => {
+  describe('preview:commentBulk', () => {
     const key = 'k'.repeat(32)
     const BULK = { panelId: PANEL, change: 'deleteResolved', files: [{ fileKey: key, threads: [{ threadKey: key, rawHash: 'a'.repeat(64) }] }] }
 

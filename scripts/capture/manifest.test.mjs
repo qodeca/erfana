@@ -75,7 +75,7 @@ describe('validateManifest', () => {
     const rows = loadManifest(path.join(import.meta.dirname, 'shots.json'))
     expect(rows.filter((r) => r.file.startsWith('docs/user-guide/images/')).length).toBe(50)
     const demo = rows.filter((r) => r.scene === 'readme-demo')
-    // The README video (spec 023): the WebP and its still; no GIF or MP4 (023-FR-010).
+    // The README video: the WebP and its still; no GIF or MP4.
     expect(demo.map((r) => r.file).sort()).toEqual(['docs/assets/readme/demo-still.png', 'docs/assets/readme/demo.webp'])
   })
 

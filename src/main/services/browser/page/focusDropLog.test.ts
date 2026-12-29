@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The rate-capped focus-drop line (025-AC-070 diagnostics).
+ * The rate-capped focus-drop line.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

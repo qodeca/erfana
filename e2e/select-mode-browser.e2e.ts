@@ -72,7 +72,7 @@ test.describe('built-in browser Select mode by keyboard alone (D29, D30)', () =>
     const tab = selectModeTab.browser(flow)
     await keyboardOnly(flow, browserServers.sites.static.url('/elements.html'), '#save-button')
 
-    // A label names the id or the classes, never both (025-FR-026): `button#save-button`, not its classes too. Owner
+    // A label names the id or the classes, never both: `button#save-button`, not its classes too. Owner
     // decision 2026-12-17: with nothing selected the first arrow selects the focused element – its "…" bubble shows.
     await flow.key('Down')
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^button#save-button /)
@@ -200,7 +200,7 @@ test.describe('built-in browser Select mode keys and clicks (#530 slice 9)', () 
     await expect.poll(() => flow.highlightLabel(), { timeout: PICK_WAIT_MS }).toMatch(/^label /)
     expect((await flow.state()).capture, 'arrows confirm nothing').toBeNull()
 
-    // The platform's Back key (025-FR-014): Cmd+[ on macOS, Alt+Left elsewhere.
+    // The platform's Back key: Cmd+[ on macOS, Alt+Left elsewhere.
     if (IS_MAC) await flow.key('[', ['meta'])
     else await flow.key('Left', ['alt'])
     await (await flow.panel.page()).waitForLoaded(browserServers.sites.static.url('/page-b.html'))

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * 025-FR-040: the browser ships on for everyone, with no setting, feature flag
+ * the browser ships on for everyone, with no setting, feature flag
  * or hidden switch that turns it off. This walks every key of the settings
  * schemas (global `~/.erfana/settings.json`, project `.erfana/settings.json`)
  * and the app store's `Settings` interface, and fails on any key that names
@@ -28,26 +28,26 @@ function keyPaths(schema: z.ZodType, prefix = ''): string[] {
 
 const BROWSER_SWITCH = /browser|webview|builtin.?web|inapp.?web/i
 
-describe('no switch turns the browser off (025-FR-040)', () => {
-  it('025-AC-040 the settings schemas hold no key that names the browser', () => {
+describe('no switch turns the browser off', () => {
+  it('the settings schemas hold no key that names the browser', () => {
     const paths = [...keyPaths(GlobalSettingsSchema), ...keyPaths(ProjectSettingsSchema)]
     expect(paths.length).toBeGreaterThan(20)
     expect(paths.filter(p => BROWSER_SWITCH.test(p))).toEqual([])
   })
 
-  it('025-AC-040 the app store (SettingsService) declares no browser key', () => {
+  it('the app store (SettingsService) declares no browser key', () => {
     const source = readFileSync(join(__dirname, '..', '..', 'main', 'services', 'SettingsService.ts'), 'utf8')
     const body = /interface Settings \{([^}]*)\}/.exec(source)?.[1]
     expect(body).toBeDefined()
     expect(body).not.toMatch(BROWSER_SWITCH)
   })
 
-  it('025-AC-040 the default global settings hold no browser key either', () => {
+  it('the default global settings hold no browser key either', () => {
     const json = JSON.stringify(getDefaultGlobalSettings())
     expect(json).not.toMatch(BROWSER_SWITCH)
   })
 
-  it('025-AC-040 the key walk would catch a browser switch if one were added', () => {
+  it('the key walk would catch a browser switch if one were added', () => {
     const planted = GlobalSettingsSchema.extend({ tools: z.object({ builtInBrowser: z.object({ enabled: z.boolean() }) }).optional() })
     expect(keyPaths(planted).filter(p => BROWSER_SWITCH.test(p))).toEqual(['tools.builtInBrowser', 'tools.builtInBrowser.enabled'])
   })

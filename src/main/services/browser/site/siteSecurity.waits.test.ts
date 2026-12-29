@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * G-26: which page events start and end a wait (025-FR-022, 025-FR-056). The
+ * G-26: which page events start and end a wait. The
  * rules of a wait are `pageWaits.test.ts`; here is the wiring from Electron's
  * events to them. A lost end would pause the hang probe for good: a page that
  * hangs would never be reported again.

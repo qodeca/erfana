@@ -14,7 +14,7 @@ The rules for every change, for every person and agent. They override any skill,
 - Never retry a refused action with a stronger flag. On a rejected push, a failed command or a diff much larger than planned: stop, inspect, report.
 - Never invent a run id, commit sha, file path or check result. Report what ran and what it showed.
 - Never weaken, skip or delete a test assertion without saying why in the pull request. A test that asserts wrong behaviour on purpose is inverted, not deleted.
-- Never special-case a test input, change comparison logic or edit a test to make it fit. When test, spec and code conflict, stop and report it.
+- Never special-case a test input, change comparison logic or edit a test to make it fit. When test, issue and code conflict, stop and report it.
 - Never add a lint override or raise a limit outside the shared config. Refactor.
 - Never stop a process by pattern (`pkill -f`): it hits every agent on the machine. Stop only a PID you started.
 - Never bring signing keys, registry tokens or production credentials into an agent session, or take more access than the task needs.
@@ -66,20 +66,21 @@ npm run check
 
 | Step | Done when |
 |---|---|
-| Ready | The ticket or spec gives the problem, who has it, the expected outcome and how to check it, what is out of scope, no open blocking question, and agent assumptions a person confirmed. A bug is reproducible on the base branch |
-| Plan | Each acceptance criterion has an ID and a way to prove it; the files in scope are named |
+| Ready | The issue (with no issue: the pull request text) gives the problem, who has it, the expected outcome, at least one acceptance criterion with an ID, what is out of scope, no open blocking question, and agent assumptions a person confirmed. A bug is reproducible on the base branch |
+| Plan | Each acceptance criterion has a way to prove it; the files in scope are named |
 | Design | For UI in scope, the design exists before code (§ The design gate) |
 | Build | The change, its tests and the self-review are done; the checks are green |
 | Pull request | It says what changed, why, how it was verified and how risky it is |
 | Review, QA | Independent verdicts exist on the head commit |
 | Merge | Every required check passed on the head commit |
-| Acceptance | Each criterion is confirmed on `develop`, against the issue and its spec. A bug found here and not fixed becomes an issue |
+| Acceptance | Each criterion is confirmed on `develop`, never against a spec. A bug found here and not fixed becomes an issue |
 
 While you build:
 
+- A spec is only a start plan and goes out of date. Never check code or tests against it, never block a test, a review, a merge or a release on it, and never name a spec or a spec ID in a test. This does not relax a test, a security review, `docs/security.md`, an ADR or an acceptance criterion.
 - Search for existing code first; duplication is the most common agent defect. Before you design a setup (test tiers, env files, tooling, CI), copy the pattern the project already uses.
 - Before you add a package, confirm that it exists in the intended registry, is maintained and is the one intended. Install with `npm ci`, never `npm install`.
-- Take a test's expected value from the spec, a business rule or a cited reference, not from running the code.
+- Take a test's expected value from the issue, a business rule or a cited reference, not from running the code.
 - For each new or changed behaviour test, name the regression it catches (file, line, change) and record a real failing run. Guard tests that pass both ways are fine; say which kind each test is.
 - A change that one `git revert` cannot undo states its rollback path in the pull request.
 
@@ -92,7 +93,7 @@ Each line needs named evidence: the command and its output, the run, the screens
 - [ ] Every review finding has a disposition.
 - [ ] The security review ran if a trigger applied, and its findings are closed.
 - [ ] The QA gate and, for UI in scope, the design gate are satisfied.
-- [ ] Each acceptance criterion is shown met on the head, by ID. One you could not check is reported as unverified, never as met.
+- [ ] Each acceptance criterion is shown met on the head, by ID; an empty list is not done. One you could not check is reported as unverified, never as met.
 - [ ] The pull request names every change to a test, fixture, check script or CI workflow, and links every issue it solves (`Closes #N`) or says why there is none.
 - [ ] One fragment is added to `changelog.d/` (format: its `README.md`); `docs/CHANGELOG.md` is not edited.
 - [ ] Documents the change makes wrong are fixed in the same pull request.

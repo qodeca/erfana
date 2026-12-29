@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `file-comment:save` error paths at main-service level (024-AC-038,
- * 024-AC-034 (b), 024-AC-014 (a)–(c); 024-FR-013): every refused save leaves
+ * `file-comment:save` error paths at main-service level (every case): every refused save leaves
  * the file byte-identical and answers a code AND a reason. Faults are
  * injected through the test-registered paragraph kind, a failing job runner,
  * and a hook around the strict write (split into its own file because the
@@ -83,7 +82,7 @@ async function threadKeys() {
 
 const refused = (code: ErrorCode, reason: string) => ({ ok: false, code, reason })
 
-describe('024-AC-038 one row per writer error code: nothing written, a code and a reason', () => {
+describe('one row per writer error code: nothing written, a code and a reason', () => {
   it('COMMENT_TARGET_MOVED – no paragraph on the picked line', async () => {
     await setUp()
     expect(await addAfterList(2)).toEqual(refused(ErrorCode.COMMENT_TARGET_MOVED, 'target-moved'))
@@ -141,7 +140,7 @@ describe('024-AC-038 one row per writer error code: nothing written, a code and 
 
   it('COMMENT_LIMIT – the file already holds the most blocks', async () => {
     const blocks = Array.from({ length: 500 }, (_, i) => `<!-- erfana:comment v1 id=c-${String(i).padStart(16, 'a')} -->`).join('\n')
-    // F-04: openDraft already refuses a full file, so the draft is minted at 499 and the file fills before Save.
+    // openDraft already refuses a full file, so the draft is minted at 499 and the file fills before Save.
     const almost = blocks.slice(0, blocks.lastIndexOf('\n'))
     await setUp({}, `${almost}\n\n${DOC}`)
     await h.service.list(h.caller(), { panelId: PANEL, filePath: h.project.path('notes.txt') })
@@ -152,7 +151,7 @@ describe('024-AC-038 one row per writer error code: nothing written, a code and 
     const save = { panelId: PANEL, filePath: h.project.path('notes.txt'), op: 'add' as const, draftToken: draft.draftToken, target: pickOn(502), text: 'x', view: VIEW }
     expect(await h.service.save(h.caller(), save)).toEqual(refused(ErrorCode.COMMENT_LIMIT, 'limit'))
     await unchanged()
-    // 024-AC-035 F-04: a draft asked for once the file is full is refused with the "500 comments" reason.
+    // a draft asked for once the file is full is refused with the "500 comments" reason.
     expect(await h.service.openDraft(h.caller(), { panelId: PANEL, filePath: h.project.path('notes.txt') })).toEqual(
       refused(ErrorCode.COMMENT_LIMIT, 'too-many-blocks')
     )
@@ -230,7 +229,7 @@ describe('024-AC-038 one row per writer error code: nothing written, a code and 
   })
 })
 
-describe('024-AC-038 the other error paths', () => {
+describe('the other error paths', () => {
   it('the file renamed while the window is open: missing, nothing written', async () => {
     await setUp()
     await h.listOk('notes.txt')
@@ -294,7 +293,7 @@ describe('024-AC-038 the other error paths', () => {
     await unchanged()
   })
 
-  it('a generated region: refused with its reason (024-FR-023)', async () => {
+  it('a generated region: refused with its reason', async () => {
     await setUp({}, `${DOC}\n<!-- START -->\nGenerated text.\n<!-- END -->\n`)
     expect(await addAfterList(6)).toEqual(refused(ErrorCode.COMMENT_TARGET_MOVED, 'generated-region'))
     await unchanged()
@@ -366,8 +365,8 @@ describe('024-AC-038 the other error paths', () => {
   })
 })
 
-describe('024-AC-034 (b) another window\'s unsaved edits refuse the save in main', () => {
-  it('024-AC-034 refused with its reason, nothing written', async () => {
+describe('another window\'s unsaved edits refuse the save in main', () => {
+  it('refused with its reason, nothing written', async () => {
     await setUp()
     await h.listOk('notes.txt', { windowId: 2 })
     // Window 2 – not the saving window – holds unsaved edits for the file
@@ -376,7 +375,7 @@ describe('024-AC-034 (b) another window\'s unsaved edits refuse the save in main
     await unchanged()
   })
 
-  it('024-AC-034 the under-lock re-check refuses when the report arrives between the plan and the rename', async () => {
+  it('the under-lock re-check refuses when the report arrives between the plan and the rename', async () => {
     await setUp()
     const real = h.project.path('notes.txt')
     h.hasAny.mockImplementationOnce(async () => false).mockImplementationOnce(async () => true)
@@ -387,7 +386,7 @@ describe('024-AC-034 (b) another window\'s unsaved edits refuse the save in main
   })
 })
 
-describe('024-AC-014 at main level: byte-identical, with a code and a reason', () => {
+describe('at main level: byte-identical, with a code and a reason', () => {
   it('(a) a forced check failure', async () => {
     await setUp({ kind: { failVerify: Infinity } })
     expect(await addAfterList()).toEqual(refused(ErrorCode.COMMENT_RENDER_CHANGED, 'render-changed'))

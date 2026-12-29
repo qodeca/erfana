@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Built-in browser tabs, driven the way the renderer drives them: through the
- * preload bridge `window.api.browserTab` from Erfana's own window (spec 025
- * solution design § 8, § 12, T22). There is no browser UI yet (commit 17), so
+ * preload bridge `window.api.browserTab` from Erfana's own window. There is no browser UI yet (commit 17), so
  * this POM is the renderer's stand-in: it creates tabs, places them with
  * `setBounds`, navigates, and records every `browser-tab:state` event the
  * window receives.
@@ -89,7 +88,7 @@ export class BrowserTabPage {
     return this.call('navigate', { tabId, input, source })
   }
 
-  /** **Open in browser tab** (025-FR-010): load the local file at `filePath` from its served folder. */
+  /** **Open in browser tab**: load the local file at `filePath` from its served folder. */
   openLocalFile(tabId: string, filePath: string): Promise<unknown> {
     return this.call('openLocalFile', tabId, filePath)
   }
@@ -102,7 +101,7 @@ export class BrowserTabPage {
     return this.call('devTools', tabId)
   }
 
-  /** Choose a width preset from the toolbar (025-FR-012, #499): Phone and Tablet, portrait or landscape, are Chrome's device mode. */
+  /** Choose a width preset from the toolbar (#499): Phone and Tablet, portrait or landscape, are Chrome's device mode. */
   choosePreset(tabId: string, preset: 'full' | 'phone' | 'phoneLandscape' | 'tablet' | 'tabletLandscape'): Promise<unknown> {
     return this.call('widthPreset', tabId, preset)
   }

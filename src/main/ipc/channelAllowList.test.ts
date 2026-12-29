@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The per-window-kind channel allow-list (spec 025, solution design § 8,
+ * The per-window-kind channel allow-list (solution design § 8,
  * panel findings S7 and A16).
  */
 import { describe, expect, it } from 'vitest'

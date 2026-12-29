@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 //
-// Canary for the hostile pages (025-NFR-001, 025-AC-046). Each page runs its
+// Canary for the hostile pages. Each page runs its
 // attacks through `__canary.attempt(name, fn)`:
 //
 //   fn returns (or resolves to) something truthy  -> "leaked"  (the page got something)

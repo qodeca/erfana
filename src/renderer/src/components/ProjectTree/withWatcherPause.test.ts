@@ -249,7 +249,7 @@ describe('withWatcherPause', () => {
       ])
     })
 
-    it('resets isInternalOperationRef to false BEFORE calling resume (AC-010)', async () => {
+    it('resets isInternalOperationRef to false BEFORE calling resume', async () => {
       let refValueWhenResumeWasCalled: boolean | undefined
 
       mockWindowApi.directoryWatch.resume.mockImplementation(async () => {
@@ -267,7 +267,7 @@ describe('withWatcherPause', () => {
       expect(refValueWhenResumeWasCalled).toBe(false)
     })
 
-    it('resets isInternalOperationRef to false BEFORE calling resume on the error path (AC-010, #210)', async () => {
+    it('resets isInternalOperationRef to false BEFORE calling resume on the error path (#210)', async () => {
       let refValueWhenResumeWasCalled: boolean | undefined
 
       mockWindowApi.directoryWatch.resume.mockImplementation(async () => {

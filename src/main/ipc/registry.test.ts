@@ -108,7 +108,7 @@ const NO_FRAME = event(null)
 const HASHED = event({ url: `${RENDERER_FILE_URL}#/overlay`, parent: null })
 /**
  * The exact renderer entry in a top-level frame of a `webContents` that is not
- * an Erfana window – a browser tab that loaded the entry file (025-NFR-001).
+ * an Erfana window – a browser tab that loaded the entry file.
  */
 const UNREGISTERED = event({ url: RENDERER_FILE_URL, parent: null }, createFakeWebContents())
 /** A trusted-looking event with no sender at all. */
@@ -170,7 +170,7 @@ function kindEvent(kind: AppWindowKind): IpcMainInvokeEvent & IpcMainEvent {
   return event({ url: `${RENDERER_FILE_URL}#/route`, parent: null }, sender)
 }
 
-describe('per-window-kind channel allow-list (spec 025 § 8, S7, A16)', () => {
+describe('per-window-kind channel allow-list (S7, A16)', () => {
   it.each([
     ['browserPopup', 'terminal:create'],
     ['browserPopup', 'browser-tab:create'],

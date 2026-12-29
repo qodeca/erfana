@@ -277,7 +277,7 @@ function shifted(block: ParsedBlock, shift: (offset: number, isEnd: boolean) => 
  * P-003 and P-005 for one insertion; returns the document with the block
  * added. The block sits on `targetStart`: by position when it went right
  * before it; through its stored id, path or quote when it went before other
- * tools' comments there (024-FR-023), which the position rule does not skip
+ * tools' comments there, which the position rule does not skip
  * (U-081).
  */
 function checkInsertion(doc: CommentDocument, plan: SplicePlan, targetStart: number): CommentDocument {

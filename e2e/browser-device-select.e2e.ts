@@ -128,7 +128,7 @@ test.describe('#509 Select mode at device sizes', () => {
       .toMatch(/#target/)
     const origin = await pageViewBox(appWithTestProject, (await flow.panel.hookTab()).webContentsId)
     // The element's box on the screen at Phone scale: the menu opens at its edge, not at the unscaled CSS box. Read
-    // before the confirm: every confirm freezes the page (025-FR-028), and a page script on a paused page never settles.
+    // before the confirm: every confirm freezes the page, and a page script on a paused page never settles.
     const topLeft = await cssToDip(appWithTestProject, page, { x: box.x, y: box.y })
     const bottomRight = await cssToDip(appWithTestProject, page, { x: box.x + box.width, y: box.y + box.height })
     // Owner decisions 2026-12-16: the key selects the outlined element – its bubble shows beside it as drawn at

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The pick-and-send verbs of the browser tab bridge (spec 025 § 8, commits
+ * The pick-and-send verbs of the browser tab bridge (commits
  * 14–15): each is called, with its channel and wrapped payload pinned and the
  * payload checked against the schema main validates with.
  *

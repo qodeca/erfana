@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The large-file timing's mark points (spec 024 024-NFR-001): one entry per
+ * The large-file timing's mark points: one entry per
  * name at most, "pins visible" once per list, "saved visible" for an awaited
  * thread only.
  */

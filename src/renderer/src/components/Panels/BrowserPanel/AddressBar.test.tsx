@@ -143,7 +143,7 @@ describe('AddressBar', () => {
     expect(field.className).not.toContain('--rest')
   })
 
-  describe('suggestions (025-FR-063)', () => {
+  describe('suggestions', () => {
     it('lists history and search rows while typing, moves with the arrows and loads the row reached', async () => {
       gateway.suggest.mockResolvedValueOnce({ rows: [{ url: 'https://docs.test/' }] })
       const { field, onSubmit } = setup()

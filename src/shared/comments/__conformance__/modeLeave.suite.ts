@@ -31,7 +31,7 @@ export function runModeLeaveSuite(name: string, makeDriver: () => ModeLeaveDrive
       await d.dispose()
     })
 
-    it.each(LEAVE_PLACES)(`024-AC-001 (${name}) LVE-01 Esc with focus on %s leaves comment mode, in one press`, async place => {
+    it.each(LEAVE_PLACES)(`(${name}) LVE-01 Esc with focus on %s leaves comment mode, in one press`, async place => {
       await d.modeOn()
       await d.focusOn(place)
       await d.pressEscape(place)
@@ -39,7 +39,7 @@ export function runModeLeaveSuite(name: string, makeDriver: () => ModeLeaveDrive
       expect(d.findOpen()).toBe(place === 'find')
     })
 
-    it(`024-AC-001 (${name}) LVE-02 the second Esc in Find closes Find`, async () => {
+    it(`(${name}) LVE-02 the second Esc in Find closes Find`, async () => {
       await d.modeOn()
       await d.focusOn('find')
       await d.pressEscape('find')
@@ -47,39 +47,39 @@ export function runModeLeaveSuite(name: string, makeDriver: () => ModeLeaveDrive
       expect(d.findOpen()).toBe(false)
     })
 
-    it(`024-AC-001 (${name}) LVE-03 Esc from the toggle keeps focus on the toggle`, async () => {
+    it(`(${name}) LVE-03 Esc from the toggle keeps focus on the toggle`, async () => {
       await d.modeOn()
       await d.focusOn('toggle')
       await d.pressEscape('toggle')
       expect(d.focused()).toBe('toggle')
     })
 
-    it.each(LEAVE_PLACES)(`024-AC-001 (${name}) LVE-04 comment mode off: Esc on %s stays the panel's`, async place => {
+    it.each(LEAVE_PLACES)(`(${name}) LVE-04 comment mode off: Esc on %s stays the panel's`, async place => {
       await d.focusOn(place)
       expect(await d.pressEscape(place)).toBe(place !== 'find')
     })
 
-    it(`024-AC-001 (${name}) LVE-05 Shift+Esc is not Esc`, async () => {
+    it(`(${name}) LVE-05 Shift+Esc is not Esc`, async () => {
       await d.modeOn()
       await d.focusOn('toggle')
       await d.pressEscape('toggle', { shift: true })
       expect(d.isModeOn()).toBe(true)
     })
 
-    it(`024-AC-001 (${name}) LVE-06 Esc outside the panel is not this panel's`, async () => {
+    it(`(${name}) LVE-06 Esc outside the panel is not this panel's`, async () => {
       await d.modeOn()
       await d.pressEscapeOutside()
       expect(d.isModeOn()).toBe(true)
     })
 
-    it(`024-FR-005 (${name}) LVE-07 a tab switch keeps comment mode, with no press to get it back`, async () => {
+    it(`(${name}) LVE-07 a tab switch keeps comment mode, with no press to get it back`, async () => {
       await d.modeOn()
       await d.setTabShown(false)
       await d.setTabShown(true)
       expect(d.isModeOn()).toBe(true)
     })
 
-    it(`024-AC-001 (${name}) LVE-08 after coming back to the tab, Esc still leaves`, async () => {
+    it(`(${name}) LVE-08 after coming back to the tab, Esc still leaves`, async () => {
       await d.modeOn()
       await d.setTabShown(false)
       await d.setTabShown(true)

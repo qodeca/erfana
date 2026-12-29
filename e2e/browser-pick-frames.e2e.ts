@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Picks inside frames and of elements that are not wholly on screen, end to
- * end (spec 025): 025-AC-029 (every frame kind, embedded content, a
- * transformed cross-site frame) and 025-AC-035 (partly off-screen,
- * off-screen, zero-size and covered elements).
+ * end: every frame kind, embedded content, a
+ * transformed cross-site frame and partly off-screen,
+ * off-screen, zero-size and covered elements.
  *
  * Expected boxes are read from each frame's own document through main
  * (`PickFlow.frameEval`, which reaches cross-site and sandboxed frames) and
  * added up through the `<iframe>` elements' boxes and borders; the outline
- * is the pick hook's box (S-1). Sends go to the app's terminal running
+ * is the pick hook's box. Sends go to the app's terminal running
  * `cat`; context files and screenshots are read from disk. Condition-based
  * waits only.
  */
@@ -110,7 +110,7 @@ function expectNear(actual: Box, expected: Box, what: string): void {
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('025-AC-029 picks inside frames', () => {
+test.describe('picks inside frames', () => {
   test('a button in each frame kind: the outline matches it in top-level CSS px, Up and Down work, the send completes and the context file lists the frame chain with each origin (null for the sandboxed frame)', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -219,7 +219,7 @@ test.describe('025-AC-029 picks inside frames', () => {
   }
 
   test('an <embed> PDF is picked as its host element, not the content inside', async ({ appWithTestProject, windowWithTestProject, browserServers }) => {
-    // The <embed> loads the PDF as a child document that the hit test goes into; the host is picked instead (S-2).
+    // The <embed> loads the PDF as a child document that the hit test goes into; the host is picked instead.
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     await flow.load(browserServers.sites.static.url('/elements.html'))
     await hoverHost(flow, `Object.assign(document.createElement('embed'), { id: 'pdf', type: 'application/pdf', src: '/sample.pdf' })`, '#pdf', /^embed#pdf /)
@@ -252,7 +252,7 @@ test.describe('025-AC-029 picks inside frames', () => {
   })
 })
 
-test.describe('elements not wholly on screen (025-AC-035)', () => {
+test.describe('elements not wholly on screen', () => {
   test('an element taller than the viewport: the scroll position is unchanged, the outline runs to the image edge and the context file says partly off-screen with the full size', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -316,7 +316,7 @@ test.describe('elements not wholly on screen (025-AC-035)', () => {
     })
   }
 
-  test('025-AC-035 an element under the fixture\'s overlay <div> (which lets clicks through) is sent with "covered by" and the tag div inside the untrusted block', async ({
+  test('an element under the fixture\'s overlay <div> (which lets clicks through) is sent with "covered by" and the tag div inside the untrusted block', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,

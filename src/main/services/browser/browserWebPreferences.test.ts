@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** The browser view's pinned settings (spec 025, 025-NFR-001, S-3). */
+/** The browser view's pinned settings. */
 import { describe, expect, it } from 'vitest'
 import type { Session } from 'electron'
 
@@ -12,7 +12,7 @@ import {
 
 const SESSION = { name: 'browser' } as unknown as Session
 
-/** The 025-NFR-001 list and the S-3 additions, written out again on purpose. */
+/** The list, written out again on purpose. */
 const EXPECTED = {
   sandbox: true,
   contextIsolation: true,
@@ -36,7 +36,7 @@ const EXPECTED = {
 }
 
 describe('BROWSER_WEB_PREFERENCES', () => {
-  it('is the 025-NFR-001 literal with the S-3 keys, frozen', () => {
+  it('is the literal with the keys, frozen', () => {
     expect(BROWSER_WEB_PREFERENCES).toEqual(EXPECTED)
     expect(Object.isFrozen(BROWSER_WEB_PREFERENCES)).toBe(true)
   })

@@ -134,7 +134,7 @@ describe('decideCommentServing – M-060 gates', () => {
   })
 
   it('M-060 OD-01 a page with no erfana:comment is instrumented with comment mode off too, so its menu can comment', () => {
-    // OD-01 (spec 024): was raw with the mode off; every page is instrumented while the feature is on.
+    // OD-01: was raw with the mode off; every page is instrumented while the feature is on.
     expect(decideCommentServing(request({ body: PLAIN }), on)).toEqual({ action: 'instrument', scope: 'page' })
     expect(
       decideCommentServing(request({ body: PLAIN }), { enabled: true, commentMode: true })

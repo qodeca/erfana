@@ -6,7 +6,7 @@
  * docs/design-system/README.md says Erfana has no app-wide `::selection` rule.
  * The renderer loads two kinds: xterm's own, which hides selected text in the
  * terminal's screen-reader tree, and the Markdown preview's, which keeps a
- * selection apart from a comment mark (spec 024, C-12). This walks every
+ * selection apart from a comment mark (C-12). This walks every
  * stylesheet the real renderer has loaded (with a project open, so the
  * editor, preview and terminal styles are in) and checks that claim.
  */

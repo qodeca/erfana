@@ -152,7 +152,7 @@ test.describe('Target size', () => {
   test('every settings checkbox is a full 24 x 24 target', async ({ window: page }) => {
     await openSettings(page)
     const boxes = page.locator('.settings-checkbox')
-    // Editor, git polling, HTML preview, HTML Preview comments, (spec 024) Markdown Preview
+    // Editor, git polling, HTML preview, HTML Preview comments, Markdown Preview
     // comments, (#453) Project tree follow-the-active-tab and full width preview toggles; an empty list would prove nothing
     await expect(boxes).toHaveCount(7)
     for (const box of await boxes.all()) {

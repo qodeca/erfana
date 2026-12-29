@@ -78,7 +78,7 @@ describe('BrowserCdpSession – attach and child targets (ADR 0007 decision 1, P
     expect(contents.debugger.methods()).toEqual(['Emulation.setUserAgentOverride', 'Target.setAutoAttach', 'Runtime.enable', 'Log.enable'])
   })
 
-  it('025-FR-024 gives every target the browser identity before it runs: Emulation on frames, Network on workers', () => {
+  it('gives every target the browser identity before it runs: Emulation on frames, Network on workers', () => {
     const { contents, clock } = attached()
     attachChild(contents, 'S1', 'iframe', 'F1')
     attachChild(contents, 'S2', 'worker', 'W2')
@@ -97,7 +97,7 @@ describe('BrowserCdpSession – attach and child targets (ADR 0007 decision 1, P
     }
   })
 
-  it('025-FR-024 a popup-kind session sends the identity too', () => {
+  it('a popup-kind session sends the identity too', () => {
     const contents = new FakeContents()
     new BrowserCdpSession({ kind: 'popup', clock: createManualClock(0) }).attach(contents)
     expect(contents.debugger.sent[0]).toEqual({ method: 'Emulation.setUserAgentOverride', params: UA_OVERRIDE, sessionId: undefined })
@@ -279,7 +279,7 @@ describe('BrowserCdpSession – pick domains on demand (A12)', () => {
   })
 })
 
-describe('BrowserCdpSession – detach (Q5, S-9)', () => {
+describe('BrowserCdpSession – detach (Q5)', () => {
   it.each([
     // A closing view: "target closed" while not yet destroyed (commit-8 probe).
     ['viewClosed', TARGET_CLOSED_REASON, () => undefined],
@@ -332,8 +332,8 @@ describe('BrowserCdpSession – detach (Q5, S-9)', () => {
   })
 })
 
-describe('BrowserCdpSession – logs (025-FR-038)', () => {
-  it('025-AC-038 snapshots console entries and failed requests, and a new top document clears them', () => {
+describe('BrowserCdpSession – logs', () => {
+  it('snapshots console entries and failed requests, and a new top document clears them', () => {
     const { session, contents } = attached({ failedRequestSource: 'log' })
     contents.emitDidNavigate('https://app.test/')
     contents.debugger.emit('Runtime.executionContextCreated', defaultContext(1, 'MAIN', 'https://app.test'))
@@ -349,7 +349,7 @@ describe('BrowserCdpSession – logs (025-FR-038)', () => {
     expect(snap.console).toHaveLength(1)
   })
 
-  it('025-AC-038 keeps a worker’s failed request after the worker ends, drops a detached frame’s entries', () => {
+  it('keeps a worker’s failed request after the worker ends, drops a detached frame’s entries', () => {
     const { session, contents } = attached({ failedRequestSource: 'log' })
     attachChild(contents, 'S1', 'iframe', 'F1')
     attachChild(contents, 'S2', 'worker', 'W1')
@@ -410,7 +410,7 @@ describe('BrowserCdpSession – logs (025-FR-038)', () => {
   })
 })
 
-describe('BrowserCdpSession – flood budget (S6, S-14)', () => {
+describe('BrowserCdpSession – flood budget (S6)', () => {
   function flood(contents: FakeContents, sessionId: string, count = FLOOD_MAX_EVENTS + 1): void {
     for (let i = 0; i < count; i++) contents.debugger.emit('Runtime.consoleAPICalled', consoleCall('error', `e${i}`), sessionId)
   }
@@ -504,8 +504,8 @@ describe('BrowserCdpSession – flood budget (S6, S-14)', () => {
   })
 })
 
-describe('BrowserCdpSession – hang probe (025-FR-056)', () => {
-  it('025-AC-072 probes the top target with Runtime.evaluate("0") and reports a hang after 5 s', () => {
+describe('BrowserCdpSession – hang probe', () => {
+  it('probes the top target with Runtime.evaluate("0") and reports a hang after 5 s', () => {
     const { session, contents, clock } = attached()
     const hangs: string[] = []
     session.on('hang', e => hangs.push(e))
@@ -521,7 +521,7 @@ describe('BrowserCdpSession – hang probe (025-FR-056)', () => {
     expect(session.hangProbe.isHung).toBe(true)
   })
 
-  it('025-AC-072 skips the probe while a JavaScript dialog is pending on the top target (X16)', () => {
+  it('skips the probe while a JavaScript dialog is pending on the top target (X16)', () => {
     const { session, contents, clock } = attached()
     session.hangProbe.setVisible(true)
     contents.debugger.emit('Page.javascriptDialogOpening', { type: 'alert' })
@@ -544,7 +544,7 @@ describe('BrowserCdpSession – hang probe (025-FR-056)', () => {
     expect(contents.debugger.methods()).toEqual(['Runtime.evaluate'])
   })
 
-  it('025-AC-072 stops probing while detached and probes again after re-attach', () => {
+  it('stops probing while detached and probes again after re-attach', () => {
     const { session, contents, clock } = attached()
     session.hangProbe.setVisible(true)
     contents.debugger.emitDetach()

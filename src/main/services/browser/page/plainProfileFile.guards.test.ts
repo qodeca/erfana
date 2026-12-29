@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Erfana's plain list files (spec 025, ADR 0009 decision 7) with the guarded
+ * Erfana's plain list files (ADR 0009 decision 7) with the guarded
  * file layer stubbed: a rejection that is not an `Error` (the read still
  * starts empty, the write still resolves, and the log line carries the value
  * as text), and a temp file that is gone before the rename (the clean-up

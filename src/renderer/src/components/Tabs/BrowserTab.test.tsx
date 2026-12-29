@@ -90,7 +90,7 @@ describe('BrowserTab', () => {
     fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, button: 1 }))
     fireEvent(tab, new MouseEvent('auxclick', { bubbles: true, button: 2 }))
     expect(close).toHaveBeenCalledTimes(2)
-    // Each close asked main first (025-FR-058).
+    // Each close asked main first.
     expect(lifecycle.requestBrowserPanelClose).toHaveBeenCalledTimes(2)
     expect(lifecycle.requestBrowserPanelClose).toHaveBeenCalledWith(PANEL, expect.any(Function))
     fireEvent.contextMenu(tab)

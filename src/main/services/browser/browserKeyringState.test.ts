@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Keyring notices and canary on a real temporary profile (025-FR-018, ADR 0009
+ * Keyring notices and canary on a real temporary profile (ADR 0009
  * decisions 7 and 8), run for every storage backend. The fake crypto is keyed:
  * a canary written under one key does not decrypt under another, as when the
  * OS key store changes.

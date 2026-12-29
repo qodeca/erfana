@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The page inside a built-in browser tab (spec 025 solution design § 12, T2,
- * T22): reads and input, all through the main-process test hooks
+ * The page inside a built-in browser tab: reads and input, all through the main-process test hooks
  * (`src/main/testHooks/browserHook.ts`) reached by `app.evaluate`.
  *
  * Input goes through main-side `webContents.sendInputEvent` with points in
- * page CSS px, zoom-corrected in main – the path the input routers see
- * (S-27). Playwright's own page mouse is never used for a browser tab.
+ * page CSS px, zoom-corrected in main – the path the input routers see.
+ * Playwright's own page mouse is never used for a browser tab.
  *
  * Condition-based waits only: every `waitFor…` polls a read.
  */

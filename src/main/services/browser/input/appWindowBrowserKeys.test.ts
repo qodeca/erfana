@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Browser keys on Erfana's window while a tab's toolbar has focus (spec 025,
- * 025-FR-050, 025-FR-051; ADR 0011 decision 13): the menu's reload and zoom
+ * Browser keys on Erfana's window while a tab's toolbar has focus (ADR 0011 decision 13): the menu's reload and zoom
  * never see a browser key, everything else reaches the renderer.
  */
 import { EventEmitter } from 'node:events'
@@ -34,7 +33,7 @@ describe('AppWindowBrowserKeys', () => {
     expect(send(keyDown('=', ['meta'], { code: 'Equal' }))).toBe(false)
   })
 
-  it('025-AC-065 consumes a browser key – the app menu never reloads or zooms Erfana – and hands it to the tab', () => {
+  it('consumes a browser key – the app menu never reloads or zooms Erfana – and hands it to the tab', () => {
     keys.setTarget(target)
     expect(keys.hasTarget()).toBe(true)
     const reload = keyDown('r', ['meta'])
@@ -46,14 +45,14 @@ describe('AppWindowBrowserKeys', () => {
     expect(target.toolbarBrowserKey.mock.calls[0]![0]).toMatchObject({ key: 'r', meta: true })
   })
 
-  it('025-AC-065 consumes Ctrl/Cmd+E even though it does nothing with toolbar focus', () => {
+  it('consumes Ctrl/Cmd+E even though it does nothing with toolbar focus', () => {
     target.toolbarBrowserKey.mockReturnValue(false)
     keys.setTarget(target)
     expect(send(keyDown('e', ['meta']))).toBe(true)
     expect(target.toolbarBrowserKey).toHaveBeenCalledTimes(1)
   })
 
-  it('025-AC-065 leaves typing, Esc, Tab, the reserved keys and the Edit roles to the renderer', () => {
+  it('leaves typing, Esc, Tab, the reserved keys and the Edit roles to the renderer', () => {
     keys.setTarget(target)
     for (const press of [keyDown('a'), keyDown('Escape'), keyDown('Tab'), keyDown('Tab', ['control']), keyDown('F6'), keyDown('c', ['meta']), keyDown('q', ['meta'])]) {
       expect(send(press)).toBe(false)
@@ -62,7 +61,7 @@ describe('AppWindowBrowserKeys', () => {
     expect(target.toolbarBrowserKey).not.toHaveBeenCalled()
   })
 
-  it('025-AC-014 leaves Esc and Enter to an IME composition in the address bar', () => {
+  it('leaves Esc and Enter to an IME composition in the address bar', () => {
     keys.setTarget(target)
     expect(send(keyDown('Escape', [], { isComposing: true }))).toBe(false)
     expect(send(keyDown('r', ['meta'], { isComposing: true }))).toBe(false)

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Real-path confinement of a served local folder (spec 025, 025-FR-005
- * rule 1; ADR 0012 decision 8), on a real temporary folder.
+ * Real-path confinement of a served local folder, on a real temporary folder.
  */
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'

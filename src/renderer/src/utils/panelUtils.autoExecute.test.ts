@@ -60,7 +60,7 @@ const variables = mockPromptVariables({
   targetDirection: 'LR',
   directionLabel: 'Left to Right',
   importedFilePath: '/Users/test/project/imported.md',
-  // The browser prompts (spec 025) reference a page capture
+  // The browser prompts reference a page capture
   contextRef: '@.erfana/browser/captures/20261103-101500Z-0a1b2c3d.md',
   screenshotRef: '@.erfana/browser/captures/20261103-101500Z-0a1b2c3d.png',
   // The HTML preview prompts (#509) reference a picked element

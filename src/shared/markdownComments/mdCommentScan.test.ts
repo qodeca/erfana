@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The comment tokenizer and the words the placement rules read (spec 024
- * 024-FR-003, 024-FR-023; design `markdown-format.md` § 4.4, § 4.6).
+ * The comment tokenizer and the words the placement rules read (design `markdown-format.md` § 4.4, § 4.6).
  */
 import { describe, expect, it } from 'vitest'
 import {
@@ -15,7 +14,7 @@ import {
 } from './mdCommentScan'
 
 describe('scanComments', () => {
-  it('024-AC-003 finds each comment from <!-- to the first -->', () => {
+  it('finds each comment from <!-- to the first -->', () => {
     const text = 'x <!-- a --> y <!-- b\nc -->'
     expect(scanComments(text, 0, text.length)).toEqual([
       { start: 2, end: 12, data: ' a ', terminated: true },
@@ -23,17 +22,17 @@ describe('scanComments', () => {
     ])
   })
 
-  it('024-AC-003 --!> does not close a comment in Markdown: the comment runs to the range end, unterminated', () => {
+  it('!> does not close a comment in Markdown: the comment runs to the range end, unterminated', () => {
     const text = '<!-- erfana:comment v1 --!>\nmore'
     expect(scanComments(text, 0, text.length)).toEqual([{ start: 0, end: text.length, data: text.slice(4), terminated: false }])
   })
 
-  it('024-AC-003 reads <!--> and <!---> as complete empty comments', () => {
+  it('reads <!--> and <!---> as complete empty comments', () => {
     expect(scanComments('<!-->', 0, 5)).toEqual([{ start: 0, end: 5, data: '', terminated: true }])
     expect(scanComments('<!--->', 0, 6)).toEqual([{ start: 0, end: 6, data: '', terminated: true }])
   })
 
-  it('024-AC-003 a close past the range end leaves the comment unterminated at the range end', () => {
+  it('a close past the range end leaves the comment unterminated at the range end', () => {
     expect(scanComments('<!-- a --> tail', 0, 8)).toEqual([{ start: 0, end: 8, data: ' a -', terminated: false }])
     expect(scanComments('none here', 0, 9)).toEqual([])
   })
@@ -73,21 +72,21 @@ describe('HTML block types (CommonMark § 4.6)', () => {
   })
 })
 
-describe('generated regions (024-FR-023)', () => {
+describe('generated regions', () => {
   it.each([
     [' START doctoc generated TOC ', ''],
     ['BEGIN mdsh', ''],
     ['ALL-CONTRIBUTORS-LIST:START - Do not remove', 'ALL-CONTRIBUTORS-LIST'],
     ['readme-BEGIN', 'readme']
-  ])('024-AC-031 "%s" opens a region named "%s"', (data, name) => {
+  ])('"%s" opens a region named "%s"', (data, name) => {
     expect(regionStartName(data)).toBe(name)
   })
 
-  it.each([' prettier-ignore ', 'RESTART', 'START-ish', ''])('024-AC-031 "%s" opens none', data => {
+  it.each([' prettier-ignore ', 'RESTART', 'START-ish', ''])('"%s" opens none', data => {
     expect(regionStartName(data)).toBeUndefined()
   })
 
-  it('024-AC-031 END closes by the same leading name', () => {
+  it('END closes by the same leading name', () => {
     expect(regionEndName(' END doctoc generated TOC ')).toBe('')
     expect(regionEndName('ALL-CONTRIBUTORS-LIST:END')).toBe('ALL-CONTRIBUTORS-LIST')
     expect(regionEndName('ENDING')).toBeUndefined()

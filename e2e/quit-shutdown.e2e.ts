@@ -157,7 +157,7 @@ test.describe('quit with unsaved text', () => {
     const dialog = await quitWithUnsavedText(app, page)
     expect(fs.readFileSync(file, 'utf-8'), 'nothing is written before the answer').toBe(BEFORE)
 
-    await dialog.answerUnsavedChanges('Save')
+    await dialog.clickUnsavedChanges('Save')
     await exited
     expect(fs.readFileSync(file, 'utf-8')).toBe('# Notes\n\nFirst words. Unsaved words.\n')
   })

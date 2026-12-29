@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * `markdownPreview.comments.enabled` (spec 024 architecture note 001 § 4):
+ * `markdownPreview.comments.enabled`:
  * lenient, default on – a malformed block never trips the corruption reset.
  */
 import { describe, expect, it } from 'vitest'

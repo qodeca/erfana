@@ -5,7 +5,7 @@
  *
  * Covers sub-frame rejection, the dev-origin path (only under `is.dev` with
  * `ELECTRON_RENDERER_URL`), the exact production file-URL pin, and the
- * `webContents` identity requirement (spec 025 commit 1, 025-NFR-001).
+ * `webContents` identity requirement.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IpcMainInvokeEvent } from 'electron'

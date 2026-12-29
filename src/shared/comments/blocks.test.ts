@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The kind-agnostic block classifier (spec 024 architecture note 001 § 1
- * `parse`, § 8 C2; design markdown-format.md § 2 "Reading the delete range").
+ * The kind-agnostic block classifier.
  * The HTML behaviour is pinned by parse.test.ts, the goldens and the
  * writer-bytes pins; this file covers what is new: the `line-start` range and
  * a classifier that reads a non-HTML index.
@@ -53,7 +52,7 @@ describe('lineStartRange', () => {
     }
   })
 
-  it('024-AC-013 L-3 a block indented by hand with tabs (or tabs and spaces) goes with its whole line: no "\\t\\n" line is left', () => {
+  it('L-3 a block indented by hand with tabs (or tabs and spaces) goes with its whole line: no "\\t\\n" line is left', () => {
     for (const indent of ['\t', '\t\t', ' \t', '\t  ']) {
       const text = `- one\n${indent}${NODE}\n- two\n`
       const [start, end] = nodeOf(text)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
-/** The names no preview opens: each entry of 026-FR-003, and each way 026-FR-004 names to spell one differently. */
+/** The names no preview opens: each entry, and each way to spell one differently. */
 import { describe, expect, it } from 'vitest'
 import { closedPathReason } from './previewClosedPaths'
 
@@ -17,7 +17,7 @@ describe('closedPathReason', () => {
     expect(closedPathReason(`sub\\${rel.replaceAll('/', '\\')}`, ROOT)).toBe('secret')
   })
 
-  // Not in 026-FR-003: closed by the owner's decision of 2026-12-28
+  // Not in the first list: closed by the owner's decision of 2026-12-28
   it.each([
     '.git-credentials', '.pypirc', '.pgpass', '.vault-token', '.mcp.json', '.kube/config', '.kube/cache/token',
     '.docker/config.json', '.claude/settings.local.json', '.config/gh/hosts.yml', '.config/gcloud/credentials.db', '.config/git/credentials',

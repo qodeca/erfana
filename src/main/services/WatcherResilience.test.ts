@@ -3,11 +3,11 @@
 /**
  * Watcher resilience and polling fallback (#100)
  *
- * Tests for AC-011, AC-015, AC-016 from spec-t3-016
+ * How the watchers recover:
  *
- * AC-011: Polling fallback when GitWatcherService fails
- * AC-015: Polling skipped when watcher active
- * AC-016: Watcher auto-restart with exponential backoff
+ * Polling fallback when GitWatcherService fails
+ * Polling skipped when watcher active
+ * Watcher auto-restart with exponential backoff
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -176,7 +176,7 @@ describe('Watcher resilience and polling fallback (#100)', () => {
     vi.restoreAllMocks()
   })
 
-  describe('AC-011: Polling fallback when GitWatcherService fails', () => {
+  describe('Polling fallback when GitWatcherService fails', () => {
     it('git status updates via polling when watcher fails to start', async () => {
       // Watcher fails to start (no .git directory)
       vi.mocked(fsPromises.access).mockRejectedValue(new Error('ENOENT'))
@@ -245,7 +245,7 @@ describe('Watcher resilience and polling fallback (#100)', () => {
     })
   })
 
-  describe('AC-015: Polling skipped when watcher is active', () => {
+  describe('Polling skipped when watcher is active', () => {
     it('skips poll when watcher triggered within 2s', async () => {
       // Start git watcher
       await startGitWatcherAndEmitReady('/project')
@@ -364,7 +364,7 @@ describe('Watcher resilience and polling fallback (#100)', () => {
     })
   })
 
-  describe('AC-016: Watcher auto-restart with exponential backoff', () => {
+  describe('Watcher auto-restart with exponential backoff', () => {
     describe('Git watcher', () => {
       it('schedules restart at 800ms on first transient error', async () => {
         await startGitWatcherAndEmitReady('/project')

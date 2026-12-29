@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Page view layout (025-FR-012, ADR 0011 decision 6, #497, #499 plan § 1.7):
+ * Page view layout (ADR 0011 decision 6, #497, #499 plan § 1.7):
  * Full width fills the page area; a device is fitted with
  * min(1, w ÷ device w, h ÷ device h), rounded down, centred on both axes and
  * hidden below the 0.05 floor of the scale actually sent; the width-only

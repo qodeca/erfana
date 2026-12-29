@@ -119,7 +119,7 @@ if (OS === 'darwin') {
     )
 }
 
-// git – the claim, link and trace checks read `git ls-files`.
+// git – the link and header checks read `git ls-files`.
 const git = run('git', ['--version'])
 if (git) add('ok', 'git', git.replace('git version ', ''))
 else

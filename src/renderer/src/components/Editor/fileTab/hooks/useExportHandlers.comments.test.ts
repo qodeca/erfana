@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Exports carry no comment attribute (spec 024 024-FR-024, 024-AC-032;
- * comments-v2 C-11 "export strips `aria-details` and `tabindex`"). Kept apart
+ * Exports carry no comment attribute (comments-v2 C-11 "export strips `aria-details` and `tabindex`"). Kept apart
  * from `useExportHandlers.test.ts` because its module mocks hoist
  * (docs/windows/contributing.md § "Test-file split policy").
  */
@@ -54,7 +53,7 @@ describe('useExportHandlers – comment attributes', () => {
 
   const file = { path: '/project/notes.md', content: '', modified: false }
 
-  it('024-AC-032 a PDF export carries no comment attribute; the author’s own tabindex and aria-details stay', async () => {
+  it('a PDF export carries no comment attribute; the author’s own tabindex and aria-details stay', async () => {
     const { result } = renderHook(() => useExportHandlers({ currentFile: file, previewHandleRef: previewRef(COMMENTED), showToast: vi.fn() }))
     await act(async () => {
       await result.current.handleExportPdf()
@@ -62,7 +61,7 @@ describe('useExportHandlers – comment attributes', () => {
     expect(exportToPdf).toHaveBeenCalledWith({ html: STRIPPED, fileName: 'notes' })
   })
 
-  it('024-AC-032 a DOCX export carries no comment attribute', async () => {
+  it('a DOCX export carries no comment attribute', async () => {
     const { result } = renderHook(() => useExportHandlers({ currentFile: file, previewHandleRef: previewRef(COMMENTED), showToast: vi.fn() }))
     await act(async () => {
       await result.current.handleExportDocx()
@@ -70,7 +69,7 @@ describe('useExportHandlers – comment attributes', () => {
     expect(exportToDocx).toHaveBeenCalledWith({ html: STRIPPED, fileName: 'notes' })
   })
 
-  it('024-AC-032 content without comment attributes is exported byte for byte', async () => {
+  it('content without comment attributes is exported byte for byte', async () => {
     const plain = '<p data-line-start="1" title="x">Plain &amp; simple</p>'
     const { result } = renderHook(() => useExportHandlers({ currentFile: file, previewHandleRef: previewRef(plain), showToast: vi.fn() }))
     await act(async () => {
@@ -79,7 +78,7 @@ describe('useExportHandlers – comment attributes', () => {
     expect(exportToPdf).toHaveBeenCalledWith({ html: plain, fileName: 'notes' })
   })
 
-  it('024-AC-032 a PDF export of a page without its content box carries no comment attribute either', async () => {
+  it('a PDF export of a page without its content box carries no comment attribute either', async () => {
     const previewHandleRef = previewRef(COMMENTED)
     previewHandleRef.current!.element!.querySelector('.markdown-preview-content')!.className = ''
     const { result } = renderHook(() => useExportHandlers({ currentFile: file, previewHandleRef, showToast: vi.fn() }))

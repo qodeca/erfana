@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Builds one React fixture app of the spec 025 browser tests into its
+ * Builds one React fixture app of the browser tests into its
  * committed `bundle/` folder: a development bundle with linked source maps
  * (`bundle/dev/`, what "the React app" serves) and a minified production
  * bundle with no source maps (`bundle/prod/`, served under `/prod/`).

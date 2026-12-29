@@ -26,7 +26,7 @@ describe('BrowserTargetStatus', () => {
     expect(normaliseExecutable('  ')).toBe('')
   })
 
-  it('classifies every shell of 025-FR-061 as shell, the wrappers as wrapper, anything else as agent', () => {
+  it('classifies every shell of as shell, the wrappers as wrapper, anything else as agent', () => {
     for (const shell of SHELL_NAMES) expect(classifyForeground(shell)).toBe('shell')
     expect(SHELL_NAMES.size).toBe(21)
     for (const wrapper of ['ssh', 'sudo', 'tmux', 'screen']) expect(classifyForeground(wrapper)).toBe('wrapper')
@@ -49,7 +49,7 @@ describe('BrowserTargetStatus', () => {
     expect(targetStatus(terminals(program('nu.exe')), OWNER, 't')).toEqual({ kind: 'shell', process: 'nu' })
   })
 
-  it('reads the terminal\'s own shell as shell, even a shell outside the 025-FR-061 list', () => {
+  it('reads the terminal\'s own shell as shell, even a shell outside the list', () => {
     expect(targetStatus(terminals({ getForeground: () => ({ kind: 'shell', name: 'elvish' }) }), OWNER, 't')).toEqual({ kind: 'shell', process: 'elvish' })
   })
 

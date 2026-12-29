@@ -53,7 +53,7 @@
   })
 
   // Counters the test reads; they live in script, never in the DOM, so
-  // reading them changes nothing (025-AC-026: zero mutations, no layout change).
+  // reading them changes nothing (zero mutations, no layout change).
   var mutations = 0
   new MutationObserver(function (records) {
     mutations += records.length

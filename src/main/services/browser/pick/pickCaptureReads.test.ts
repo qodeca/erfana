@@ -55,7 +55,7 @@ describe('toBitmap', () => {
     return { toBitmap: () => data, getSize: () => ({ width, height }), ...(factors === undefined ? {} : { getScaleFactors: () => factors }) }
   }
 
-  it('025-AC-034 reads a 125 % and a 150 % Windows capture at its exact pixel size, within 1 px of the viewport × the scale', () => {
+  it('reads a 125 % and a 150 % Windows capture at its exact pixel size, within 1 px of the viewport × the scale', () => {
     // Sizes where a width taken from the mean scale alone is one pixel off, which shears every row.
     for (const [scale, width, height] of [
       [1.25, 249, 150],
@@ -124,7 +124,7 @@ describe('PickCaptureReads', () => {
     await expect(setup({ faults }).reads.screenshot()).rejects.toThrow('The screenshot could not be taken')
   })
 
-  it('reads the top viewport as the whole page view, a classic scrollbar included, at the page zoom (025-FR-034)', async () => {
+  it('reads the top viewport as the whole page view, a classic scrollbar included, at the page zoom', async () => {
     const { page, reads } = setup()
     // The layout viewport is 15 px narrower than the view: a classic vertical scrollbar (Linux, Windows).
     page.viewports.set('', { width: 377, height: 540 })

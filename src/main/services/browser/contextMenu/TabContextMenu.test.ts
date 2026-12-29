@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The page right-click menu, main side (025-FR-057): the event to the owning
+ * The page right-click menu, main side: the event to the owning
  * window, one live menu that takes one offered action, and what each action does.
  */
 import { EventEmitter } from 'node:events'
@@ -61,7 +61,7 @@ function setup(options: { blocked?: boolean; pick?: boolean; pageOrigin?: () => 
 }
 
 describe('TabContextMenu', () => {
-  it('025-AC-074 sends the menu for a link to the owning window, with its origin and point', () => {
+  it('sends the menu for a link to the owning window, with its origin and point', () => {
     const { open } = setup()
     const event = open({ linkURL: 'https://docs.app.test/a' })
     expect(event).toEqual({
@@ -75,7 +75,7 @@ describe('TabContextMenu', () => {
     expect(open().linkOrigin).toBeNull()
   })
 
-  it('sends nothing in pick mode (025-FR-025)', () => {
+  it('sends nothing in pick mode', () => {
     const { events, open } = setup({ blocked: true })
     open()
     expect(events).toEqual([])
@@ -104,7 +104,7 @@ describe('TabContextMenu', () => {
     expect(menu.act(fourth.menuId, 'reload')).toBe('unknown')
   })
 
-  it('025-AC-074 performs every item on the page or through the right path', () => {
+  it('performs every item on the page or through the right path', () => {
     const { actions, contents, menu, open } = setup({ pick: true })
     contents.back = true
     contents.forward = true
@@ -117,7 +117,7 @@ describe('TabContextMenu', () => {
     expect(actions.history.mock.calls).toEqual([['back'], ['forward'], ['reload']])
     act({ selectionText: 'words' }, 'copy')
     expect(contents.copy).toHaveBeenCalled()
-    // S-17: the page's copy is recorded before it runs, so the terminal's paste guard knows the text is the page's
+    // the page's copy is recorded before it runs, so the terminal's paste guard knows the text is the page's
     expect(actions.copied).toHaveBeenCalled()
     expect(actions.copied.mock.invocationCallOrder[0]).toBeLessThan(contents.copy.mock.invocationCallOrder[0])
     act({ isEditable: true }, 'paste')
@@ -159,7 +159,7 @@ describe('TabContextMenu', () => {
     expect(gone.contents.listenerCount('context-menu')).toBe(1)
   })
 
-  it('S-17 holds a page-menu Copy until the clipboard before-state is read', async () => {
+  it('holds a page-menu Copy until the clipboard before-state is read', async () => {
     const { actions, contents, menu, open } = setup()
     let release: () => void = () => undefined
     actions.copied.mockReturnValueOnce(new Promise<void>((resolve) => (release = resolve)))
@@ -171,7 +171,7 @@ describe('TabContextMenu', () => {
     expect(contents.copy).toHaveBeenCalledTimes(1)
   })
 
-  it('S-17 still copies when reading the clipboard before-state fails', async () => {
+  it('still copies when reading the clipboard before-state fails', async () => {
     const { actions, contents, menu, open } = setup()
     actions.copied.mockReturnValueOnce(Promise.reject(new Error('clipboard')))
     expect(menu.act(open({ selectionText: 'words' }).menuId, 'copy')).toBe('accepted')

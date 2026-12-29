@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The shared overlay core stays pure (spec 024 § 2 overlay decision C, § 8
- * C15, 024-NFR-005 item 1; docs/adrs/0006-overlay-core-in-the-sealed-preload.md).
+ * The shared overlay core stays pure.
  *
  * `src/shared/comments/overlayCore/` is the one folder outside its own entry
  * that the sealed preview-page preload may import, and the preload runs
@@ -55,8 +54,8 @@ const HOST_GLOBALS = [
   'Element'
 ] as const
 
-describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
-  it('024-AC-028 scans the three overlay rules, and only modules (no subfolder is importable)', () => {
+describe('overlayCore contract (trust boundaries)', () => {
+  it('scans the three overlay rules, and only modules (no subfolder is importable)', () => {
     const names = [...CORE.keys()].map(path => path.slice(OVERLAY_CORE_DIR.length + 1)).sort()
     expect(names).toEqual(expect.arrayContaining(['gesture.ts', 'modeState.ts', 'pinLayout.ts']))
     for (const entry of readdirSync(OVERLAY_CORE_DIR, { withFileTypes: true })) {
@@ -64,7 +63,7 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
     }
   })
 
-  it('024-AC-028 holds TypeScript sources only, so the bundle cannot load a file the scans never read', () => {
+  it('holds TypeScript sources only, so the bundle cannot load a file the scans never read', () => {
     // Vite would bundle a stray `pinLayout.js` beside `pinLayout.ts` if its
     // extension order ever put `.js` first again; a `.d.ts` could declare host
     // globals. Neither may exist here.
@@ -73,32 +72,32 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
     }
   })
 
-  it('024-AC-028 no overlayCore file imports, re-exports, requires or loads a module', () => {
+  it('no overlayCore file imports, re-exports, requires or loads a module', () => {
     for (const [path, text] of CORE) {
       expect(moduleReferences(path, text), path).toEqual([])
     }
   })
 
-  it('024-AC-028 no overlayCore file touches a DOM, Node or Electron global', () => {
+  it('no overlayCore file touches a DOM, Node or Electron global', () => {
     for (const [path, free] of freeIdentifiers(CORE)) {
       expect(free, path).toEqual([])
     }
   })
 
-  it('024-AC-028 every overlayCore file type-checks against the ES2022 library alone', () => {
+  it('every overlayCore file type-checks against the ES2022 library alone', () => {
     for (const [path, errors] of typeErrors(CORE)) {
       expect(errors, path).toEqual([])
     }
   })
 
-  it('024-AC-028 no overlayCore file runs code on load or keeps module state', () => {
+  it('no overlayCore file runs code on load or keeps module state', () => {
     for (const [path, text] of CORE) {
       expect(loadEffects(path, text), path).toEqual([])
     }
   })
 
   describe('the scans catch what they ban', () => {
-    it('024-AC-028 counts every way to load a module, and nothing in a comment or a string', () => {
+    it('counts every way to load a module, and nothing in a comment or a string', () => {
       const sample = [
         "import { a } from './a'",
         "import type { B } from '../b'",
@@ -127,7 +126,7 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       ])
     })
 
-    it('024-AC-028 flags every host global, and Math.random, but not a local of the same name', () => {
+    it('flags every host global, and Math.random, but not a local of the same name', () => {
       const bad = HOST_GLOBALS.map((name, i) =>
         name === 'Element' ? `export type T${i} = Element` : `export const v${i} = ${name}`
       )
@@ -141,7 +140,7 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       expect(names).toEqual([...HOST_GLOBALS, 'Math.random'])
     })
 
-    it('024-AC-028 flags code that runs on load and module state', () => {
+    it('flags code that runs on load and module state', () => {
       const sample = [
         'console.log(1)',
         'let counter = 0',
@@ -162,7 +161,7 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       ])
     })
 
-    it('024-AC-028 allows only primitive literals and Object.freeze of them at module level', () => {
+    it('allows only primitive literals and Object.freeze of them at module level', () => {
       const sample = [
         "export const FROZEN = Object.freeze({ x: 2, 'y': -22, on: true, none: null } as const)",
         'export const NEG = -1',
@@ -196,7 +195,7 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       ])
     })
 
-    it('024-AC-028 counts a require that is named but not called', () => {
+    it('counts a require that is named but not called', () => {
       const sample = [
         'const r = require',
         'use(require)',
@@ -218,7 +217,7 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       return [...free.values()][0].map(entry => entry.replace(/ \(line \d+\)$/, ''))
     }
 
-    describe('024-AC-028 flags a declare that would make a host global look local, and a declaration file', () => {
+    describe('flags a declare that would make a host global look local, and a declaration file', () => {
       it.each([
         ['a declared const', 'declare const window: any\nexport const w = window', '__sample__.ts', ['a `declare` statement']],
         ['a declare global', 'declare global { var document: any }\nexport const d = document', '__sample__.ts', ['a `declare` statement']],
@@ -229,12 +228,12 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       })
     })
 
-    it('024-AC-028 flags a host global copied by a shorthand property', () => {
+    it('flags a host global copied by a shorthand property', () => {
       expect(freeIn('export function leak(): unknown { return { document } }')).toEqual(['document'])
       expect(freeIn('export function ok(document: number): unknown { return { document } }')).toEqual([])
     })
 
-    it('024-AC-028 flags a climb up the prototype chain and every element access', () => {
+    it('flags a climb up the prototype chain and every element access', () => {
       expect(freeIn("export const g = Math.max.constructor('return this')()")).toEqual(['constructor'])
       expect(freeIn('export const p = Math.max.prototype')).toEqual(['prototype'])
       expect(freeIn('export function q(o: { __proto__: unknown }): unknown { return o.__proto__ }')).toEqual(['__proto__', '__proto__'])
@@ -242,12 +241,12 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       expect(freeIn('export function at(list: readonly number[]): number | undefined { return list[0] }')).toEqual(['an element access'])
     })
 
-    it('024-AC-028 lets Object through for freeze only', () => {
+    it('lets Object through for freeze only', () => {
       expect(freeIn('export const F = Object.freeze({ a: 1 })')).toEqual([])
       expect(freeIn('export const k = Object.keys')).toEqual(['Object'])
     })
 
-    it('024-AC-028 reports type errors, including a name that resolves to nothing', () => {
+    it('reports type errors, including a name that resolves to nothing', () => {
       const errors = typeErrors(new Map([[join(OVERLAY_CORE_DIR, '__sample__.ts'), 'export const w = window\nexport const n: number = "x"']]))
       const found = [...errors.values()][0]
       expect(found).toEqual([
@@ -256,7 +255,7 @@ describe('overlayCore contract (024-AC-028 trust boundaries)', () => {
       ])
     })
 
-    it('024-AC-028 accepts TypeScript source names only', () => {
+    it('accepts TypeScript source names only', () => {
       for (const good of ['pinLayout.ts', 'pinLayout.test.ts', 'overlay.conformance.test.ts']) {
         expect(isTypeScriptSourceName(good), good).toBe(true)
       }

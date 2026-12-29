@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The `.txt` conformance adapter: the renderer half of the test-only `.txt`
- * preview (spec 024 024-FR-002, 024-AC-002; architecture note 001 § 3
+ * preview (architecture note 001 § 3
  * "`txtAdapter`: renders `<p data-line-start>`").
  *
  * The preview draws one `<p data-line-start>` per paragraph of the `.txt`

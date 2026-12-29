@@ -167,7 +167,7 @@ describe('createBrowserPickTestHook', () => {
     expect(picks.faults.takeCaptureFailure()).toBe(false)
   })
 
-  it('025-AC-034 sets and clears the live outline’s test colours, reads the band as drawn, and gives the page as painted now', async () => {
+  it('sets and clears the live outline’s test colours, reads the band as drawn, and gives the page as painted now', async () => {
     const { rt, picks, pick } = runtime()
     const hook = createBrowserPickTestHook(() => rt)
     const pair = { line: { r: 255, g: 0, b: 255, a: 1 }, fill: { r: 255, g: 255, b: 0, a: 1 } }
@@ -201,7 +201,7 @@ describe('createBrowserPickTestHook', () => {
     expect(hook.bench('send')).toEqual([])
   })
 
-  it('025-AC-049 records each band draw per tab on its clock, from the latest recordBandDraws on', () => {
+  it('records each band draw per tab on its clock, from the latest recordBandDraws on', () => {
     const { rt, picks } = runtime()
     let now = 1_000
     const hook = createBrowserPickTestHook(() => rt, () => now)
@@ -228,7 +228,7 @@ describe('createBrowserPickTestHook', () => {
     expect(hook.bandDraws('browser-tab-1')).toEqual([])
   })
 
-  it('025-AC-049 keeps the latest BAND_DRAW_RECORDS band draws, oldest dropped first', () => {
+  it('keeps the latest BAND_DRAW_RECORDS band draws, oldest dropped first', () => {
     const { rt, picks } = runtime()
     let now = 0
     const hook = createBrowserPickTestHook(() => rt, () => now++)
@@ -240,7 +240,7 @@ describe('createBrowserPickTestHook', () => {
     expect(draws.at(-1)?.box.x).toBe(BAND_DRAW_RECORDS)
   })
 
-  it('025-AC-049 stamps band draws on process.hrtime in µs by default', () => {
+  it('stamps band draws on process.hrtime in µs by default', () => {
     const { rt, picks } = runtime()
     const hrtime = vi.spyOn(process.hrtime, 'bigint').mockReturnValue(123_456_789n)
     try {

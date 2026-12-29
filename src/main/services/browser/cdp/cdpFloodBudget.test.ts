@@ -69,7 +69,7 @@ const request = (id: number): Array<[string, unknown]> => [
   ['Network.loadingFinished', { requestId: `r${id}` }]
 ]
 
-describe('floodClassOf and keptPayloadSize (025-FR-038)', () => {
+describe('floodClassOf and keptPayloadSize', () => {
   it('counts the three log events as log, the four collected Network events as network, and nothing else', () => {
     for (const m of ['Runtime.consoleAPICalled', 'Runtime.exceptionThrown', 'Log.entryAdded']) expect(floodClassOf(m)).toBe('log')
     for (const m of ['Network.requestWillBeSent', 'Network.responseReceived', 'Network.loadingFinished', 'Network.loadingFailed']) {
@@ -105,7 +105,7 @@ describe('floodClassOf and keptPayloadSize (025-FR-038)', () => {
   })
 })
 
-describe('TargetFloodBudget (025-FR-038, performance review high finding)', () => {
+describe('TargetFloodBudget (performance review high finding)', () => {
   it('lets a dev-server load of 600 module requests in one second through, with every network event the engine sends', () => {
     const budget = new TargetFloodBudget(createManualClock(0))
     for (let i = 0; i < 600; i++) for (const [method, params] of request(i)) expect(budget.count(method, params)).toBe(false)

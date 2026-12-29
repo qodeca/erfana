@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Certificates, HTTP sign-in and the private-network rule of the built-in
- * browser, main side (spec 025 commits 12c–d: the main-observable parts of
- * 025-AC-021 and 025-AC-022, and S-16).
+ * browser, main side.
  *
  * There is no browser UI yet, so the window's preload bridge stands in for
  * it: the certificate page is read from `browser-tab:state` (`certificate`,
@@ -27,7 +26,7 @@ import { BASIC_AUTH } from './fixtures/browser/serve'
 import type { BrowserTabPage } from './pages/browser-tab.page'
 import type { BrowserPagePage } from './pages/browser-page.page'
 
-/** Main's input guard on the certificate page and on strip rows (025-FR-019, 025-FR-021). */
+/** Main's input guard on the certificate page and on strip rows. */
 const INPUT_GUARD_MS = 500
 const WAIT_MS = 15_000
 /** The fixture's `/basic` sign-in, as the box's fields carry it. */
@@ -171,8 +170,8 @@ async function trustTestCa(tabs: BrowserTabPage, servers: BrowserFixtureServers)
   return page
 }
 
-test.describe('025-FR-021 certificate warning', () => {
-  test('025-AC-021 a self-signed page shows the warning page; Proceed anyway after the guard loads it and remembers the exception', async ({
+test.describe('certificate warning', () => {
+  test('a self-signed page shows the warning page; Proceed anyway after the guard loads it and remembers the exception', async ({
     browserTabs,
     browserServers
   }) => {
@@ -192,7 +191,7 @@ test.describe('025-FR-021 certificate warning', () => {
     expect((await rawState(browserTabs.window, second.tabId))?.erfanaPage).toBeNull()
   })
 
-  test('025-AC-021 an accepted host that presents a new certificate warns again', async ({
+  test('an accepted host that presents a new certificate warns again', async ({
     browserTabs,
     browserServers
   }) => {
@@ -211,7 +210,7 @@ test.describe('025-FR-021 certificate warning', () => {
     }
   })
 
-  test('025-AC-021 expired and host-mismatch certificates each warn; Back to safety with no history shows the empty tab', async ({
+  test('expired and host-mismatch certificates each warn; Back to safety with no history shows the empty tab', async ({
     browserTabs,
     browserServers
   }) => {
@@ -227,7 +226,7 @@ test.describe('025-FR-021 certificate warning', () => {
     expect((await waitForWarning(browserTabs.window, mismatch.tabId)).code).toBe(-200)
   })
 
-  test('025-AC-021 Back to safety goes back to the page before', async ({ browserTabs, browserServers }) => {
+  test('Back to safety goes back to the page before', async ({ browserTabs, browserServers }) => {
     const first = browserServers.sites.static.url('/plain.html')
     const page = await openAt(browserTabs, first)
     await page.waitForLoaded(first)
@@ -238,7 +237,7 @@ test.describe('025-FR-021 certificate warning', () => {
     await waitForState(browserTabs.window, page.tabId, { erfanaPage: null, committedUrl: first })
   })
 
-  test('025-AC-021 a self-signed subresource keeps the page and shows the warning sign', async ({ browserTabs, browserServers }) => {
+  test('a self-signed subresource keeps the page and shows the warning sign', async ({ browserTabs, browserServers }) => {
     const url = browserServers.sites.static.url('/plain.html')
     const page = await openAt(browserTabs, url)
     await page.waitForLoaded(url)
@@ -248,8 +247,8 @@ test.describe('025-FR-021 certificate warning', () => {
   })
 })
 
-test.describe('025-FR-022 HTTP sign-in box', () => {
-  test('025-AC-022 a typed address shows a focused box; Remember saves the sign-in encrypted, and it is sent without a box later', async ({
+test.describe('HTTP sign-in box', () => {
+  test('a typed address shows a focused box; Remember saves the sign-in encrypted, and it is sent without a box later', async ({
     browserTabs,
     browserServers,
     testProject
@@ -268,7 +267,7 @@ test.describe('025-FR-022 HTTP sign-in box', () => {
     })
     await page.waitFor(`!!document.getElementById('basic-ok')`, 'signed in')
     if (!canRemember) {
-      // Linux without a keyring: Remember is not offered (025-FR-022), nothing to check on disk.
+      // Linux without a keyring: Remember is not offered, nothing to check on disk.
       expect(row.signIn?.remember).toBe('noKeyring')
       return
     }
@@ -285,7 +284,7 @@ test.describe('025-FR-022 HTTP sign-in box', () => {
     expect((await stripRows(browserTabs.window, again.tabId)).filter((r) => r.kind === 'signIn')).toEqual([])
   })
 
-  test('025-AC-022 a refused saved sign-in shows the box again with the error line; Cancel shows the 401 page', async ({
+  test('a refused saved sign-in shows the box again with the error line; Cancel shows the 401 page', async ({
     browserTabs,
     browserServers
   }) => {
@@ -293,7 +292,7 @@ test.describe('025-FR-022 HTTP sign-in box', () => {
     const url = browserServers.sites.staging.url('/basic', { secure: true })
     const page = await openAt(browserTabs, url)
     const row = await waitForSignIn(browserTabs.window, page.tabId)
-    test.skip(row.signIn?.remember !== 'available', 'Remember needs a keyring (025-FR-022)')
+    test.skip(row.signIn?.remember !== 'available', 'Remember needs a keyring')
     await answerSignIn(browserTabs.app, browserTabs.window, page.tabId, row, 'signIn', { ...CREDENTIALS, remember: true })
     await page.waitFor(`!!document.getElementById('basic-ok')`, 'signed in')
 
@@ -310,7 +309,7 @@ test.describe('025-FR-022 HTTP sign-in box', () => {
     }
   })
 
-  test('025-AC-022 Cancel and a wrong password with Remember ticked save nothing', async ({ browserTabs, browserServers, testProject }) => {
+  test('Cancel and a wrong password with Remember ticked save nothing', async ({ browserTabs, browserServers, testProject }) => {
     await trustTestCa(browserTabs, browserServers)
     const url = browserServers.sites.staging.url('/basic', { secure: true })
     const page = await openAt(browserTabs, url)
@@ -323,7 +322,7 @@ test.describe('025-FR-022 HTTP sign-in box', () => {
     expect(fs.existsSync(erfanaFile(testProject.path, 'credentials.json'))).toBe(false)
   })
 
-  test('025-AC-022 a sign-in saved for remote http opens the box pre-filled with the warning; one for localhost is sent without a box', async ({
+  test('a sign-in saved for remote http opens the box pre-filled with the warning; one for localhost is sent without a box', async ({
     browserTabs,
     browserServers
   }) => {
@@ -331,7 +330,7 @@ test.describe('025-FR-022 HTTP sign-in box', () => {
     const page = await openAt(browserTabs, remote)
     const row = await waitForSignIn(browserTabs.window, page.tabId)
     expect(row.signIn?.insecure).toBe(true)
-    test.skip(row.signIn?.remember !== 'available', 'Remember needs a keyring (025-FR-022)')
+    test.skip(row.signIn?.remember !== 'available', 'Remember needs a keyring')
     await answerSignIn(browserTabs.app, browserTabs.window, page.tabId, row, 'signIn', { ...CREDENTIALS, remember: true })
     await page.waitFor(`!!document.getElementById('basic-ok')`, 'signed in')
 
@@ -355,7 +354,7 @@ test.describe('025-FR-022 HTTP sign-in box', () => {
     expect((await stripRows(browserTabs.window, localAgain.tabId)).filter((r) => r.kind === 'signIn')).toEqual([])
   })
 
-  test('025-AC-022 a challenge from a cross-origin frame names the frame host first, without taking focus', async ({
+  test('a challenge from a cross-origin frame names the frame host first, without taking focus', async ({
     browserTabs,
     browserServers
   }) => {
@@ -371,7 +370,7 @@ test.describe('025-FR-022 HTTP sign-in box', () => {
   })
 })
 
-test.describe('S-16 private network', () => {
+test.describe('private network', () => {
   test('a public page cannot reach localhost; a local page can', async ({ browserTabs, browserServers }) => {
     const target = browserServers.sites.staging.url('/api/me', { host: 'localhost' })
     const publicPage = await openAt(browserTabs, browserServers.sites.static.url('/plain.html'))
@@ -391,7 +390,7 @@ test.describe('S-16 private network', () => {
   })
 })
 
-test.describe('025-AC-021 and 025-AC-022 across a restart', () => {
+test.describe('across a restart', () => {
   let launched: LaunchedBrowserApp | null = null
 
   test.afterEach(async () => {
@@ -399,7 +398,7 @@ test.describe('025-AC-021 and 025-AC-022 across a restart', () => {
     launched = null
   })
 
-  test('025-AC-021 025-AC-022 a proceeded certificate and a remembered sign-in still apply after a restart', async ({
+  test('a proceeded certificate and a remembered sign-in still apply after a restart', async ({
     userDataDir,
     homeDir,
     testProject,
@@ -418,7 +417,7 @@ test.describe('025-AC-021 and 025-AC-022 across a restart', () => {
     await answerSignIn(launched.app, launched.window, authPage.tabId, row, 'signIn', { ...CREDENTIALS, remember: canRemember })
     await authPage.waitFor(`!!document.getElementById('basic-ok')`, 'signed in')
     if (canRemember) await expect.poll(() => fs.existsSync(erfanaFile(testProject.path, 'credentials.json'))).toBe(true)
-    // Without a signing key (Linux basic_text) trust decisions last for the session only (S-26).
+    // Without a signing key (Linux basic_text) trust decisions last for the session only.
     const trustSaved = fs.existsSync(erfanaFile(testProject.path, 'trust.json'))
 
     await launched.close()

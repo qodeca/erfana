@@ -5,7 +5,7 @@
  * page dialogs, Erfana's own zoom against the page's, page full screen (fix 6, G-18), downloads,
  * permissions, drag types (G-27) and registered-view identity of a guest.
  *
- * - **Dialogs**: `alert` and `confirm` are a row above the page (025-FR-058, owner decision G-09), never a box
+ * - **Dialogs**: `alert` and `confirm` are a row above the page (owner decision G-09), never a box
  *   over Erfana, and the page waits until the row is answered; `prompt` shows nothing. From the third one of a
  *   load the row offers to stop them (OD-8). Playwright dismisses every page dialog over CDP when no `dialog`
  *   listener is registered (measured: `confirm` then returns `false` within a few ms, in any window), so the
@@ -56,7 +56,7 @@ const WAIT_MS = 15_000
 
 test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
 // Windows real input (G-27's drag) goes to the OS foreground window: no other e2e app may show or focus a window meanwhile.
-// Everywhere: the engine refuses full screen in a window without the keyboard (027-FR-021), and the View menu's
+// Everywhere: the engine refuses full screen in a window without the keyboard, and the View menu's
 // zoom acts on the focused window – another worker's app launching mid-test took both away.
 test.use({ needsOsFocus: true })
 
@@ -254,7 +254,7 @@ test.describe('A9 <webview> page behaviour', () => {
     const enter = async (): Promise<void> => {
       await mainHook(app, 'browserInput', 'execWithGesture', tabId, `document.documentElement.requestFullscreen().then(() => true)`)
       await page.waitFor(`document.fullscreenElement !== null`, 'page in full screen')
-      // The page fills its own area only (OD-4, 025-FR-019): the window has no full-screen element and stays as it is.
+      // The page fills its own area only (OD-4): the window has no full-screen element and stays as it is.
       const sizes = async (): Promise<string> => {
         const [box, pg] = await Promise.all([window.locator('#erf-page-host [data-shown="true"] webview').evaluate((e) => [e.clientWidth, e.clientHeight]), page.eval<number[]>('[innerWidth, innerHeight]')])
         return box.join('x') === pg.join('x') ? 'same' : `page ${pg.join('x')}, its area ${box.join('x')}`

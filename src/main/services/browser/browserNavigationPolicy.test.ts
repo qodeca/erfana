@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** Navigation sources and their schemes (spec 025, 025-FR-005, § 3.4, S2). */
+/** Navigation sources and their schemes (§ 3.4, S2). */
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -26,7 +26,7 @@ describe('isUserStarted', () => {
   })
 })
 
-describe('isAppAddress (025-FR-005 rule 3)', () => {
+describe('isAppAddress (rule 3)', () => {
   it('matches the renderer entry with any hash or query and in another letter case', () => {
     expect(isAppAddress(ENTRY, APP)).toBe(true)
     expect(isAppAddress(`${ENTRY}#/overlay?x=1`, APP)).toBe(true)
@@ -66,7 +66,7 @@ describe('checkNavigation', () => {
     }
   )
 
-  it('refuses the app entry and the dev-server origin before anything else (025-AC-068)', () => {
+  it('refuses the app entry and the dev-server origin before anything else', () => {
     for (const source of NavigationSourceSchema.options) {
       expect(checkNavigation(ENTRY, source, 'main', DEV)).toEqual({ allowed: false, reason: 'app-entry' })
       expect(checkNavigation('http://localhost:5173/', source, 'main', DEV)).toEqual({ allowed: false, reason: 'app-entry' })

@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The comment window's v2 new-comment states, in both previews
- * (comments-v2 C-14, C-19, C-21, C-03; spec 024 state table W-01, W-02,
- * W-07 – W-10, 024-FR-004 words dropped).
+ * (comments-v2 C-14, C-19, C-21, C-03).
  */
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -88,8 +87,8 @@ describe('CommentWindow – v2 new comment', () => {
     resetCommentPendingWrites()
   })
 
-  // ---- C-14 drafts travel (W-01, W-02) ----
-  it('C-14 W-01 a moved target keeps the text; Pick again carries it to the next window', async () => {
+  // ---- C-14 drafts travel ----
+  it('C-14 a moved target keeps the text; Pick again carries it to the next window', async () => {
     const user = userEvent.setup()
     const { props, unmount } = setup({
       onSave: vi.fn(async () => ({ ok: false as const, code: ErrorCode.COMMENT_TARGET_MOVED }))
@@ -104,14 +103,14 @@ describe('CommentWindow – v2 new comment', () => {
     expect(carriedDrafts.peek('preview-index')).toBe('Make it bigger')
     unmount()
 
-    // W-02: the next window in the panel – a different element – takes the text and says so.
+    // the next window in the panel – a different element – takes the text and says so.
     setup({ request: newRequest({ draftKey: 'e'.repeat(32) }) })
     expect(field()).toHaveValue('Make it bigger')
     expect(screen.getByTestId('comment-carried')).toHaveTextContent(WINDOW_COPY.carried)
     expect(carriedDrafts.peek('preview-index')).toBeNull()
   })
 
-  it('C-14 W-02 a window with text of its own keeps it, and the carried text is dropped', () => {
+  it('C-14 a window with text of its own keeps it, and the carried text is dropped', () => {
     commentDrafts.set(draftKeyOf(newRequest()), 'Mine already')
     carriedDrafts.put('preview-index', 'Carried')
     setup()
@@ -145,7 +144,7 @@ describe('CommentWindow – v2 new comment', () => {
     expect(saveButton()).toBeInTheDocument()
   })
 
-  it('C-19 W-07 a render-check refusal offers Comment on the whole parent and carries the text', async () => {
+  it('C-19 a render-check refusal offers Comment on the whole parent and carries the text', async () => {
     const user = userEvent.setup()
     const onRetarget = vi.fn()
     setup(
@@ -166,7 +165,7 @@ describe('CommentWindow – v2 new comment', () => {
     expect(carriedDrafts.peek('preview-index')).toBe('Reword this')
   })
 
-  it('C-19 W-07 with no parent there is nothing to re-target to', async () => {
+  it('C-19 with no parent there is nothing to re-target to', async () => {
     const user = userEvent.setup()
     setup(
       {
@@ -184,13 +183,13 @@ describe('CommentWindow – v2 new comment', () => {
   })
 
   // ---- W-08 ----
-  it('W-08 (Markdown) a pick already known to be generated is refused before typing, Save blocked', () => {
+  it('(Markdown) a pick already known to be generated is refused before typing, Save blocked', () => {
     setup({ request: mdRequest({ refused: 'generated-region' }) }, true)
     expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
   })
 
-  // ---- 024-FR-004 words dropped ----
-  it('024-FR-004 words dropped by main: the window says so after the save, and Close closes it', async () => {
+  // ---- words dropped ----
+  it('words dropped by main: the window says so after the save, and Close closes it', async () => {
     const user = userEvent.setup()
     const { props } = setup(
       { request: mdRequest(), onSave: vi.fn(async () => ({ ok: true as const, threadKey: 't1', wordsDropped: true as const })) },
@@ -246,7 +245,7 @@ describe('CommentWindow – v2 new comment', () => {
   ] as const
 
   for (const { preview, markdown } of PREVIEWS)
-    it(`W-09 (${preview}) between Save and the written result Save shows "Saving…" in the busy state and sends once`, async () => {
+    it(`(${preview}) between Save and the written result Save shows "Saving…" in the busy state and sends once`, async () => {
     const user = userEvent.setup()
     let answer: (r: CommentSaveResult) => void = () => {}
     const onSave = vi.fn(() => new Promise<CommentSaveResult>(r => (answer = r)))
@@ -262,7 +261,7 @@ describe('CommentWindow – v2 new comment', () => {
   })
 
   for (const { preview, markdown, file } of PREVIEWS)
-    it(`W-10 (${preview}) a write past its time limit says "Still saving to {file}…", offers no second Save and keeps the text`, async () => {
+    it(`(${preview}) a write past its time limit says "Still saving to {file}…", offers no second Save and keeps the text`, async () => {
     const user = userEvent.setup()
     setup(
       { onSave: vi.fn(async () => ({ ok: false as const, code: ErrorCode.COMMENT_SAVE_PENDING })), ...(markdown ? { request: mdRequest() } : {}) },

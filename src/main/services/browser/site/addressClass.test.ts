@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The address classifier of 025-FR-022 and S-16: loopback, RFC 1918
+ * The address classifier: loopback, RFC 1918
  * private, other local, public – from the host literal only.
  */
 import { describe, expect, it } from 'vitest'
 import { hostAddressClass, isLocalOrPrivate, urlAddressClass } from './addressClass'
 
 describe('hostAddressClass', () => {
-  it('025-AC-022 counts 10.0.0.1, 172.16.0.1 and 192.168.1.1 as private, and 172.32.0.1 and 8.8.8.8 as not', () => {
+  it('counts 10.0.0.1, 172.16.0.1 and 192.168.1.1 as private, and 172.32.0.1 and 8.8.8.8 as not', () => {
     expect(hostAddressClass('10.0.0.1')).toBe('private')
     expect(hostAddressClass('172.16.0.1')).toBe('private')
     expect(hostAddressClass('192.168.1.1')).toBe('private')

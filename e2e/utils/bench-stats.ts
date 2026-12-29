@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Summaries and output for the `bench` project's spec 025 benches: nearest-rank
+ * Summaries and output for the `bench` project's browser benches: nearest-rank
  * percentiles, the machine the run was taken on, and one JSON record per run
  * under `$ERFANA_BENCH_OUT` (default `.local/bench/`).
  */

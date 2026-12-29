@@ -24,7 +24,7 @@ describe('isSearchLoad', () => {
   })
 })
 
-describe('logLoadFailure (025-FR-042, 025-AC-042)', () => {
+describe('logLoadFailure', () => {
   beforeEach(() => logger.info.mockClear())
 
   it('logs the full URL with its path and query, dropping userinfo and the fragment', () => {

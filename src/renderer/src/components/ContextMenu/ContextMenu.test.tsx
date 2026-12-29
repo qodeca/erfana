@@ -213,7 +213,7 @@ describe('ContextMenu', () => {
     vi.useRealTimers()
   })
 
-  it('024-AC-005 a press outside right after the menu opened closes it – no blind window', () => {
+  it('a press outside right after the menu opened closes it – no blind window', () => {
     const onClose = vi.fn()
     const clock = vi.spyOn(Date, 'now').mockReturnValue(5_000)
     renderMenu({ onClose })
@@ -223,7 +223,7 @@ describe('ContextMenu', () => {
     clock.mockRestore()
   })
 
-  it('024-AC-005 a press that began before the menu opened (the opening gesture) does not close it', () => {
+  it('a press that began before the menu opened (the opening gesture) does not close it', () => {
     const onClose = vi.fn()
     const clock = vi.spyOn(Date, 'now').mockReturnValue(5_000)
     const early = new MouseEvent('mousedown', { bubbles: true })

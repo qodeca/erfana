@@ -3,7 +3,7 @@
 /**
  * The words of an existing Markdown comment and the place of its target
  * (comments-v2 C-07 "Comment on specific words" on Edit of the first message, C-03 kind
- * nouns; spec 024 024-FR-004). Runs the real Markdown kind, list and write
+ * nouns). Runs the real Markdown kind, list and write
  * core in process: add a comment, list it, edit it with and without words.
  */
 import { describe, expect, it } from 'vitest'
@@ -75,23 +75,23 @@ async function edit(text: string, extra: Partial<Extract<ThreadChange, { op: 'ed
 const paragraph = (target: MdTarget): boolean => target.tag === 'p'
 const SHIP = 'We ship the beta to ten customers by Friday.'
 
-describe('024-AC-005 C-07 a listed Markdown thread carries the Comment on specific words text', () => {
-  it('024-AC-005 C-07 the target\'s rendered text, with no range for a comment on the whole paragraph', async () => {
+describe('C-07 a listed Markdown thread carries the Comment on specific words text', () => {
+  it('C-07 the target\'s rendered text, with no range for a comment on the whole paragraph', async () => {
     const [thread] = (await list(await added(DOC, paragraph))).threads
     expect(thread.words).toEqual({ text: SHIP, start: 0, end: 0, cut: false })
   })
 
-  it('024-AC-005 C-07 the range of the words a selection comment is about', async () => {
+  it('C-07 the range of the words a selection comment is about', async () => {
     const [thread] = (await list(await added(DOC, paragraph, { exact: 'ten customers', prefix: 'beta to ', suffix: ' by' }))).threads
     expect(thread.words).toEqual({ text: SHIP, start: 20, end: 33, cut: false })
   })
 
-  it('024-AC-005 C-07 a target with no text (a divider) offers no field', async () => {
+  it('C-07 a target with no text (a divider) offers no field', async () => {
     const [thread] = (await list(await added('Intro.\n\n---\n', target => target.tag === 'hr'))).threads
     expect(thread.words).toBeUndefined()
   })
 
-  it('024-AC-036 C-07 the field\'s text is capped as a new comment\'s: past the cap only the part around the words, else none', () => {
+  it('C-07 the field\'s text is capped as a new comment\'s: past the cap only the part around the words, else none', () => {
     const long = `${'word '.repeat(COMMENT_WORDS_TEXT_MAX_CHARS / 2)}end`
     expect(fittedWords({ text: long, start: 0, end: 0, cut: false })).toBeUndefined()
     const around = fittedWords({ text: long, start: 6_000, end: 6_004, cut: false })
@@ -100,8 +100,8 @@ describe('024-AC-005 C-07 a listed Markdown thread carries the Comment on specif
   })
 })
 
-describe('024-AC-005 C-07 Edit on the first message sets, changes and clears anchor.sel', () => {
-  it('024-AC-005 C-07 sets the words on a comment about the whole paragraph', async () => {
+describe('C-07 Edit on the first message sets, changes and clears anchor.sel', () => {
+  it('C-07 sets the words on a comment about the whole paragraph', async () => {
     const { result, text } = await edit(await added(DOC, paragraph), { sel: { exact: 'ten customers', prefix: 'to ', suffix: ' by' } })
     expect(result.ok && result.wordsDropped).toBeFalsy()
     const summary = await list(text!)
@@ -110,7 +110,7 @@ describe('024-AC-005 C-07 Edit on the first message sets, changes and clears anc
     expect(summary.threads[0].messages[0].text).toBe('Edited.')
   })
 
-  it('024-AC-005 C-07 changes the words, and clears them with null', async () => {
+  it('C-07 changes the words, and clears them with null', async () => {
     const before = await added(DOC, paragraph, { exact: 'ten customers', prefix: 'beta to ', suffix: ' by' })
     const changed = (await edit(before, { sel: { exact: 'by Friday', prefix: 'customers ', suffix: '.' } })).text!
     expect((await list(changed)).threads[0].words).toMatchObject({ start: 34, end: 43 })
@@ -122,7 +122,7 @@ describe('024-AC-005 C-07 Edit on the first message sets, changes and clears anc
     expect(cleared).not.toContain('comment is about the words')
   })
 
-  it('024-AC-005 C-07 D-16 words that are not in the file as written are dropped, and the write says so', async () => {
+  it('C-07 words that are not in the file as written are dropped, and the write says so', async () => {
     const before = await added(DOC, paragraph, { exact: 'ten customers', prefix: 'beta to ', suffix: ' by' })
     const { result, text } = await edit(before, { sel: { exact: 'by Thursday', prefix: '', suffix: '' } })
     expect(result.ok && result.wordsDropped).toBe(true)
@@ -131,7 +131,7 @@ describe('024-AC-005 C-07 Edit on the first message sets, changes and clears anc
     expect(summary.threads[0].messages[0].text).toBe('Edited.')
   })
 
-  it('024-AC-005 C-07 an edit without sel keeps the stored words and writes the same bytes as before C-07', async () => {
+  it('C-07 an edit without sel keeps the stored words and writes the same bytes as before C-07', async () => {
     const before = await added(DOC, paragraph, { exact: 'ten customers', prefix: 'beta to ', suffix: ' by' })
     const plain = await edit(before)
     const explicit = await edit(before, { sel: undefined })
@@ -140,7 +140,7 @@ describe('024-AC-005 C-07 Edit on the first message sets, changes and clears anc
     expect((await list(plain.text!)).placements?.[0].sel?.exact).toBe('ten customers')
   })
 
-  it('024-AC-028 C-07 words on a reply are refused and nothing is written: only the first message names them', async () => {
+  it('C-07 words on a reply are refused and nothing is written: only the first message names them', async () => {
     const before = await added(DOC, paragraph)
     const [thread] = (await list(before)).threads
     const replied = (await write(before, { op: 'thread', threadId: thread.threadId, rawHash: thread.rawHash, change: { op: 'reply', text: 'Later.' } })).text!
@@ -152,7 +152,7 @@ describe('024-AC-005 C-07 Edit on the first message sets, changes and clears anc
     expect(result.ok ? null : result.refusal).toBe('invalid')
   })
 
-  it('024-AC-005 C-07 a list item\'s words are checked in the list item a comment is about, below its carrier', async () => {
+  it('C-07 a list item\'s words are checked in the list item a comment is about, below its carrier', async () => {
     const before = await added('- First item here\n- Second\n', target => target.tag === 'li')
     const [thread] = (await list(before)).threads
     expect(thread.words?.text).toBe('First item here')
@@ -163,28 +163,28 @@ describe('024-AC-005 C-07 Edit on the first message sets, changes and clears anc
   })
 })
 
-describe('024-AC-008 C-03 main names a table row, a cell and a diagram by place', () => {
+describe('C-03 main names a table row, a cell and a diagram by place', () => {
   const second = (target: MdTarget): boolean => target.kind === 'row' && target.block.index === 2
 
-  it('024-AC-008 C-03 body row 2 is "row 2" on the thread and on its placement', async () => {
+  it('C-03 body row 2 is "row 2" on the thread and on its placement', async () => {
     const summary = await list(await added(TABLE, second))
     expect(summary.threads[0].place).toEqual({ kind: 'row', row: 2 })
     expect(summary.placements?.[0]).toMatchObject({ tag: 'tr', place: { kind: 'row', row: 2 } })
   })
 
-  it('024-AC-008 C-03 the header row is the header row', async () => {
+  it('C-03 the header row is the header row', async () => {
     const summary = await list(await added(TABLE, target => target.kind === 'row' && target.block.index === 0))
     expect(summary.threads[0].place).toEqual({ kind: 'header-row' })
   })
 
-  it('024-AC-008 C-03 a body cell is "row 2, column 3"; a header cell names its column', async () => {
+  it('C-03 a body cell is "row 2, column 3"; a header cell names its column', async () => {
     const cell = await list(await added(TABLE, target => target.kind === 'cell' && target.block.parent?.index === 2 && target.block.index === 2))
     expect(cell.threads[0].place).toEqual({ kind: 'cell', row: 2, column: 3 })
     const header = await list(await added(TABLE, target => target.kind === 'cell' && target.block.parent?.index === 0 && target.block.index === 1))
     expect(header.threads[0].place).toEqual({ kind: 'header-cell', column: 2 })
   })
 
-  it('024-AC-008 C-03 a Mermaid block is a diagram; a paragraph has no place', async () => {
+  it('C-03 a Mermaid block is a diagram; a paragraph has no place', async () => {
     const diagram = await list(await added(TABLE, target => target.kind === 'diagram'))
     expect(diagram.threads[0].place).toEqual({ kind: 'diagram' })
     expect(diagram.placements?.[0]).toMatchObject({ tag: 'pre', place: { kind: 'diagram' } })

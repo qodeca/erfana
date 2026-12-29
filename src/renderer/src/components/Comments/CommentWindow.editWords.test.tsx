@@ -3,7 +3,7 @@
 /**
  * Comment on specific words on Edit of a thread's first message (comments-v2 C-07 "Add
  * a field to the new-comment window, and to Edit on a thread's first
- * message"; spec 024 024-FR-004, D-16). The field shows the target's text main
+ * message"). The field shows the target's text main
  * sent with the thread, opens on the stored words, and Save sends `sel` only
  * when the range moved – the words chosen, or `null` for the whole target.
  */
@@ -63,7 +63,7 @@ async function narrow(user: ReturnType<typeof userEvent.setup>, start: number, e
   return field
 }
 
-describe('024-AC-004 C-07 Comment on specific words on Edit of the first message', () => {
+describe('C-07 Comment on specific words on Edit of the first message', () => {
   let portalRoot: HTMLDivElement
   beforeEach(() => {
     portalRoot = document.createElement('div')
@@ -76,7 +76,7 @@ describe('024-AC-004 C-07 Comment on specific words on Edit of the first message
     resetCommentPendingWrites()
   })
 
-  it('024-AC-004 C-07 the field holds the target\'s text; selecting words sends them as sel', async () => {
+  it('C-07 the field holds the target\'s text; selecting words sends them as sel', async () => {
     const user = userEvent.setup()
     const props = setup()
     await openEdit(user)
@@ -94,7 +94,7 @@ describe('024-AC-004 C-07 Comment on specific words on Edit of the first message
     })
   })
 
-  it('024-AC-004 C-07 an edit that leaves the range as stored sends no sel – what the window always sent', async () => {
+  it('C-07 an edit that leaves the range as stored sends no sel – what the window always sent', async () => {
     const user = userEvent.setup()
     const props = setup({ words: { text: TEXT, start: 20, end: 33, cut: false } })
     await openEdit(user)
@@ -104,7 +104,7 @@ describe('024-AC-004 C-07 Comment on specific words on Edit of the first message
     expect(props.onSave).toHaveBeenCalledWith({ ...target, op: 'editMessage', messageId: thread(1).messages[0].id, text: 'Message 1!' })
   })
 
-  it('024-AC-004 C-07 Whole {kind} clears the stored words: sel is null', async () => {
+  it('C-07 Whole {kind} clears the stored words: sel is null', async () => {
     const user = userEvent.setup()
     const props = setup({ words: { text: TEXT, start: 20, end: 33, cut: false } })
     await openEdit(user)
@@ -114,7 +114,7 @@ describe('024-AC-004 C-07 Comment on specific words on Edit of the first message
     expect(props.onSave).toHaveBeenCalledWith(expect.objectContaining({ op: 'editMessage', sel: null }))
   })
 
-  it('024-AC-004 C-07 only spaces selected: Save waits and the window says why', async () => {
+  it('C-07 only spaces selected: Save waits and the window says why', async () => {
     const user = userEvent.setup()
     const props = setup()
     await openEdit(user)
@@ -124,14 +124,14 @@ describe('024-AC-004 C-07 Comment on specific words on Edit of the first message
     expect(screen.getByTestId(TEST_IDS.COMMENT_WORDS_NOTICE)).toHaveTextContent(SELECTION_COPY.blank('section'))
   })
 
-  it('024-AC-004 C-07 a reply, or a thread main sent no text for, has no field', async () => {
+  it('C-07 a reply, or a thread main sent no text for, has no field', async () => {
     const user = userEvent.setup()
     setup({ messages: [message(1), message(2)] })
     await openEdit(user, 1)
     expect(screen.queryByTestId(TEST_IDS.COMMENT_NARROW_TOGGLE)).toBeNull()
   })
 
-  it('024-AC-004 C-07 D-16 main kept the edit but not its words: an info note says the comment is about the whole target', async () => {
+  it('C-07 main kept the edit but not its words: an info note says the comment is about the whole target', async () => {
     const user = userEvent.setup()
     setup({}, { ok: true, threadKey: 't1', wordsDropped: true })
     await openEdit(user)
@@ -140,7 +140,7 @@ describe('024-AC-004 C-07 Comment on specific words on Edit of the first message
     expect(await screen.findByTestId(TEST_IDS.COMMENT_SAVE_ERROR)).toHaveTextContent(SELECTION_COPY.wordsNotInFile('section'))
   })
 
-  it('024-AC-005 C-07 C-03 in Markdown the field is labelled with the target\'s noun from its place', async () => {
+  it('C-07 C-03 in Markdown the field is labelled with the target\'s noun from its place', async () => {
     const user = userEvent.setup()
     setup({ tag: 'table', classes: [], line: 5, runtime: { tag: 'td', path: 'tbody > tr:nth-of-type(2) > td:nth-of-type(3)' }, place: { kind: 'cell', row: 2, column: 3 } }, undefined, true)
     expect(screen.getByTestId('comment-window-title')).toHaveTextContent('Comment thread')

@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Select menu and its dialogs end to end (spec 025; #509): 025-AC-027
+ * The Select menu and its dialogs end to end (#509):
  * (refinement by key before a confirm; with the menu open Up and Down move
- * between its items and never refine, plan D34), 025-AC-030 (the menu – the
+ * between its items and never refine, plan D34), the menu – the
  * shared context menu – its header, keys, fresh-key rule, Esc, Tab, the inert
- * pick key and where it opens, plan D12), 025-AC-031 (which actions open a
+ * pick key and where it opens, plan D12, which actions open a
  * dialog, submit, cancel, one send per confirmation; nothing visible after a
- * send, plan D24) and 025-AC-073 (the menu and dialog stay out of the page's
- * document).
+ * send, plan D24 and the menu and dialog stay out of the page's
+ * document.
  *
  * Erfana's controls through its DOM (`PickFlow`); the page through main-side
- * `sendInputEvent` (S-27). Sends go to the app's terminal running `cat`, a
+ * `sendInputEvent`. Sends go to the app's terminal running `cat`, a
  * stub agent that echoes what it is sent (`AgentTerminal`); what was sent is
  * read from the capture files under `.erfana/browser/captures/`. Notes are
  * timed by the status recorder; the double-click window by main's test
@@ -143,7 +143,7 @@ async function expectAskedAfterClose(flow: PickFlow, frozenFrom: number, closedA
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('025-AC-027 Up and Down refinement', () => {
+test.describe('Up and Down refinement', () => {
   test('before a confirm the first arrow selects; Up and Down then move the selection span › button › div › … › html, Down to the first child, the ends show their notes for 4 s, and one Enter opens the menu for the selection', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -308,7 +308,7 @@ test.describe('025-AC-027 Up and Down refinement', () => {
   })
 })
 
-test.describe('025-AC-030 the Select menu', () => {
+test.describe('the Select menu', () => {
   test('the menu is named by the element\'s tag and size, has no header, lists exactly the four actions with no "…", Explain has focus; Tab closes it without sending', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -507,7 +507,7 @@ test.describe('025-AC-030 the Select menu', () => {
     expect(Math.abs(menu.y - point.y)).toBeLessThanOrEqual(2)
   })
 })
-test.describe('025-AC-031 dialog rules per action', () => {
+test.describe('dialog rules per action', () => {
   test('Explain opens no dialog and sends at once; a double Explain sends once', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -653,7 +653,7 @@ test.describe('025-AC-031 dialog rules per action', () => {
   })
 })
 
-test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () => {
+test.describe('menu and dialog stay out of the page\'s document', () => {
   // The camera request below needs a camera: a fake one, so a host without one (the Linux container) still asks.
   test.use({ extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
   test('with the menu and then the Change dialog open the page finds no Erfana element, records no mutation and gets none of the typed keys', async ({
@@ -661,7 +661,7 @@ test.describe('025-AC-073 menu and dialog stay out of the page\'s document', () 
     windowWithTestProject,
     browserServers
   }) => {
-    // The engine draws the outlines, and nothing enters the page (engine plan A6; 025-FR-054).
+    // The engine draws the outlines, and nothing enters the page (engine plan A6).
     const flow = await picking(appWithTestProject, windowWithTestProject, browserServers.sites.static.url('/elements.html'))
     await flow.eval(`window.__keys = []; document.addEventListener('keydown', (e) => window.__keys.push(e.key), true); window.__fixture.resetCounters(); 0`)
     const erfanaInPage = `[...document.body.querySelectorAll('*')].filter((el) => /erf-|browser-/.test(el.className + ' ' + (el.getAttribute('data-testid') || ''))).length`

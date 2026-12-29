@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser pick mode, main side (spec 025 commit 14; 025-AC-025,
- * 025-AC-026, 025-AC-027, 025-AC-029 main parts).
+ * Built-in browser pick mode, main side.
  *
  * There is no pick UI yet (commit 19), so these tests drive what the
  * renderer will drive – `window.api.browserTab.pickMode` and `refine` – and
@@ -10,7 +9,7 @@
  * and its exact label (test hook, spec change S-1), the `browser-tab:pick`
  * events the window receives, and what the page saw.
  *
- * Pointer input goes through main-side `sendInputEvent` (S-27). That path
+ * Pointer input goes through main-side `sendInputEvent`. That path
  * never reaches a cross-site frame's own widget (commit-8 probe), so frame
  * picks here exercise main's descent through the owner's content quad.
  * Condition-based waits only.
@@ -24,7 +23,7 @@ import { expectBoxNear, mainHook, openPicker, PICK_WAIT_MS as WAIT_MS } from './
 test.use({ needsOsFocus: true })
 
 test.describe('built-in browser pick mode (main side)', () => {
-  test('pick mode outlines the hovered element with its exact label and keeps clicks from the page (main side of 025-AC-025, 025-AC-026)', async ({
+  test('pick mode outlines the hovered element with its exact label and keeps clicks from the page (main side of)', async ({
     browserTabs,
     browserServers
   }) => {
@@ -64,7 +63,7 @@ test.describe('built-in browser pick mode (main side)', () => {
     await expect.poll(() => pick.highlight(), { timeout: WAIT_MS }).toBeNull()
   })
 
-  test('the first arrow selects the hovered element; Up and Down then move the selection – Down to the first child – with the end notes (main side of 025-AC-027)', async ({ browserTabs, browserServers }) => {
+  test('the first arrow selects the hovered element; Up and Down then move the selection – Down to the first child – with the end notes (main side of)', async ({ browserTabs, browserServers }) => {
     const pick = await openPicker(browserTabs, browserServers.sites.static.url('/elements.html'))
     await pick.mode(true)
     await pick.hoverSelector('#save-label', 'span#save-label ')
@@ -91,7 +90,7 @@ test.describe('built-in browser pick mode (main side)', () => {
     expect((await pick.events()).filter((e) => e.kind === 'note' && e.note === 'backAtStart'), 'no way back to remember').toEqual([])
   })
 
-  test('Enter selects and Shift+F10 confirms; Up never refines a held capture and the bridge has no refine (plan D34, M25); Esc closes the menu and a second Esc leaves pick mode (main side of 025-AC-025, 025-AC-027)', async ({
+  test('Enter selects and Shift+F10 confirms; Up never refines a held capture and the bridge has no refine (plan D34, M25); Esc closes the menu and a second Esc leaves pick mode (main side of)', async ({
     browserTabs,
     browserServers
   }) => {
@@ -132,7 +131,7 @@ test.describe('built-in browser pick mode (main side)', () => {
     await expect.poll(async () => (await pick.state()).active, { timeout: WAIT_MS }).toBe(false)
   })
 
-  test('a new document ends pick mode; pushState does not (main side of 025-AC-025)', async ({ browserTabs, browserServers }) => {
+  test('a new document ends pick mode; pushState does not (main side of)', async ({ browserTabs, browserServers }) => {
     const pick = await openPicker(browserTabs, browserServers.sites.static.url('/elements.html'))
     await pick.mode(true)
     await expect.poll(async () => (await pick.state()).active, { timeout: WAIT_MS }).toBe(true)
@@ -145,7 +144,7 @@ test.describe('built-in browser pick mode (main side)', () => {
     await expect.poll(async () => (await pick.state()).active, { timeout: WAIT_MS }).toBe(false)
   })
 
-  test('frames: buttons in every frame kind are outlined, and Up crosses from a frame to its iframe (main side of 025-AC-029)', async ({
+  test('frames: buttons in every frame kind are outlined, and Up crosses from a frame to its iframe (main side of)', async ({
     browserTabs,
     browserServers
   }) => {
@@ -224,7 +223,7 @@ test.describe('built-in browser pick mode (main side)', () => {
     expectBoxNear((await pick.highlight())!.box, cross, 1)
   })
 
-  test('a frame removed while it holds the highlight ends the highlight; pick mode stays on (main side of 025-AC-029)', async ({ browserTabs, browserServers }) => {
+  test('a frame removed while it holds the highlight ends the highlight; pick mode stays on (main side of)', async ({ browserTabs, browserServers }) => {
     const pick = await openPicker(browserTabs, browserServers.sites.static.url('/frames.html'))
     await pick.mode(true)
     const frame = await pick.rect('#same-origin')

@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Built-in browser window open, popups, the leave-page prompt and the page
- * right-click menu, main side (spec 025 commits 12e–g; 025-AC-011, 025-AC-074,
- * 025-AC-075 – main-observable parts).
+ * right-click menu, main side.
  *
  * Tabs are driven through `window.api.browserTab` from Erfana's window (the
  * browser UI comes in commit 18); strip rows, `tabAdded` and `contextMenu`
@@ -115,8 +114,8 @@ async function waitForPopupCount(app: ElectronApplication, count: number): Promi
   return popups(app)
 }
 
-test.describe('built-in browser window open and popups (025-AC-011)', () => {
-  test('025-AC-011 _blank link, middle-click and noopener open tabs; the opener-keeping opens are popups', async ({
+test.describe('built-in browser window open and popups', () => {
+  test('_blank link, middle-click and noopener open tabs; the opener-keeping opens are popups', async ({
     browserTabs,
     browserServers
   }) => {
@@ -177,7 +176,7 @@ test.describe('built-in browser window open and popups (025-AC-011)', () => {
     await waitForPopupCount(app, 0)
   })
 
-  test('025-AC-011 popup sizes: a huge request fits the work area, a narrow one is raised to 320 px', async ({
+  test('popup sizes: a huge request fits the work area, a narrow one is raised to 320 px', async ({
     browserTabs,
     browserServers
   }) => {
@@ -196,12 +195,12 @@ test.describe('built-in browser window open and popups (025-AC-011)', () => {
     expect(narrow.contentWidth).toBe(320)
     expect(Math.abs(narrow.contentHeight - 400)).toBeLessThanOrEqual(1)
 
-    // A requested position is ignored (S-22): the popup still opens, at the default place.
+    // A requested position is ignored: the popup still opens, at the default place.
     await page.clickSelector('#open-over-toolbar')
     await waitForPopupCount(app, 3)
   })
 
-  test('025-AC-011 opens without a user action are blocked with "Pop-up blocked"; Allow once opens one after the guard', async ({
+  test('opens without a user action are blocked with "Pop-up blocked"; Allow once opens one after the guard', async ({
     browserTabs,
     browserServers
   }) => {
@@ -229,7 +228,7 @@ test.describe('built-in browser window open and popups (025-AC-011)', () => {
     expect(await popups(app)).toHaveLength(0)
   })
 
-  test('025-AC-011 six user-activated opens in a minute: five open, the sixth is blocked; a minute later one opens', async ({
+  test('six user-activated opens in a minute: five open, the sixth is blocked; a minute later one opens', async ({
     browserTabs,
     browserServers
   }) => {
@@ -249,7 +248,7 @@ test.describe('built-in browser window open and popups (025-AC-011)', () => {
     await waitForPopupCount(app, 6)
   })
 
-  test('025-AC-011 Always allow for this site lets that site open without a row; another site is still blocked', async ({
+  test('Always allow for this site lets that site open without a row; another site is still blocked', async ({
     browserTabs,
     browserServers
   }) => {
@@ -275,8 +274,8 @@ test.describe('built-in browser window open and popups (025-AC-011)', () => {
   })
 })
 
-test.describe('built-in browser leave-page prompt (025-AC-075)', () => {
-  test('025-AC-075 a page with beforeunload asks "Leave this page?" on close; Stay keeps the tab, Leave closes it', async ({
+test.describe('built-in browser leave-page prompt', () => {
+  test('a page with beforeunload asks "Leave this page?" on close; Stay keeps the tab, Leave closes it', async ({
     browserTabs,
     browserServers
   }) => {
@@ -309,7 +308,7 @@ test.describe('built-in browser leave-page prompt (025-AC-075)', () => {
     await expect.poll(async () => (await browserTabs.tabs()).some((t) => t.tabId === page.tabId), { timeout: WAIT_MS }).toBe(false)
   })
 
-  test('025-AC-075 Reload asks too, and Leave reloads; a page without beforeunload closes at once', async ({ browserTabs, browserServers }) => {
+  test('Reload asks too, and Leave reloads; a page without beforeunload closes at once', async ({ browserTabs, browserServers }) => {
     const app = browserTabs.app
     const window = browserTabs.window
     const page = await openOn(browserTabs, browserServers.sites.static.url('/dialogs.html'))
@@ -327,7 +326,7 @@ test.describe('built-in browser leave-page prompt (025-AC-075)', () => {
   })
 })
 
-test.describe('built-in browser page right-click menu (025-AC-074)', () => {
+test.describe('built-in browser page right-click menu', () => {
   const MENU_PAGE = `
     document.body.innerHTML = '<p id="text">Some selectable words</p>'
       + '<a id="link" href="/page-b.html?via=menu" style="display:inline-block;padding:20px">A link</a>'
@@ -349,7 +348,7 @@ test.describe('built-in browser page right-click menu (025-AC-074)', () => {
     return (await recorded(window, 'menus')).at(-1)!
   }
 
-  test('025-AC-074 menu items for a link, an image, a selection and an editable field', async ({ browserTabs, browserServers }) => {
+  test('menu items for a link, an image, a selection and an editable field', async ({ browserTabs, browserServers }) => {
     const app = browserTabs.app
     const window = browserTabs.window
     const page = await openOn(browserTabs, browserServers.sites.static.url('/plain.html'))
@@ -357,7 +356,7 @@ test.describe('built-in browser page right-click menu (025-AC-074)', () => {
     await page.waitFor(`document.getElementById('img').complete`, 'the image loaded')
 
     // On macOS a right-click also selects the word under the pointer, which adds Copy; the rest is fixed.
-    // Select this element shows on every page menu now that pick is wired (025-FR-025).
+    // Select this element shows on every page menu now that pick is wired.
     const withoutCopy = (menu: Rec): unknown[] => (menu['items'] as unknown[]).filter((item) => item !== 'copy')
     const onLink = await menuAt(app, window, page, '#link')
     expect(onLink['tabId']).toBe(page.tabId)
@@ -375,7 +374,7 @@ test.describe('built-in browser page right-click menu (025-AC-074)', () => {
     expect(onSelection['items']).toEqual(['reload', 'copy', 'selectAll', 'pickThisElement', 'inspect'])
   })
 
-  test('025-AC-074 Open link in new tab, in system browser, Copy link address, Select all and Inspect do what they name', { tag: CLIPBOARD_TAG }, async ({
+  test('Open link in new tab, in system browser, Copy link address, Select all and Inspect do what they name', { tag: CLIPBOARD_TAG }, async ({
     browserTabs,
     browserServers
   }) => {

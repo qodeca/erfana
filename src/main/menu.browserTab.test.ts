@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The app menu's **New browser tab** (spec 025, 025-FR-001; commit 18): a
+ * The app menu's **New browser tab** (commit 18): a
  * File item on Ctrl/Cmd+T that tells only a main window – the one the click
  * names, else the focused one – and says whether the accelerator fired it.
  */

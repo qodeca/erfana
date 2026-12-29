@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Comment file jobs and the document cache they share
- * (docs/designs/comments/html-preview-comments.md §19 R3-12; spec 024
+ * (docs/designs/comments/html-preview-comments.md §19 R3-12; the comments rework
  * architecture note 001 § 8 C19, C22). The jobs themselves are exercised end
  * to end by the draft, opener, list and writer suites through the in-process
  * runner; this suite pins the job registry, the HTML table's use of the
@@ -129,7 +129,7 @@ describe('CommentDocCache', () => {
     expect(readOnlyRefusal({ blocks: [], writable: false })).toBe('read-only')
   })
 
-  it('F-04 names why no new comment may be added: read-only first, then a file already at the block cap', () => {
+  it('names why no new comment may be added: read-only first, then a file already at the block cap', () => {
     const block = analyzeCommentDocument(PAGE.replace('    <button', `    ${buttonBlock(1)}<button`)).state.blocks[0]
     const full = Array(PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE).fill(block)
     expect(addRefusal({ blocks: [], writable: true })).toBeNull()
@@ -139,27 +139,27 @@ describe('CommentDocCache', () => {
   })
 })
 
-describe('a kind\'s document (spec 024 architecture note 001 § 5 steps 4–5)', () => {
+describe('a kind\'s document (architecture note 001 § 5 steps 4–5)', () => {
   /** A kind that records what it was asked to parse and answers `state`. */
   function fakeKind(state: FileCommentState = { blocks: [], writable: true }) {
     const parse = vi.fn((text: string, bom: number): KindDocument => ({ text, index: { bom } as unknown as KindDocument['index'], state }))
     return { kind: { id: 'fake', parse } as unknown as CommentFileKind, parse }
   }
 
-  it('024-AC-038 a file over the comment size limit is too-large before it is decoded or parsed', () => {
+  it('a file over the comment size limit is too-large before it is decoded or parsed', () => {
     const { kind, parse } = fakeKind()
     const bytes = new Uint8Array(PREVIEW_LIMITS.COMMENT_FILE_MAX_BYTES + 1).fill(0x20)
     expect(freshKindDocumentOf(bytes, kind)).toEqual({ ok: false, hash: sha256HexOf(bytes), refusal: 'too-large' })
     expect(parse).not.toHaveBeenCalled()
   })
 
-  it('024-AC-038 bytes that are not lossless UTF-8 are refused as encoding, unparsed', () => {
+  it('bytes that are not lossless UTF-8 are refused as encoding, unparsed', () => {
     const { kind, parse } = fakeKind()
     expect(freshKindDocumentOf(Uint8Array.from([0x61, 0xff]), kind)).toMatchObject({ ok: false, refusal: 'encoding' })
     expect(parse).not.toHaveBeenCalled()
   })
 
-  it('024-NFR-008 a kind that marks the file too-large itself is refused the same way', () => {
+  it('a kind that marks the file too-large itself is refused the same way', () => {
     const { kind } = fakeKind({ blocks: [], writable: false, readOnlyReason: 'too-large' })
     expect(freshKindDocumentOf(encodeText('# big'), kind)).toMatchObject({ ok: false, refusal: 'too-large' })
   })

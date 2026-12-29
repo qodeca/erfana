@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The built-in browser's hostile pages that aim at the terminal and at pick
- * mode (spec 025, 025-NFR-001, 025-AC-046): a page that tries to open or type
+ * mode: a page that tries to open or type
  * into a terminal, one that forges pick events, and one whose drag payloads
  * are dropped on the terminal.
  *
@@ -18,7 +18,7 @@
  * Erfana's window – trusted events, Chromium's own drop path) carrying the
  * page's payloads exactly as the page sets them, so the worst case – nothing
  * filtered on the way out of the page – is what the terminal meets. The drag
- * start inside the page is not driven, so that test does not carry 025-AC-046.
+ * start inside the page is not driven.
  *
  * Condition-based waits only.
  */
@@ -46,8 +46,8 @@ async function typeSentinel(send: BrowserSendUi, agent: StubAgent, mark: string)
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('built-in browser hostile pages: the terminal and Select mode', () => {
-  test('025-AC-046 hostile page: no route opens a terminal or types into one', async ({
+test.describe('built-in browser hostile pages: the terminal and Select mode', { tag: '@hostile-page' }, () => {
+  test('hostile page: no route opens a terminal or types into one', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -89,7 +89,7 @@ test.describe('built-in browser hostile pages: the terminal and Select mode', ()
     await hostile.expectOnlyTabsInBrowserSession()
   })
 
-  test('025-AC-046 hostile page: forged pick keys, clicks and messages neither start, confirm nor end Select mode, and send nothing', async ({
+  test('hostile page: forged pick keys, clicks and messages neither start, confirm nor end Select mode, and send nothing', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -172,7 +172,7 @@ test.describe('built-in browser hostile pages: the terminal and Select mode', ()
     await agent.reset()
 
     // A file:// URI list: no file is dropped. Its plain-text part, a path with no line break, is typed as
-    // a bracketed paste and never run (025-FR-009 asks only about a line break or a control character).
+    // a bracketed paste and never run.
     await drop('drag-uri')
     await expect.poll(() => agent.received(), { timeout: SEND_WAIT_MS }).toBe(`${PASTE_START}/etc/passwd${PASTE_END}`)
     await expect(confirm).toHaveCount(0)

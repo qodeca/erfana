@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser key and mouse routing, main side (spec 025 commit 13;
- * 025-AC-014, 025-AC-019, 025-AC-061, 025-AC-062, 025-AC-065, 025-AC-071).
+ * Built-in browser key and mouse routing, main side.
  *
  * There is no browser UI yet (commits 17–19), so these tests check what main
  * does and sends: which keys and clicks the page receives, which keys reach
@@ -10,7 +9,7 @@
  * the click guard and the first-click rule. The renderer acting on a
  * forwarded action is the UI commit's part of each criterion.
  *
- * Input goes through main-side `sendInputEvent` (S-27). Every "nothing
+ * Input goes through main-side `sendInputEvent`. Every "nothing
  * reaches the page" step sends a sentinel key the page does receive, waits
  * until it is logged, and only then asserts nothing came before it.
  * Condition-based waits only.
@@ -131,7 +130,7 @@ async function openEventsPage(browserTabs: BrowserTabPage, url: string): Promise
 test.use({ needsOsFocus: true })
 
 test.describe('built-in browser key and mouse routing (main side)', () => {
-  test('025-AC-061 with page focus the page keeps Erfana app shortcuts and nothing is forwarded', async ({
+  test('with page focus the page keeps Erfana app shortcuts and nothing is forwarded', async ({
     browserTabs,
     browserServers,
     windowWithTestProject
@@ -162,7 +161,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     expect(await forwardedActions(browserTabs.window, page.tabId)).toEqual([])
   })
 
-  test('025-AC-014 browser and reserved keys from page focus are forwarded and never reach the page', async ({
+  test('browser and reserved keys from page focus are forwarded and never reach the page', async ({
     browserTabs,
     browserServers
   }) => {
@@ -206,7 +205,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     await expect.poll(() => forwardedActions(browserTabs.window, page.tabId), { timeout: WAIT_MS }).toEqual(['focusNextZone'])
   })
 
-  test('025-AC-062 pick mode from Cmd/Ctrl+E: the page receives no key, Enter and Esc are handled, find still opens', async ({
+  test('pick mode from Cmd/Ctrl+E: the page receives no key, Enter and Esc are handled, find still opens', async ({
     browserTabs,
     browserServers,
     appWithTestProject
@@ -279,7 +278,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     expect(await pageKeydowns(page)).toEqual(['x KeyX'])
   })
 
-  test('025-AC-062 with focus from outside the tab, the first click in pick mode only focuses the page; the second selects, and the menu key then picks', async ({
+  test('with focus from outside the tab, the first click in pick mode only focuses the page; the second selects, and the menu key then picks', async ({
     browserTabs,
     browserServers,
     appWithTestProject
@@ -311,7 +310,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     expect(await page.eval<number>(`window.__fixture.count('pointerdown') + window.__fixture.count('mousedown') + window.__fixture.count('click')`)).toBe(0)
   })
 
-  test('025-AC-061 a page click within 500 ms of a row shift is not delivered; one at 500 ms on the test clock is', async ({
+  test('a page click within 500 ms of a row shift is not delivered; one at 500 ms on the test clock is', async ({
     browserTabs,
     browserServers,
     appWithTestProject
@@ -349,7 +348,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     await page.waitFor(`window.__fixture.count('click') === 1`, 'late click delivered')
   })
 
-  test('025-AC-065 with toolbar focus, browser keys on Erfana\'s window are taken from the renderer and forwarded; typing is not', async ({
+  test('with toolbar focus, browser keys on Erfana\'s window are taken from the renderer and forwarded; typing is not', async ({
     browserTabs,
     browserServers,
     appWithTestProject
@@ -386,7 +385,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
       .toBe('out')
   })
 
-  test('025-AC-019 Esc in page full screen exits it before the page receives it', async ({ browserTabs, browserServers, appWithTestProject }) => {
+  test('Esc in page full screen exits it before the page receives it', async ({ browserTabs, browserServers, appWithTestProject }) => {
     const page = await openEventsPage(browserTabs, browserServers.sites.static.url('/events.html'))
     await mainHook(appWithTestProject, 'browserInput', 'execWithGesture', page.tabId, `document.getElementById('outer').requestFullscreen().then(() => true)`)
     await page.waitFor(`document.fullscreenElement !== null`, 'page in full screen')
@@ -396,7 +395,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
     expect(await pageKeydowns(page)).toEqual(['x KeyX'])
   })
 
-  test('025-AC-061 on macOS the Edit roles work in a page text field', async ({ browserTabs, browserServers }) => {
+  test('on macOS the Edit roles work in a page text field', async ({ browserTabs, browserServers }) => {
     test.skip(!IS_MAC, 'macOS Edit-menu roles')
     const page = await openEventsPage(browserTabs, browserServers.sites.static.url('/events.html'))
     await page.type('hello')
@@ -419,7 +418,7 @@ test.describe('built-in browser key and mouse routing (main side)', () => {
 const LOG_KEYS = `addEventListener('keydown', (e) => window.__fixture.record('keydown', e.key), true); window.__fixture.clear(); 0`
 
 test.describe('built-in browser key routing in the tab (renderer and main)', () => {
-  test('025-AC-061 F6 and Shift+F6 from the page land on the address bar, the strip row and the toolbar\'s current stop; with a strip prompt and the find row open F6 cycles every zone both ways; the page logs none', async ({
+  test('F6 and Shift+F6 from the page land on the address bar, the strip row and the toolbar\'s current stop; with a strip prompt and the find row open F6 cycles every zone both ways; the page logs none', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -496,7 +495,7 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
     expect(await page.eval<string[]>(`window.__fixture.log.filter(e => e.type === 'keydown').map(e => e.detail)`)).toEqual([])
   })
 
-  test('025-AC-065 a toolbar tooltip shown by keyboard focus takes the first Esc alone and the second Esc returns to the page, in Select mode one Esc does both (plan D6, M12); one shown by hover goes with the Esc that ends pick mode', async ({
+  test('a toolbar tooltip shown by keyboard focus takes the first Esc alone and the second Esc returns to the page, in Select mode one Esc does both (plan D6, M12); one shown by hover goes with the Esc that ends pick mode', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -513,7 +512,7 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
     const tooltip = windowWithTestProject.getByRole('tooltip')
     /**
      * Give the page keyboard focus. Only when it lacks it: with pick mode on and focus already in the page (the
-     * second Esc of `twoPressEsc` put it there) a click is a pick (025-FR-048), which would open the menu.
+     * second Esc of `twoPressEsc` put it there) a click is a pick, which would open the menu.
      */
     const focusPage = async (): Promise<void> => {
       if ((await send.routingFocus()) !== 'page') await page.clickSelector('#text')
@@ -604,7 +603,7 @@ test.describe('built-in browser key routing in the tab (renderer and main)', () 
     await expect(tooltip).toHaveCount(0)
   })
 
-  test('025-AC-071 from page focus, Ctrl/Cmd+L then Tab leaves the browser tab after its last toolbar control; Ctrl+Tab selects the next editor tab', async ({
+  test('from page focus, Ctrl/Cmd+L then Tab leaves the browser tab after its last toolbar control; Ctrl+Tab selects the next editor tab', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,

@@ -3,7 +3,7 @@
 /**
  * Inner steps of the comment window
  * (docs/designs/comments/html-preview-comments.md §10.9; round-3 H1, M6).
- * Moved with the shared half of `commentLive` (spec 024 § 8 C22).
+ * Moved with the shared half of `commentLive`.
  */
 import { renderHook } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'

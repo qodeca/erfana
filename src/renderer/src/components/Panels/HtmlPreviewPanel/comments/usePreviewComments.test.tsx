@@ -182,7 +182,7 @@ describe('usePreviewComments', () => {
     expect(latest.enabled).toBe(true)
   })
 
-  it('M-09 with "Comments in HTML preview" off Erfana opens no menu and no window: the page owns its right-click', () => {
+  it('with "Comments in HTML preview" off Erfana opens no menu and no window: the page owns its right-click', () => {
     useGlobalSettingsStore.setState({ settings: settingsWith({ htmlPreview: { comments: { enabled: false } } } as never) })
     render(<Harness onValue={onValue} />)
     expect(latest.enabled).toBe(false)
@@ -228,7 +228,7 @@ describe('usePreviewComments', () => {
     expect(copySelection).not.toHaveBeenCalled()
   })
 
-  describe('S-03 a window opened from the page: which route it came by', () => {
+  describe('a window opened from the page: which route it came by', () => {
     const iconDraft = { panelId: PANEL, kind: 'icon', point: { x: 1, y: 2 }, displayPath: 'index.html', filePath: 'index.html', frame: false, fileKey: 'f1', threadKeys: ['t1'], blockKeys: [] }
 
     it('outside comment mode: the window is marked, so no write button takes first focus', () => {
@@ -326,7 +326,7 @@ describe('usePreviewComments', () => {
   })
 
   it('applies counts, anchors and main’s mode changes', async () => {
-    // Not ready yet: the list is read once the page has loaded (M-07), so it is still unread here.
+    // Not ready yet: the list is read once the page has loaded, so it is still unread here.
     render(<Harness onValue={onValue} ready={false} />)
     act(() => fake.emitChanged({ panelId: PANEL, counts: { open: 2, resolved: 0, attention: 1 } }))
     act(() => fake.emitAnchors({ panelId: PANEL, notVisible: ['t2'] }))
@@ -338,7 +338,7 @@ describe('usePreviewComments', () => {
     expect(fake.bridge.list).not.toHaveBeenCalled()
   })
 
-  it('024-AC-004 C-16 (HTML) an open draft on words opens the window on them; a whole-element choice from the menu, on none', () => {
+  it('C-16 (HTML) an open draft on words opens the window on them; a whole-element choice from the menu, on none', () => {
     const words = { text: 'We ship the beta to ten customers', start: 20, end: 33, cut: false }
     render(<Harness onValue={onValue} />)
     act(() => fake.emitDraft(menuDraft({ kind: 'open', selection: true, words })))
@@ -350,10 +350,10 @@ describe('usePreviewComments', () => {
     expect(latest.layer.request).toMatchObject({ kind: 'new', words: { ...words, start: 0, end: 0 } })
   })
 
-  it('024-AC-004 (g) words main could not find in the file: the window opens on the whole section and says so', async () => {
+  it('words main could not find in the file: the window opens on the whole section and says so', async () => {
     render(<Harness onValue={onValue} />)
     act(() => fake.emitDraft(menuDraft({ kind: 'open', selection: true, wordsMissing: true })))
-    // The window says so itself (owner rule, 024-FR-004): the request carries it, the panel announces nothing.
+    // The window says so itself (owner rule): the request carries it, the panel announces nothing.
     expect(latest.layer.request).toMatchObject({ kind: 'new', wordsMissing: true })
     expect(latest.layer.request).not.toHaveProperty('words')
     // "Comment on the whole section" from a menu on such words asks for no notice.
@@ -364,7 +364,7 @@ describe('usePreviewComments', () => {
     expect(latest.layer.request).not.toHaveProperty('wordsMissing')
   })
 
-  it('024-AC-004 a save sends the words the window chose as sel', async () => {
+  it('a save sends the words the window chose as sel', async () => {
     render(<Harness onValue={onValue} />)
     const add = { panelId: PANEL, op: 'add' as const, draftToken: 'a'.repeat(32), text: 'Hi' }
     const sel = { exact: 'ten customers', prefix: 'to ', suffix: '' }
@@ -590,7 +590,7 @@ describe('usePreviewComments', () => {
     const CONFLICTED = fileView({ writable: false, readOnlyReason: 'conflict-markers' })
     const MODE_BLOCKED = 'Select mode is unavailable: index.html has two versions mixed together. Fix this first, or ask a developer to help.'
 
-    it('M-07 the page\'s file is read-only: the toggle is unavailable with its reason, and asking for the mode does nothing', async () => {
+    it('the page\'s file is read-only: the toggle is unavailable with its reason, and asking for the mode does nothing', async () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [CONFLICTED] })
       render(<Harness onValue={onValue} />)
       // Read once the page is ready – the drawer was never opened.
@@ -601,7 +601,7 @@ describe('usePreviewComments', () => {
       expect(latest.toolbar.mode).toBe(false)
     })
 
-    it('M-07 the shortcut is refused the same way while the page\'s file is read-only', async () => {
+    it('the shortcut is refused the same way while the page\'s file is read-only', async () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [CONFLICTED] })
       const { getByTestId } = render(<Harness onValue={onValue} />)
       await waitFor(() => expect(latest.toolbar.modeUnavailableText).toBe(MODE_BLOCKED))
@@ -610,7 +610,7 @@ describe('usePreviewComments', () => {
       expect(latest.toolbar.mode).toBe(false)
     })
 
-    it('M-07 a mode that was on turns off when the file becomes read-only, with the reason on the toggle', async () => {
+    it('a mode that was on turns off when the file becomes read-only, with the reason on the toggle', async () => {
       render(<Harness onValue={onValue} />)
       await waitFor(() => expect(fake.bridge.list).toHaveBeenCalledTimes(1))
       act(() => fake.emitMode({ panelId: PANEL, on: true, reason: 'shortcut' }))
@@ -624,14 +624,14 @@ describe('usePreviewComments', () => {
       expect(latest.toolbar.mode).toBe(false)
     })
 
-    it('M-07 only the page\'s own file decides: a read-only frame file leaves the mode available', async () => {
+    it('only the page\'s own file decides: a read-only frame file leaves the mode available', async () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [fileView(), fileView({ fileKey: 'f2', displayPath: 'frame.html', frame: true, writable: false, readOnlyReason: 'link' })] })
       render(<Harness onValue={onValue} />)
       await waitFor(() => expect(latest.layer.list.status).toBe('ready'))
       expect(latest.toolbar.modeUnavailableText).toBeNull()
     })
 
-    it('M-07 a file read-only for another reason names it (a comment with no end)', async () => {
+    it('a file read-only for another reason names it (a comment with no end)', async () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [fileView({ writable: false, readOnlyReason: 'unterminated-block' })] })
       render(<Harness onValue={onValue} />)
       await waitFor(() =>
@@ -641,7 +641,7 @@ describe('usePreviewComments', () => {
       )
     })
 
-    it('M-05 M-10 the menu gets main\'s refusal reason and the tab\'s unavailable reason', () => {
+    it('the menu gets main\'s refusal reason and the tab\'s unavailable reason', () => {
       render(<Harness onValue={onValue} />)
       act(() => fake.emitDraft(menuDraft({ draftToken: undefined, draftKey: undefined, target: undefined, reason: 'read-only' })))
       expect(latest.layer.menu).toMatchObject({ reason: 'read-only' })
@@ -656,7 +656,7 @@ describe('usePreviewComments', () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [fileView({ threads: [thread(1)] })] })
       render(<Harness onValue={onValue} />)
       expect(latest.drawer).toBeNull()
-      // The page is ready: the list is read before the drawer opens (M-07).
+      // The page is ready: the list is read before the drawer opens.
       await waitFor(() => expect(fake.bridge.list).toHaveBeenCalledTimes(1))
       act(() => latest.toolbar.onToggleDrawer())
       expect(latest.drawer).not.toBeNull()
@@ -672,7 +672,7 @@ describe('usePreviewComments', () => {
       expect(latest.drawer).toBeNull()
     })
 
-    it('024-AC-019 C-13 (HTML) Alt+F9 in the page opens the first open comment, reading the list first; Alt+Shift+F9 the last', async () => {
+    it('C-13 (HTML) Alt+F9 in the page opens the first open comment, reading the list first; Alt+Shift+F9 the last', async () => {
       fake.bridge.list.mockResolvedValue({
         ok: true,
         files: [fileView({ threads: [thread(1), thread(2, { status: 'resolved' }), thread(3)] })]
@@ -689,7 +689,7 @@ describe('usePreviewComments', () => {
       await waitFor(() => expect(latest.layer.request).toMatchObject({ kind: 'threads', threadKeys: ['t3'] }))
     })
 
-    it('024-AC-019 C-13 (HTML) a step key for another panel, or another forwarded key, opens nothing', async () => {
+    it('C-13 (HTML) a step key for another panel, or another forwarded key, opens nothing', async () => {
       fake.bridge.list.mockResolvedValue({ ok: true, files: [fileView({ threads: [thread(1)] })] })
       render(<Harness onValue={onValue} />)
       act(() => forwardedKey?.({ panelId: 'preview-other', key: 'comment-next', accel: false }))

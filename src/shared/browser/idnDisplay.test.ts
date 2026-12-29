@@ -58,7 +58,7 @@ describe('displayHost (S9)', () => {
   })
 })
 
-describe('displayHost – attacker pass (spec 025 issue #448 DoD § 4)', () => {
+describe('displayHost – attacker pass (issue #448 DoD § 4)', () => {
   it('F3: shows labels in scripts outside the UTS #39 Recommended set in punycode', () => {
     const lisu = 'ꓖꓳꓳꓖꓡꓰ.com' // Lisu letters drawn as G O O G L E
     expect(shown(lisu)).toBe(ascii(lisu))

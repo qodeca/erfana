@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The driver the shared file-kind suite runs against (spec 024, 024-FR-002,
- * 024-AC-002; architecture note 001 § 3 "`.txt` test preview").
+ * The driver the shared file-kind suite runs against (architecture note 001 § 3 "`.txt` test preview").
  *
  * A file kind plugs into the shared base – the writer, the list and the save
  * flow – and the suite proves the base serves it unchanged. Each kind's test

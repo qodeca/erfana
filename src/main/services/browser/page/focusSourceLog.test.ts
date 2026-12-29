@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The rate-capped line naming which of main's calls moved focus into a page (025-AC-063 diagnostics).
+ * The rate-capped line naming which of main's calls moved focus into a page.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

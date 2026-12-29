@@ -163,7 +163,7 @@ describe('routeLinkActivation', () => {
     )
   })
 
-  it('names a link to a secret file as one, and opens nothing (026-FR-003)', async () => {
+  it('names a link to a secret file as one, and opens nothing', async () => {
     const deps = makeDeps({ ok: false, reason: 'secret' })
 
     await routeLinkActivation(

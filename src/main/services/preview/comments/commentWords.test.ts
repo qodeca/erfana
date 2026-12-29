@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The words of an HTML Preview comment, main's half (spec 024 024-FR-004,
- * 024-AC-004; comments-v2 C-07, C-12, C-22; OD-01): the page's words are
+ * The words of an HTML Preview comment, main's half (comments-v2 C-07, C-12, C-22; OD-01): the page's words are
  * looked up in main's own parse, the draft carries the text and range the
  * window shows, a save keeps only words found once in that text, the pins
  * carry their open threads' words to the page, and a comment-mode click on a
@@ -73,8 +72,8 @@ async function draftFor(html: string, tag: string, pick: Partial<CommentPick> = 
 
 const sel = (exact: string, prefix = '', suffix = '') => ({ exact, prefix, suffix })
 
-describe('024-AC-004 (main) the draft carries the words from main\'s own parse', () => {
-  it('024-AC-004 (a) words the page selected are found in the file: the draft has the text and their range', async () => {
+describe('(main) the draft carries the words from main\'s own parse', () => {
+  it('words the page selected are found in the file: the draft has the text and their range', async () => {
     const built = await draftFor(PAGE, 'p', { sel: sel('ten customers', 'We ship the beta to ', ' by Friday.') })
     expect(built.words).toEqual({ text: 'We ship the beta to ten customers by Friday.', start: 20, end: 33, cut: false })
     expect(built.wordsMissing).toBeUndefined()
@@ -84,13 +83,13 @@ describe('024-AC-004 (main) the draft carries the words from main\'s own parse',
     expect(choice).toMatchObject({ kind: 'words', sel: sel('ten customers', 'We ship the beta to ', ' by Friday.') })
   })
 
-  it('024-AC-004 (c) a pick with no words: the text, no range – the comment is on the element', async () => {
+  it('a pick with no words: the text, no range – the comment is on the element', async () => {
     const built = await draftFor(PAGE, 'p')
     expect(built.words).toEqual({ text: 'We ship the beta to ten customers by Friday.', start: 0, end: 0, cut: false })
     expect(built.draft.anchor.sel).toBeUndefined()
   })
 
-  it('024-AC-004 (d) a selection longer than 200 reaches one past its first 200, so the window cuts it there and says so', async () => {
+  it('a selection longer than 200 reaches one past its first 200, so the window cuts it there and says so', async () => {
     const text = Array.from({ length: 60 }, (_, i) => `w${String(i).padStart(3, '0')}`).join(' ')
     const long = `<!doctype html><html><body><p>${text}</p></body></html>`
     // The page sends the first 200 code points, and says the selection was longer.
@@ -100,19 +99,19 @@ describe('024-AC-004 (main) the draft carries the words from main\'s own parse',
     expect(choice.kind === 'words' ? [...choice.sel.exact].length : 0).toBeLessThanOrEqual(200)
   })
 
-  it('024-AC-004 (g) words that are not in the file (a script added them): no range, and the window is told', async () => {
+  it('words that are not in the file (a script added them): no range, and the window is told', async () => {
     const built = await draftFor(PAGE, 'p', { sel: sel('added by a script') })
     expect(built.wordsMissing).toBe(true)
     expect(built.words).toMatchObject({ start: 0, end: 0 })
   })
 
-  it('024-AC-004 (g) a script-built element below the token: no text at all, words missing', async () => {
+  it('a script-built element below the token: no text at all, words missing', async () => {
     const built = await draftFor(PAGE, 'p', { sel: sel('beta'), runtime: { path: 'span:nth-of-type(1)', tag: 'span' } })
     expect(built.words).toBeUndefined()
     expect(built.wordsMissing).toBe(true)
   })
 
-  it('024-AC-004 (h) words that appear twice with the same context are found by their context, else left to the window as a tie', async () => {
+  it('words that appear twice with the same context are found by their context, else left to the window as a tie', async () => {
     const built = await draftFor(PAGE, 'p', { sel: sel('the plan', 'Read ', ' and the') }, 1)
     expect(built.words).toMatchObject({ start: 5, end: 13 })
     // With no context to tell them apart, the page's words are not placed: the window offers the whole section.
@@ -120,7 +119,7 @@ describe('024-AC-004 (main) the draft carries the words from main\'s own parse',
     expect(tie.wordsMissing).toBe(true)
   })
 
-  it('024-AC-004 (k) a selection cut to the element it started in says so through `cut`', async () => {
+  it('a selection cut to the element it started in says so through `cut`', async () => {
     const built = await draftFor(PAGE, 'p', { sel: sel('by Friday.', 'customers '), crossed: true })
     expect(built.words).toMatchObject({ cut: true })
   })
@@ -138,16 +137,16 @@ describe('024-AC-004 (main) the draft carries the words from main\'s own parse',
   })
 })
 
-describe('024-AC-004 (main) a save keeps words only when they are found once', () => {
+describe('(main) a save keeps words only when they are found once', () => {
   const TEXT = 'Read the plan and the notes, then the plan again.'
 
-  it('024-AC-004 (e) keeps valid words found once in their context', () => {
+  it('keeps valid words found once in their context', () => {
     expect(verifiedSel(TEXT, sel('the plan', 'Read ', ' and the notes, then the plan a'))).toEqual(
       sel('the plan', 'Read ', ' and the notes, then the plan a')
     )
   })
 
-  it('024-AC-004 (h) drops words that are a tie, not in the text, malformed, or with no text', () => {
+  it('drops words that are a tie, not in the text, malformed, or with no text', () => {
     expect(verifiedSel(TEXT, sel('the plan'))).toBeUndefined()
     expect(verifiedSel(TEXT, sel('missing'))).toBeUndefined()
     expect(verifiedSel(TEXT, sel('plan  and'))).toBeUndefined()
@@ -155,7 +154,7 @@ describe('024-AC-004 (main) a save keeps words only when they are found once', (
     expect(verifiedSel(TEXT, undefined)).toBeUndefined()
   })
 
-  it('024-AC-004 the save request carries `sel` with anchor.sel caps, and nothing longer', () => {
+  it('the save request carries `sel` with anchor.sel caps, and nothing longer', () => {
     const add = { panelId: 'preview-1', op: 'add', draftToken: 'a'.repeat(32), text: 'Hi' }
     expect(CommentSaveRequestSchema.safeParse({ ...add, sel: sel('the plan', 'Read ') }).success).toBe(true)
     expect(CommentSaveRequestSchema.safeParse({ ...add, sel: sel('x'.repeat(201)) }).success).toBe(false)
@@ -163,7 +162,7 @@ describe('024-AC-004 (main) a save keeps words only when they are found once', (
     expect(CommentSaveRequestSchema.safeParse({ ...add, sel: { ...sel('x'), extra: 1 } }).success).toBe(false)
   })
 
-  it('024-AC-004 (a) the claimed draft gains anchor.sel for the save that named the words, and only for it', async () => {
+  it('the claimed draft gains anchor.sel for the save that named the words, and only for it', async () => {
     const keys = new CommentDraftKeys()
     const binding: CommentBinding = { windowId: 1, panelId: 'p', session: 1 }
     const draft = { anchor: { tag: 'p', path: 'html > body > p:nth-of-type(1)' }, wordsText: TEXT } as unknown as CommentDraft
@@ -181,13 +180,13 @@ describe('024-AC-004 (main) a save keeps words only when they are found once', (
     // A later claim, outside that save, is the draft as main built it.
     expect(keys.claimDraft(token, binding)).toMatchObject({ ok: true, value: { anchor: { tag: 'p' } } })
     keys.settleDraft(token, false)
-    // Words not in the text: saved on the whole section (024-FR-004).
+    // Words not in the text: saved on the whole section.
     await keys.withWords({ panelId: 'p', op: 'add', draftToken: token, text: 'Hi', sel: sel('nowhere') }, save)
     expect(claimed?.anchor.sel).toBeUndefined()
   })
 })
 
-describe('024-AC-004 (main) the write keeps the words only while the file still holds them once', () => {
+describe('(main) the write keeps the words only while the file still holds them once', () => {
   /** Write `draft` with `words` into `html` (the bytes on disk at save time). */
   async function writeWith(html: string, draft: CommentDraft, words: ReturnType<typeof sel> | undefined) {
     const bytes = encodeText(html)
@@ -204,14 +203,14 @@ describe('024-AC-004 (main) the write keeps the words only while the file still 
   }
   const words = sel('ten customers', 'We ship the beta to ', ' by Friday.')
 
-  it('024-AC-004 (a) words found once in the bytes written are kept as anchor.sel', async () => {
+  it('words found once in the bytes written are kept as anchor.sel', async () => {
     const built = await draftFor(PAGE, 'p')
     const { result, text } = await writeWith(PAGE, built.draft, words)
     expect(text).toContain('"sel":{"exact":"ten customers"')
     expect(result).not.toHaveProperty('wordsDropped')
   })
 
-  it('024-AC-004 (h) words gone from the file, or now there twice, are dropped and the write says so', async () => {
+  it('words gone from the file, or now there twice, are dropped and the write says so', async () => {
     const built = await draftFor(PAGE, 'p')
     const gone = PAGE.replace('ten customers', 'all customers')
     const dropped = await writeWith(gone, built.draft, words)
@@ -227,7 +226,7 @@ describe('024-AC-004 (main) the write keeps the words only while the file still 
 describe('the page signal carries words only where they belong (security review)', () => {
   const base = { via: 'pointer', token: 'abcdefghijkl', tag: 'p', view: VIEW }
 
-  it('024-AC-004 a menu, open or context pick may carry capped words; long and crossed only with them', () => {
+  it('a menu, open or context pick may carry capped words; long and crossed only with them', () => {
     for (const kind of ['menu', 'open', 'context']) {
       expect(CommentPickSchema.safeParse({ ...base, kind, sel: sel('beta', 'the ', ' to'), long: true, crossed: true }).success, kind).toBe(true)
     }

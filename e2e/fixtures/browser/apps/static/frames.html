@@ -10,7 +10,7 @@
 </head>
 <body>
 <h1>Frames</h1>
-<p>Each frame holds a button (<code>#frame-button</code>) inside a <code>div.wrap</code>. 025-AC-029, 025-AC-027, 025-AC-072.</p>
+<p>Each frame holds a button (<code>#frame-button</code>) inside a <code>div.wrap</code>.</p>
 <div class="row">
   <iframe id="same-origin" title="same-origin frame" src="/frame-child.html?name=same-origin"></iframe>
   <iframe id="cross-site" title="cross-site frame"></iframe>
@@ -29,7 +29,7 @@
   blank.write('<!doctype html><div class="wrap"><button id="frame-button"><span>about:blank button</span></button></div>')
   blank.close()
 
-  // Removes a frame while it may hold the highlight (025-AC-029).
+  // Removes a frame while it may hold the highlight.
   window.__fixture.removeFrame = function (id) {
     var frame = document.getElementById(id)
     if (!frame) return false

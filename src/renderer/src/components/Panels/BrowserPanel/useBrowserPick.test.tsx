@@ -195,7 +195,7 @@ describe('useBrowserPick', () => {
       expect(focusPage).toHaveBeenCalledOnce()
     })
 
-    it('025-FR-049: the second press of a double-click on the still picture closes nothing; a single press after it closes', async () => {
+    it('the second press of a double-click on the still picture closes nothing; a single press after it closes', async () => {
       const panel = dockedPanel()
       const { result, focusPage } = setup({ pageArea: { current: panel.pageArea } })
       capture()
@@ -374,7 +374,7 @@ describe('useBrowserPick', () => {
     expect(usePromptDraftStore.getState().get(key)).toBe('label cut off')
   })
 
-  it('closes the Select menu on a page change with the select-again note, but keeps the dialog (025-FR-053)', async () => {
+  it('closes the Select menu on a page change with the select-again note, but keeps the dialog', async () => {
     const { result } = setup()
     capture()
     pageChanged('reload')
@@ -751,7 +751,7 @@ describe('useBrowserPick', () => {
 
   it('joins a Windows project root with \\ through joinPath – a UNC root too – and does nothing without a project', () => {
     files.openFileInPanel.mockReturnValue({})
-    // The separator is the platform's, never guessed from the root (code review, spec 025).
+    // The separator is the platform's, never guessed from the root (code review).
     const host = window as unknown as { api?: unknown }
     const saved = host.api
     host.api = { utils: { getPlatform: () => 'win32' } }

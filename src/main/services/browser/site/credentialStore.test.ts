@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Saved sign-ins (025-FR-022, ADR 0009 decisions 6–7): per scheme, host,
+ * Saved sign-ins (ADR 0009 decisions 6–7): per scheme, host,
  * port and realm; encrypted with the key store and signed; memory only on
  * Linux `basic_text`, without encryption or without a signing key.
  */
@@ -37,7 +37,7 @@ const open = (options: Partial<Parameters<typeof BrowserCredentialStore.open>[1]
   BrowserCredentialStore.open(root, { homeDir: home, signer: testSigner('k'), crypto: testCrypto(), backend: 'keychain', ...options })
 
 describe('BrowserCredentialStore', () => {
-  it('025-AC-022 keeps a remembered sign-in across a restart, never in plain text in the file', async () => {
+  it('keeps a remembered sign-in across a restart, never in plain text in the file', async () => {
     const store = await open()
     expect(store.persistence).toBe('saved')
     await store.set(KEY, SECRET)
@@ -47,7 +47,7 @@ describe('BrowserCredentialStore', () => {
     expect(await (await open()).get(KEY)).toEqual(SECRET)
   })
 
-  it('025-AC-022 uses a sign-in only for the same scheme, host, port and realm', async () => {
+  it('uses a sign-in only for the same scheme, host, port and realm', async () => {
     const store = await open()
     await store.set(KEY, SECRET)
     expect(await store.get({ ...KEY, host: 'STAGING.TEST' })).toEqual(SECRET)
@@ -57,7 +57,7 @@ describe('BrowserCredentialStore', () => {
     expect(await store.get({ ...KEY, host: 'other.test' })).toBeUndefined()
   })
 
-  it('025-AC-022 offers no saving on Linux basic_text and keeps sign-ins in memory only', async () => {
+  it('offers no saving on Linux basic_text and keeps sign-ins in memory only', async () => {
     const store = await open({ backend: 'basic_text' })
     expect(store.persistence).toBe('session')
     await store.set(KEY, SECRET)
@@ -115,7 +115,7 @@ describe('BrowserCredentialStore', () => {
     expect(store.size()).toBe(0)
   })
 
-  it('025-AC-023 Clear forgets every saved sign-in, in memory and in the file', async () => {
+  it('Clear forgets every saved sign-in, in memory and in the file', async () => {
     const store = await open()
     await store.set(KEY, SECRET)
     await store.clear()
@@ -170,7 +170,7 @@ describe('BrowserCredentialStore', () => {
       expect(await (await open()).get(KEY)).toEqual(SECRET)
     })
 
-    it('025-AC-023 a save still encrypting when the user clears is dropped', async () => {
+    it('a save still encrypting when the user clears is dropped', async () => {
       const { crypto, release, held } = heldCrypto()
       const store = await open({ crypto })
       const saving = store.set(KEY, SECRET)

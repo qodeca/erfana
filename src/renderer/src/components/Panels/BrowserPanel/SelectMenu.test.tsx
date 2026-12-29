@@ -37,7 +37,7 @@ describe('SelectMenu (#509; plan D7, D8, D31, D34)', () => {
     document.body.innerHTML = ''
   })
 
-  it('names itself with the element label, never page text (025-FR-036), and draws no header (#530)', () => {
+  it('names itself with the element label, never page text, and draws no header (#530)', () => {
     expect(selectMenuLabel(SUMMARY)).toBe('button.cta, 176 × 32')
     renderMenu()
     // QG-8 UX-07: the name says the size as speech does ("by").

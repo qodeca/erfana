@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The `.txt` conformance preview, main half (spec 024 024-FR-002,
- * 024-AC-002; architecture note 001 § 3 "`.txt` test preview", § 8 C24).
+ * The `.txt` conformance preview, main half (architecture note 001 § 3 "`.txt` test preview", § 8 C24).
  *
  * The `.txt` kind (`src/shared/comments/__conformance__/txt/txtKind.ts`) is
  * registered the way a production kind is – in a frozen registry, with the
@@ -25,7 +24,7 @@ import { FIXED_NOW, PANEL, TEST_REVIEWER, VIEW, fakeWatches, makeProject, seeded
 const BOM = String.fromCharCode(0xfeff)
 const PARTY = String.fromCodePoint(0x1f389)
 
-/** The files every action runs on (024-FR-012's matrix, as far as paragraphs go). */
+/** The files every action runs on. */
 const TXT_CASES: readonly FileKindCase[] = [
   { label: 'LF', name: 'lf.txt', text: 'Intro paragraph.\n\nThe release ships on Friday.\nIt needs a date.\n\nLast paragraph.\n', target: 'The release ships' },
   { label: 'CRLF', name: 'crlf.txt', text: 'Intro paragraph.\r\n\r\nThe release ships on Friday.\r\nIt needs a date.\r\n', target: 'The release ships' },
@@ -107,8 +106,8 @@ async function txtDriver(): Promise<FileKindDriver> {
   }
 }
 
-describe('024-AC-002 the .txt test preview plugs into the shared base (main half)', () => {
-  it('024-AC-002 the .txt kind supplies only a kind: its note passes registration, a frozen registry names it by extension, and no production registry holds it', () => {
+describe('the .txt test preview plugs into the shared base (main half)', () => {
+  it('the .txt kind supplies only a kind: its note passes registration, a frozen registry names it by extension, and no production registry holds it', () => {
     expect(agentNoteProblem(txtKind.agentNote)).toBeUndefined()
     const registry = frozenCommentFileKinds([txtKind])
     expect(registry.kindOfName('notes.txt')).toBe(txtKind)
@@ -119,7 +118,7 @@ describe('024-AC-002 the .txt test preview plugs into the shared base (main half
     }
   })
 
-  it('024-AC-002 the shared block classifier reads what the .txt kind writes: one ok block, attached to its paragraph', async () => {
+  it('the shared block classifier reads what the .txt kind writes: one ok block, attached to its paragraph', async () => {
     const d = await txtDriver()
     try {
       const [c] = TXT_CASES
@@ -137,7 +136,7 @@ describe('024-AC-002 the .txt test preview plugs into the shared base (main half
     }
   })
 
-  describe('024-AC-002 the shared file-kind suite passes against the .txt kind', () => {
+  describe('the shared file-kind suite passes against the .txt kind', () => {
     runFileKindSuite('.txt (FileCommentService, CommentWriter, in-process jobs)', TXT_CASES, txtDriver)
   })
 })

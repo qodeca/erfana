@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * 024-AC-036: Markdown work is bounded (024-NFR-008). A file past a limit is
+ * Markdown work is bounded. A file past a limit is
  * read-only "too large" before any parse – the parser is never called – and
  * a save tries at most four slots.
  */
@@ -84,8 +84,8 @@ beforeEach(() => {
   parsed.calls = 0
 })
 
-describe('024-AC-036 Markdown work is bounded', () => {
-  it.each(BOMBS)('024-AC-036 %s: read-only "too large" before any parse', (_name, text, breach) => {
+describe('Markdown work is bounded', () => {
+  it.each(BOMBS)('%s: read-only "too large" before any parse', (_name, text, breach) => {
     const checked = timedBreach(text)
     expect(checked.breach).toBe(breach)
     expect(checked.ms).toBeLessThan(LIMIT_CHECK_MAX_MS)
@@ -95,7 +95,7 @@ describe('024-AC-036 Markdown work is bounded', () => {
     expect(parsed.calls).toBe(0)
   })
 
-  it('024-AC-036 files at the limits parse', () => {
+  it('files at the limits parse', () => {
     const atLimits = [
       staircase(MARKDOWN_COMMENT_MAX_NESTING),
       `${'>'.repeat(MARKDOWN_COMMENT_MAX_NESTING)} x\n`,
@@ -109,7 +109,7 @@ describe('024-AC-036 Markdown work is bounded', () => {
     expect(parsed.calls).toBe(atLimits.length)
   })
 
-  it('024-AC-036 a file at the HTML cap, in the worst shape measured, parses well inside the worker budget', () => {
+  it('a file at the HTML cap, in the worst shape measured, parses well inside the worker budget', () => {
     const text = `Target paragraph.\n\n${inlineTags(MARKDOWN_COMMENT_MAX_HTML_NODES)}\n`
     expect(markdownLimitBreach(text)).toBeUndefined()
     const started = performance.now()
@@ -121,7 +121,7 @@ describe('024-AC-036 Markdown work is bounded', () => {
     expect(ms).toBeLessThan(WORKER_BUDGET_BASE_MS)
   }, 30_000)
 
-  it('024-AC-036 fenced code is not counted as containers or emphasis, but a fence its container closed is', () => {
+  it('fenced code is not counted as containers or emphasis, but a fence its container closed is', () => {
     const fenced = (inner: string): string => `\`\`\`\n${inner}\n\`\`\`\n`
     expect(markdownLimitBreach(fenced(`${'> '.repeat(40)}x\n${'*a '.repeat(80)}`))).toBeUndefined()
     expect(markdownLimitBreach(`~~~~\n${'*a '.repeat(80)}\n~~~\n~~~~\n`)).toBeUndefined()
@@ -133,7 +133,7 @@ describe('024-AC-036 Markdown work is bounded', () => {
     expect(markdownLimitBreach(`- a\n  \`\`\`\n${'>'.repeat(40)} x\n`)).toBe('nesting')
   })
 
-  it('024-AC-036 void and self-closing tags do not nest; emphasis resets at a blank line', () => {
+  it('void and self-closing tags do not nest; emphasis resets at a blank line', () => {
     expect(markdownLimitBreach(`${'<br><img src=x><hr/>'.repeat(400)}\n`)).toBeUndefined()
     expect(markdownLimitBreach(`${'*a\n\n'.repeat(200)}`)).toBeUndefined()
     expect(markdownLimitBreach(`${'</div>'.repeat(300)}${'<p>x</p>'.repeat(300)}\n`)).toBeUndefined()
@@ -142,7 +142,7 @@ describe('024-AC-036 Markdown work is bounded', () => {
     expect(markdownLimitBreach(`${'<x\n'.repeat(300)}\n`)).toBe('html-nesting')
   })
 
-  it('024-AC-036 ordinary emphasis, intraword stars and lists stay well inside the limits', () => {
+  it('ordinary emphasis, intraword stars and lists stay well inside the limits', () => {
     const prose = [
       '**Bold** and __strong__ and *em* and _em_, (*parenthesised*) and "*quoted*".',
       'Math like 2*3*4*5 and snake_case_names_here do not open anything.',
@@ -156,7 +156,7 @@ describe('024-AC-036 Markdown work is bounded', () => {
     expect(markdownLimitBreach(`${prose}\n`.repeat(200))).toBeUndefined()
   })
 
-  it('024-AC-036 M1 (b): tab stops are counted from the line\'s start, not from after the `>` markers', () => {
+  it('M1 (b): tab stops are counted from the line\'s start, not from after the `>` markers', () => {
     // The fence sits 3 columns in after one `>`. On the next line a tab after `>>>` reaches only
     // column 4 – 1 column of indentation, less than the fence's – so the line leaves the fence
     // and its list markers count. Counted from the slice it looked 4 wide and stayed fenced.
@@ -165,7 +165,7 @@ describe('024-AC-036 Markdown work is bounded', () => {
     expect(markdownLimitBreach(`>   \`\`\`\n>   ${'- '.repeat(40)}x\n`)).toBeUndefined()
   })
 
-  it('024-AC-036 M2: a tag that never ends costs one pass', () => {
+  it('M2: a tag that never ends costs one pass', () => {
     const long = `<${'a'.repeat(1024 * 1024)}`
     for (const text of [long, `${long}!`, `${'<a '.repeat(300_000)}`]) {
       const checked = timedBreach(text)
@@ -173,14 +173,14 @@ describe('024-AC-036 Markdown work is bounded', () => {
     }
   })
 
-  it('024-AC-036 a save offers at most four slots, however deep the list', () => {
+  it('a save offers at most four slots, however deep the list', () => {
     const deep = Array.from({ length: 8 }, (_, i) => `${' '.repeat(2 * i)}- level ${i}\n${' '.repeat(2 * i)}  more ${i}`).join('\n') + '\n'
     const doc = parseMd(deep)
     const slots = markdownSlots(mdOf(doc), targetBy(doc, 'item', 'level 7', 7))
     expect(slots.length).toBe(MARKDOWN_COMMENT_MAX_SLOTS)
   })
 
-  it('024-AC-036 the limit constants are the recorded values', () => {
+  it('the limit constants are the recorded values', () => {
     expect({
       MARKDOWN_COMMENT_MAX_BYTES,
       MARKDOWN_COMMENT_MAX_LINES,
@@ -267,8 +267,8 @@ const OWN_SHAPED_BOMBS: ReadonlyArray<readonly [string, string]> = [
   ['in a paragraph, with a line that starts a block', `- item\n${ownShaped([`- ${DIVS}`], '  ')}\n`]
 ]
 
-describe('024-AC-036 Erfana\'s own comment blocks are not raw HTML to the limit scan', () => {
-  it('024-AC-036 a file with 320 comments on every kind of target stays commentable', () => {
+describe('Erfana\'s own comment blocks are not raw HTML to the limit scan', () => {
+  it('a file with 320 comments on every kind of target stays commentable', () => {
     const text = heavilyCommentedFile()
     expect((text.match(/^[ \t]*target: </gm) ?? []).length).toBe(OWN_BLOCK_COUNT)
     expect(OWN_BLOCK_COUNT).toBeGreaterThan(MARKDOWN_COMMENT_MAX_HTML_NESTING)
@@ -283,14 +283,14 @@ describe('024-AC-036 Erfana\'s own comment blocks are not raw HTML to the limit 
     expect(next.doc.state.blocks).toHaveLength(OWN_BLOCK_COUNT + 1)
   }, 120_000)
 
-  it('024-AC-036 tags inside an own block after a blank line, or in a list item\'s text, are not counted', () => {
+  it('tags inside an own block after a blank line, or in a list item\'s text, are not counted', () => {
     expect(markdownLimitBreach(`Intro.\n\n${ownShaped(['status: open', `target: ${DIVS}`, '', `  - ${DIVS}`])}\n\nTarget.\n`)).toBeUndefined()
     expect(markdownLimitBreach(`- first\n${ownShaped(['status: open', `target: <ul> ${DIVS}`], '  ')}\n- second\n`)).toBeUndefined()
     // Raw HTML outside the blocks still counts.
     expect(markdownLimitBreach(`${ownShaped(['status: open'])}\n\n${DIVS}\n`)).toBe('html-nesting')
   })
 
-  it.each(OWN_SHAPED_BOMBS)('024-AC-036 a block-shaped run %s is counted: read-only "too large" before any parse', (_name, text) => {
+  it.each(OWN_SHAPED_BOMBS)('a block-shaped run %s is counted: read-only "too large" before any parse', (_name, text) => {
     const checked = timedBreach(text)
     expect(checked.breach).toBe('html-nesting')
     expect(checked.ms).toBeLessThan(LIMIT_CHECK_MAX_MS)
@@ -298,7 +298,7 @@ describe('024-AC-036 Erfana\'s own comment blocks are not raw HTML to the limit 
     expect(parsed.calls).toBe(0)
   })
 
-  it('024-AC-036 many block openers that never close cost one pass', () => {
+  it('many block openers that never close cost one pass', () => {
     const openers = `${'<!-- erfana:comment v1 id=c-fake\nstatus: open\n'.repeat(40_000)}`
     expect(timedBreach(openers).ms).toBeLessThan(LIMIT_CHECK_MAX_MS)
   })

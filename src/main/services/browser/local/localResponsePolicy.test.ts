@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** What a served local folder serves, by fetch metadata (spec 025, 025-FR-005 rule 1; S-7). */
+/** What a served local folder serves, by fetch metadata. */
 import { describe, expect, it, vi } from 'vitest'
 import {
   decideLocalRequest,
@@ -27,7 +27,7 @@ describe('decideLocalRequest', () => {
     expect(consume).toHaveBeenCalledTimes(1)
   })
 
-  it('sandboxes every other document: unarmed top loads and every frame (S-7)', () => {
+  it('sandboxes every other document: unarmed top loads and every frame', () => {
     expect(decideLocalRequest({ dest: 'document', site: 'same-origin' }, unarmed)).toEqual({ serve: true, document: true, sandbox: true })
     const consume = vi.fn(armed)
     for (const dest of ['iframe', 'frame']) {
@@ -52,7 +52,7 @@ describe('decideLocalRequest', () => {
     }
   })
 
-  it('lists exactly the destinations of 025-FR-005 rule 1', () => {
+  it('lists exactly the destinations of rule 1', () => {
     expect([...SERVED_DESTINATIONS].sort()).toEqual(
       ['audio', 'document', 'font', 'frame', 'iframe', 'image', 'manifest', 'script', 'style', 'track', 'video', 'worker'].sort()
     )

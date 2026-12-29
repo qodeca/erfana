@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments Page Object Model (spec 024 commit 13).
+ * Markdown Preview comments Page Object Model.
  *
  * Unlike the HTML Preview, the Markdown Preview is drawn in the renderer's
  * own DOM: targets are real `[data-line-start]` elements in
  * `.markdown-preview-content`, and the outline, the icons and the mode tab sit
- * in the overlay layer beside the preview, never inside it (024-FR-024). So
+ * in the overlay layer beside the preview, never inside it. So
  * every step here is a plain Playwright action on the window – no frame
  * evaluation, no main-side panel state.
  *

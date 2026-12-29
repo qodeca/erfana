@@ -1,8 +1,8 @@
 # Claude Code gate – Markdown comments
 
-Requirements: 024-FR-016, 024-NFR-004. Acceptance: 024-AC-017, 024-AC-027. Written by `src/main/services/comments/markdown/markdownGate.test.ts` from the runs of `run-gate.sh` ([samples and how to run](../../../src/shared/markdownComments/__fixtures__/gate/README.md)); do not edit by hand.
+Requirements: 024-FR-016, 024-NFR-004. Acceptance: 024-AC-017, 024-AC-027. Written by `src/main/services/comments/markdown/markdownGate.test.ts` from the runs of `run-gate.sh` ([samples and how to run](README.md)); do not edit by hand.
 
-Round 2. Earlier rounds, kept unchanged: [round 1](claude-code-gate-round-1.md) – samples and lock in `gate/round-1/`; run again because its nested-list-item sample commented on the outer item, because the sample writer took the first item whose text held the words.
+Round 2. Earlier rounds, kept unchanged: [round 1](claude-code-gate-round-1.md) – samples and lock in `round-1/`; run again because its nested-list-item sample commented on the outer item, because the sample writer took the first item whose text held the words.
 
 ## Summary
 

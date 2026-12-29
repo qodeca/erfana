@@ -420,7 +420,7 @@ describe('BrowserPicks', () => {
     })
   })
 
-  describe('writeCapture (025-FR-046, 025-FR-061)', () => {
+  describe('writeCapture', () => {
     it('runs the shell guard first: no terminal, another window\'s and a shell refuse before any file is written', async () => {
       const s = setup({ terminals: terminals('shell') })
       const id = await held(s)
@@ -454,7 +454,7 @@ describe('BrowserPicks', () => {
       }
     })
 
-    it('two tabs writing at the same moment each write their own capture (025-FR-053)', async () => {
+    it('two tabs writing at the same moment each write their own capture', async () => {
       const s = setup()
       // Two tabs of one project on one BrowserPicks; the second's pointer rests on the button, not the label.
       const tabOf = (id: string): { tab: BrowserTab; contents: FakePickContents; cdp: ReturnType<typeof samplePage>['cdp'] } => {
@@ -579,7 +579,7 @@ describe('BrowserPicks', () => {
       })
     })
 
-    it('names the reason of a failed write, leaves no file and keeps the capture for a retry (025-AC-060)', async () => {
+    it('names the reason of a failed write, leaves no file and keeps the capture for a retry', async () => {
       const s = setup()
       const id = await held(s)
       s.picks.faults.armWriteFailures(1)

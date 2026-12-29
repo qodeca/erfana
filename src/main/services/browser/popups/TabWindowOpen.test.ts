@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * A tab's window-open policy (025-FR-011, S-7, S-30): the page source's
+ * A tab's window-open policy: the page source's
  * addresses, the popup blocker and its row, and tab-or-window by what
  * Chromium created.
  */
@@ -73,7 +73,7 @@ function setup(overrides: Partial<TabWindowOpenDeps> = {}) {
 }
 
 describe('TabWindowOpen', () => {
-  it('025-AC-011 refuses an open without a user action and shows "Pop-up blocked" in the strip', () => {
+  it('refuses an open without a user action and shows "Pop-up blocked" in the strip', () => {
     const { deps, handler, strip } = setup()
     expect(handler(details())).toEqual({ action: 'deny' })
     expect(strip).toMatchObject([{ op: 'add', row: { kind: 'popupBlocked', requester: { origin: { kind: 'web' }, inside: null } } }])
@@ -100,7 +100,7 @@ describe('TabWindowOpen', () => {
     expect(handler(details()).action).toBe('deny')
   })
 
-  it('025-AC-011 a sixth activated open in a minute is blocked', () => {
+  it('a sixth activated open in a minute is blocked', () => {
     const { handler, opener, strip } = setup()
     for (let i = 0; i < MAX_OPENS_PER_MINUTE; i += 1) {
       opener.press()
@@ -111,7 +111,7 @@ describe('TabWindowOpen', () => {
     expect(strip).toHaveLength(1)
   })
 
-  it('025-AC-011 a site with a pop-up exception opens without a user action and without a row', () => {
+  it('a site with a pop-up exception opens without a user action and without a row', () => {
     const isExcepted = vi.fn((origin: string) => origin === 'http://app.test:8080')
     const { handler, opener, strip } = setup({ isExcepted })
     expect(handler(details()).action).toBe('allow')
@@ -120,7 +120,7 @@ describe('TabWindowOpen', () => {
     expect(strip).toHaveLength(1)
   })
 
-  it('refuses addresses the page source may not open, with no row (S-7)', () => {
+  it('refuses addresses the page source may not open, with no row', () => {
     const { handler, opener, strip } = setup()
     for (const url of ['javascript:alert(1)', 'chrome://gpu', 'file:///etc/passwd', 'http://127.0.0.1:9999/a.html', APP.rendererEntry, 'data:text/html,x']) {
       opener.press()
@@ -131,7 +131,7 @@ describe('TabWindowOpen', () => {
     expect(handler(details({ url: 'about:blank' })).action).toBe('allow')
   })
 
-  it('025-AC-011 createWindow: no opener (link, noopener, middle-click) makes a tab adopting the webContents', () => {
+  it('createWindow: no opener (link, noopener, middle-click) makes a tab adopting the webContents', () => {
     const { deps, handler, opener } = setup()
     opener.press()
     const answer = handler(details()) as { createWindow: (o: object) => WebContents }
@@ -153,7 +153,7 @@ describe('TabWindowOpen', () => {
     expect(deps.openTab).toHaveBeenLastCalledWith('http://app.test:8080/child.html', false, kept)
   })
 
-  it('025-AC-011 createWindow: an opener kept makes a popup window with the features and the opener address', () => {
+  it('createWindow: an opener kept makes a popup window with the features and the opener address', () => {
     const { deps, handler, opener } = setup()
     opener.press()
     const answer = handler(details({ features: 'width=500,height=600', disposition: 'new-window' })) as { createWindow: (o: object) => WebContents }
@@ -180,7 +180,7 @@ describe('TabWindowOpen', () => {
     expect(() => (handler(details()) as { createWindow: (o: object) => WebContents }).createWindow({})).toThrow()
   })
 
-  it('025-AC-011 Allow once opens the blocked address as a tab; Always allow also saves the site', () => {
+  it('Allow once opens the blocked address as a tab; Always allow also saves the site', () => {
     const { clock, deps, handler, open } = setup()
     handler(details({ url: 'http://app.test:8080/one.html' }))
     clock.advance(500)

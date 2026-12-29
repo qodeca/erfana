@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Plan step 13 – the bulk writes (024-FR-028, P-F23): several threads of one
+ * Plan step 13 – the bulk writes (P-F23): several threads of one
  * file change in ONE write, through every check a single write passes, and
  * nothing at all is written when any of them fails. Runs against both kinds.
  */

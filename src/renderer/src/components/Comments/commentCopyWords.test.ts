@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The per-preview words (spec 024 024-FR-007, C-03; 024-AC-008): every
+ * The per-preview words (C-03): every
  * Markdown sentence reads in Markdown words, and the HTML table still says
- * exactly what the HTML Preview said before spec 024.
+ * exactly what the HTML Preview said before the comments rework.
  */
 import { describe, expect, it } from 'vitest'
 import { ErrorCode } from '../../../../shared/errors'
@@ -79,14 +79,14 @@ function markdownStrings(): Array<[string, string]> {
 }
 
 describe('commentCopyWords', () => {
-  it('024-AC-008: no Markdown string says element, page or block, names a bare tag, or uses pin or pick as a noun', () => {
+  it('no Markdown string says element, page or block, names a bare tag, or uses pin or pick as a noun', () => {
     const strings = markdownStrings()
     expect(strings.length).toBeGreaterThan(500)
     const offenders = strings.flatMap(([name, text]) => bannedWords(text).map(word => `${name}: ${word} – "${text}"`))
     expect(offenders).toEqual([])
   })
 
-  it('024-AC-008: the ban catches what it is for', () => {
+  it('the ban catches what it is for', () => {
     expect(bannedWords('Click an element on the page')).toEqual(['element', 'page'])
     expect(bannedWords('This block changed')).toEqual(['block'])
     expect(bannedWords('A code block and a block quote')).toEqual([])
@@ -96,7 +96,7 @@ describe('commentCopyWords', () => {
     expect(bannedWords('H2 heading · line 3')).toEqual([])
   })
 
-  it('024-AC-016 F-03: the changed-on-disk band fits a changed and a deleted file, and names the source code tab', () => {
+  it('the changed-on-disk band fits a changed and a deleted file, and names the source code tab', () => {
     expect(MD_SURFACE_COPY.paused(FILE)).toBe('notes.md has unsaved changes. Save the file to change comments.')
     expect(MD_SURFACE_COPY.pausedConflict(FILE)).toBe(
       'notes.md was changed or deleted outside Erfana, and its source code tab has unsaved changes. Go to the source code tab and choose what to keep.'
@@ -107,7 +107,7 @@ describe('commentCopyWords', () => {
     expect(MD_SURFACE_COPY.goToEditor).toBe('Go to source code')
   })
 
-  it('024-AC-008: names each kind with its C-03 noun, and anything raw as an HTML section', () => {
+  it('names each kind with its C-03 noun, and anything raw as an HTML section', () => {
     expect(TAGS.map(markdownKindNoun)).toEqual([
       'paragraph',
       'H1 heading',
@@ -135,7 +135,7 @@ describe('commentCopyWords', () => {
     expect(capitalise('')).toBe('')
   })
 
-  it('024-AC-008: labels, titles and the mode tab read in Markdown words', () => {
+  it('labels, titles and the mode tab read in Markdown words', () => {
     const target = { tag: 'li', classes: [], line: 14 }
     expect(MARKDOWN_WORDS.label(target)).toBe('List item · line 14')
     expect(MARKDOWN_WORDS.context(target, FILE)).toBe('notes.md, line 14')
@@ -160,7 +160,7 @@ describe('commentCopyWords', () => {
     expect(MD_SURFACE_COPY.iconName(1, 'paragraph', 3)).toBe('1 comment on paragraph, line 3. Open.')
   })
 
-  it('024-AC-008: a refused save names the kind and keeps the window action main implies', () => {
+  it('a refused save names the kind and keeps the window action main implies', () => {
     expect(markdownSaveFailureCopy(ErrorCode.COMMENT_TARGET_MOVED, FILE, 'li')).toEqual({
       text: 'This list item changed after you selected it. Select it again. Your text is safe.',
       action: 'pick-again'
@@ -189,7 +189,7 @@ describe('commentCopyWords', () => {
     expect(MARKDOWN_WORDS.reasonText('encoding', FILE)).toBe("Erfana can't add comments to this file because of its text format. Save the file as UTF-8, then try again.")
   })
 
-  it('C-19 M-05 M-06 M-08 M-10 each menu reason line is menu matrix § 3\'s sentence, word for word', () => {
+  it('C-19 each menu reason line is menu matrix § 3\'s sentence, word for word', () => {
     const file = 'index.html'
     const MATRIX: ReadonlyArray<[string, string]> = [
       ['conflict-markers', 'index.html has two versions mixed together. Fix this first, or ask a developer to help.'],
@@ -201,7 +201,7 @@ describe('commentCopyWords', () => {
       ['read-only', 'index.html is read-only.'],
       ['not-owner', 'index.html is read-only.'],
       ['outside-project', "index.html is not in this project, so you can't comment on it here."],
-      // Changed expectation under 024-FR-006 § 4 (was "This part of the page can't hold a comment.").
+      // Changed expectation (was "This part of the page can't hold a comment.").
       ['not-commentable', "You can't add a comment here. Try a nearby section."]
     ]
     for (const [reason, sentence] of MATRIX) expect(HTML_WORDS.reasonText(reason, file), reason).toBe(sentence)
@@ -219,8 +219,8 @@ describe('commentCopyWords', () => {
     }
   })
 
-  // Changed expectation under 024-FR-006 (was "keeps the HTML words exactly as the HTML Preview showed them",
-  // with "New comment", "Show on page" and the old empty drawer): the aligned rows read the shared template.
+  // Changed expectation: was "keeps the HTML words exactly as the HTML Preview showed them",
+  // with "New comment", "Show on page" and the old empty drawer: the aligned rows read the shared template.
   it('keeps the HTML words the HTML Preview showed, apart from the rows the differences table aligns', () => {
     const target = { tag: 'div', classes: ['note'], line: 7 }
     expect(HTML_WORDS.noun('p')).toBe('section')
@@ -230,13 +230,13 @@ describe('commentCopyWords', () => {
     for (const code of COMMENT_CODES) expect(HTML_WORDS.saveFailure(code, 'index.html')).toEqual(saveFailureCopy(code, 'index.html'))
   })
 
-  it('024-AC-007 A-02 the HTML context line names the file and line, never the selector', () => {
+  it('A-02 the HTML context line names the file and line, never the selector', () => {
     const target = { tag: 'button', classes: ['cta'], line: 7 }
     // The owner's plain wording, 2026-10-31: no selector in the context line.
     expect(HTML_WORDS.context(target, 'index.html')).toBe('index.html, line 7')
   })
 
-  it('024-AC-007 D-04 every aligned sentence is one template; only the {kind} word differs', () => {
+  it('every aligned sentence is one template; only the {kind} word differs', () => {
     const swap = (text: string): string => text.replace(/\ba section\b/g, 'a paragraph').replace(/\bsections\b/g, 'paragraphs')
     // #507: both previews are Select mode (Markdown since S8b, HTML since S8c): only the {kind} word differs.
     expect(swap(HTML_WORDS.drawerNone)).toBe(MARKDOWN_WORDS.drawerNone)
@@ -250,7 +250,7 @@ describe('commentCopyWords', () => {
     expect(HTML_WORDS.notFoundTag).toBe(MARKDOWN_WORDS.notFoundTag)
   })
 
-  it('024-AC-007 § 4: not found, delete damaged, not on screen, icons off and no target read the same in both previews', () => {
+  it('not found, delete damaged, not on screen, icons off and no target read the same in both previews', () => {
     expect(HTML_WORDS.notFoundText('a.html', 4)).toBe(
       "Erfana can't find the text this comment was about. The comment is still in a.html, line 4."
     )
@@ -266,7 +266,7 @@ describe('commentCopyWords', () => {
     }
   })
 
-  it('024-AC-007 A-05 A-06 A-08 A-10 C-16: the HTML Preview reads the table strings', () => {
+  it('A-05 A-06 A-08 A-10 C-16: the HTML Preview reads the table strings', () => {
     expect(HTML_WORDS.showInPreview).toBe('Show in preview')
     expect(HTML_WORDS.notFoundTag).toBe('Not found')
     expect(HTML_WORDS.drawerNone).toBe(
@@ -278,7 +278,7 @@ describe('commentCopyWords', () => {
     expect(HTML_WORDS.modeTooltip(true)).toBe('Select mode (Ctrl+E or Ctrl+Alt+M)')
   })
 
-  it('024-AC-007 S-02 D-13 the hidden-target banner is one {kind} template; only the cause differs by preview', () => {
+  it('the hidden-target banner is one {kind} template; only the cause differs by preview', () => {
     expect(HTML_WORDS.notVisibleText('p')).toBe(
       'This section is hidden right now – it may be on another slide or tab. Its icon comes back when it shows.'
     )
@@ -288,12 +288,12 @@ describe('commentCopyWords', () => {
     expect(MARKDOWN_WORDS.notVisibleText('h2')).toContain('This H2 heading is hidden right now')
   })
 
-  it('024-AC-019 C-06 R-17 a changed icon says "changed" without a count', () => {
+  it('C-06 R-17 a changed icon says "changed" without a count', () => {
     expect(CHANGE_MARK_COPY.iconName(2, 'list item', 18, 1)).toBe('2 comments on list item, line 18, changed. Open.')
     expect(CHANGE_MARK_COPY.iconName(1, 'paragraph', 3, 1)).toBe('1 comment on paragraph, line 3, changed. Open.')
   })
 
-  it('024-AC-007 D-16 the words-not-in-file sentence is one {kind} template', () => {
+  it('the words-not-in-file sentence is one {kind} template', () => {
     expect(SELECTION_COPY.wordsNotInFile('section')).toBe(
       "Erfana can't attach this comment to the words you selected. The comment goes on the whole section."
     )
@@ -302,14 +302,14 @@ describe('commentCopyWords', () => {
     )
   })
 
-  it('024-AC-031 a save refused inside a generated region says the generated sentence in the HTML Preview too, and closes', () => {
+  it('a save refused inside a generated region says the generated sentence in the HTML Preview too, and closes', () => {
     const generated = 'A tool creates this part, so a comment here could be lost. Comment on the text before or after it.'
     expect(HTML_WORDS.saveFailure(ErrorCode.COMMENT_TARGET_MOVED, 'index.html', 'li', 'generated-region')).toEqual({ text: generated, action: 'close' })
     expect(windowRefusal(HTML_WORDS, ErrorCode.COMMENT_TARGET_MOVED, 'index.html', 'li', 'generated-region')).toEqual({ text: generated, action: 'close' })
     expect(MARKDOWN_COPY.generated).toBe(generated)
   })
 
-  it('024-AC-008 C-19.4: neither preview calls the stored item a "block" or tells the reader to "reopen" in an error', () => {
+  it('C-19.4: neither preview calls the stored item a "block" or tells the reader to "reopen" in an error', () => {
     const errors = [
       ...COMMENT_CODES.flatMap(code => [HTML_WORDS.saveFailure(code, FILE).text, MARKDOWN_WORDS.saveFailure(code, FILE).text]),
       ...['encoding', 'conflict-markers', 'too-large', 'too-many-blocks', 'unterminated-block', 'link', 'missing', 'read-only'].flatMap(reason => [
@@ -325,7 +325,7 @@ describe('commentCopyWords', () => {
     expect(MARKDOWN_WORDS.saveFailure(ErrorCode.COMMENT_BLOCK_CHANGED, FILE).text).toBe('Someone changed this comment outside Erfana. Erfana loaded the new version. Try again.')
   })
 
-  it('024-AC-035 F-04 C-19: the read-only banner and the menu reason are one sentence per reason, in both previews', () => {
+  it('C-19: the read-only banner and the menu reason are one sentence per reason, in both previews', () => {
     for (const reason of ['conflict-markers', 'too-many-blocks', 'unterminated-block', 'encoding', 'link']) {
       expect(MARKDOWN_WORDS.reasonText(reason, FILE), reason).toBe(HTML_WORDS.reasonText(reason, FILE))
     }
@@ -334,7 +334,7 @@ describe('commentCopyWords', () => {
     )
   })
 
-  it('024-AC-007 D-32 P-F10 the drawer help note says what Changed sees: text, restyled or moved, and not a style sheet', () => {
+  it('D-32 P-F10 the drawer help note says what Changed sees: text, restyled or moved, and not a style sheet', () => {
     expect(COMMENT_LIST_COPY.changeLimit).toBe("Erfana notices when a section's text changes, or when it is restyled or moved. It doesn't notice a change made only in a style sheet.")
   })
 })

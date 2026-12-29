@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The two word tables, side by side (spec 024 024-FR-006, 024-FR-007, C-19;
- * differences table D-04, D-27): one template per sentence, so swapping the
+ * The two word tables, side by side (C-19;
+ * differences table D-04): one template per sentence, so swapping the
  * `{kind}` word turns one preview's string into the other's, and what stays
  * different is listed here with its D-row. The expected text is written out,
  * never built with the function under test.
@@ -62,9 +62,9 @@ const FIELDS: { readonly [K in keyof CommentWords]: (words: CommentWords) => str
     CODES.filter(code => !FORCED_SAVE_CODES.has(code)).map(code => words.saveFailure(code, FILE, 'p').text).join(' | ')
 }
 
-/** Reasons with a preview's own words: its limit (D-27), and "page" only in HTML (D-04). */
+/** Reasons with a preview's own words: its limit, and "page" only in HTML. */
 const FORCED_REASONS: ReadonlySet<string> = new Set(['too-large', 'target-moved', 'changed'])
-/** Toolbar reasons each preview says in its own way: its limits (D-27), and "page" only in HTML. */
+/** Toolbar reasons each preview says in its own way: its limits, and "page" only in HTML. */
 const FORCED_UNAVAILABLE: ReadonlySet<string> = new Set(['too-large', 'prepare-failed'])
 /** Save refusals with their own sentence by preview: D-23 (a moved target), D-27 (the limit). */
 const FORCED_SAVE_CODES: ReadonlySet<string> = new Set([ErrorCode.COMMENT_TARGET_MOVED, ErrorCode.COMMENT_DRAFT_EXPIRED, ErrorCode.COMMENT_FILE_TOO_LARGE])
@@ -121,12 +121,12 @@ function headingFor(words: CommentWords, lost: boolean): ReturnType<typeof headi
  */
 const HTML_ONLY: ReadonlySet<string> = new Set([
   'IDENTITY_COPY.notice', // A-09: the one notice names the page scripts that can read it.
-  'TOOL_COPY.modeNotReady', // D-27: only a page loads.
-  'WINDOW_COPY.metaCharset', // D-20: the `<meta charset>` refusal.
+  'TOOL_COPY.modeNotReady', // only a page loads.
+  'WINDOW_COPY.metaCharset', // the `<meta charset>` refusal.
   'COMMENT_LIST_COPY.changeLimit', // D-32: the HTML drawer's note.
-  'SELECTION_COPY.wordsFromScript', // D-14: only pages run scripts.
+  'SELECTION_COPY.wordsFromScript', // only pages run scripts.
   'COPY.menuLabel', // The HTML `{kind}` as a menu's name.
-  'unavailableText overlay-removed', // D-27: reasons that exist only for a page.
+  'unavailableText overlay-removed', // reasons that exist only for a page.
   'unavailableText page-too-large',
   'unavailableText document-replaced',
   'words.unavailableText' // Those three again, joined for the table comparison; each reason is checked on its own above.
@@ -134,7 +134,7 @@ const HTML_ONLY: ReadonlySet<string> = new Set([
 
 describe('the two word tables', () => {
   // #507 S8c: the mode's fields no longer stand apart – both previews say Select mode.
-  it('024-AC-007 D-04 every field is one template: only the {kind} word differs', () => {
+  it('every field is one template: only the {kind} word differs', () => {
     for (const [key, read] of Object.entries(FIELDS)) {
       expect(asHtml(read(MARKDOWN_WORDS)), key).toBe(read(HTML_WORDS))
     }
@@ -150,7 +150,7 @@ describe('the two word tables', () => {
     }
   })
 
-  it('024-AC-007 the rows the table keeps apart are the listed ones', () => {
+  it('the rows the table keeps apart are the listed ones', () => {
     expect(HTML_WORDS.notVisibleText('p')).toContain('on another slide or tab') // D-13
     expect(MARKDOWN_WORDS.notVisibleText('p')).toContain('inside a collapsed section')
     expect(HTML_WORDS.reasonText('too-large', FILE)).toBe('notes.md is too big for comments. The limit is 25 MB.') // D-27
@@ -159,7 +159,7 @@ describe('the two word tables', () => {
     expect(MARKDOWN_WORDS.unavailableText('too-large')).toBe("You can't comment on this file: it is too big or too complex. The size limit is 2 MB.")
   })
 
-  it('P-F19 K-17 D-03 an HTML label is plain words, and its code is apart, for hover', () => {
+  it('P-F19 K-17 an HTML label is plain words, and its code is apart, for hover', () => {
     expect(HTML_WORDS.label(TARGET)).toBe('Section · line 14')
     expect(MARKDOWN_WORDS.label(TARGET)).toBe('Paragraph · line 14')
     expect(HTML_WORDS.code(TARGET)).toBe('p#intro.lead')
@@ -206,7 +206,7 @@ describe('one sentence per reason (C-19)', () => {
   })
 })
 
-describe('what each preview shows (024-AC-008)', () => {
+describe('what each preview shows', () => {
   const shared = SHARED_TABLES.flatMap(([table, source]) => stringsOf(table, source))
 
   it('the check reaches the shared chrome strings', () => {

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Hostile selections and block text against both parsers (spec 024,
- * 024-FR-008 third criterion, 024-NFR security checklist item 8): whatever the
+ * Hostile selections and block text against both parsers: whatever the
  * selected words, the Markdown source line and the comment hold, a block
  * written with its kind's note and hint lines reads `ok` in this version and
  * in the frozen v0.23.1 copy. `anchor.sel` is stored whether or not it is a
@@ -22,7 +21,7 @@ import { serializeBlock, type CommentData } from './format'
 import { markdownTargetHint, selectionHints, wordsHint } from './noteLines'
 import { analyzeCommentDocument } from '../htmlComments/parse'
 
-/** The pieces 024-FR-008 names, on top of the shared hostile pieces. */
+/** The hostile pieces, on top of the shared hostile pieces. */
 const NAMED_PIECES = ['-->', '\nstatus: open', '\n@data {}', '<<<<<<<', LONE_HIGH, LONE_LOW, RLO, LINE_SEP]
 
 const piece = fc.constantFrom(...NAMED_PIECES, ...HOSTILE_PIECES)
@@ -46,9 +45,9 @@ const V0231_UNREADABLE_LINE = /^[\p{Zs}\t]*(?! )\p{Zs}[\p{Zs}\t]*(?:@data(?:[\p{
 const v0231CannotRead = (data: CommentData): boolean =>
   data.msgs.some(msg => msg.text.split(/\r\n|\r|\n/).some(line => V0231_UNREADABLE_LINE.test(line)))
 
-describe('024-FR-008 hostile selections and block text', () => {
+describe('hostile selections and block text', () => {
   it(
-    '024-AC-009 every block with hostile anchor.sel, words hint and Markdown target hint reads ok in the current and the frozen v0.23.1 parser',
+    'every block with hostile anchor.sel, words hint and Markdown target hint reads ok in the current and the frozen v0.23.1 parser',
     () => {
       fc.assert(
         fc.property(
@@ -83,7 +82,7 @@ describe('024-FR-008 hostile selections and block text', () => {
 
   // Seed -1201992436 of the property above: a message that starts with U+202F and then `||||||| base`.
   it.each(['||||||| base', '<<<<<<< HEAD', '=======', '>>>>>>> theirs', '@data {}', '@data'])(
-    '024-AC-009 a message line of wide white space and then "%s" reads ok now; v0.23.1 cannot read it even as it wrote it itself',
+    'a message line of wide white space and then "%s" reads ok now; v0.23.1 cannot read it even as it wrote it itself',
     lead => {
       for (const space of [ch(0x202f), ch(0xa0), ` ${ch(0x3000)}\t`]) {
         const data = makeComment({ msgs: [{ ...makeComment().msgs[0], text: `${space}${lead}` }] })
@@ -104,7 +103,7 @@ describe('024-FR-008 hostile selections and block text', () => {
     }
   )
 
-  it('024-AC-009 the exception is no wider: a plain space, a tab or a near miss reads ok in v0.23.1 too', () => {
+  it('the exception is no wider: a plain space, a tab or a near miss reads ok in v0.23.1 too', () => {
     for (const text of [' ||||||| base', '\t@data {}', `${ch(0x202f)}|||||| base`, `${ch(0x202f)}@datax`, `x${ch(0x202f)}=======`]) {
       const data = makeComment({ msgs: [{ ...makeComment().msgs[0], text }] })
       expect(v0231CannotRead(data), text).toBe(false)

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser capture and send, main side (spec 025 commit 15;
- * 025-AC-036, and the main parts of 025-AC-028, 025-AC-033, 025-AC-034,
- * 025-AC-039, 025-AC-060, 025-AC-069 and 025-AC-077).
+ * Built-in browser capture and send, main side.
  *
  * No send UI exists before commit 19, so the tests drive what the renderer
  * will: confirm a pick, then `writeCapture` toward a terminal the app window
@@ -140,7 +138,7 @@ async function captureFiles(projectRoot: string): Promise<string[]> {
 test.use({ needsOsFocus: true })
 
 test.describe('built-in browser capture and send (main side)', () => {
-  test('the guard refuses a missing terminal and a bare shell; toward an agent the three files are written with exact names and the golden structure (main side of 025-AC-077, 025-AC-033)', async ({
+  test('the guard refuses a missing terminal and a bare shell; toward an agent the three files are written with exact names and the golden structure (main side of)', async ({
     browserTabs,
     browserServers,
     testProject
@@ -198,7 +196,7 @@ test.describe('built-in browser capture and send (main side)', () => {
     await killTerminal(pick, terminalId)
   })
 
-  test('025-AC-036 page text, ids, the title and console lines of a hostile page appear only inside the fenced block', async ({
+  test('page text, ids, the title and console lines of a hostile page appear only inside the fenced block', async ({
     browserTabs,
     browserServers,
     testProject
@@ -221,7 +219,7 @@ test.describe('built-in browser capture and send (main side)', () => {
     await killTerminal(pick, terminalId)
   })
 
-  test('an empty first screenshot is retried; a failed write leaves no files and the next write succeeds (main side of 025-AC-034, 025-AC-060)', async ({
+  test('an empty first screenshot is retried; a failed write leaves no files and the next write succeeds (main side of)', async ({
     browserTabs,
     browserServers,
     testProject
@@ -266,7 +264,7 @@ test.describe('built-in browser capture and send (main side)', () => {
     }
   })
 
-  test('the expiry sweep removes old capture files only: not other names, not links, not recent captures (main side of 025-AC-039, 025-AC-069)', async ({
+  test('the expiry sweep removes old capture files only: not other names, not links, not recent captures (main side of)', async ({
     browserTabs,
     browserServers,
     testProject
@@ -295,7 +293,7 @@ test.describe('built-in browser capture and send (main side)', () => {
     await killTerminal(pick, terminalId)
   })
 
-  test('Ctrl/Cmd+E freezes the page after the facts are read; closing the menu unfreezes it (main side of 025-AC-028)', async ({ browserTabs, browserServers }) => {
+  test('Ctrl/Cmd+E freezes the page after the facts are read; closing the menu unfreezes it (main side of)', async ({ browserTabs, browserServers }) => {
     const pick = await openPicker(browserTabs, browserServers.sites.static.url('/hover-menu.html'))
     await pick.mode(true)
     await expect.poll(async () => (await pick.state()).active, { timeout: WAIT_MS }).toBe(true)
@@ -322,7 +320,7 @@ test.describe('built-in browser capture and send (main side)', () => {
     expect(await pick.page.eval<boolean>(`document.getElementById('hover-menu').hidden`)).toBe(false)
   })
 
-  test('a page that changes its document under the open menu ends pick mode with the page-changed reason (main side of 025-AC-025)', async ({
+  test('a page that changes its document under the open menu ends pick mode with the page-changed reason (main side of)', async ({
     browserTabs,
     browserServers
   }) => {

@@ -3,7 +3,7 @@
 /**
  * One noun for one Markdown target, everywhere (comments-v2 C-03 kind map:
  * "body tr → row 2", "thead tr → header row", "td/th → row 2, column 3",
- * "Mermaid → diagram"; spec 024 024-FR-007). The noun function itself, then
+ * "Mermaid → diagram"). The noun function itself, then
  * each place that names a target: the window title and its new-comment
  * title, the drawer row and the removed-outside note, the menu label, a
  * picker step, an icon's name, the mode tab, the edge tab, a
@@ -32,19 +32,19 @@ const DIAGRAM: CommentTargetPlace = { kind: 'diagram' }
 /** A Markdown thread on a cell: its block sits before the table, the cell is its inner target. */
 const cellThread = thread(1, { tag: 'table', classes: [], line: 5, runtime: { tag: 'td', path: 'tbody > tr:nth-of-type(2) > td:nth-of-type(3)' }, place: CELL })
 
-describe('024-AC-008 C-03 the Markdown noun of a target', () => {
+describe('C-03 the Markdown noun of a target', () => {
   it.each([
     [ROW_2, 'row 2'],
     [HEADER, 'header row'],
     [CELL, 'row 2, column 3'],
     [{ kind: 'header-cell', column: 1 } as CommentTargetPlace, 'header row, column 1'],
     [DIAGRAM, 'diagram']
-  ])('024-AC-008 C-03 %j is "%s"', (place, noun) => {
+  ])('C-03 %j is "%s"', (place, noun) => {
     expect(placeNoun(place)).toBe(noun)
     expect(markdownTargetNoun({ tag: 'tr', place })).toBe(noun)
   })
 
-  it('024-AC-008 C-03 without a place: the kind noun of the target a comment is about, else of its tag', () => {
+  it('C-03 without a place: the kind noun of the target a comment is about, else of its tag', () => {
     expect(markdownTargetNoun('pre')).toBe('code block')
     expect(markdownTargetNoun({ tag: 'ul', runtime: { tag: 'li' } })).toBe('list item')
     expect(markdownTargetNoun({ tag: 'table', runtime: { tag: 'td' } })).toBe('table cell')
@@ -53,13 +53,13 @@ describe('024-AC-008 C-03 the Markdown noun of a target', () => {
     expect(nounTagOf({ tag: 'ul', runtime: { tag: 'li' } })).toBe('li')
   })
 
-  it('024-AC-008 C-03 the HTML Preview keeps "section" whatever the place (D-04)', () => {
+  it('C-03 the HTML Preview keeps "section" whatever the place', () => {
     expect(HTML_WORDS.noun({ tag: 'tr', place: ROW_2 })).toBe('section')
   })
 })
 
-describe('024-AC-008 C-03 every place that names a Markdown target says the same noun', () => {
-  it('024-AC-008 C-03 the thread window\'s context box name and context line, and the new comment\'s', () => {
+describe('C-03 every place that names a Markdown target says the same noun', () => {
+  it('C-03 the thread window\'s context box name and context line, and the new comment\'s', () => {
     const selection = { file: fileView({ displayPath: 'plan.md', threads: [cellThread] }), threads: [cellThread], damaged: [], newer: [] }
     const request = { kind: 'threads', panelId: 'p', fileKey: 'f1', threadKeys: ['t1'], blockKeys: [], opener: 'page', listAfter: 0 } as const
     expect(headingOf(request, selection as never, MARKDOWN_WORDS).name).toBe('Row 2, column 3')
@@ -77,22 +77,22 @@ describe('024-AC-008 C-03 every place that names a Markdown target says the same
     expect(headingOf(draft, null, MARKDOWN_WORDS).name).toBe('Diagram')
   })
 
-  it('024-AC-008 C-03 the drawer row and the removed-outside note: "Row 2, column 3 · line 5", never the bare tag', () => {
+  it('C-03 the drawer row and the removed-outside note: "Row 2, column 3 · line 5", never the bare tag', () => {
     const files = [fileView({ displayPath: 'plan.md', threads: [cellThread] })]
     expect(drawerRows(files, new Set(), MARKDOWN_WORDS).open[0].label).toBe('Row 2, column 3 · line 5')
     expect(openThreadsOf(files, MARKDOWN_WORDS).get('t1')?.label).toBe('Row 2, column 3 · line 5')
-    // The HTML Preview's row is in plain words too; a script-built element's tag is its code (D-03).
+    // The HTML Preview's row is in plain words too; a script-built element's tag is its code.
     expect(drawerRows(files, new Set(), HTML_WORDS).open[0]).toMatchObject({ label: 'Section · line 5', code: 'td' })
   })
 
   // #530: the items say "Add comment" only (one comment item, no header); the target is the menu's name.
-  it('024-AC-008 C-03 the menu label', () => {
+  it('C-03 the menu label', () => {
     const input = { tag: 'tr', place: ROW_2, blocked: null, refused: null, words: MARKDOWN_WORDS }
     expect(hostMenuLabel(input)).toBe('Row 2')
     expect(hostMenuLabel({ ...input, place: DIAGRAM, tag: 'pre' })).toBe('Diagram')
   })
 
-  it('024-AC-008 C-03 a picker step, an icon name and the mode tab read the adapter\'s place', () => {
+  it('C-03 a picker step, an icon name and the mode tab read the adapter\'s place', () => {
     const row = document.createElement('tr')
     row.textContent = 'Piotr Load test Fri'
     const adapter = {
@@ -107,7 +107,7 @@ describe('024-AC-008 C-03 every place that names a Markdown target says the same
     expect(MD_SURFACE_COPY.modeTab({ noun: targetNounOf(adapter, row), line: 6 })).toBe('Select mode · Row 2, line 6 · Esc to leave')
   })
 
-  it('024-AC-008 C-03 W-07 "Comment on the whole {parent}" names the row holding a cell by its place', () => {
+  it('C-03 "Comment on the whole {parent}" names the row holding a cell by its place', () => {
     const cell = document.createElement('td')
     const row = document.createElement('tr')
     const adapter = {
@@ -122,7 +122,7 @@ describe('024-AC-008 C-03 every place that names a Markdown target says the same
     expect(WINDOW_COPY.commentOnWhole(MARKDOWN_WORDS.noun(parentTag!))).toBe('Comment on the whole row 2')
   })
 
-  it('024-AC-008 C-03 the hidden-target line and a refused save', () => {
+  it('C-03 the hidden-target line and a refused save', () => {
     expect(MARKDOWN_WORDS.notVisibleText(cellThread)).toContain('This row 2, column 3 is hidden right now')
     expect(windowRefusal(MARKDOWN_WORDS, ErrorCode.COMMENT_TARGET_MOVED, 'plan.md', { tag: 'pre', place: DIAGRAM }).text).toContain('This diagram changed')
   })

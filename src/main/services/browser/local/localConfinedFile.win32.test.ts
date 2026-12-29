@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Real-path confinement of a served local folder (spec 025, 025-FR-005
- * rule 1; ADR 0012 decision 8) with Windows path rules, on every platform.
+ * Real-path confinement of a served local folder with Windows path rules, on every platform.
  *
  * The real-folder tests (`localConfinedFile.test.ts`) skip their link cases on
  * Windows, so the required unit lane never sees `openConfinedFile` compare
@@ -76,7 +75,7 @@ put('C:\\work\\projk\\to-asar.html', 'C:\\work\\projk\\app.ASAR\\index.html')
 put('C:\\work\\projk\\d-dir', 'D:\\elsewhere', false)
 put('C:\\work\\projk\\d-dir\\x.html', 'D:\\elsewhere\\x.html')
 
-describe('openConfinedFile with Windows paths (025-FR-005 rule 1)', () => {
+describe('openConfinedFile with Windows paths (rule 1)', () => {
   it('serves a file inside the folder, with its real path', async () => {
     const result = await openConfinedFile(ROOT, ['pages', 'a.html'], never)
     expect(result).toMatchObject({ ok: true, realPath: 'C:\\work\\projk\\pages\\a.html', ext: '.html' })

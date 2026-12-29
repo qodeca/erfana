@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The freeze really pauses the page (spec 025, 025-AC-028, ADR 0008): after
+ * The freeze really pauses the page (ADR 0008): after
  * a second-Ctrl/Cmd+E pick, the top document and a cross-origin frame stop,
  * and a resume from outside Erfana (the DevTools debugger) closes the menu
  * with nothing sent.
@@ -14,7 +14,7 @@
  * the enable has answered.
  *
  * A same-site popup that may share the page's renderer process is recorded
- * while the page is frozen (S-25) – a test annotation, not an assertion,
+ * while the page is frozen – a test annotation, not an assertion,
  * since Chromium decides whether the process is shared.
  *
  * Method: the page's clock runs on its own `setInterval` from before the
@@ -70,7 +70,7 @@ const popupExec = <T>(app: ElectronApplication, id: number, code: string): Promi
 // with the OS-focus lock held exclusive (e2e/fixtures/osFocusLock.ts).
 test.use({ needsOsFocus: true })
 
-test.describe('025-AC-028 the freeze pauses the page', () => {
+test.describe('the freeze pauses the page', () => {
   test('after a second-Ctrl/Cmd+E pick the top document and the cross-origin frame stop, and run again once the menu closes', async ({
     appWithTestProject,
     windowWithTestProject,
@@ -126,7 +126,7 @@ test.describe('025-AC-028 the freeze pauses the page', () => {
     await expectClockMoves(flow)
   })
 
-  test('a same-site popup while the page is frozen is recorded (S-25: Chromium decides whether it shares the process; not asserted)', async ({
+  test('a same-site popup while the page is frozen is recorded (Chromium decides whether it shares the process; not asserted)', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers

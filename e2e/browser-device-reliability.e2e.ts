@@ -58,7 +58,7 @@ test.describe('#499 device reliability', () => {
     const since = Date.now()
     await browserTabs.choosePreset(page.tabId, 'phone')
     // The in-place apply's values answered and its verify matched. The identity is no signal for that: it goes
-    // out before the reload (025-FR-012), so the page reports it before the start timer applies the rest.
+    // out before the reload, so the page reports it before the start timer applies the rest.
     await settleInPlace(app, page.tabId, 'phone')
     const phoneUa = await presetUserAgent(app, 'phone')
     expect(await page.eval<string>('navigator.userAgent'), 'the device identity in place').toBe(phoneUa)
@@ -214,7 +214,7 @@ test.describe('#499 device reliability', () => {
     const documents = requestsSince(browserServers.requests, since).filter((r) => r.path === `/device/probe.html?run=${run}`)
     expect(documents, 'one reload: A’s').toHaveLength(1)
     expect(documents[0]!.headers['user-agent']).toBe(await presetUserAgent(app, 'phone'))
-    // Zoom is per site in Electron: B's goes to 100% with A's preset change (025-FR-012).
+    // Zoom is per site in Electron: B's goes to 100% with A's preset change.
     await browserTabs.waitForState(b.tabId, { zoomPercent: 100 } as never)
     expect((await now(a)).screenWidth).toBe(390)
     expect((await now(b)).userAgent).toBe(await presetUserAgent(app, 'full'))

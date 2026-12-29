@@ -4,7 +4,7 @@
  * ExternalFileService Tests
  *
  * Tests for external file drop security validation and file operations.
- * Covers Spec #012: External File Drop to Project Tree
+ * External File Drop to Project Tree
  *
  * Test coverage:
  * - validateExternalFile() - security validation of external files

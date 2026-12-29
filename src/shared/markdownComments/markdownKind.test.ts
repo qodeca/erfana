@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Markdown file kind, rule by rule (spec 024 design `markdown-format.md`;
- * 024-FR-003, 024-FR-004, 024-FR-013, 024-FR-023): targets and paths,
+ * The Markdown file kind, rule by rule: targets and paths,
  * locating a pick, the slot rules and their preconditions, other tools'
  * comments and generated regions, the `@data` anchor, the hint lines,
  * re-attachment and the render check.
@@ -53,7 +52,7 @@ function add(text: string, kind: Parameters<typeof targetBy>[1], match = '', nth
 describe('targets and paths (@data table, design § 5)', () => {
   const DOC = '# Next steps\n\nIntro.\n\n## Next steps\n\n- one\n- two\n\n> a\n>\n> b\n\n---\n\n<details><summary>More</summary>\n\n</details>\n\n<script>alert(1)</script>\n'
 
-  it('024-AC-003 indexes every commentable block with its rendered path, heading ids as the preview gives them', () => {
+  it('indexes every commentable block with its rendered path, heading ids as the preview gives them', () => {
     const index = mdOf(parseMd(DOC))
     expect(index.elements.map(t => `${t.kind} ${t.path}${t.id ? ` #${t.id}` : ''}`)).toEqual([
       'heading h1:nth-of-type(1) #next-steps',
@@ -74,12 +73,12 @@ describe('targets and paths (@data table, design § 5)', () => {
     expect(index.targetsAt(-5)).toEqual([])
   })
 
-  it('024-AC-003 a raw HTML block the sanitizer removes, and a paragraph a tight list unwraps, are not targets', () => {
+  it('a raw HTML block the sanitizer removes, and a paragraph a tight list unwraps, are not targets', () => {
     const index = mdOf(parseMd('- tight item\n\n<script>x</script>\n'))
     expect(index.elements.map(t => t.kind)).toEqual(['list', 'item'])
   })
 
-  it('024-AC-003 the readable target: line of each anchor matches the table', () => {
+  it('the readable target: line of each anchor matches the table', () => {
     const anchorOf = (text: string, kind: Parameters<typeof targetBy>[1], match = ''): unknown => {
       const doc = parseMd(text)
       const anchor = markdownKind.anchorOf(doc, targetBy(doc, kind, match))
@@ -95,7 +94,7 @@ describe('targets and paths (@data table, design § 5)', () => {
     expect(anchorOf('- - a\n  - b\n- c\n', 'item', 'a', )).toEqual({ tag: 'ul', path: 'ul:nth-of-type(1)', id: undefined, runtime: { path: 'li:nth-of-type(1)', tag: 'li' } })
   })
 
-  it('024-AC-003 the nested item 1 of a list that is its parent item\'s first block names the parent item', () => {
+  it('the nested item 1 of a list that is its parent item\'s first block names the parent item', () => {
     const doc = parseMd('- a\n- - b\n  - c\n')
     const inner = mdOf(doc).elementAtPath('ul:nth-of-type(1) > li:nth-of-type(2) > ul:nth-of-type(1) > li:nth-of-type(1)')!
     const anchor = markdownKind.anchorOf(doc, inner)
@@ -107,17 +106,17 @@ describe('targets and paths (@data table, design § 5)', () => {
   })
 })
 
-describe('locate (C7, 024-FR-013)', () => {
+describe('locate (C7)', () => {
   const DOC = '---\ntitle: x\n---\nAlpha.\n\nBeta.\n'
 
-  it('024-AC-003 with the hash unchanged, the line, tag and ordinal name the target', () => {
+  it('with the hash unchanged, the line, tag and ordinal name the target', () => {
     const doc = parseMd(DOC)
     const beta = targetBy(doc, 'paragraph', 'Beta')
     expect(markdownKind.locate(doc, pickOf(doc, beta))).toBe(beta)
     expect(markdownKind.locate(doc, pickOf(doc, beta, { ordinal: 2 }))).toEqual({ refused: 'not-found' })
   })
 
-  it('024-AC-003 the frontmatter offers no comment', () => {
+  it('the frontmatter offers no comment', () => {
     const doc = parseMd(DOC)
     for (const line of [1, 2, 3]) {
       expect(markdownKind.locate(doc, { lineStart: line, lineEnd: line, tag: 'p', ordinal: 1, baseHash: markdownTextHash(DOC) })).toEqual({ refused: 'frontmatter' })
@@ -125,7 +124,7 @@ describe('locate (C7, 024-FR-013)', () => {
     expect(mdOf(doc).elements.every(t => t.line > 3)).toBe(true)
   })
 
-  it('024-AC-014 with the file changed, exactly one block with the pick\'s text moves the comment', () => {
+  it('with the file changed, exactly one block with the pick\'s text moves the comment', () => {
     const doc = parseMd(DOC)
     const pick = pickOf(doc, targetBy(doc, 'paragraph', 'Beta'))
     const moved = parseMd(`${DOC}\nGamma.\n`.replace('Alpha.', 'Alpha.\n\nInserted.'))
@@ -134,7 +133,7 @@ describe('locate (C7, 024-FR-013)', () => {
     expect(markdownKind.locate(moved, { ...pick, quote: undefined })).toEqual({ refused: 'not-found' })
   })
 
-  it('024-AC-014 (d) an identical block inserted above the target after the pick: refused as moved, nothing written', () => {
+  it('an identical block inserted above the target after the pick: refused as moved, nothing written', () => {
     const doc = parseMd(DOC)
     const pick = pickOf(doc, targetBy(doc, 'paragraph', 'Beta'))
     const changed = DOC.replace('Alpha.', 'Alpha.\n\nBeta.')
@@ -148,7 +147,7 @@ describe('locate (C7, 024-FR-013)', () => {
 })
 
 describe('slots (design § 4.1–4.3)', () => {
-  it('024-AC-003 list item 2 goes at item 1\'s content column on item 2\'s marker line; item 1 before the whole list', () => {
+  it('list item 2 goes at item 1\'s content column on item 2\'s marker line; item 1 before the whole list', () => {
     const text = '- Freeze the API on Monday.\n- Run the load test against staging.\n'
     const two = written(add(text, 'item', 'Run'))
     expect(placed(text, two.plan)).toEqual({ line: 2, indent: '  ' })
@@ -158,7 +157,7 @@ describe('slots (design § 4.1–4.3)', () => {
     expect(placed(ordered, written(add(ordered, 'item', 'b')).plan).indent).toBe('   ')
   })
 
-  it('024-AC-003 a block quote target goes before the whole outermost quote, never with a > prefix', () => {
+  it('a block quote target goes before the whole outermost quote, never with a > prefix', () => {
     const text = 'Intro.\n\n> outer\n>\n> > inner para\n'
     const result = written(add(text, 'paragraph', 'inner'))
     expect(placed(text, result.plan)).toEqual({ line: 3, indent: '' })
@@ -166,12 +165,12 @@ describe('slots (design § 4.1–4.3)', () => {
     expect(result.data!.anchor.runtime?.path).toBe('blockquote:nth-of-type(1) > p:nth-of-type(1)')
   })
 
-  it('024-AC-003 a later block of a list item goes at the item\'s content column', () => {
+  it('a later block of a list item goes at the item\'s content column', () => {
     const text = '- first\n\n  second para\n'
     expect(placed(text, written(add(text, 'paragraph', 'second')).plan)).toEqual({ line: 3, indent: '  ' })
   })
 
-  it('024-AC-003 several comments on one target stack at the same slot, the new one last', () => {
+  it('several comments on one target stack at the same slot, the new one last', () => {
     const text = '- a\n- b\n'
     const first = written(add(text, 'item', 'b'))
     const second = written(add(first.text, 'item', 'b'))
@@ -197,7 +196,7 @@ describe('slots (design § 4.1–4.3)', () => {
     expect(add(table, 'list')).toEqual({ refused: 'no-slot' })
   })
 
-  it('024-AC-037 a slot whose line break would close a frontmatter is skipped (seed 1078781835)', () => {
+  it('a slot whose line break would close a frontmatter is skipped (seed 1078781835)', () => {
     // The CR-only `\r---` closes nothing; a block written before it ends in the
     // file's first line break, LF, and `---\n…\n---` would hide it as frontmatter.
     const text = '---\n\r---'
@@ -221,35 +220,35 @@ describe('slots (design § 4.1–4.3)', () => {
   })
 })
 
-describe('024-AC-031 other tools\' comments and generated regions', () => {
+describe('other tools\' comments and generated regions', () => {
   const TABLE = '<!-- prettier-ignore -->\n| a  |  b |\n|---|---|\n| 1 | 2 |\n'
   const PARA = 'Intro.\n\n<!-- markdownlint-disable-next-line -->\nA  line   with   spaces.\n'
   const TOC = '# Title\n\n<!-- START doctoc generated TOC please keep comment here to allow auto update -->\n- [One](#one)\n- [Two](#two)\n<!-- END doctoc generated TOC please keep comment here to allow auto update -->\nAfter the region.\n'
 
-  it('024-AC-031 prettier-ignore before a table: the block lands before the whole directive run', () => {
+  it('prettier-ignore before a table: the block lands before the whole directive run', () => {
     const result = written(add(TABLE, 'table'))
     expect(placed(TABLE, result.plan)).toEqual({ line: 1, indent: '' })
     expect(result.text.indexOf('<!-- prettier-ignore -->')).toBeGreaterThan(result.text.indexOf('erfana:comment'))
     expect(result.text.slice(result.text.indexOf('<!-- prettier-ignore -->'))).toBe(TABLE)
   })
 
-  it('024-AC-031 markdownlint-disable-next-line before a paragraph: before the run', () => {
+  it('markdownlint-disable-next-line before a paragraph: before the run', () => {
     const result = written(add(PARA, 'paragraph', 'spaces'))
     expect(placed(PARA, result.plan)).toEqual({ line: 3, indent: '' })
   })
 
-  it('024-AC-031 a paragraph right after the region\'s END goes after the END comment', () => {
+  it('a paragraph right after the region\'s END goes after the END comment', () => {
     const result = written(add(TOC, 'paragraph', 'After'))
     expect(placed(TOC, result.plan).line).toBe(7)
     expect(result.text.indexOf('END doctoc')).toBeLessThan(result.text.indexOf('erfana:comment'))
   })
 
-  it('024-AC-031 a list item inside the region is refused with its reason, and nothing is written', () => {
+  it('a list item inside the region is refused with its reason, and nothing is written', () => {
     expect(add(TOC, 'item', 'Two')).toEqual({ refused: 'generated-region' })
     expect(add(TOC, 'list')).toEqual({ refused: 'generated-region' })
   })
 
-  it('024-AC-031 a new block stays after Erfana blocks at the head of a run, and before the first foreign member', () => {
+  it('a new block stays after Erfana blocks at the head of a run, and before the first foreign member', () => {
     const first = written(add(TABLE, 'table'))
     const second = written(add(first.text, 'table'))
     const at = (needle: string): number => second.text.indexOf(needle)
@@ -257,7 +256,7 @@ describe('024-AC-031 other tools\' comments and generated regions', () => {
     expect(at(second.data!.id)).toBeLessThan(at('prettier-ignore'))
   })
 
-  it('024-AC-031 a directive run that starts on a list marker line cannot be stepped before inside the item: the slot moves up', () => {
+  it('a directive run that starts on a list marker line cannot be stepped before inside the item: the slot moves up', () => {
     const text = '- <!-- prettier-ignore -->\n  | a  |  b |\n  |---|---|\n  | 1 | 2 |\n'
     const doc = parseMd(text)
     const slots = markdownSlots(mdOf(doc), targetBy(doc, 'table'))
@@ -265,7 +264,7 @@ describe('024-AC-031 other tools\' comments and generated regions', () => {
     expect(placed(text, written(add(text, 'table')).plan)).toEqual({ line: 1, indent: '' })
   })
 
-  it('024-AC-031 the render check passes with every other comment in its place', () => {
+  it('the render check passes with every other comment in its place', () => {
     const cases = [[TABLE, 'table', ''], [PARA, 'paragraph', 'spaces'], [TOC, 'paragraph', 'After']] as const
     for (const [text, kind, match] of cases) {
       const doc = parseMd(text)
@@ -297,11 +296,11 @@ describe('hints (design § 6)', () => {
     ['Title\n===\n', 'heading', '', 'H1 heading starting "Title"'],
     ['![a](b.png)\n', 'image', '', 'image starting "![a](b.png)"'],
     ['<details><summary>S</summary>\n\n</details>\n', 'html', '', 'HTML block starting "<details><summary>S</summary>"']
-  ] as const)('024-AC-003 %j %s → %s', (text, kind, match, hint) => {
+  ] as const)('%j %s → %s', (text, kind, match, hint) => {
     expect(hintOf(text, kind, match)).toBe(`target in Markdown (when commented): ${hint}`)
   })
 
-  it('024-AC-003 a reply rebuilds the target hint from the file; a target no longer found drops it', () => {
+  it('a reply rebuilds the target hint from the file; a target no longer found drops it', () => {
     const text = 'Keep this paragraph.\n'
     const added = written(add(text, 'paragraph'))
     const replied = written(changeThread(added.text, added.data!.id, 'reply'))
@@ -320,10 +319,10 @@ describe('hints (design § 6)', () => {
   })
 })
 
-describe('selection (024-FR-004)', () => {
+describe('selection', () => {
   const TEXT = 'The release ships when every check is green and every check passes.\n'
 
-  it('024-AC-003 keeps the words with the file\'s own context, widened on a tie', () => {
+  it('keeps the words with the file\'s own context, widened on a tie', () => {
     const doc = parseMd(TEXT)
     const p = targetBy(doc, 'paragraph')
     const sel = markdownSelection(mdOf(doc), p, { exact: 'every check', prefix: 'is green and ', suffix: ' passes.' })
@@ -337,7 +336,7 @@ describe('selection (024-FR-004)', () => {
     })
   })
 
-  it('024-AC-003 drops words not in the file, a whole-block selection, a blank one and an invalid one', () => {
+  it('drops words not in the file, a whole-block selection, a blank one and an invalid one', () => {
     const doc = parseMd(TEXT)
     const p = targetBy(doc, 'paragraph')
     const index = mdOf(doc)
@@ -348,7 +347,7 @@ describe('selection (024-FR-004)', () => {
     expect(markdownSelection(index, p, undefined)).toBeUndefined()
   })
 
-  it('024-AC-003 drops words that two places share exactly, context included', () => {
+  it('drops words that two places share exactly, context included', () => {
     const doc = parseMd('ab ab\n')
     expect(markdownSelection(mdOf(doc), targetBy(doc, 'paragraph'), { exact: 'ab', prefix: '', suffix: '' })).toBeDefined()
     const twin = parseMd('xx\n')
@@ -358,7 +357,7 @@ describe('selection (024-FR-004)', () => {
     expect(markdownSelection(mdOf(same), targetBy(same, 'paragraph'), { exact: 'Q', prefix: '', suffix: '' })).toBeUndefined()
   })
 
-  it('024-AC-036 a target whose rendered text is past the search limit is not searched: the words are dropped', () => {
+  it('a target whose rendered text is past the search limit is not searched: the words are dropped', () => {
     const words = (n: number): string => 'word '.repeat(Math.ceil(n / 5)).slice(0, n - 1) + '.'
     const at = parseMd(`${words(MARKDOWN_SELECTION_SEARCH_MAX_CHARS)} tail\n`)
     const over = targetBy(at, 'paragraph')
@@ -371,7 +370,7 @@ describe('selection (024-FR-004)', () => {
     expect(markdownSelection(mdOf(within), under, { exact: 'tail', prefix: '', suffix: '' })).toMatchObject({ exact: 'tail', suffix: '' })
   })
 
-  it('024-AC-003 a valid selection is stored as anchor.sel with its words hint', () => {
+  it('a valid selection is stored as anchor.sel with its words hint', () => {
     const doc = parseMd(TEXT)
     const result = written(addComment(TEXT, pickOf(doc, targetBy(doc, 'paragraph')), 'Name them.', { sel: { exact: 'green', prefix: '', suffix: '' } }))
     expect(result.data!.anchor.sel).toMatchObject({ exact: 'green' })
@@ -380,7 +379,7 @@ describe('selection (024-FR-004)', () => {
 })
 
 describe('re-attachment (C7)', () => {
-  it('024-AC-003 position needs the text: an edited target is Not found, a moved one is found by its text', () => {
+  it('position needs the text: an edited target is Not found, a moved one is found by its text', () => {
     const added = written(add('Alpha.\n\nBeta.\n', 'paragraph', 'Beta'))
     expect(okBlock(added.doc, added.data!.id).target).toMatchObject({ state: 'attached', via: 'position' })
     const edited = parseMd(replaceLast(added.text, 'Beta.', 'Gamma.'))
@@ -389,7 +388,7 @@ describe('re-attachment (C7)', () => {
     expect(okBlock(moved, added.data!.id).target).toMatchObject({ state: 'attached', via: 'quote' })
   })
 
-  it('024-AC-003 position skips blank lines and other tools\' comments; a textless target is corroborated by its path', () => {
+  it('position skips blank lines and other tools\' comments; a textless target is corroborated by its path', () => {
     const added = written(add('Text.\n\n---\n', 'divider'))
     const spaced = parseMd(added.text.replace('-->\n---', '-->\n\n<!-- prettier-ignore -->\n\n---'))
     expect(okBlock(spaced, added.data!.id).target).toMatchObject({ state: 'attached', via: 'position' })
@@ -401,8 +400,8 @@ describe('re-attachment (C7)', () => {
   })
 })
 
-describe('blocks (024-FR-003, C3)', () => {
-  it('024-AC-003 a block that relies on --!> is unterminated in Markdown: the file is read-only', () => {
+describe('blocks (C3)', () => {
+  it('a block that relies on --!> is unterminated in Markdown: the file is read-only', () => {
     const ok = written(add('a\n\nb\n', 'paragraph', 'b'))
     const broken = ok.text.replace(/-->(\r?\n)b/, '--!>$1b')
     const doc = parseMd(broken)
@@ -412,7 +411,7 @@ describe('blocks (024-FR-003, C3)', () => {
     expect(conflicted.state.readOnlyReason).toBe('conflict-markers')
   })
 
-  it('024-AC-003 a block written by hand inside a block quote reads Damaged; Delete removes it', () => {
+  it('a block written by hand inside a block quote reads Damaged; Delete removes it', () => {
     const ok = written(add('a\n', 'paragraph'))
     const quoted = ok.text.split('\n').map(line => (line === '' ? line : `> ${line}`)).join('\n')
     const doc = parseMd(quoted)
@@ -425,7 +424,7 @@ describe('blocks (024-FR-003, C3)', () => {
 })
 
 describe('the render check (design § 4.5)', () => {
-  it('024-AC-037 refuses a splice that turns a tight list loose, and one that changes another comment', () => {
+  it('refuses a splice that turns a tight list loose, and one that changes another comment', () => {
     const text = '- a\n<!-- keep -->\n- b\n'.replace('<!-- keep -->\n', '')
     const doc = parseMd(text)
     const target = targetBy(doc, 'item', 'b')
@@ -444,7 +443,7 @@ describe('the render check (design § 4.5)', () => {
     expect(markdownKind.verify(markdownKind.originOf(otherDoc), parseMd(applySplice(withOther, cut)), cut)).toEqual({ ok: false, reason: 'render-changed' })
   })
 
-  it('024-AC-037 renders with the user\'s line-break setting, once per save', () => {
+  it('renders with the user\'s line-break setting, once per save', () => {
     const text = 'a\nb\n'
     const doc = parseMd(text)
     const on = markdownOriginOf(doc, { breaks: true })

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The leave-page prompt (025-FR-058, ADR 0011 decisions 7 and 10, S-31):
+ * The leave-page prompt (ADR 0011 decisions 7 and 10):
  * asked for the user's close, reload and navigation; Leave repeats the
  * action with a one-shot pass; page-started unloads go ahead.
  */
@@ -54,7 +54,7 @@ function setup() {
 const shownRows = (events: StripEvent[]) => events.filter((e) => e.op === 'add')
 
 describe('LeavePageGuard', () => {
-  it('025-AC-075 a close by the user runs beforeunload and, when the page asks, shows "Leave this page?" focused on Stay', () => {
+  it('a close by the user runs beforeunload and, when the page asks, shows "Leave this page?" focused on Stay', () => {
     const { contents, events, guard } = setup()
     guard.closeByUser()
     expect(contents.close).toHaveBeenCalledWith({ waitForBeforeUnload: true })
@@ -68,7 +68,7 @@ describe('LeavePageGuard', () => {
     ])
   })
 
-  it('025-AC-075 Stay keeps the tab; Leave after the guard closes it without asking again', () => {
+  it('Stay keeps the tab; Leave after the guard closes it without asking again', () => {
     const { clock, contents, forceClose, guard } = setup()
     guard.closeByUser()
     contents.unload()

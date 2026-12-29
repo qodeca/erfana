@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The page view's key router (spec 025, 025-FR-047 to 025-FR-051; ADR 0011
+ * The page view's key router (ADR 0011
  * decisions 11, 12, 14, 15): what is consumed, what reaches the page, and
  * that the auto-repeats and key-up of a consumed key are consumed too.
  */
@@ -46,7 +46,7 @@ function noAction(): void {
 }
 
 describe('browsing with page focus', () => {
-  it.each(['darwin', 'win32'])('025-AC-061 leaves Erfana app shortcuts to the page (%s)', (platform) => {
+  it.each(['darwin', 'win32'])('leaves Erfana app shortcuts to the page (%s)', (platform) => {
     const r = router(platform)
     const mod = platform === 'darwin' ? 'meta' : 'control'
     for (const press of [keyDown('s', [mod]), keyDown('k', [mod]), keyDown('p', [mod]), keyDown('N', [mod, 'shift'])]) {
@@ -57,7 +57,7 @@ describe('browsing with page focus', () => {
     noAction()
   })
 
-  it('025-AC-014 consumes a browser key and hands it on once', () => {
+  it('consumes a browser key and hands it on once', () => {
     const r = router('darwin')
     expect(send(r, keyDown('l', ['meta']))).toBe(true)
     expect(actions.browserKey).toHaveBeenCalledWith('focusAddress')
@@ -93,7 +93,7 @@ describe('browsing with page focus', () => {
     expect(send(r, keyUp(press))).toBe(false)
   })
 
-  it('025-AC-061 consumes F6, Shift+F6 and Ctrl+Tab as reserved keys on every platform', () => {
+  it('consumes F6, Shift+F6 and Ctrl+Tab as reserved keys on every platform', () => {
     for (const platform of ['darwin', 'linux']) {
       const r = router(platform)
       expect(send(r, keyDown('F6'))).toBe(true)
@@ -110,7 +110,7 @@ describe('browsing with page focus', () => {
     ])
   })
 
-  it('025-AC-061 performs Cmd+Q on macOS and leaves Alt+F4, Alt+Tab and the Windows key to the system elsewhere', () => {
+  it('performs Cmd+Q on macOS and leaves Alt+F4, Alt+Tab and the Windows key to the system elsewhere', () => {
     expect(send(router('darwin'), keyDown('q', ['meta']))).toBe(true)
     expect(actions.reservedKey).toHaveBeenCalledWith({ kind: 'os', action: 'quit' })
     actions.reservedKey.mockClear()
@@ -121,7 +121,7 @@ describe('browsing with page focus', () => {
     noAction()
   })
 
-  it('025-AC-061 performs the macOS Edit roles in the page, and leaves Ctrl+C to the page elsewhere', () => {
+  it('performs the macOS Edit roles in the page, and leaves Ctrl+C to the page elsewhere', () => {
     const mac = router('darwin')
     expect(send(mac, keyDown('c', ['meta']))).toBe(true)
     expect(send(mac, keyDown('z', ['meta', 'shift']))).toBe(true)
@@ -137,7 +137,7 @@ describe('browsing with page focus', () => {
     noAction()
   })
 
-  it('025-AC-019 consumes Esc in full screen and exits it; without full screen Esc is the page\'s', () => {
+  it('consumes Esc in full screen and exits it; without full screen Esc is the page\'s', () => {
     const r = router('linux')
     expect(send(r, keyDown('Escape'))).toBe(false)
     context = { fullscreenOrPointerLock: true }
@@ -147,7 +147,7 @@ describe('browsing with page focus', () => {
 })
 
 describe('pick mode, dialog and keys meant for an Erfana control', () => {
-  it('025-AC-062 hands Esc, Up, Down, Alt+Up and Enter to pick mode and drops every other key', () => {
+  it('hands Esc, Up, Down, Alt+Up and Enter to pick mode and drops every other key', () => {
     state = PICK
     const r = router('darwin')
     for (const press of [keyDown('Escape'), keyDown('ArrowUp'), keyDown('ArrowDown'), keyDown('ArrowUp', ['alt']), keyDown('Enter')]) {
@@ -162,7 +162,7 @@ describe('pick mode, dialog and keys meant for an Erfana control', () => {
     noAction()
   })
 
-  it('025-AC-064 consumes every key with a dialog open, F6 included, and acts on none but the reserved', () => {
+  it('consumes every key with a dialog open, F6 included, and acts on none but the reserved', () => {
     state = DIALOG
     const r = router('win32')
     expect(send(r, keyDown('a'))).toBe(true)

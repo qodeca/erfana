@@ -277,7 +277,7 @@ describe('same-tab navigation in a project behind a symlinked folder', () => {
       expect(svc.view.navigate).not.toHaveBeenCalled()
     })
 
-    it('moves to a page in a dot-folder, named in project space (026-FR-001)', async () => {
+    it('moves to a page in a dot-folder, named in project space', async () => {
       const svc = makeService()
       svc.panelState.setHistory(PANEL, createTabHistory(at(join(project, 'index.html'))))
 

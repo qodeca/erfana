@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The "Pop-up blocked" row (025-FR-011 rule 3, 025-FR-054): Allow once,
+ * The "Pop-up blocked" row: Allow once,
  * Always allow for this site, dismiss, the input guard, the latest open.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -25,7 +25,7 @@ function setup() {
 }
 
 describe('PopupBlockedRow', () => {
-  it('025-AC-011 shows "Pop-up blocked" with Allow once, Always allow and dismiss, in the strip', () => {
+  it('shows "Pop-up blocked" with Allow once, Always allow and dismiss, in the strip', () => {
     const { events, row } = setup()
     row.blocked(OPEN_A)
     expect(events).toEqual([
@@ -38,7 +38,7 @@ describe('PopupBlockedRow', () => {
     expect(row.isShown).toBe(true)
   })
 
-  it('025-AC-011 Allow once inside the guard does nothing; after it, opens the most recent blocked address', () => {
+  it('Allow once inside the guard does nothing; after it, opens the most recent blocked address', () => {
     const { clock, events, openOnce, alwaysAllow, row } = setup()
     row.blocked(OPEN_A)
     row.blocked(OPEN_B)
@@ -51,7 +51,7 @@ describe('PopupBlockedRow', () => {
     expect(row.isShown).toBe(false)
   })
 
-  it('025-AC-011 Always allow saves the site and opens the address', () => {
+  it('Always allow saves the site and opens the address', () => {
     const { clock, openOnce, alwaysAllow, row } = setup()
     row.blocked(OPEN_A)
     clock.advance(500)

@@ -3,7 +3,7 @@
 /**
  * The Markdown Preview against the shared "leaving comment mode" suite (plan
  * step 4; I-1, K-19, I-8), plus what only this preview has: a view switch
- * (024-FR-005) and a window that stays open over the toolbar (D-01).
+ * and a window that stays open over the toolbar.
  *
  * The panel harness with the real `useMarkdownComments`, the real Find bar on a
  * stand-in provider, and a dockview group element.
@@ -136,7 +136,7 @@ describe('leaving comment mode – what only the Markdown Preview has', () => {
     document.body.replaceChildren()
   })
 
-  it('024-FR-005 a hidden tab keeps comment mode', async () => {
+  it('a hidden tab keeps comment mode', async () => {
     const { rerender } = mountPanel()
     await screen.findByTestId(TEST_IDS.COMMENT_TOOL_MODE)
     await modeOn()
@@ -145,7 +145,7 @@ describe('leaving comment mode – what only the Markdown Preview has', () => {
     expect(storedMode()).toBe(true)
   })
 
-  it('D-01 the Esc order holds from the toolbar: an open window closes first, then the mode goes', async () => {
+  it('the Esc order holds from the toolbar: an open window closes first, then the mode goes', async () => {
     mountPanel()
     await screen.findByTestId(TEST_IDS.COMMENT_TOOL_MODE)
     await modeOn()

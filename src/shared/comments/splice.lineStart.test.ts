@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The shared splice with a slot the kind chose (spec 024 architecture note
- * 001 § 5, § 8 C2, C10; design markdown-format.md § 2). HTML plans are pinned
+ * The shared splice with a slot the kind chose. HTML plans are pinned
  * by splice.test.ts and the writer-bytes pins; this file covers the
  * `line-start` shape, the shape-aware read-back and the kind hooks, on an
  * index that is not HTML.

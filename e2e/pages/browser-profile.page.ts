@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The project's browser folder, `<project>/.erfana/browser/` (spec 025,
- * 025-FR-016, 025-FR-039; 025-AC-016, 025-AC-069), and the project's Chromium
+ * The project's browser folder, `<project>/.erfana/browser/`, and the project's Chromium
  * folder under `<userData>/browser-profiles/`, read and planted from the
  * test side, and the refusal a user sees when Erfana will not open a tab.
  *
@@ -25,10 +24,10 @@ import { runGit } from '../utils/git-helpers'
 /** The title of the toast a refused browser tab shows (`BrowserPanel`). */
 export const REFUSED_TAB_TITLE = "Browser tab couldn't open"
 
-/** A capture file name more than 7 days old (025-FR-039 naming contract). */
+/** A capture file name more than 7 days old. */
 export const OLD_CAPTURE_NAME = '20200101-000000Z-0000aaaa.png'
 
-/** The levels under `.erfana/browser` that 025-FR-016 guards. */
+/** The levels under `.erfana/browser` that Erfana guards. */
 export type GuardedLevel = 'profile' | 'captures' | '.gitignore'
 
 export class BrowserProfileFolder {

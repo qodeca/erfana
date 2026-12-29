@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-// 025-FR-041: each Electron update opens its own pull request the day it appears.
+// each Electron update opens its own pull request the day it appears.
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,7 +17,7 @@ function patternCatches(patterns, name) {
 }
 
 describe('Dependabot rule for Electron', () => {
-  it('025-AC-041 keeps electron out of every version-update and security-update group and checks it daily', () => {
+  it('keeps electron out of every version-update and security-update group and checks it daily', () => {
     expect(npmBlocks.length).toBeGreaterThan(0)
     for (const block of npmBlocks) {
       // Electron must not be ignored, or no PR would open at all.
@@ -31,7 +31,7 @@ describe('Dependabot rule for Electron', () => {
     }
   })
 
-  it('025-AC-041 pattern matcher treats * as a wildcard', () => {
+  it('pattern matcher treats * as a wildcard', () => {
     expect(patternCatches(['*'], 'electron')).toBe(true)
     expect(patternCatches(['electron*'], 'electron-builder')).toBe(true)
     expect(patternCatches(['@xterm/*'], 'electron')).toBe(false)

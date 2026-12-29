@@ -686,7 +686,7 @@ export async function mouseAt(
 
 /**
  * A trusted left-button drag from `from` to `to` (top-level viewport CSS px)
- * in steps, so Chromium selects the text it crosses (spec 024 024-FR-004: a
+ * in steps, so Chromium selects the text it crosses (a
  * drag selects, in comment mode too). The release makes the page's click.
  */
 export async function dragInPage(

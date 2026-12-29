@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** The file-kind seam's own rules (spec 024 architecture note 001 § 3, § 8 C1). */
+/** The file-kind seam's own rules. */
 import { describe, expect, it } from 'vitest'
 import { agentNoteProblem, isKindRefusal } from './fileKind'
 import { AGENT_NOTE_LINES } from './format'

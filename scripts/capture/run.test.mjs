@@ -173,7 +173,7 @@ describe('reportLines', () => {
   })
 })
 
-describe('storyReportLines (spec 023)', () => {
+describe('storyReportLines', () => {
   it('names the evidence for each check (break: a check that passes without a line in the report)', () => {
     const t = storyReportLines(STORY_DEMO).join('\n')
     expect(t).toMatch(/length: 61\.2 s \(50–70 s\), 412 WebP pages, quality 85, loop 0/)
@@ -188,7 +188,7 @@ describe('storyReportLines (spec 023)', () => {
     expect(t).toMatch(/privacy: 412 pages read, 0 hits/)
   })
 
-  it('names the recording method, the confirmed prerequisites, the app build, zoom and inputs (023-AC-011, 023-AC-012, 023-AC-019)', () => {
+  it('names the recording method, the confirmed prerequisites, the app build, zoom and inputs', () => {
     const t = storyReportLines(STORY_DEMO).join('\n')
     expect(t).toMatch(/recording: macOS screen recording of the window area .*confirmed before recording: Screen Recording, Accessibility, Do Not Disturb/)
     expect(t).toMatch(/app: Erfana 0\.23\.1, built from this checkout, zoom 1\.0; inputs: inbox\/seed-order\.pdf, recordings\/committee-voice-note\.m4a, site\/index\.html/)
@@ -196,7 +196,7 @@ describe('storyReportLines (spec 023)', () => {
   })
 })
 
-describe('all or nothing (023-AC-013)', () => {
+describe('all or nothing', () => {
   const all = Object.fromEntries(['open', 'agent', 'import', 'edit', 'transcribe', 'html', 'comment', 'export', 'screenshot'].map((id) => [id, 'ok']))
   it('passes a log with every step result', () => {
     expect(stepResultProblem({ results: all })).toBeNull()
@@ -210,7 +210,7 @@ describe('all or nothing (023-AC-013)', () => {
   })
 })
 
-describe('platform (023-AC-024)', () => {
+describe('platform', () => {
   it('runs on macOS only, and says so on Linux and Windows (break: a recorder started elsewhere)', () => {
     expect(platformProblem('darwin')).toBeNull()
     for (const p of ['linux', 'win32']) {
@@ -298,7 +298,7 @@ describe('demo drive (B-7)', () => {
   })
 })
 
-describe('--approve-readme-video (023-FR-015)', () => {
+describe('approve-readme-video', () => {
   const rows = [
     { id: 'readme/demo-webp', file: 'docs/assets/readme/demo.webp', scene: 'readme-demo' },
     { id: 'readme/demo-still', file: 'docs/assets/readme/demo-still.png', scene: 'readme-demo' },

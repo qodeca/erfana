@@ -69,7 +69,7 @@ describe('sourceHints', () => {
     })
   })
 
-  describe('isResolvableSourcePath (S-13)', () => {
+  describe('isResolvableSourcePath', () => {
     it.each([
       ['src/components/Hero.tsx', true],
       ['app/page.vue', true],
@@ -118,7 +118,7 @@ describe('sourceHints', () => {
       expect(await resolveSourcePath(root, pathToFileURL(file).href.replace('file://', 'file://localhost'))).toBe('src/components/Hero.tsx')
     })
 
-    it('refuses a git-ignored file (S-13) and asks git with the project-relative path', async () => {
+    it('refuses a git-ignored file and asks git with the project-relative path', async () => {
       const ignored = vi.fn(async () => true)
       expect(await resolveSourcePath(root, 'src/components/Hero.tsx', ignored)).toBeNull()
       expect(ignored).toHaveBeenCalledWith(root, 'src/components/Hero.tsx')
@@ -130,7 +130,7 @@ describe('sourceHints', () => {
     })
   })
 
-  describe('collectSourceHints (025-FR-037)', () => {
+  describe('collectSourceHints', () => {
     it('stops at the nearest element with source attributes and resolves its path; the React lookup does not run', async () => {
       let looked = false
       const hints = await collectSourceHints({

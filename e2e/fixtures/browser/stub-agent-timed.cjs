@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The stub agent of the send tests (`stub-agent.cjs`) with arrival times, for
- * the send-latency bench (spec 025, 025-AC-050, 025-NFR-005).
+ * the send-latency bench.
  *
  * Run in Erfana's terminal as `node stub-agent-timed.cjs <record-file>`. Like
  * the plain stub it turns on bracketed paste, reads raw input, appends every

@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The browser profile per project, across project switches and restarts
- * (spec 025 commit 7: 025-AC-006, the e2e part of 025-AC-015; 025-AC-023:
- * Clear browsing data reaches the cookie database).
+ * The browser profile per project, across project switches and restarts.
+ *
  *
  * Each spec launches the app itself so it can restart it on the same user
  * data, sandbox home and project folders. The staging site is used over
  * `http`: trusting the test CA arrives with the certificate commit (12c).
  * Condition-based waits only.
  *
- * SIGN-IN ACROSS A RESTART (025-AC-015, last spec). The app runs with the
+ * SIGN-IN ACROSS A RESTART (last spec). The app runs with the
  * Chromium sandbox on, as shipped – no `--no-sandbox` anywhere in the e2e
  * launch. On macOS Chromium always sandboxes the network service, and Electron
  * 44 lets that sandbox write only below `app.getPath('sessionData')`. The
@@ -67,7 +66,7 @@ test.describe('built-in browser profile per project', () => {
     await removeDirWithRetry(projectB)
   })
 
-  test('025-AC-015 logins stay in their own project profile, apart from other projects', async ({
+  test('logins stay in their own project profile, apart from other projects', async ({
     userDataDir,
     homeDir,
     testProject,
@@ -100,7 +99,7 @@ test.describe('built-in browser profile per project', () => {
     expect(await hasSessionCookie(backInA, browserServers)).toBe(true)
   })
 
-  test('025-AC-006 no browser tab is restored after a project reopen or a restart, and the sign-in stays', async ({
+  test('no browser tab is restored after a project reopen or a restart, and the sign-in stays', async ({
     userDataDir,
     homeDir,
     testProject,
@@ -127,7 +126,7 @@ test.describe('built-in browser profile per project', () => {
     expect(await launched.tabs.browserSessionContents()).toEqual([])
   })
 
-  test('025-AC-015 the project profile writes its cookie database, and the sign-in survives a restart', async ({
+  test('the project profile writes its cookie database, and the sign-in survives a restart', async ({
     userDataDir,
     homeDir,
     testProject,
@@ -161,7 +160,7 @@ test.describe('built-in browser profile per project', () => {
     expect(await hasSessionCookie(after, browserServers)).toBe(true)
   })
 
-  test('025-AC-023 Clear browsing data removes the sign-in from the cookie database too: still signed out after a restart', async ({
+  test('Clear browsing data removes the sign-in from the cookie database too: still signed out after a restart', async ({
     userDataDir,
     homeDir,
     testProject,

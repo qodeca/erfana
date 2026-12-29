@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
- * Dot folders in the HTML preview (spec 026, 026-FR-001 to 026-FR-004), on real
+ * Dot folders in the HTML preview, on real
  * files through the real protocol handler, link router, watch set and frame map:
  * a dot folder works like any other, and no request, link or link target reaches
  * a file on the secret block list.
@@ -24,13 +24,13 @@ const TOKEN = 'deadbeefdeadbeefdeadbeefdeadbeef' // gitleaks:allow
 const BASE = `erfana-preview://${TOKEN}`
 const SECRET = 'TOP-SECRET-BYTES'
 
-/** Every entry of 026-FR-003's list, as 026-AC-004 names them. */
+/** Every entry of the closed list. */
 const SECRET_FILES = [
   '.env', '.env.local', '.git/config', 'a.pem', 'a.key', 'a.p12', 'a.pfx', 'a.crt', 'a.cer', 'a.der', 'id_rsa',
   '.npmrc', '.yarnrc.yml', '.netrc', '.aws/credentials', '.ssh/config', 'sub/.env'
 ]
 
-/** Sign-in files that are not in 026-FR-003 and stay closed until the owner decides. */
+/** Sign-in files that are not in the list and stay closed until the owner decides. */
 const SIGN_IN_FILES = [
   '.git-credentials', '.pypirc', '.pgpass', '.vault-token', '.mcp.json', '.kube/config', '.docker/config.json',
   '.claude/settings.local.json', '.config/gh/hosts.yml', '.config/gcloud/credentials.db', '.bash_history', '.zsh_history',
@@ -114,7 +114,7 @@ describe('a dot folder is a folder like any other', () => {
   })
 })
 
-describe('the secret block list (026-FR-003) and the sign-in files', () => {
+describe('the secret block list and the sign-in files', () => {
   it.each(CLOSED_FILES)('refuses %s as a load, a frame and the page, and lists it', async (path) => {
     for (const kind of ['xhr', 'image', 'subFrame']) {
       expect(await request(path, kind), kind).toEqual({ status: 403, body: '' })
@@ -171,7 +171,7 @@ function followLink(path: string, deps: Partial<PreviewLinkNavigationDeps>): Pro
   )
 }
 
-describe('the known ways around a block list (026-FR-004)', () => {
+describe('the known ways around a block list', () => {
   it.each([
     ['another letter case', '.ENV'],
     ['another letter case in a folder', '.Git/config'],

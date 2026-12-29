@@ -113,7 +113,7 @@ describe('image-export:run — trust gate', () => {
   })
 
   it('rejects the exact renderer URL from an unregistered webContents', async () => {
-    // A browser tab that loaded the renderer entry file (025-NFR-001).
+    // A browser tab that loaded the renderer entry file.
     const handler = await getHandler()
     expect(() =>
       handler(makeEvent(TRUSTED_FRAME, createFakeWebContents()), { filePath: '/p/a.png', target: 'png' })

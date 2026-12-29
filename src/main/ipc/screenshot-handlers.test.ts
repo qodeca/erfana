@@ -63,7 +63,7 @@ vi.mock('../services/LoggingService', () => ({ logger: mockLogger }))
 
 /**
  * Build an event from a registered Erfana window, or from `sender` when given –
- * an unregistered one stands in for a browser tab (025-NFR-001).
+ * an unregistered one stands in for a browser tab.
  */
 function makeEvent(
   frame: { url: string; parent: unknown } | null,

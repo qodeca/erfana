@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The queue behind every page message box (025-FR-058). A page's script stands
+ * The queue behind every page message box. A page's script stands
  * still until its request is answered, so the rule tested most is: one answer
  * each, whatever happens to the page, the user or the surface.
  */

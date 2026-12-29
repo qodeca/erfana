@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * 024-AC-028 item 5 (024-NFR-005; architecture note 001 § 8 C18): each channel
+ * Each channel
  * family serves a fixed set of file kinds, the requested and the real name map
  * to the same kind, and the `.txt` conformance kind is in no production
  * registry. Also: the renderer's mirrored list of commentable extensions
- * covers every registered one (024-FR-026, C6).
+ * covers every registered one (C6).
  */
 import { symlink } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -19,7 +19,7 @@ import { fakeWatches, makeProject, PANEL, TEST_REVIEWER, type TempProject } from
 import { createParagraphKind } from './__test-helpers__/paragraphKind'
 import { createInProcessKindJobs } from './kindCommentJobs'
 
-describe('024-AC-028 item 5: channel families are bound to fixed kinds', () => {
+describe('item 5: channel families are bound to fixed kinds', () => {
   it('the txt test kind is in no production registry', () => {
     for (const registry of [commentFileKinds, fileCommentKinds]) {
       expect(registry.kindById('txt')).toBeUndefined()
@@ -81,7 +81,7 @@ describe('024-AC-028 item 5: channel families are bound to fixed kinds', () => {
   })
 })
 
-describe('024-FR-026 every window\'s unsaved files', () => {
+describe('every window\'s unsaved files', () => {
   it('hasAny sees a dirty file in any window; has stays per window', async () => {
     const root = resolve('/proj')
     const at = (name: string): string => join(root, name)

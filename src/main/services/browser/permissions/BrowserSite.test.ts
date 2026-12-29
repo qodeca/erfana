@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Site requests routed from the session to the tab (spec 025, 025-FR-019,
- * 025-FR-020, 025-FR-054): classes, prompts, notices, withdrawal on
+ * Site requests routed from the session to the tab: classes, prompts, notices, withdrawal on
  * navigation, crash and close, screen sharing and downloads.
  */
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -102,7 +101,7 @@ describe('BrowserSite permission requests', () => {
     expect(strip).toEqual([])
   })
 
-  it('025-AC-019 prompts for the camera, and Allow grants it and is checked as granted afterwards', async () => {
+  it('prompts for the camera, and Allow grants it and is checked as granted afterwards', async () => {
     const result = request('media', { mediaTypes: ['video'], securityOrigin: ORIGIN, requestingUrl: PAGE })
     await flush()
     expect(strip[0]).toMatchObject({ tabId: 'browser-tab-1', op: 'add', row: { text: 'garden.test wants to use your camera' } })
@@ -137,7 +136,7 @@ describe('BrowserSite permission requests', () => {
     expect(strip).toEqual([])
   })
 
-  it('025-AC-019 grants fullscreen and pointer lock with a 4 s notice naming the origin', () => {
+  it('grants fullscreen and pointer lock with a 4 s notice naming the origin', () => {
     expect(request('fullscreen', { requestingUrl: PAGE })).toEqual([true])
     expect(strip[0]).toMatchObject({ op: 'add', row: { kind: 'fullscreen', text: 'garden.test is now full screen. Press Esc to exit.', requester: { origin: { registrableDomain: 'garden.test' } } } })
     expect(request('pointerLock', {})).toEqual([true])
@@ -153,7 +152,7 @@ describe('BrowserSite permission requests', () => {
     expect(strip).toEqual([])
   })
 
-  it('025-AC-019 withdraws a pending prompt when the page navigates, and Allow once ends with the load', async () => {
+  it('withdraws a pending prompt when the page navigates, and Allow once ends with the load', async () => {
     const pending = request('geolocation')
     await flush()
     contents.emit('did-navigate', {}, PAGE)
@@ -178,7 +177,7 @@ describe('BrowserSite permission requests', () => {
     expect(pending).toEqual([false])
   })
 
-  it('025-AC-019 withdraws pending prompts when the tab closes, and refuses everything after', async () => {
+  it('withdraws pending prompts when the tab closes, and refuses everything after', async () => {
     const pending = request('geolocation')
     await flush()
     contents.destroy()
@@ -216,7 +215,7 @@ describe('BrowserSite permission requests', () => {
     expect(site.permissionCheck(null, 'fullscreen', ORIGIN, {})).toBe(false)
   })
 
-  it('025-AC-019 checks a frame against its embedding origin', async () => {
+  it('checks a frame against its embedding origin', async () => {
     request('geolocation', { requestingUrl: 'https://maps.test/embed' })
     await flush()
     expect(strip[0]).toMatchObject({ row: { text: 'maps.test, inside garden.test, wants to know your location' } })
@@ -225,7 +224,7 @@ describe('BrowserSite permission requests', () => {
     expect(site.permissionCheck(contents as never, 'geolocation', 'https://maps.test', { embeddingOrigin: 'https://other.test' })).toBe(false)
   })
 
-  it('clears saved permissions of a project (025-FR-023)', async () => {
+  it('clears saved permissions of a project', async () => {
     request('geolocation')
     await flush()
     answerShown('allow')
@@ -246,7 +245,7 @@ describe('BrowserSite screen sharing', () => {
     expect(strip).toEqual([])
   })
 
-  it('025-AC-019 asks first, then shows the source chooser; never saved', async () => {
+  it('asks first, then shows the source chooser; never saved', async () => {
     const streams = { video: { id: 'screen:1', name: 'Screen' } }
     const chooseScreenSource = vi.fn(async () => streams as never)
     make({ chooseScreenSource })
@@ -296,7 +295,7 @@ describe('BrowserSite downloads', () => {
     expect(item.setSavePath).not.toHaveBeenCalled()
   })
 
-  it('025-AC-020 hands a tab\'s download to the downloads module, and counts downloads per page load', async () => {
+  it('hands a tab\'s download to the downloads module, and counts downloads per page load', async () => {
     const make = () => ({
       getFilename: () => 'a.pdf',
       setSavePath: vi.fn(),
@@ -322,8 +321,8 @@ describe('BrowserSite downloads', () => {
   })
 })
 
-describe('BrowserSite certificates and sign-in (025-FR-021, 025-FR-022)', () => {
-  it('025-AC-021 shows the certificate decision through the tab and takes its answer while the tab is open', async () => {
+describe('BrowserSite certificates and sign-in', () => {
+  it('shows the certificate decision through the tab and takes its answer while the tab is open', async () => {
     const results: boolean[] = []
     contents.emit('certificate-error', { preventDefault: vi.fn() }, PAGE, 'net::ERR_CERT_AUTHORITY_INVALID', { data: 'x' }, (t: boolean) => results.push(t), true)
     await flush()
@@ -335,7 +334,7 @@ describe('BrowserSite certificates and sign-in (025-FR-021, 025-FR-022)', () => 
     expect(link.answerCertificate('row1', false)).toBe('unknown')
   })
 
-  it('025-AC-022 passes a sign-in answer\'s fields to the box, and a finished request to the tab', async () => {
+  it('passes a sign-in answer\'s fields to the box, and a finished request to the tab', async () => {
     const calls: unknown[] = []
     contents.emit(
       'login',
@@ -355,13 +354,13 @@ describe('BrowserSite certificates and sign-in (025-FR-021, 025-FR-022)', () => 
     site.requestCompleted(999_999, 'https://garden.test/basic', 200)
   })
 
-  it('025-AC-023 clears certificate exceptions and saved sign-ins per project without throwing', async () => {
+  it('clears certificate exceptions and saved sign-ins per project without throwing', async () => {
     await expect(site.clearCertificates('/project')).resolves.toBeUndefined()
     await expect(site.clearCredentials('/project')).resolves.toBeUndefined()
   })
 })
 
-describe('the wait of the main page (025-FR-056)', () => {
+describe('the wait of the main page', () => {
   it('reaches the tab from its start to the first byte, also for a tab without the hook', () => {
     const pageLoading = vi.fn()
     const attach = (outlet: object): FakeContents => {

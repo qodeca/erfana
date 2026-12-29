@@ -42,7 +42,7 @@ describe('captureImage', () => {
     expect(isEmptyBitmap(one)).toBe(false)
   })
 
-  it('draws a 2-device-pixel outline just outside the box, in BGRA order, and leaves the box itself alone (025-FR-034)', () => {
+  it('draws a 2-device-pixel outline just outside the box, in BGRA order, and leaves the box itself alone', () => {
     const img = blank(20, 20)
     drawOutline(img, { x: 5, y: 5, width: 6, height: 4 }, RED)
     // The ring: two pixels outside each edge.
@@ -57,7 +57,7 @@ describe('captureImage', () => {
     expect(isRed(img, 10, 8)).toBe(false)
   })
 
-  it('rounds a fractional box outward and clips the outline at the image edge (partly off-screen, 025-FR-035)', () => {
+  it('rounds a fractional box outward and clips the outline at the image edge (partly off-screen)', () => {
     const img = blank(10, 10)
     drawOutline(img, { x: 6.4, y: -5, width: 10, height: 8.2 }, RED)
     // The left edge sits at floor(6.4) = 6: columns 4 and 5.

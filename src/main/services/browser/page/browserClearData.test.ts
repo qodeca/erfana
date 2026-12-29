@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Clear browsing data and Forget's clearing half (025-FR-023; ADR 0009
+ * Clear browsing data and Forget's clearing half (ADR 0009
  * decision 12): each ticked kind removes only its own data, every step stops
  * after 10 s, and a step that fails or times out is reported by kind.
  */
@@ -48,14 +48,14 @@ const ALONE: ReadonlyArray<[ClearDataCategory, string[]]> = [
 afterEach(() => vi.useRealTimers())
 
 describe('clearBrowsingData', () => {
-  it.each(ALONE)('025-AC-023 %s alone removes only its own data', async (category, expected) => {
+  it.each(ALONE)('%s alone removes only its own data', async (category, expected) => {
     const { target, touched, session } = fakeTarget()
     expect(await clearBrowsingData(new Set([category]), target)).toEqual([])
     expect(touched()).toEqual(expected)
     expect(session.closeAllConnections).toHaveBeenCalledTimes(1)
   })
 
-  it('025-AC-023 Cookies and other site data clears the site storages and the history, not the shader cache', async () => {
+  it('Cookies and other site data clears the site storages and the history, not the shader cache', async () => {
     const { target, session } = fakeTarget()
     await clearBrowsingData(new Set(['cookies']), target)
     expect(session.clearStorageData).toHaveBeenCalledWith({ storages: [...SITE_DATA_STORAGES] })
@@ -66,7 +66,7 @@ describe('clearBrowsingData', () => {
     expect(target.clearHistory).toHaveBeenCalledTimes(1)
   })
 
-  it('025-AC-023 reports a step that fails and one that times out after 10 s, and leaves unticked data alone', async () => {
+  it('reports a step that fails and one that times out after 10 s, and leaves unticked data alone', async () => {
     vi.useFakeTimers()
     const { target, session } = fakeTarget()
     session.clearCache.mockImplementation(() => new Promise(() => undefined))

@@ -8,8 +8,8 @@
 </head>
 <body>
 <!--
-  Engine probe (spec 025 commit 8, ADR 0007 decision 2): one request of each
-  failure kind of 025-FR-038 – a 500, an unresolvable host, a 404, a
+  Engine probe (ADR 0007 decision 2): one request of each
+  failure kind – a 500, an unresolvable host, a 404, a
   CORS-blocked request, a 404 from a dedicated worker and a cancelled request –
   with no frames, so it loads with a CDP session attached. `window.__probe.run()`
   starts them; `window.__probe.settled` lists each outcome by label.

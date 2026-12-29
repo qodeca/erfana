@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The preload bridge for the built-in browser's tabs (spec 025, § 8): every
+ * The preload bridge for the built-in browser's tabs (§ 8): every
  * request verb is called, with its channel and wrapped payload pinned and the
  * payload checked against the schema main validates with; every `onX` is
  * subscribed, delivered to and unsubscribed.

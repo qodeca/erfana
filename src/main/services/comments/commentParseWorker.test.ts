@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The comment parse worker's shared runner and its message contract
- * (docs/designs/comments/html-preview-comments.md §19 R3-12; spec 024
+ * (docs/designs/comments/html-preview-comments.md §19 R3-12; the comments rework
  * architecture note 001 § 8 C22). The runner answers only well-formed
  * requests for a job a registered file kind's table names – here the HTML
  * kind's, as the worker entry registers it – transfers the buffers the job

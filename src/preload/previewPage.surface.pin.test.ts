@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The page-reachable surface of the preview-page preload, pinned whole
- * (spec 024, 024-FR-020; architecture note
- * specs/spec-t3-024-unified-comments/architecture/001-shared-comment-base.md
- * § 2 NFR-005, § 6 commit 4, § 8 C26).
+ * (architecture note
+ * § 2, § 6 commit 4, § 8 C26).
  *
- * INVARIANT PIN – never updated by the spec 024 refactor. `surface.test.ts`
+ * INVARIANT PIN – never updated by the refactor. `surface.test.ts`
  * snapshots the MAIN preload's `window.api`; `previewPage.ipcSurface.test.ts`
  * proves this preload uses only `send` and one `on`, to known channels. Neither
  * fixes the exact list of channels nor the fields each message carries. This
@@ -19,7 +18,7 @@
  * - the channels it listens on and sends on,
  * - every field path of every message per channel.
  *
- * Spec 024 promises "no API, channel or listener is added to the page"
+ * The rule: "no API, channel or listener is added to the page"
  * (§ 2): a change here breaks that promise.
  */
 import { createRequire } from 'node:module'

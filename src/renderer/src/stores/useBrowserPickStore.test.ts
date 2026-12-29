@@ -99,7 +99,7 @@ describe('useBrowserPickStore', () => {
     expect('setDraft' in store()).toBe(false)
   })
 
-  it('ends a capture, but keeps a page change\'s capture for the dialog with main\'s kind of navigation (025-FR-053, plan D32)', () => {
+  it('ends a capture, but keeps a page change\'s capture for the dialog with main\'s kind of navigation (plan D32)', () => {
     store().apply(captured)
     store().apply({ tabId: TAB, kind: 'ended', reason: 'pageChanged', navigation: 'reload' })
     expect(tab().capture).toMatchObject({ captureId: CAPTURE, afterNavigation: 'reload' })

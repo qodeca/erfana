@@ -5,7 +5,7 @@
 # The Claude Code gate (spec 024 024-FR-016, 024-NFR-004): runs Claude Code
 # three times on each locked sample, each run in a new project folder outside
 # the repository with a new session and the one fixed prompt, then checks the
-# runs and writes specs/spec-t3-024-unified-comments/verification/claude-code-gate.md.
+# runs and writes claude-code-gate.md in this folder.
 # See README.md in this folder.
 set -euo pipefail
 

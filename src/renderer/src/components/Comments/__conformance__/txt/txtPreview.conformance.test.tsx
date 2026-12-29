@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The `.txt` conformance preview, renderer half (spec 024 024-FR-002,
- * 024-AC-002; architecture note 001 § 3).
+ * The `.txt` conformance preview, renderer half (architecture note 001 § 3).
  *
  * The shared renderer overlay host, driven by the `.txt` adapter alone: the
  * paragraphs the preview draws are the targets, a pick is described in the
@@ -93,8 +92,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('024-AC-002 the .txt test preview plugs into the shared renderer host', () => {
-  it('024-AC-002 the .txt adapter names each drawn paragraph by its first line, and describes a pick as the .txt kind locates it', () => {
+describe('the .txt test preview plugs into the shared renderer host', () => {
+  it('the .txt adapter names each drawn paragraph by its first line, and describes a pick as the .txt kind locates it', () => {
     const root = document.createElement('div')
     root.innerHTML = '<p data-line-start="1">Intro.</p><p data-line-start="3">The release  ships.</p>'
     const adapter = createTxtAdapter(() => root)
@@ -110,7 +109,7 @@ describe('024-AC-002 the .txt test preview plugs into the shared renderer host',
     expect(adapter.canComment(first)).toEqual({ ok: true })
   })
 
-  it('024-AC-002 the host lists the file and draws an icon on the paragraph main placed the thread on', async () => {
+  it('the host lists the file and draws an icon on the paragraph main placed the thread on', async () => {
     // jsdom has no layout: give every box a size, so the shared pin layout can place the icon.
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400))
     const source = mockSource([thread('t1', 3)], [{ threadKey: 't1', line: 3, tag: 'p' }])
@@ -122,7 +121,7 @@ describe('024-AC-002 the .txt test preview plugs into the shared renderer host',
     expect(paragraph(1)).not.toHaveAttribute('aria-details')
   })
 
-  it('024-AC-002 in Select mode a click selects a paragraph, its bubble opens the menu, Add comment the window, and the save sends the .txt pick', async () => {
+  it('in Select mode a click selects a paragraph, its bubble opens the menu, Add comment the window, and the save sends the .txt pick', async () => {
     const user = userEvent.setup()
     // jsdom has no layout: the paragraph sits inside the view, so its "…" bubble has room outside a corner.
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -154,7 +153,7 @@ describe('024-AC-002 the .txt test preview plugs into the shared renderer host',
     await waitFor(() => expect(screen.queryByTestId('comment-window')).toBeNull())
   })
 
-  it('024-AC-002 Esc leaves comment mode, and a click then belongs to the page again', async () => {
+  it('Esc leaves comment mode, and a click then belongs to the page again', async () => {
     const user = userEvent.setup()
     const source = mockSource()
     renderPreview(source)

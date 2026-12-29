@@ -31,8 +31,7 @@
  * - **E-019** element rectangles and `innerText` are the same before and after
  *   comments on `pre`, inline, CSS `white-space: pre` and SVG text targets
  *   (`comments/raw-text/`, R3-8).
- * - E-020 ("the Markdown preview has no comment entry") is retired by spec
- *   024 (024-FR-020): its successor is `markdown-preview-comments.e2e.ts`.
+ * - E-020 ("the Markdown preview has no comment entry") is retired: its successor is `markdown-preview-comments.e2e.ts`.
  * - **E-022** a PDF export of a commented page carries no pin; Find in page
  *   does not count the overlay's text.
  * - **E-023** with the feature flag off: no comment UI, the page served raw,

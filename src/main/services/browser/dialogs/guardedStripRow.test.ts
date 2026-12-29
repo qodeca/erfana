@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * A non-site strip row (025-FR-054): main's 500 ms input guard, its own
+ * A non-site strip row: main's 500 ms input guard, its own
  * answers only, one row that a content change restarts.
  */
 import { describe, expect, it, vi } from 'vitest'

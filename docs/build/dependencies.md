@@ -117,7 +117,7 @@ The deferred high advisories in this chain ([issue #39](https://github.com/qodec
 - `patches/vfile-location+5.0.3.patch`
 - `patches/hast-util-raw++parse5+7.3.0.patch` (the parse5 inside `hast-util-raw`)
 
-Each replaces a step whose time grew with the square of the text, which froze the preview of a long document. The output is the same. `scripts/markdown-parser-patches.test.mjs` checks that the patches are applied, that they give the same tree as the original code, and that the work grows in line with the text.
+Each replaces a step whose time grew with the square of the text, which froze the preview of a long document. The output is the same. `scripts/markdown-parser-patches.perf.test.mjs` checks that the patches are applied, that they give the same tree as the original code, and that the work grows in line with the text.
 
 The version is part of the file name. After an upgrade of one of these packages, make its patch again, or drop the patch and its test cases if the package fixed the step. The patched code is MIT.
 

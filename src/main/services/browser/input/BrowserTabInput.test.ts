@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One tab's input in main (spec 025, 025-FR-014, 025-FR-019, 025-FR-047 to
- * 025-FR-052; ADR 0011 decisions 11–16): the real routing reducer driven by
+ * One tab's input in main (ADR 0011 decisions 11–16): the real routing reducer driven by
  * the page's keys, clicks and focus, and what reaches the owning window.
  */
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
@@ -60,7 +59,7 @@ beforeEach(() => {
 })
 
 describe('set-up', () => {
-  it('025-AC-061 makes the page ignore the app menu\'s shortcuts and starts out of focus', () => {
+  it('makes the page ignore the app menu\'s shortcuts and starts out of focus', () => {
     expect(contents.setIgnoreMenuShortcuts).toHaveBeenCalledWith(true)
     expect(input.state()).toMatchObject({ focus: 'out', pick: false, pageLoaded: false })
   })
@@ -74,14 +73,14 @@ describe('set-up', () => {
 describe('keys from page focus', () => {
   beforeEach(loadAndFocus)
 
-  it('025-AC-061 lets the page have Erfana app shortcuts and forwards nothing', () => {
+  it('lets the page have Erfana app shortcuts and forwards nothing', () => {
     for (const press of [keyDown('s', ['meta']), keyDown('k', ['meta']), keyDown('p', ['meta']), keyDown('N', ['meta', 'shift'])]) {
       expect(contents.press(press)).toEqual({ down: false, up: false })
     }
     expect(events.forwardedKey).not.toHaveBeenCalled()
   })
 
-  it('025-AC-014 forwards each browser key as a named action and keeps it from the page', () => {
+  it('forwards each browser key as a named action and keeps it from the page', () => {
     const presses = [
       keyDown('l', ['meta']),
       keyDown('r', ['meta']),
@@ -107,12 +106,12 @@ describe('keys from page focus', () => {
     ])
   })
 
-  it('025-AC-014 goes back on Cmd+[ from a German layout, matched by the physical key', () => {
+  it('goes back on Cmd+[ from a German layout, matched by the physical key', () => {
     contents.press(keyDown('ü', ['meta'], { code: 'BracketLeft' }))
     expect(events.forwardedKey).toHaveBeenCalledWith('back')
   })
 
-  it('025-AC-071 forwards Ctrl+Tab, F6, Shift+F6 and the focus-panel shortcuts as reserved actions', () => {
+  it('forwards Ctrl+Tab, F6, Shift+F6 and the focus-panel shortcuts as reserved actions', () => {
     input.dispose()
     contents = new FakeInputContents()
     input = make('darwin', { focusPanelKeys: (k) => k.key === '1' && k.control && k.shift })
@@ -131,7 +130,7 @@ describe('keys from page focus', () => {
     ])
   })
 
-  it('025-AC-061 performs the macOS Edit roles in the page', () => {
+  it('performs the macOS Edit roles in the page', () => {
     contents.press(keyDown('a', ['meta']))
     contents.press(keyDown('c', ['meta']))
     contents.press(keyDown('x', ['meta']))
@@ -143,7 +142,7 @@ describe('keys from page focus', () => {
     }
   })
 
-  it('025-AC-061 performs Cmd+Q, Cmd+H, Cmd+Option+H and Cmd+M from page focus', () => {
+  it('performs Cmd+Q, Cmd+H, Cmd+Option+H and Cmd+M from page focus', () => {
     contents.press(keyDown('q', ['meta']))
     contents.press(keyDown('h', ['meta']))
     contents.press(keyDown('h', ['meta', 'alt']))
@@ -165,7 +164,7 @@ describe('keys from page focus', () => {
     expect(events.forwardedKey).not.toHaveBeenCalled()
   })
 
-  it('025-AC-019 exits full screen in an isolated world on Esc, before the page sees it', () => {
+  it('exits full screen in an isolated world on Esc, before the page sees it', () => {
     contents.emit('enter-html-full-screen')
     expect(contents.press(keyDown('Escape'))).toEqual({ down: true, up: true })
     expect(contents.executeJavaScriptInIsolatedWorld).toHaveBeenCalledWith(
@@ -177,7 +176,7 @@ describe('keys from page focus', () => {
     expect(contents.press(keyDown('Escape')).down).toBe(false)
   })
 
-  it('025-AC-019 keeps pick mode on when Esc only exits full screen', () => {
+  it('keeps pick mode on when Esc only exits full screen', () => {
     startPick()
     contents.emit('enter-html-full-screen')
     contents.press(keyDown('Escape'))
@@ -206,7 +205,7 @@ describe('keys from page focus', () => {
 describe('pick mode keys', () => {
   beforeEach(loadAndFocus)
 
-  it('025-AC-062 starts pick mode with Cmd+E and tells the window', () => {
+  it('starts pick mode with Cmd+E and tells the window', () => {
     startPick()
     expect(input.state().pick).toBe(true)
     expect(events.pick).toHaveBeenCalledWith({ tabId: TAB, kind: 'mode', on: true })
@@ -223,7 +222,7 @@ describe('pick mode keys', () => {
     expect(input.state().pick).toBe(false)
   })
 
-  it('025-AC-062 handles Esc, Up, Down, Alt+Up and Enter, and drops every other key, the page getting none', () => {
+  it('handles Esc, Up, Down, Alt+Up and Enter, and drops every other key, the page getting none', () => {
     const refine = vi.fn()
     input.dispose()
     contents = new FakeInputContents()
@@ -246,14 +245,14 @@ describe('pick mode keys', () => {
     expect(events.pick).toHaveBeenLastCalledWith({ tabId: TAB, kind: 'mode', on: false })
   })
 
-  it('025-AC-062 still opens the find bar in pick mode', () => {
+  it('still opens the find bar in pick mode', () => {
     startPick()
     contents.press(keyDown('f', ['meta']))
     expect(events.forwardedKey).toHaveBeenCalledWith('find')
     expect(input.state().pick).toBe(true)
   })
 
-  it('025-AC-066 ends pick mode silently before a key that navigates or closes the tab', () => {
+  it('ends pick mode silently before a key that navigates or closes the tab', () => {
     for (const press of [keyDown('[', ['meta'], { code: 'BracketLeft' }), keyDown('r', ['meta']), keyDown('F5'), keyDown('w', ['meta']), keyDown('t', ['meta'])]) {
       startPick()
       events.pick.mockClear()
@@ -274,7 +273,7 @@ describe('pick mode keys', () => {
   })
 })
 
-describe('menu and dialog open and close (S-28)', () => {
+describe('menu and dialog open and close', () => {
   it('reports once when a pick menu opens and once when the last surface closes, not on moves between them', () => {
     const onSurface = vi.fn<(open: boolean) => void>()
     contents = new FakeInputContents()
@@ -305,7 +304,7 @@ describe('focus and the first-click rule', () => {
     expect(input.state().focus).toBe('toolbar')
   })
 
-  it('025-AC-062 with focus from outside, the first click in pick mode only focuses the page; the second picks', () => {
+  it('with focus from outside, the first click in pick mode only focuses the page; the second picks', () => {
     loadAndFocus()
     input.dispatch({ type: 'hover', element: true })
     startPick()
@@ -325,7 +324,7 @@ describe('focus and the first-click rule', () => {
     expect(onEffect).toHaveBeenCalledWith({ type: 'startCapture' })
   })
 
-  it('025-AC-062 with keyboard focus returning from outside, the first click only focuses', () => {
+  it('with keyboard focus returning from outside, the first click only focuses', () => {
     loadAndFocus()
     startPick()
     contents.emit('blur')
@@ -357,7 +356,7 @@ describe('focus and the first-click rule', () => {
     expect(input.state().firstClickOnlyFocuses).toBe(false)
   })
 
-  it('025-AC-025 a new document taking focus from the old one is no focus leaving the tab: the open menu stays', () => {
+  it('a new document taking focus from the old one is no focus leaving the tab: the open menu stays', () => {
     loadAndFocus()
     startPick()
     input.dispatch({ type: 'hover', element: true })
@@ -543,7 +542,7 @@ describe('focus and the first-click rule', () => {
     expect(input.state().focus).toBe('out')
   })
 
-  it('routes the blur of a crashed page, whose main frame Electron refuses to read, without throwing (025-AC-072)', () => {
+  it('routes the blur of a crashed page, whose main frame Electron refuses to read, without throwing', () => {
     loadAndFocus()
     startPick()
     Object.defineProperty(contents, 'mainFrame', {
@@ -587,7 +586,7 @@ describe('focus and the first-click rule', () => {
     expect(input.state().focus).toBe('out')
   })
 
-  it('025-AC-071 a toolbar report while the page holds the OS keyboard moves the keyboard to the window', () => {
+  it('a toolbar report while the page holds the OS keyboard moves the keyboard to the window', () => {
     const focusWindow = vi.fn(() => {
       contents.focused = false
       contents.emit('blur')
@@ -672,7 +671,7 @@ describe('focus and the first-click rule', () => {
 describe('the click guard', () => {
   beforeEach(loadAndFocus)
 
-  it('025-AC-061 drops a page click before 500 ms after a row shift with the pointer over the page, and delivers one at 500 ms', () => {
+  it('drops a page click before 500 ms after a row shift with the pointer over the page, and delivers one at 500 ms', () => {
     contents.mouse('mouseMove')
     input.recordRowShift()
     now += CLICK_GUARD_MS - 1
@@ -688,7 +687,7 @@ describe('the click guard', () => {
     expect(contents.click().down).toBe(false)
   })
 
-  it('025-AC-062 shows "The page moved – click again" for a click it drops in pick mode', () => {
+  it('shows "The page moved – click again" for a click it drops in pick mode', () => {
     startPick()
     contents.mouse('mouseEnter')
     input.recordRowShift()
@@ -699,7 +698,7 @@ describe('the click guard', () => {
 })
 
 describe('toolbar keys (appWindowBrowserKeys target)', () => {
-  it('025-AC-065 acts on browser keys with toolbar focus except Cmd+E, and on nothing elsewhere', () => {
+  it('acts on browser keys with toolbar focus except Cmd+E, and on nothing elsewhere', () => {
     expect(input.toolbarBrowserKey(keyDown('r', ['meta']))).toBe(false)
     input.reportToolbarFocus(true)
     expect(input.toolbarBrowserKey(keyDown('r', ['meta']))).toBe(true)

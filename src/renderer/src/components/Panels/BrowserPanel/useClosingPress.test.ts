@@ -44,7 +44,7 @@ describe('takesFocus (#530)', () => {
   })
 })
 
-describe('repeatPressOnPage (025-FR-049: the second press of the double-click that opened the menu)', () => {
+describe('repeatPressOnPage (the second press of the double-click that opened the menu)', () => {
   afterEach(() => {
     document.body.replaceChildren()
   })

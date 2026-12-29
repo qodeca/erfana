@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * 025-NFR-001 bullet 2 and solution design § 5: the DevTools-protocol methods
+ * The DevTools-protocol methods
  * Erfana sends come from a fixed allow-list in code. That holds only if no
  * code path reaches `webContents.debugger.sendCommand` except through
  * `BrowserCdpSession.send`. This test reads every main-process source file
@@ -32,7 +32,7 @@ function sources(dir: string): string[] {
 
 const rel = (file: string): string => path.relative(MAIN_DIR, file).split(path.sep).join('/')
 
-describe('CDP sendCommand guard (025-NFR-001, S23)', () => {
+describe('CDP sendCommand guard (S23)', () => {
   it('finds the main-process sources it guards', () => {
     const files = sources(MAIN_DIR).map(rel)
     expect(files).toContain('services/browser/cdp/BrowserCdpSession.ts')

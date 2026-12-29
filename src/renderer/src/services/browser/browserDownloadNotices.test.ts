@@ -30,7 +30,7 @@ function lastToast(): GlobalToastPayload {
   return service.showGlobalToast.mock.calls.at(-1)![0] as GlobalToastPayload
 }
 
-describe('showDownloadNotice (025-FR-020)', () => {
+describe('showDownloadNotice', () => {
   it('shows a finished download as a success toast naming the file, with Show in folder by its id', () => {
     expect(showDownloadNotice(done('dl1'))).toBe(true)
     const toast = lastToast()

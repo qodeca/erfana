@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Generated regions (design § 4.4, 024-FR-023): each START pairs with the
+ * Generated regions (design § 4.4): each START pairs with the
  * first END of its name after it, in one pass over a container's comments –
  * security audit of 8a4e442e, L1: a search per START was quadratic.
  *

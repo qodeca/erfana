@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Markdown Preview comments in one editor panel (spec 024 commit 13): the
+ * Markdown Preview comments in one editor panel: the
  * real preview, host, drawer, menu and window, with only the bridge mocked.
  *
- * State-table and menu-matrix rows covered here (024-AC-035): M-11, M-13,
+ * State-table and menu-matrix rows covered here: M-11, M-13,
  * M-15 (read-only and paused), M-17, M-18, M-20, M-22, M-23, and M-08's
  * disabled item for a right-click off every block in comment mode; F-02, F-03,
  * F-04, F-06, F-07; S-01 (icon); W-01, W-06 (refused save keeps the text).
  *
  * The selection rows M-12, M-14, M-16, M-19 and M-21 are in
- * MarkdownComments.selection.test.tsx (spec 024 commit 14).
+ * MarkdownComments.selection.test.tsx.
  *
  * The icon looks and the states drawn on the content – S-01's glyph, S-02,
  * S-05's ghost, S-07's warning icon, the C-17 stack and linked hover – are in
- * MarkdownComments.icons.test.tsx; the notched icon (S-03) in
+ * MarkdownComments.icons.test.tsx; the notched icon in
  * MarkdownComments.window.test.tsx.
  *
  * Still pending (the comments-v2 states and window states not built yet):
- * "Words changed" drawing (S-04); W-02 – W-05, W-07, W-08 before typing, W-10, W-11 in Markdown words; the
+ * "Words changed" drawing; W-02 – W-05, W-07, W-08 before typing, W-10, W-11 in Markdown words; the
  * non-modal window (C-18).
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -112,15 +112,15 @@ describe('Markdown Preview comments', () => {
     vi.restoreAllMocks()
   })
 
-  describe('024-AC-006: where the comments show', () => {
-    it('024-AC-006: the tools and the overlay show, and the list asks for this file', async () => {
+  describe('where the comments show', () => {
+    it('the tools and the overlay show, and the list asks for this file', async () => {
       renderPanel()
       expect(modeTool()).toBeVisible()
       await waitFor(() => expect(api.list).toHaveBeenCalledWith({ panelId: PANEL_ID, filePath: FILE_PATH }))
       expect(screen.getByTestId(TEST_IDS.COMMENT_HOST_OVERLAY)).toBeInTheDocument()
     })
 
-    it('024-AC-006: nothing at all while "Comments in Markdown preview" is off', () => {
+    it('nothing at all while "Comments in Markdown preview" is off', () => {
       setSettings(undefined, false)
       renderPanel()
       expect(screen.queryByTestId(TEST_IDS.COMMENT_TOOL_MODE)).toBeNull()
@@ -128,8 +128,8 @@ describe('Markdown Preview comments', () => {
     })
   })
 
-  describe('picking and writing (M-13, M-22, A-01)', () => {
-    it('M-13: in Select mode a click selects a paragraph and its "…" bubble opens the Select menu – comment items, a separator, then the prompts – and its Add comment opens "New comment on paragraph" and saves the pick main locates', async () => {
+  describe('picking and writing (A-01)', () => {
+    it('in Select mode a click selects a paragraph and its "…" bubble opens the Select menu – comment items, a separator, then the prompts – and its Add comment opens "New comment on paragraph" and saves the pick main locates', async () => {
       const user = userEvent.setup()
       renderPanel()
       await turnModeOn(user)
@@ -172,7 +172,7 @@ describe('Markdown Preview comments', () => {
       expect(api.list.mock.calls.length).toBeGreaterThanOrEqual(2)
     })
 
-    it('M-22: a click in Select mode never follows a link inside the target: it selects the target, whose bubble opens the Select menu', async () => {
+    it('a click in Select mode never follows a link inside the target: it selects the target, whose bubble opens the Select menu', async () => {
       const user = userEvent.setup()
       const onLink = vi.fn()
       render(<Harness content={'[go](https://example.com)\n'} />)
@@ -188,7 +188,7 @@ describe('Markdown Preview comments', () => {
       expect(await findCommentDialog('new', 'Paragraph')).toBeVisible()
     })
 
-    it('M-11 #530 A6: outside Select mode a right-click on a block shows only the basic menu – Copy and Select all', async () => {
+    it('#530 A6: outside Select mode a right-click on a block shows only the basic menu – Copy and Select all', async () => {
       renderPanel()
       fireEvent.contextMenu(listItem(8), { clientX: 10, clientY: 10 })
       const menu = await screen.findByRole('menu', { name: 'Preview actions' })
@@ -198,7 +198,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByText(/^Comment on /)).toBeNull()
     })
 
-    it('M-13: in Select mode a right-click with nothing selected does nothing; the bubble\'s Select menu is Add comment, then the prompts, and no Copy selection', async () => {
+    it('in Select mode a right-click with nothing selected does nothing; the bubble\'s Select menu is Add comment, then the prompts, and no Copy selection', async () => {
       const user = userEvent.setup()
       renderPanel()
       await turnModeOn(user)
@@ -213,7 +213,7 @@ describe('Markdown Preview comments', () => {
       expect(menu).toHaveAccessibleName('Paragraph, line 6')
     })
 
-    it('M-18 #530 A6: outside Select mode a right-click on the frontmatter shows the basic menu, no comment item', async () => {
+    it('#530 A6: outside Select mode a right-click on the frontmatter shows the basic menu, no comment item', async () => {
       renderPanel()
       const frontmatter = content().querySelector<HTMLElement>('.frontmatter-wrapper, .frontmatter-error-wrapper')!
       fireEvent.contextMenu(frontmatter, { clientX: 10, clientY: 10 })
@@ -222,7 +222,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByText(/^Comment on /)).toBeNull()
     })
 
-    it('M-20: in Select mode the frontmatter\'s Select menu offers "Add comment" greyed out, with no reason line (owner, 2026-12-14)', async () => {
+    it('in Select mode the frontmatter\'s Select menu offers "Add comment" greyed out, with no reason line (owner, 2026-12-14)', async () => {
       const user = userEvent.setup()
       renderPanel()
       await turnModeOn(user)
@@ -239,7 +239,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    it('024-AC-035: M-08 (Markdown) in Select mode a right-click off every block does nothing, and a click there selects nothing', async () => {
+    it('(Markdown) in Select mode a right-click off every block does nothing, and a click there selects nothing', async () => {
       const user = userEvent.setup()
       renderPanel()
       // Outside Select mode the gap between blocks has no comment menu: the preview's basic menu (#530 A6).
@@ -261,7 +261,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    it('M-23: with "Comments in Markdown preview" off a right-click shows no comment items', async () => {
+    it('with "Comments in Markdown preview" off a right-click shows no comment items', async () => {
       setSettings(undefined, false)
       renderPanel()
       fireEvent.contextMenu(paragraph(), { clientX: 10, clientY: 10 })
@@ -273,7 +273,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByText(/^Comment on /)).toBeNull()
     })
 
-    it('S-01: an open thread draws one icon on its list item, named in Markdown words; M-17 hides it', async () => {
+    it('an open thread draws one icon on its list item, named in Markdown words; hides it', async () => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400))
       const user = userEvent.setup()
       renderPanel()
@@ -286,8 +286,8 @@ describe('Markdown Preview comments', () => {
     })
   })
 
-  describe('024-AC-029: keyboard only', () => {
-    it('024-AC-029: the shortcut turns the mode on and Tab, Alt+Up, Alt+Down and Enter pick a list item', async () => {
+  describe('keyboard only', () => {
+    it('the shortcut turns the mode on and Tab, Alt+Up, Alt+Down and Enter pick a list item', async () => {
       const user = userEvent.setup()
       renderPanel()
       await waitFor(() => expect(api.list).toHaveBeenCalled())
@@ -325,7 +325,7 @@ describe('Markdown Preview comments', () => {
       expect(await findCommentDialog('new', 'List item')).toBeVisible()
     })
 
-    it('024-AC-029 Esc order: with a window open and focus back on the preview, Esc closes the window, not comment mode', async () => {
+    it('Esc order: with a window open and focus back on the preview, Esc closes the window, not comment mode', async () => {
       const user = userEvent.setup()
       renderPanel()
       await user.click(modeTool())
@@ -349,7 +349,7 @@ describe('Markdown Preview comments', () => {
       expect(modeTool()).toHaveFocus()
     })
 
-    it('024-AC-029: Esc leaves comment mode and returns focus to the toggle; Shift+F10 opens the menu on the picked target, and Esc then closes it, clears the selection, and leaves', async () => {
+    it('Esc leaves comment mode and returns focus to the toggle; Shift+F10 opens the menu on the picked target, and Esc then closes it, clears the selection, and leaves', async () => {
       const user = userEvent.setup()
       renderPanel()
       await user.click(modeTool())
@@ -376,8 +376,8 @@ describe('Markdown Preview comments', () => {
     })
   })
 
-  describe('024-AC-016: paused while an editor holds unsaved edits (F-02, F-03, M-15)', () => {
-    it('024-AC-016 C-09: the band offers Save {file}; the toggle and the menu are disabled with its sentence; the list still reads the file on disk', async () => {
+  describe('paused while an editor holds unsaved edits', () => {
+    it('C-09: the band offers Save {file}; the toggle and the menu are disabled with its sentence; the list still reads the file on disk', async () => {
       const user = userEvent.setup()
       useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
       renderPanel()
@@ -402,7 +402,7 @@ describe('Markdown Preview comments', () => {
       expect(dock.save).toHaveBeenCalledTimes(1)
     })
 
-    it('024-AC-016 C-09: a thread opened while paused is read-only with the band sentence', async () => {
+    it('C-09: a thread opened while paused is read-only with the band sentence', async () => {
       const user = userEvent.setup()
       useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
       renderPanel()
@@ -413,7 +413,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByTestId(TEST_IDS.COMMENT_REPLY_FIELD)).toBeNull()
     })
 
-    it('024-AC-016 C-09: changed on disk too, the band warns and Go to source code shows the source code tab (F-03)', async () => {
+    it('C-09: changed on disk too, the band warns and Go to source code shows the source code tab', async () => {
       dock.unregister()
       dock = dockWith(true)
       const user = userEvent.setup()
@@ -427,7 +427,7 @@ describe('Markdown Preview comments', () => {
       expect(dock.setActive).toHaveBeenCalledOnce()
     })
 
-    it('024-AC-016: saving clears the pause and comment mode is offered again', async () => {
+    it('saving clears the pause and comment mode is offered again', async () => {
       useProjectStore.setState({ dirtyPanelIds: new Set([SOURCE_PANEL_ID]) })
       renderPanel()
       expect(await screen.findByTestId(TEST_IDS.COMMENT_HOST_PAUSED)).toBeVisible()
@@ -437,15 +437,15 @@ describe('Markdown Preview comments', () => {
     })
   })
 
-  describe('file states (F-04, F-06, F-07)', () => {
-    it('F-04: a read-only file disables the toggle with the Markdown reason', async () => {
+  describe('file states', () => {
+    it('a read-only file disables the toggle with the Markdown reason', async () => {
       api.list.mockResolvedValue({ ok: true, file: fileView([], { writable: false, readOnlyReason: 'too-many-blocks' }), placements: [] })
       renderPanel()
       await waitFor(() => expect(modeTool()).toHaveAttribute('aria-disabled', 'true'))
       expect(modeTool()).toHaveAttribute('data-tip', MARKDOWN_WORDS.modeUnavailable(MARKDOWN_COPY.tooMany('notes.md')))
     })
 
-    it('024-AC-035 F-04 M-15: a writable file at 500 comments disables the toggle with the "500 comments" sentence; the right-click menu has no add item', async () => {
+    it('a writable file at 500 comments disables the toggle with the "500 comments" sentence; the right-click menu has no add item', async () => {
       api.list.mockResolvedValue({ ok: true, file: fileView([], { writable: true, addRefusal: 'too-many-blocks' }), placements: [] })
       renderPanel()
       const sentence = MARKDOWN_COPY.tooMany('notes.md')
@@ -457,14 +457,14 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByTestId(TEST_IDS.COMMENT_MENU_ADD)).toBeNull()
     })
 
-    it('024-FR-022: a list refused because comments were turned off in Settings disables the toggle and lists nothing', async () => {
+    it('a list refused because comments were turned off in Settings disables the toggle and lists nothing', async () => {
       api.list.mockResolvedValue({ ok: false, code: ErrorCode.COMMENT_WRITE_FAILED, reason: 'comments-off' })
       renderPanel()
       await waitFor(() => expect(modeTool()).toHaveAttribute('data-tip', MARKDOWN_WORDS.modeUnavailable(MARKDOWN_COPY.off)))
       expect(screen.queryByTestId(TEST_IDS.COMMENT_DRAWER_ERROR)).toBeNull()
     })
 
-    it('F-05: comments unavailable for the file – the toggle is disabled with "You can\'t comment on this file: {reason}" and no icon is drawn', async () => {
+    it('comments unavailable for the file – the toggle is disabled with "You can\'t comment on this file: {reason}" and no icon is drawn', async () => {
       api.list.mockResolvedValue({ ok: false, code: ErrorCode.COMMENT_WRITE_FAILED, reason: 'comments-off' })
       renderPanel()
       await waitFor(() => expect(modeTool()).toHaveAttribute('aria-disabled', 'true'))
@@ -473,7 +473,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByTestId(TEST_IDS.COMMENT_HOST_ICON)).toBeNull()
     })
 
-    it('F-06 / F-07: the drawer reads, then offers Try again on a read error', async () => {
+    it('the drawer reads, then offers Try again on a read error', async () => {
       const user = userEvent.setup()
       let answer: (value: unknown) => void = () => {}
       api.list.mockImplementation(() => new Promise(resolve => (answer = resolve)))
@@ -485,8 +485,8 @@ describe('Markdown Preview comments', () => {
     })
   })
 
-  describe('024-AC-023: one identity step for both previews', () => {
-    it('024-AC-023: the first Markdown comment asks once, with the shared notice, and records it for both previews', async () => {
+  describe('one identity step for both previews', () => {
+    it('the first Markdown comment asks once, with the shared notice, and records it for both previews', async () => {
       setSettings({ identityNoticeSeen: false })
       const user = userEvent.setup()
       renderPanel()
@@ -516,7 +516,7 @@ describe('Markdown Preview comments', () => {
       expect(updateCommentIdentity).toHaveBeenCalledWith(expect.objectContaining({ authorName: 'Ada', identityNoticeSeen: true }))
     })
 
-    it('024-AC-023: a step already taken in the HTML Preview is not asked again', async () => {
+    it('a step already taken in the HTML Preview is not asked again', async () => {
       const user = userEvent.setup()
       renderPanel()
       await turnModeOn(user)
@@ -526,8 +526,8 @@ describe('Markdown Preview comments', () => {
     })
   })
 
-  describe('024-AC-034: renderer half', () => {
-    it('024-AC-034: autosave is held while the write is in flight, and a refusal keeps the text in the window', async () => {
+  describe('renderer half', () => {
+    it('autosave is held while the write is in flight, and a refusal keeps the text in the window', async () => {
       const user = userEvent.setup()
       let settle: (value: unknown) => void = () => {}
       api.save.mockImplementation(() => new Promise(resolve => (settle = resolve)))
@@ -547,7 +547,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.getByTestId('comment-new-field')).toHaveValue('Keep me')
     })
 
-    it('W-06: a write main could not confirm is not offered again – the list is read again first (C12)', async () => {
+    it('a write main could not confirm is not offered again – the list is read again first (C12)', async () => {
       const user = userEvent.setup()
       api.save.mockResolvedValue({ ok: false, code: ErrorCode.COMMENT_WRITE_FAILED, reason: 'changed-during-save' })
       renderPanel()
@@ -561,7 +561,7 @@ describe('Markdown Preview comments', () => {
       expect(screen.queryByTestId('comment-save')).toBeNull()
     })
 
-    it('W-06: main\'s finer reason picks the Markdown sentence (generated region)', async () => {
+    it('main\'s finer reason picks the Markdown sentence (generated region)', async () => {
       const user = userEvent.setup()
       api.save.mockResolvedValue({ ok: false, code: ErrorCode.COMMENT_TARGET_MOVED, reason: 'generated-region' })
       renderPanel()
@@ -573,8 +573,8 @@ describe('Markdown Preview comments', () => {
     })
   })
 
-  describe('024-AC-032: marks never reach the content', () => {
-    it('024-AC-032: outline, icons and the mode tab live outside the rendered content that export, copy and Find read', async () => {
+  describe('marks never reach the content', () => {
+    it('outline, icons and the mode tab live outside the rendered content that export, copy and Find read', async () => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400))
       const user = userEvent.setup()
       renderPanel()

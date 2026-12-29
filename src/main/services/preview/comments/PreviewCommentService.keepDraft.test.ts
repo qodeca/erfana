@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The HTML Preview's draft keep-alive in main (spec 024 C-14.2): an open
+ * The HTML Preview's draft keep-alive in main: an open
  * new-comment window renews its own draft through `preview:commentCommand`
  * `keep-draft`; the store's rules are pinned in `commentKeyStore.test.ts`.
  */

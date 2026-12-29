@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** The `browser-tab:*` handlers of commit 7 (spec 025, § 8). */
+/** The `browser-tab:*` handlers of commit 7 (§ 8). */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pathToFileURL } from 'node:url'
 
@@ -153,7 +153,7 @@ describe('registerBrowserTabHandlers', () => {
     expect(service.openLocalFile).toHaveBeenCalledTimes(2)
   })
 
-  it('025-AC-010 openLocalFile opens the previewed file in the sender\'s own tab, refusing bad payloads', async () => {
+  it('openLocalFile opens the previewed file in the sender\'s own tab, refusing bad payloads', async () => {
     // An absolute path of the host the test runs on.
     const previewed = process.platform === 'win32' ? 'C:\\p\\site\\index.html' : '/p/site/index.html'
     expect(await invoke('browser-tab:openLocalFile', { tabId: TAB, filePath: previewed })).toEqual({ ok: true })
@@ -243,7 +243,7 @@ describe('registerBrowserTabHandlers', () => {
     expect(tab.applyBounds).not.toHaveBeenCalled()
   })
 
-  it('025-AC-019 passes a strip answer with the sender\'s window; the service checks ownership and the guard', () => {
+  it('passes a strip answer with the sender\'s window; the service checks ownership and the guard', () => {
     invoke('browser-tab:answerStrip', { tabId: TAB, requestId: 'r1', answer: 'allowOnce' })
     expect(service.answerStrip).toHaveBeenCalledWith(3, TAB, 'r1', 'allowOnce', undefined)
   })
@@ -261,7 +261,7 @@ describe('registerBrowserTabHandlers', () => {
     expect(invoke('browser-tab:answerStrip', { tabId: TAB, requestId: 'r 1', answer: 'signIn' })).toBe('unknown')
   })
 
-  it('025-AC-022 passes a sign-in answer\'s fields to the service', () => {
+  it('passes a sign-in answer\'s fields to the service', () => {
     const fields = { username: 'staging', password: 'pw', remember: true }
     invoke('browser-tab:answerStrip', { tabId: TAB, requestId: 'r1', answer: 'signIn', fields })
     expect(service.answerStrip).toHaveBeenCalledWith(3, TAB, 'r1', 'signIn', fields)
@@ -269,7 +269,7 @@ describe('registerBrowserTabHandlers', () => {
     expect(service.answerStrip).toHaveBeenCalledTimes(1)
   })
 
-  it('025-AC-021 passes Proceed anyway and Back to safety with the sender\'s window, refusing bad payloads', () => {
+  it('passes Proceed anyway and Back to safety with the sender\'s window, refusing bad payloads', () => {
     invoke('browser-tab:certificate', { tabId: TAB, decisionId: 'd1', proceed: true })
     expect(service.answerCertificate).toHaveBeenCalledWith(3, TAB, 'd1', true)
     trusted = false
@@ -295,7 +295,7 @@ describe('registerBrowserTabHandlers', () => {
     expect(service.answerStrip).not.toHaveBeenCalled()
   })
 
-  it('025-AC-020 passes Show in folder with the sender\'s window, and logs instead of throwing', () => {
+  it('passes Show in folder with the sender\'s window, and logs instead of throwing', () => {
     invoke('browser-tab:showDownload', { downloadId: 'dl1' })
     expect(service.showDownload).toHaveBeenCalledWith(3, 'dl1')
     invoke('browser-tab:showDownload', { downloadId: '../x' })

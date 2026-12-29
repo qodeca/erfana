@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The e2e suite's reader of an Erfana capture context file (spec 025,
- * 025-FR-033; naming contract "Context-file contract", schema version 2;
+ * The e2e suite's reader of an Erfana capture context file (naming contract "Context-file contract", schema version 2;
  * `context-file.golden.md` is the committed example). Shared by every spec
  * that checks a context file's fields, so each reads the format one way.
  *

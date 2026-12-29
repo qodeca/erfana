@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** The request path of a served local folder (spec 025, 025-FR-005 rule 1; ADR 0012 decision 8). */
+/** The request path of a served local folder. */
 import { describe, expect, it } from 'vitest'
 import { isRefusedName, parseLocalRequestPath } from './localRequestPath'
 

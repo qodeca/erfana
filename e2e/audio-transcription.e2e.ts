@@ -13,7 +13,6 @@
  * Requires OPENAI_API_KEY environment variable. Skips if not set.
  *
  * @see Issue #75 - Media import with transcription
- * @see Spec #009 - Media import with transcription specification
  */
 
 import { test, expect, _electron as electron } from '@playwright/test'

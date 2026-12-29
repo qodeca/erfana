@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The tab service's wiring of the page features (commit 12h; 025-FR-008,
- * 025-FR-012, 025-FR-056, 025-FR-059): each tab's page side attached with the
+ * The tab service's wiring of the page features (commit 12h): each tab's page side attached with the
  * CDP hang source, its events going to the owning window only, its facts in
  * the state, hung-notice answers routed first, zoom keys reaching it, and the
  * clipping parent used for the page view.
@@ -99,7 +98,7 @@ describe('BrowserTabService page features', () => {
     expect(service.pageFor(other.host.id, tabId)).toBeNull()
   })
 
-  it('025-AC-076 puts the page facts into the state the window gets', async () => {
+  it('puts the page facts into the state the window gets', async () => {
     const service = make()
     const tabId = await open(service)
     facts = { failedUrl: 'http://localhost:4100/', loadError: { code: -102, focus: 'reload' }, crashed: false, zoomPercent: 110 }
@@ -111,7 +110,7 @@ describe('BrowserTabService page features', () => {
     expect(service.stateOf(service.list()[0]!).loadError).toEqual({ code: -102, focus: 'reload' })
   })
 
-  it('025-AC-072 routes an answer to the hung notice first, and to the site when it is not the notice', async () => {
+  it('routes an answer to the hung notice first, and to the site when it is not the notice', async () => {
     const service = make()
     const tabId = await open(service)
     attached[0]!.answerStrip.mockReturnValueOnce('accepted')
@@ -134,7 +133,7 @@ describe('BrowserTabService page features', () => {
     expect(attached[2]!.hang).toBeNull()
   })
 
-  it('025-FR-056 the wait of the main page pauses the hang probe of that tab; a tab without one is fine', async () => {
+  it('the wait of the main page pauses the hang probe of that tab; a tab without one is fine', async () => {
     const setLoading = vi.fn()
     const link: TabCdpLink = { setVisible: vi.fn(), detach: vi.fn(), onHang: () => () => undefined, waitHang: vi.fn(), setLoading }
     const outletOf = (n: number): TabSiteOutlet => site.attachTab.mock.calls[n]![1] as TabSiteOutlet
@@ -165,7 +164,7 @@ describe('BrowserTabService page features', () => {
     expect(clip.setBounds).toHaveBeenCalledWith(area)
   })
 
-  it('025-AC-008 a zoom key from the page reaches the page side; crash and hang end pick mode silently', async () => {
+  it('a zoom key from the page reaches the page side; crash and hang end pick mode silently', async () => {
     const windowContents = Object.assign(new EventEmitter(), { send: host.send, isDestroyed: () => false, getZoomFactor: () => 1 })
     ;(host.host as { webContents: unknown }).webContents = windowContents
     const input: TabInputSetup = {

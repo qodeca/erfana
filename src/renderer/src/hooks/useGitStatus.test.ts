@@ -566,7 +566,7 @@ describe('useGitStatus behavioral tests', () => {
     })
   })
 
-  describe('window visibility gating (016-AC-012)', () => {
+  describe('window visibility gating', () => {
     let directoryChangeCallback: () => void
     let stateChangeCallback: (event: { eventTypes: string[]; projectPath: string; correlationId: string }) => void
     let pollTriggeredCallback: (event: { timestamp: number; reason: string }) => void
@@ -683,7 +683,7 @@ describe('useGitStatus behavioral tests', () => {
 
     // Note: this tests that git status refreshes triggered by directory changes
     // are gated. Directory *tree* refreshes (useDirectoryWatcher) are NOT gated
-    // by visibility -- they continue even while hidden, as specified in FR-008.
+    // by visibility -- they continue even while hidden.
     it('should drop directory-change-triggered git refreshes while hidden', async () => {
       renderHook(() =>
         useGitStatus({ projectPath: '/test/project', enabled: true })

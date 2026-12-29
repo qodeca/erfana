@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One tab's strip, main side (spec 025, 025-FR-019, 025-FR-020, 025-FR-054):
+ * One tab's strip, main side:
  * the queue, the main-clock input guard, the gap and the notices.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -51,7 +51,7 @@ describe('TabStrip prompts', () => {
     expect(events[0]).toMatchObject({ op: 'add', row: { requestId: 'row1', kind: 'permission', takesFocus: false, waiting: 0, shownAt: 1000 } })
   })
 
-  it('025-AC-019 ignores an answer at 499 ms on the main clock and accepts it at 500 ms', () => {
+  it('ignores an answer at 499 ms on the main clock and accepts it at 500 ms', () => {
     const { id, outcomes } = ask()
     clock.advance(STRIP_INPUT_GUARD_MS - 1)
     expect(strip.answer(id, 'allow')).toBe('guarded')
@@ -71,7 +71,7 @@ describe('TabStrip prompts', () => {
     expect(strip.answer(id, 'block')).toBe('unknown')
   })
 
-  it('025-AC-019 queues two requests: "+1 waiting", no prompt at 299 ms, the next at 300 ms, guarded again', () => {
+  it('queues two requests: "+1 waiting", no prompt at 299 ms, the next at 300 ms, guarded again', () => {
     const first = ask()
     const second = ask()
     expect(events[1]).toMatchObject({ op: 'change', row: { requestId: 'row1', waiting: 1, shownAt: 1000 } })
@@ -125,7 +125,7 @@ describe('TabStrip prompts', () => {
     expect(strip.pendingCount('download')).toBe(0)
   })
 
-  it('025-AC-019 withdraws every row on navigation and settles each request withdrawn', () => {
+  it('withdraws every row on navigation and settles each request withdrawn', () => {
     const first = ask()
     const second = ask()
     const download = ask(DOWNLOAD)
@@ -176,7 +176,7 @@ describe('TabStrip prompts', () => {
 })
 
 describe('TabStrip notices', () => {
-  it('025-AC-019 shows a fullscreen notice with no answers and takes it away after 4 s', () => {
+  it('shows a fullscreen notice with no answers and takes it away after 4 s', () => {
     strip.notice('fullscreen', 'a.test is now full screen. Press Esc to exit.', undefined)
     expect(events[0]).toMatchObject({ op: 'add', row: { kind: 'fullscreen', answers: [], takesFocus: false } })
     expect(StripEventSchema.safeParse(events[0]).success).toBe(true)
@@ -200,7 +200,7 @@ describe('TabStrip notices', () => {
   })
 })
 
-describe('TabStrip sign-in rows (025-FR-022)', () => {
+describe('TabStrip sign-in rows', () => {
   const SIGN_IN: PromptSpec = {
     kind: 'signIn',
     text: 'Sign in to a.test',
@@ -208,7 +208,7 @@ describe('TabStrip sign-in rows (025-FR-022)', () => {
     signIn: { username: '', savedPassword: false, insecure: false, rejected: null, remember: 'available' }
   }
 
-  it('025-AC-022 takes focus only when its owner asks, and hands the answer\'s fields to the owner only', () => {
+  it('takes focus only when its owner asks, and hands the answer\'s fields to the owner only', () => {
     const { id, outcomes } = ask({ ...SIGN_IN, takesFocus: true })
     expect(events[0]).toMatchObject({ op: 'add', row: { kind: 'signIn', takesFocus: true } })
     expect(StripEventSchema.safeParse(events[0]).success).toBe(true)
@@ -227,7 +227,7 @@ describe('TabStrip sign-in rows (025-FR-022)', () => {
   })
 })
 
-describe('TabStrip hold while a pick menu or dialog is open (025-FR-054, S-28)', () => {
+describe('TabStrip hold while a pick menu or dialog is open', () => {
   const held = (): number[] => events.flatMap((e) => (e.op === 'held' ? [e.count] : []))
 
   it('a request that arrives while held does not change the strip, counts as waiting, and enters on release', () => {

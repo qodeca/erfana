@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The popup host's preload (spec 025, commit 18): it exposes exactly
+ * The popup host's preload (commit 18): it exposes exactly
  * `browserPopupApi` with three members, on the channels main registers, and
  * its inlined channel names cannot drift from `browser-tab-channels.ts`.
  */

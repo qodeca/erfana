@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * 024-AC-037: Markdown property tests (024-FR-012). A seeded generator
+ * Markdown property tests. A seeded generator
  * builds documents with containers nested 3 deep, every block kind, every
  * line-ending style, a BOM and tabs, with comment-shaped text in code; a
  * random commentable target gets a comment. Then, whenever the save is not
@@ -13,7 +13,7 @@
  * `FC_SEED` replays it.
  *
  * Agreement with cmark-gfm is not checked here: no JavaScript port of
- * cmark-gfm is a dependency, so it belongs to the corpus run (024-NFR-003).
+ * cmark-gfm is a dependency, so it belongs to the corpus run.
  */
 import fc from 'fast-check'
 import type { Nodes as MdNode } from 'mdast'
@@ -31,7 +31,7 @@ import { renderSignature } from './mdRender'
 import { addComment, changeThread, mdOf, parseMd, pickOf, written, type Written } from './__test-helpers__/mdHarness'
 
 const SEED = process.env.FC_SEED ? Number(process.env.FC_SEED) : Math.floor(Math.random() * 2 ** 31)
-console.info(`024-AC-037 Markdown property seed: ${SEED} (FC_SEED=${SEED} replays it)`)
+console.info(`Markdown property seed: ${SEED} (FC_SEED=${SEED} replays it)`)
 
 /** Lines of one block, without line breaks; containers prefix their children's lines. */
 type Lines = readonly string[]
@@ -161,15 +161,15 @@ const property = (name: string, run: (text: string, pickAt: number) => void): vo
   )
 }
 
-describe('024-AC-037 Markdown property tests', () => {
-  property('024-AC-037 bytes outside the permitted range are equal, and delete(add) = id', (text, pickAt) => {
+describe('Markdown property tests', () => {
+  property('bytes outside the permitted range are equal, and delete(add) = id', (text, pickAt) => {
     const added = commentOn(text, pickAt)
     if (added === undefined) return
     expect(verifySpliceBytes(encodeText(text), encodeText(added.text), text, added.plan)).toBe(true)
     expect(written(changeThread(added.text, added.data!.id, 'delete')).text).toBe(text)
   })
 
-  property('024-AC-037 add → reply → resolve → delete returns the original bytes', (text, pickAt) => {
+  property('add → reply → resolve → delete returns the original bytes', (text, pickAt) => {
     const added = commentOn(text, pickAt)
     if (added === undefined) return
     let now = added.text
@@ -177,14 +177,14 @@ describe('024-AC-037 Markdown property tests', () => {
     expect(byteDifference(encodeText(now), encodeText(text))).toBeUndefined()
   })
 
-  property('024-AC-037 the rendered tree is unchanged in Erfana\'s pipeline, line breaks on and off', (text, pickAt) => {
+  property('the rendered tree is unchanged in Erfana\'s pipeline, line breaks on and off', (text, pickAt) => {
     const added = commentOn(text, pickAt)
     if (added === undefined) return
     expect(renderOf(added.text, false)).toBe(renderOf(text, false))
     expect(renderOf(added.text, true)).toBe(renderOf(text, true))
   })
 
-  property('024-AC-037 the frozen v0.23.1 parser reads every block ok; another block is unchanged', (text, pickAt) => {
+  property('the frozen v0.23.1 parser reads every block ok; another block is unchanged', (text, pickAt) => {
     // v0.23.1 reads the file as HTML, so the generated comment-shaped text in code is a comment
     // to it (damaged); what is checked is that each written block adds one `ok` and nothing else.
     const okCount = (t: string): number => frozenKinds(t).filter(kind => kind === 'ok').length
@@ -200,7 +200,7 @@ describe('024-AC-037 Markdown property tests', () => {
     expect(written(changeThread(second.text, second.data!.id, 'delete')).text).toBe(first.text)
   })
 
-  property('024-AC-037 comment-shaped text in code is never found as a block', text => {
+  property('comment-shaped text in code is never found as a block', text => {
     const doc = parseMd(text)
     const code = codeRanges(text)
     for (const comment of mdOf(doc).comments) {

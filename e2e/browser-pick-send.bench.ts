@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Benchmark: send latency (spec 025, 025-AC-050, 025-NFR-005).
+ * Benchmark: send latency.
  *
  * Not a test of behaviour: it asserts only that each run was valid and records
  * numbers. Excluded from the normal e2e run; it runs through the env-gated
@@ -12,10 +12,10 @@
  * ERFANA_E2E_BENCH=1 npx playwright test --project=bench e2e/browser-pick-send.bench.ts
  * ```
  *
- * Method (025-NFR-005): 100 picks followed by **Explain** on the React sample
+ * Method: 100 picks followed by **Explain** on the React sample
  * app, then 20 on the worst-case fixture – the element of `long-text.html`
  * whose `outerHTML` is exactly 20,000 characters, in a 1920 × 1080 CSS px
- * viewport at device pixel ratio 2 (S-35). The target terminal runs
+ * viewport at device pixel ratio 2. The target terminal runs
  * `fixtures/browser/stub-agent-timed.cjs`, which stamps every chunk it
  * receives on the trace clock. Each pick records a Chromium trace from the
  * hover to the receipt, and reads:
@@ -51,7 +51,7 @@ import { machine, summarise, writeBenchRecord } from './utils/bench-stats'
 const IS_POSIX = process.platform !== 'win32'
 const REACT_PICKS = Number(process.env.ERFANA_BENCH_PICKS ?? 100)
 const WORST_CASE_PICKS = Number(process.env.ERFANA_BENCH_WORST_PICKS ?? 20)
-/** 025-NFR-005 targets, each at the 95th percentile. */
+/** The latency targets, each at the 95th percentile. */
 const TARGET_MENU_P95_MS = 500
 const TARGET_SEND_P95_MS = 2_000
 const LABEL = process.env.ERFANA_BENCH_LABEL ?? 'run'
@@ -288,7 +288,7 @@ async function record(name: string, samples: PickSample[], environment: Record<s
   }
 }
 
-test.describe('025-NFR-005 bench: send latency', () => {
+test.describe('bench: send latency', () => {
   test.skip(!IS_POSIX, 'The stub agent is a node program in front of a POSIX shell (macOS and Linux)')
 
   test('100 picks and Explain on the React app', async ({ appWithTestProject, windowWithTestProject, browserServers, testProject }) => {

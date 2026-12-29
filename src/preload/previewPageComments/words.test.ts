@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Selected words in the page (spec 024 024-FR-004, 024-AC-004, preload half):
+ * Selected words in the page (preload half):
  * which element a selection comments on, the words and their context, and
  * finding stored words again for the mark. The rules are the shared ones
  * (`shared/comments/selectionWords.ts`), which this sealed preload cannot
@@ -34,8 +34,8 @@ function select(startNode: Node, startOffset: number, endNode: Node, endOffset: 
 const text = (id: string): Text => document.getElementById(id)!.firstChild as Text
 const notOverlay = (): boolean => false
 
-describe('024-AC-004 (preload) which element a selection is about', () => {
-  it('024-AC-004 (a) three words inside one paragraph: the paragraph, with the words and their context', () => {
+describe('(preload) which element a selection is about', () => {
+  it('three words inside one paragraph: the paragraph, with the words and their context', () => {
     html('<main><p id="p">We ship the beta to ten customers by Friday.</p></main>')
     select(text('p'), 20, text('p'), 33)
     const words = readSelection(window, notOverlay)
@@ -45,7 +45,7 @@ describe('024-AC-004 (preload) which element a selection is about', () => {
     expect(words?.crossed).toBeUndefined()
   })
 
-  it('024-AC-004 (i) the whole section\'s text: the element, with no words', () => {
+  it('the whole section\'s text: the element, with no words', () => {
     html('<main><p id="p">  Whole   paragraph </p></main>')
     select(text('p'), 0, text('p'), text('p').length)
     const words = readSelection(window, notOverlay)
@@ -53,7 +53,7 @@ describe('024-AC-004 (preload) which element a selection is about', () => {
     expect(words?.sel).toBeUndefined()
   })
 
-  it('024-AC-004 (j) across two sibling <li>: their parent <ul>, not cut', () => {
+  it('across two sibling <li>: their parent <ul>, not cut', () => {
     html('<main><ul id="list"><li id="a">Alpha one</li><li id="b">Beta two</li></ul></main>')
     const range = select(text('a'), 6, text('b'), 4)
     expect(selectionTarget(range)).toEqual({ target: document.getElementById('list'), crossed: false })
@@ -61,7 +61,7 @@ describe('024-AC-004 (preload) which element a selection is about', () => {
     expect(readSelection(window, notOverlay)?.sel?.exact).toBe('oneBeta')
   })
 
-  it('024-AC-004 (k) across two <section> directly inside <main>: cut to the first section, and says so', () => {
+  it('across two <section> directly inside <main>: cut to the first section, and says so', () => {
     html('<main><section id="s1"><p id="p1">First part</p></section><section id="s2"><p id="p2">Second part</p></section></main>')
     const range = select(text('p1'), 6, text('p2'), 6)
     expect(selectionTarget(range)).toEqual({ target: document.getElementById('s1'), crossed: true })
@@ -71,14 +71,14 @@ describe('024-AC-004 (preload) which element a selection is about', () => {
     expect(words?.crossed).toBe(true)
   })
 
-  it('024-AC-004 a selection across body children is cut the same way; one starting in body text itself has no target', () => {
+  it('a selection across body children is cut the same way; one starting in body text itself has no target', () => {
     html('<div id="d1">One two</div><div id="d2">Three</div>')
     expect(selectionTarget(select(text('d1'), 4, text('d2'), 3))).toEqual({ target: document.getElementById('d1'), crossed: true })
     document.body.insertBefore(document.createTextNode('loose '), document.body.firstChild)
     expect(selectionTarget(select(document.body.firstChild!, 0, text('d2'), 3))).toBeNull()
   })
 
-  it('024-AC-004 only spaces, a collapsed selection, no selection or one in the overlay: no words', () => {
+  it('only spaces, a collapsed selection, no selection or one in the overlay: no words', () => {
     html('<p id="p">a    b</p>')
     select(text('p'), 1, text('p'), 4)
     expect(readSelection(window, notOverlay)).toBeNull()
@@ -90,7 +90,7 @@ describe('024-AC-004 (preload) which element a selection is about', () => {
     expect(readSelection(window, () => true)).toBeNull()
   })
 
-  it('024-AC-004 (d) more than 200 code points: the first 200, uncut, and `long`', () => {
+  it('more than 200 code points: the first 200, uncut, and `long`', () => {
     const body = Array.from({ length: 60 }, (_, i) => `w${String(i).padStart(3, '0')}`).join(' ')
     html(`<p id="p">${body}</p>`)
     select(text('p'), 0, text('p'), 250)
@@ -107,7 +107,7 @@ describe('024-AC-004 (preload) which element a selection is about', () => {
   })
 })
 
-describe('024-AC-004 (preload) the copies of the shared selection rules agree with them', () => {
+describe('(preload) the copies of the shared selection rules agree with them', () => {
   const samples: Array<[string, number, number]> = [
     ['Ship  by\n Friday.', 5, 15],
     ['  café   au lait ', 2, 8],

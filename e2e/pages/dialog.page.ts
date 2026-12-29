@@ -120,9 +120,17 @@ export class DialogPage {
     await expect(this.page.getByRole('dialog', { name: `Save changes to ${what}?`, exact: true })).toBeVisible({ timeout: 10_000 })
   }
 
+  /**
+   * Answer the question about unsaved changes, without a wait. For an answer that ends the app: the window can be
+   * gone before a wait for the dialog looks, so the test waits for the exit instead.
+   */
+  async clickUnsavedChanges(answer: UnsavedChangesAnswer): Promise<void> {
+    await this.container().getByRole('button', { name: answer, exact: true }).click()
+  }
+
   /** Answer the question about unsaved changes and wait for it to close. */
   async answerUnsavedChanges(answer: UnsavedChangesAnswer): Promise<void> {
-    await this.container().getByRole('button', { name: answer, exact: true }).click()
+    await this.clickUnsavedChanges(answer)
     await this.waitForClosed()
   }
 

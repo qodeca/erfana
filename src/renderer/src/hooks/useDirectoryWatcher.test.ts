@@ -5,7 +5,7 @@
  *
  * Tests the directory watching lifecycle including:
  * - Event handling (directory changes, project deletion, errors)
- * - Internal operation suppression (AC-010)
+ * - Internal operation suppression
  * - Lifecycle management (start/stop watcher)
  * - Subscription management (subscribe/unsubscribe listeners)
  */
@@ -86,7 +86,7 @@ describe('useDirectoryWatcher hook', () => {
       vi.useRealTimers()
     })
 
-    it('calls onRefresh when directory change event received (AC-001 renderer side)', () => {
+    it('calls onRefresh when directory change event received', () => {
       const onRefresh = vi.fn()
       const isInternalOperationRef = { current: false }
 
@@ -118,7 +118,7 @@ describe('useDirectoryWatcher hook', () => {
       expect(onRefresh).toHaveBeenCalledTimes(1)
     })
 
-    it('does not call onRefresh when isInternalOperation is true (AC-010)', () => {
+    it('does not call onRefresh when isInternalOperation is true', () => {
       const onRefresh = vi.fn()
       const isInternalOperationRef = { current: true }
 
@@ -143,7 +143,7 @@ describe('useDirectoryWatcher hook', () => {
       expect(onRefresh).not.toHaveBeenCalled()
     })
 
-    it('resumes calling onRefresh after isInternalOperation resets to false (AC-010)', () => {
+    it('resumes calling onRefresh after isInternalOperation resets to false', () => {
       const onRefresh = vi.fn()
       const isInternalOperationRef = { current: true }
 

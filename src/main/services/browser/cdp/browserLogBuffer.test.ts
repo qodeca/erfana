@@ -15,8 +15,8 @@ function buffer(): { log: BrowserLogBuffer; advance: (ms: number) => void } {
   return { log: new BrowserLogBuffer(clock), advance: ms => clock.advance(ms) }
 }
 
-describe('BrowserLogBuffer (025-FR-038)', () => {
-  it('025-AC-038 keeps the last 20 console entries of either level in time order', () => {
+describe('BrowserLogBuffer', () => {
+  it('keeps the last 20 console entries of either level in time order', () => {
     const { log, advance } = buffer()
     for (let i = 1; i <= 3; i++) log.addConsole('F', 'https://a.test', 'warning', `early warning ${i}`)
     for (let i = 1; i <= 25; i++) {
@@ -31,7 +31,7 @@ describe('BrowserLogBuffer (025-FR-038)', () => {
     expect(entries.some(e => e.message.startsWith('early'))).toBe(false)
   })
 
-  it('025-AC-038 keeps 20 failed requests and drops the oldest at 21', () => {
+  it('keeps 20 failed requests and drops the oldest at 21', () => {
     const { log } = buffer()
     for (let i = 1; i <= 20; i++) log.addFailedRequest('F', 'https://a.test', '500', `https://a.test/${i}`)
     expect(log.snapshot().failedRequests).toHaveLength(LOG_BUFFER_MAX_ENTRIES)
@@ -43,7 +43,7 @@ describe('BrowserLogBuffer (025-FR-038)', () => {
     expect(requests.at(-1)?.url).toBe('https://a.test/21')
   })
 
-  it('025-AC-038 clears a frame on its new document and keeps the other frames', () => {
+  it('clears a frame on its new document and keeps the other frames', () => {
     const { log } = buffer()
     log.addConsole('top', 'https://a.test', 'error', 'top error')
     log.addConsole('child', 'https://b.test', 'error', 'child error')
@@ -82,7 +82,7 @@ describe('BrowserLogBuffer (025-FR-038)', () => {
     expect(log.snapshot().console[0].message).toBe('x'.repeat(499))
   })
 
-  it('returns a frozen snapshot that later entries do not change (025-FR-053)', () => {
+  it('returns a frozen snapshot that later entries do not change', () => {
     const { log } = buffer()
     log.addConsole('F', 'o', 'error', 'before')
     const snap = log.snapshot()
@@ -103,7 +103,7 @@ describe('BrowserLogBuffer (025-FR-038)', () => {
   })
 })
 
-describe('failedRequestUrl (025-FR-038, 025-FR-042)', () => {
+describe('failedRequestUrl', () => {
   it('keeps path and query, drops userinfo and fragment', () => {
     expect(failedRequestUrl('https://user:secret@a.test/p/q?x=1&y=2#frag')).toBe('https://a.test/p/q?x=1&y=2')
   })

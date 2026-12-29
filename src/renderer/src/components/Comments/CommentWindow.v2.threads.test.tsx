@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The comment window's thread states and stepping, in both previews
- * (comments-v2 C-05, C-06, C-13, C-14, C-19, C-21, C-03, OD-05; spec 024
- * state table S-02 – S-05, S-07 – S-09, F-01, W-03 – W-05, W-11).
+ * (comments-v2 C-05, C-06, C-13, C-14, C-19, C-21, C-03, OD-05; the comments rework
+ * state table S-02 – S-05).
  */
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -105,7 +105,7 @@ describe('CommentWindow – v2 thread states', () => {
     }
   })
 
-  // ---- C-05 not found (S-05) ----
+  // ---- C-05 not found ----
   it('C-05 (HTML) a lost element keeps Reply and Resolve, and Resolve leads with the first focus', async () => {
     setup({ list: ready([fileView({ threads: [thread(1, { attached: false, quote: 'Buy now' })] })]) })
     expect(screen.getByTestId('comment-not-found')).toHaveTextContent(WINDOW_COPY.notFound('section', 'index.html'))
@@ -126,14 +126,14 @@ describe('CommentWindow – v2 thread states', () => {
     expect(screen.getByTestId('comment-resolve')).toHaveClass('dialog-btn-primary')
   })
 
-  it('S-02 an open, attached thread has no state note and Resolve stays secondary', () => {
+  it('an open, attached thread has no state note and Resolve stays secondary', () => {
     setup()
     expect(screen.queryByTestId('comment-not-found')).toBeNull()
     expect(screen.queryByTestId('comment-changed')).toBeNull()
     expect(screen.getByTestId('comment-resolve')).toHaveClass('dialog-btn-secondary')
   })
 
-  // ---- C-06 changed (S-03, S-04) ----
+  // ---- C-06 changed ----
   it('C-06 (HTML) a changed target shows Was and Now, and Resolve leads', () => {
     setup({ list: ready([fileView({ threads: [thread(1, { change: { state: 'changed', was: 'Buy now', now: 'Buy today' } })] })]) })
     const status = screen.getByTestId('comment-changed')
@@ -160,7 +160,7 @@ describe('CommentWindow – v2 thread states', () => {
     expect(screen.queryByTestId('comment-now')).toBeNull()
   })
 
-  it('C-06 S-04 words changed between kept ends shows what is there now', () => {
+  it('C-06 words changed between kept ends shows what is there now', () => {
     setup({ list: ready([fileView({ threads: [thread(1, { change: { state: 'words', was: 'cheap seats', now: 'good seats' } })] })]) })
     expect(screen.getByTestId('comment-changed')).toHaveTextContent(WINDOW_COPY.changed)
     expect(screen.getByTestId('comment-now')).toHaveTextContent('good seats')
@@ -226,7 +226,7 @@ describe('CommentWindow – v2 thread states', () => {
   })
 })
 
-describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
+describe('CommentWindow – state table', () => {
   let portalRoot: HTMLDivElement
   beforeEach(() => {
     portalRoot = document.createElement('div')
@@ -241,7 +241,7 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
   const blockRequest = (key: string) => threadsRequest({ threadKeys: [], blockKeys: [key] })
   const primaries = () => document.querySelectorAll('.dialog-btn-primary')
 
-  it('S-07 (Markdown) a damaged comment: the warning sentence, read-only raw text, Copy comment text, Open in file, Delete damaged comment, and no main button', () => {
+  it('(Markdown) a damaged comment: the warning sentence, read-only raw text, Copy comment text, Open in file, Delete damaged comment, and no main button', () => {
     setup({ request: blockRequest('b1'), list: ready([fileView({ damaged: [damaged(1)] })]) }, true)
     const view = screen.getByTestId('comment-damaged')
     expect(view).toHaveTextContent("This comment is damaged, so Erfana can't read it. You can delete it, or fix it in the file.")
@@ -255,7 +255,7 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
     expect(primaries()).toHaveLength(0)
   })
 
-  it('S-07 (HTML) a damaged comment has the same parts – raw text, Copy comment text, Open in file, Delete – and no main button; none to delete in a read-only file', () => {
+  it('(HTML) a damaged comment has the same parts – raw text, Copy comment text, Open in file, Delete – and no main button; none to delete in a read-only file', () => {
     const { unmount } = setup({ request: blockRequest('b1'), list: ready([fileView({ damaged: [damaged(1)] })]) })
     const view = screen.getByTestId('comment-damaged')
     // The state table's sentence, never "comment block".
@@ -271,7 +271,7 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
     expect(screen.queryByTestId('comment-delete-block')).toBeNull()
   })
 
-  it('S-08 (Markdown) damaged by a merge: the conflict sentence, no Rebuild, no main button; no Delete in a read-only file', () => {
+  it('(Markdown) damaged by a merge: the conflict sentence, no Rebuild, no main button; no Delete in a read-only file', () => {
     // Even with data main could rebuild from, a conflict is fixed in the source.
     const rebuild = { lines: [{ file: '- status: open', data: '- status: resolved' }] }
     setup(
@@ -287,7 +287,7 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
     expect(primaries()).toHaveLength(0)
   })
 
-  it('S-08 (HTML, Markdown) damaged by a merge in a writable file (no complete conflict hunk): the conflict sentence, Delete offered, still no Rebuild', () => {
+  it('(HTML, Markdown) damaged by a merge in a writable file (no complete conflict hunk): the conflict sentence, Delete offered, still no Rebuild', () => {
     const rebuild = { lines: [{ file: '- status: open', data: '- status: resolved' }] }
     for (const markdown of [false, true]) {
       const { unmount } = setup(
@@ -302,7 +302,7 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
     }
   })
 
-  it('S-09 (HTML, Markdown) the newer-format sentence is the state table\'s, word for word', () => {
+  it('(HTML, Markdown) the newer-format sentence is the state table\'s, word for word', () => {
     for (const markdown of [false, true]) {
       const { unmount } = setup(
         { request: blockRequest('n1'), list: ready([fileView({ newer: [{ blockKey: 'n1', version: 2, line: 70 }] })]) },
@@ -313,7 +313,7 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
     }
   })
 
-  it('S-09 a newer-format comment is shown read-only with an info banner titled "Needs a newer Erfana", no actions that change it and no main button', () => {
+  it('a newer-format comment is shown read-only with an info banner titled "Needs a newer Erfana", no actions that change it and no main button', () => {
     for (const markdown of [false, true]) {
       const { unmount } = setup(
         { request: blockRequest('n1'), list: ready([fileView({ newer: [{ blockKey: 'n1', version: 2, line: 70 }] })]) },
@@ -331,7 +331,7 @@ describe('CommentWindow – state table S-07 – S-09 and F-01', () => {
     }
   })
 
-  it('F-01 (HTML, Markdown) a writable file adds nothing over the comment state: no reason, no band, Reply and Resolve usable', () => {
+  it('(HTML, Markdown) a writable file adds nothing over the comment state: no reason, no band, Reply and Resolve usable', () => {
     for (const markdown of [false, true]) {
       const { unmount } = setup({ list: ready([fileView({ writable: true, threads: [thread(1)] })]) }, markdown)
       expect(screen.queryByTestId('comment-read-only')).toBeNull()
@@ -378,7 +378,7 @@ describe('CommentWindow – v2 stepping (C-13)', () => {
     expect(props.onReveal).toHaveBeenCalledTimes(2)
   })
 
-  it('024-AC-019 C-13 the stepper steps within the drawer filter: Resolved walks the resolved comments', async () => {
+  it('C-13 the stepper steps within the drawer filter: Resolved walks the resolved comments', async () => {
     const user = userEvent.setup()
     const drawer = renderHook(() => useDrawerFilterState('drawer-1'))
     act(() => drawer.result.current[1]('resolved'))
@@ -391,12 +391,12 @@ describe('CommentWindow – v2 stepping (C-13)', () => {
     drawer.unmount()
   })
 
-  it('024-AC-019 C-13 with the drawer shut the stepper walks the open comments (the default filter)', () => {
+  it('C-13 with the drawer shut the stepper walks the open comments (the default filter)', () => {
     setup({ list: ready([three()]), drawerId: 'drawer-shut' })
     expect(screen.getByTestId('comment-stepper')).toHaveTextContent('1 of 3')
   })
 
-  it('024-AC-019 C-13 an Alt+F9 from the preview steps the open window', async () => {
+  it('C-13 an Alt+F9 from the preview steps the open window', async () => {
     const { props } = setup({ list: ready([three()]), onReveal: vi.fn(), drawerId: 'drawer-2' })
     act(() => {
       expect(stepOpenWindow('drawer-2', 'next')).toBe(true)
@@ -499,7 +499,7 @@ describe('CommentWindow – v2 stepping (C-13)', () => {
     expect(within(foot).getAllByRole('button').map(b => b.textContent)).toEqual([COPY.openInSource, WINDOW_COPY.resolveAndNext, COPY.cancel, COPY.reply])
   })
 
-  it('W-11 T6 once every comment is resolved a toast says so, once, and Cancel takes focus', async () => {
+  it('T6 once every comment is resolved a toast says so, once, and Cancel takes focus', async () => {
     const toasts: GlobalToastPayload[] = []
     const stop = subscribeGlobalToasts(toast => toasts.push(toast))
     const { rerenderWith } = setup({ list: ready([three()]) })
@@ -534,7 +534,7 @@ describe('CommentWindow – v2 the file changed under the window (C-14)', () => 
     resetCommentPendingWrites()
   })
 
-  it('C-14 W-03 a thread changed outside the window says Updated and marks the new replies', () => {
+  it('C-14 a thread changed outside the window says Updated and marks the new replies', () => {
     const { rerenderWith } = setup()
     expect(screen.queryByTestId('comment-updated')).toBeNull()
     const changed = thread(1, { rawHash: 'f'.repeat(64), messages: [message(1), message(5)] })
@@ -543,7 +543,7 @@ describe('CommentWindow – v2 the file changed under the window (C-14)', () => 
     expect(screen.getByTestId('comment-new-since')).toHaveTextContent(WINDOW_COPY.newSince)
   })
 
-  it('C-14 W-03 a write from this window is not news', async () => {
+  it('C-14 a write from this window is not news', async () => {
     const user = userEvent.setup()
     const { rerenderWith } = setup()
     await user.type(screen.getByTestId('comment-reply-field'), 'Mine')
@@ -554,7 +554,7 @@ describe('CommentWindow – v2 the file changed under the window (C-14)', () => 
     expect(screen.queryByTestId('comment-new-since')).toBeNull()
   })
 
-  it('C-14 W-04 removed outside Erfana while open: the window stays, read-only, with Copy text', async () => {
+  it('C-14 removed outside Erfana while open: the window stays, read-only, with Copy text', async () => {
     const user = userEvent.setup()
     const { props, rerenderWith } = setup()
     await user.type(screen.getByTestId('comment-reply-field'), 'Half a reply')
@@ -566,7 +566,7 @@ describe('CommentWindow – v2 the file changed under the window (C-14)', () => 
     expect(props.onCopyRaw).toHaveBeenCalledWith('Half a reply')
   })
 
-  it('C-14 W-04 #530 removed outside Erfana: the footer is Copy text and Cancel – no New comment', () => {
+  it('C-14 #530 removed outside Erfana: the footer is Copy text and Cancel – no New comment', () => {
     const request = threadsRequest({
       draftToken: 'b'.repeat(32),
       draftKey: 'e'.repeat(32),
@@ -580,7 +580,7 @@ describe('CommentWindow – v2 the file changed under the window (C-14)', () => 
     expect(within(foot).getAllByRole('button').map(b => b.textContent)).toEqual([WINDOW_COPY.copyText, COPY.cancel])
   })
 
-  it('C-14 W-04 with no typed reply Copy text copies the thread', async () => {
+  it('C-14 with no typed reply Copy text copies the thread', async () => {
     const user = userEvent.setup()
     const { props, rerenderWith } = setup()
     rerenderWith({ list: ready([fileView({ threads: [] })], 2) })
@@ -588,7 +588,7 @@ describe('CommentWindow – v2 the file changed under the window (C-14)', () => 
     expect(props.onCopyRaw).toHaveBeenCalledWith('Message 1')
   })
 
-  it('C-14 W-05 a reply refused because the thread changed keeps the text and reads the list again', async () => {
+  it('C-14 a reply refused because the thread changed keeps the text and reads the list again', async () => {
     const user = userEvent.setup()
     const { props } = setup({ onSave: vi.fn(async () => ({ ok: false as const, code: ErrorCode.COMMENT_BLOCK_CHANGED })) })
     await user.type(screen.getByTestId('comment-reply-field'), 'Keep me')
@@ -629,7 +629,7 @@ describe('CommentWindow – v2 Rebuild from data (OD-05)', () => {
     expect(props.onSave).toHaveBeenCalledWith(expect.not.objectContaining({ status: expect.anything() }))
   })
 
-  it('C-14 W-04 a damaged block this window deleted closes the window – it was never removed outside Erfana', async () => {
+  it('C-14 a damaged block this window deleted closes the window – it was never removed outside Erfana', async () => {
     const user = userEvent.setup()
     const { props, rerenderWith } = setup({ request, list: ready([fileView({ damaged: [damaged(1)] })]) })
     await user.click(screen.getByTestId('comment-delete-block'))

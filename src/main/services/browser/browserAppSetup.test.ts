@@ -62,14 +62,14 @@ describe('browserAppSetup', () => {
       }) as never
     }
     installBrowserBeforeReady(target)
-    // 025-FR-024, #499 P8: shared and service workers report the default user agent – the desktop identity, never Electron's.
+    // #499 P8: shared and service workers report the default user agent – the desktop identity, never Electron's.
     expect(target.userAgentFallback).toBe(currentBrowserUserAgentOverride().userAgent)
     expect(target.userAgentFallback).not.toMatch(/Electron\/|ERFANA\//)
     expect(registerSchemesAsPrivileged).toHaveBeenCalledTimes(1)
     expect(BROWSER_DISK_CACHE_BYTES).toBe(536870912)
     expect(appendSwitch).toHaveBeenCalledWith('disk-cache-size', '536870912')
 
-    // 025-NFR-001: the baseline still applies to a view outside browser sessions
+    // the baseline still applies to a view outside browser sessions
     const setWindowOpenHandler = vi.fn()
     created!({}, { id: 99_001, session: {}, isDestroyed: () => false, setWindowOpenHandler, on: vi.fn(), getURL: () => '' })
     expect(setWindowOpenHandler).toHaveBeenCalledTimes(1)
@@ -108,7 +108,7 @@ describe('browserAppSetup', () => {
     expect(handle).toHaveBeenCalledWith('erfana-local', expect.any(Function))
     const response = (handle.mock.calls[0][1] as (r: Request) => Response)(new Request('erfana-local://h/x'))
     expect(response.status).toBe(403)
-    // Two followers: the project teardown and capture expiry (025-FR-039).
+    // Two followers: the project teardown and capture expiry.
     expect(onChange).toHaveBeenCalledTimes(2)
     expect(getBrowserRuntime()).toBe(runtime)
     // No browser session is created until a tab asks for one

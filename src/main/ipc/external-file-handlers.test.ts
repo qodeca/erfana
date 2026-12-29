@@ -3,7 +3,7 @@
 /**
  * External File Handlers Tests
  *
- * Covers Spec #012 (external file drop to project tree), end to end through
+ * Covers the external file drop to the project tree, end to end through
  * the real handlers and the real `ExternalFileService` on a temp tree:
  *
  * - the target folder resolves against the project the main process has open;

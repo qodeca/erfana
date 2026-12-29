@@ -82,8 +82,7 @@ const SMALL = { runs: RUNS, guardMs: RELOAD_GUARD_MS, openMs: PREVIEW_BUDGET_MS 
 /**
  * The emulated Windows box (x64 Electron on a Windows 11 ARM VM) stalls main in
  * native code for 2–26 s on a 4 MB reload – with comments OFF as much as on;
- * a main-process CPU profile shows Erfana's own JS idle through it (spec 024
- * F-002, 2026-10-30, docs/windows/known-flakes.md). F-002 asserts no time –
+ * a main-process CPU profile shows Erfana's own JS idle through it. F-002 asserts no time –
  * it records – so there the guards and the first open are long enough to let
  * every run finish – on any Windows host, as no time is asserted; the runs and
  * what they record are unchanged.
@@ -236,7 +235,7 @@ async function openSized(
 }
 
 /**
- * Turn HTML comments on or off before a view is built. Since spec 024 OD-01
+ * Turn HTML comments on or off before a view is built. Since OD-01
  * every page is instrumented while comments are on – a page without a block
  * too – so F-002's raw control is served raw only with the feature off. The
  * view's session policy is chosen when it is built, so call this with no

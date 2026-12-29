@@ -24,7 +24,7 @@ function setup(record: HighlightRecord | null) {
 
 const inFrame = (sessionKey: string, frameId: string): HighlightRecord => ({ node: { sessionKey, backendNodeId: 9, frameId }, box: null, label: 'button 1 × 1' })
 
-describe('watchFrameGone (025-FR-029)', () => {
+describe('watchFrameGone', () => {
   it('ends the highlight when its same-process frame left the tree', async () => {
     const s = setup(inFrame('', 'sub'))
     s.detached({ frameId: 'sub', reason: 'remove' })

@@ -4,11 +4,11 @@
  * ProjectTree Project Switching Tests (Issue #101)
  *
  * Verifies renderer-side behavior during project switching:
- * - Tree clears promptly (AC-009a)
- * - New project loads (AC-009b)
- * - Stale events rejected (AC-009c)
- * - Git status updates (AC-009d)
- * - In-flight events silently dropped (AC-014)
+ * - Tree clears promptly
+ * - New project loads
+ * - Stale events rejected
+ * - Git status updates
+ * - In-flight events silently dropped
  *
  * These tests complement switchHelpers.test.ts (token guards) and
  * ProjectTree.timing.test.tsx (watcher timing) by focusing on the
@@ -59,7 +59,7 @@ const projCFiles: FileNode[] = [
  *
  * By default `getStatus` returns a non-git-repo response for every path.
  * Pass a custom `getStatusOverride` to change this behavior per-test
- * (e.g. AC-009d needs path-dependent git repo detection).
+ * (e.g. the git status case needs path-dependent git repo detection).
  */
 function setupMockApi(
   getStatusOverride?: Mock
@@ -144,8 +144,8 @@ beforeEach(() => {
 // Tests
 // ---------------------------------------------------------------------------
 
-describe('ProjectTree project switching (AC-009)', () => {
-  describe('AC-009a: Tree clears promptly on switch', () => {
+describe('ProjectTree project switching', () => {
+  describe('Tree clears promptly on switch', () => {
     it('tree shows no project A files after switching to project B', async () => {
       const { readDirectory } = setupMockApi()
 
@@ -227,7 +227,7 @@ describe('ProjectTree project switching (AC-009)', () => {
     })
   })
 
-  describe('AC-009b: New project tree loads', () => {
+  describe('New project tree loads', () => {
     it('readDirectory is called for new project path after switch', async () => {
       const { readDirectory } = setupMockApi()
 
@@ -288,7 +288,7 @@ describe('ProjectTree project switching (AC-009)', () => {
     })
   })
 
-  describe('AC-009c: No stale events from old project (5s observation)', () => {
+  describe('No stale events from old project (5s observation)', () => {
     it('directory watcher stops for old project after switch', async () => {
       const { readDirectory } = setupMockApi()
       const stopWatcher = directoryWatchMock().stop
@@ -377,7 +377,7 @@ describe('ProjectTree project switching (AC-009)', () => {
     })
   })
 
-  describe('AC-009d: Git status shows project B', () => {
+  describe('Git status shows project B', () => {
     it('git status is refreshed for new project after switch', async () => {
       // Override getStatus to return path-dependent results –
       // only projB is detected as a git repo
@@ -424,9 +424,9 @@ describe('ProjectTree project switching (AC-009)', () => {
   })
 })
 
-describe('AC-014: In-flight event from project A silently dropped', () => {
+describe('In-flight event from project A silently dropped', () => {
   it('useDirectoryWatcher cleanup unsubscribes from old project events', async () => {
-    // AC-014: When a project switch occurs, the useDirectoryWatcher effect cleanup
+    // When a project switch occurs, the useDirectoryWatcher effect cleanup
     // unsubscribes from the old project's directory watcher. This prevents in-flight
     // events from the old project's watcher from reaching the component.
     //

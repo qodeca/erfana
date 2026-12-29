@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Pick-and-send driver for one built-in browser tab (spec 025 commits 14–15).
+ * Pick-and-send driver for one built-in browser tab.
  *
  * There is no pick UI before commit 19, so the driver calls what the renderer
  * will call – `window.api.browserTab.pickMode`, `closePick`,
  * `writeCapture`, `discardCaptureFiles`, `targetStatus` – and reads main
  * through the `pick` test hook (`src/main/testHooks/browserPickHook.ts`):
- * the highlight Erfana asked for (S-1), the pick state and the faults.
+ * the highlight Erfana asked for, the pick state and the faults.
  * `browser-tab:pick` events are recorded in the app window.
  *
- * Pointer and keys go through main-side `sendInputEvent` (S-27).
+ * Pointer and keys go through main-side `sendInputEvent`.
  * Condition-based waits only.
  */
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
@@ -149,7 +149,7 @@ export interface BrowserSettleTarget {
  * Main reports Select mode on or off before the renderer draws or removes the violet label's row above the page
  * (#530 slice 9, plan M5) – where the label is drawn over the page instead (slice 12), the row has no height and
  * nothing moves; otherwise the row moves the page view, and with the pointer over the page main arms the click
- * guard (025-FR-047) – a confirm inside it says "The page moved – click again" and opens nothing, a plain click
+ * guard – a confirm inside it says "The page moved – click again" and opens nothing, a plain click
  * inside it is dropped. So: the row shows (or goes), main's page view sits at the page area's new top, then main's
  * test clock moves past the guard (as `PickFlow.passClickWindows` does). Condition-based; a page that is not in
  * the window has nothing to move.

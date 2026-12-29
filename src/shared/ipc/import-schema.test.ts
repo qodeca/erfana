@@ -6,7 +6,6 @@
  * Tests for Zod schemas used in document import IPC communication.
  *
  * @see Issue #133 - LiteParse IPC handlers, Zod schemas, and preload bridge
- * @see Spec #021 - LiteParse document import
  */
 import { describe, it, expect } from 'vitest'
 import {

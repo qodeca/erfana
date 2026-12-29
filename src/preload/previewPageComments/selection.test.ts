@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Selection comments through the controller and the guards (spec 024
- * 024-FR-004, 024-AC-004 preload half; OD-01; comments-v2 C-11, C-12, C-16,
- * C-17; #530 "Click and selection"): the right-click outside comment mode,
+ * Selection comments through the controller and the guards: the right-click outside comment mode,
  * the drag that selects (no Comment chip), the click on or off the words, the
  * comment marks and their clicks, and pins that are visual only.
  */
@@ -83,7 +81,7 @@ function clickBubble(): void {
 }
 
 describe('OD-01 the right-click outside comment mode', () => {
-  it('OD-01 024-AC-004 (a) on selected words: after the page had its say, a context pick with the words on their paragraph', async () => {
+  it('OD-01 (a) on selected words: after the page had its say, a context pick with the words on their paragraph', async () => {
     h.state({ mode: false })
     selectWords()
     const event = userMouse(byId('ship'), 'contextmenu', { x: 170, y: 105, button: 2 })
@@ -122,8 +120,8 @@ describe('OD-01 the right-click outside comment mode', () => {
   })
 })
 
-describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', () => {
-  it('024-AC-004 (b) #530 (HTML) a drag selects and opens nothing – no Comment chip; a click on the words keeps them, and their bubble opens the menu about them', () => {
+describe('comment mode: a drag selects, a click picks (C-16)', () => {
+  it('#530 (HTML) a drag selects and opens nothing – no Comment chip; a click on the words keeps them, and their bubble opens the menu about them', () => {
     h.state({ mode: true })
     userMouse(byId('ship'), 'mousedown', { x: 160, y: 110 })
     selectWords()
@@ -197,7 +195,7 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks().at(-1)).toMatchObject({ kind: 'menu', via: 'pointer', token: token(2), sel: WORDS })
   })
 
-  it('024-AC-004 (c) #509 D17 #530 a click with no selection selects the element; its bubble asks for the Select menu of it, with no words', () => {
+  it('#509 D17 #530 a click with no selection selects the element; its bubble asks for the Select menu of it, with no words', () => {
     h.state({ mode: true })
     userMouse(byId('other'), 'mousedown', { x: 10, y: 205 })
     userMouse(byId('other'), 'click', { x: 11, y: 205 })
@@ -244,7 +242,7 @@ describe('024-AC-004 (b) comment mode: a drag selects, a click picks (C-16)', ()
     expect(picks().at(-1)).not.toHaveProperty('sel')
   })
 
-  it('024-AC-004 (a) #530 a right-click on words that were selected before the mode came on does nothing and keeps them; the drag’s bubble is the selection menu', () => {
+  it('#530 a right-click on words that were selected before the mode came on does nothing and keeps them; the drag’s bubble is the selection menu', () => {
     h.state({ mode: true })
     selectWords()
     const right = userMouse(byId('ship'), 'contextmenu', { x: 170, y: 105, button: 2 })

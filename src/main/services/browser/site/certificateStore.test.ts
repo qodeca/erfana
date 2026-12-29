@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Certificate exceptions (025-FR-021, ADR 0009 decisions 6–7, S-26): host
+ * Certificate exceptions (ADR 0009 decisions 6–7): host
  * and fingerprint, 7 days on the clock, a signed `trust.json` at the home
  * generation, memory only without a key, untrusted or replayed files
  * ignored, never written through a link.
@@ -40,7 +40,7 @@ afterEach(() => {
 })
 
 describe('BrowserCertificateStore', () => {
-  it('025-AC-021 keeps an exception for the host and that certificate only, across a restart', async () => {
+  it('keeps an exception for the host and that certificate only, across a restart', async () => {
     const store = await BrowserCertificateStore.open(root, home, testSigner('k'), clock)
     expect(store.persistence).toBe('saved')
     await store.add('Staging.Test', FP_A)
@@ -51,7 +51,7 @@ describe('BrowserCertificateStore', () => {
     expect(reopened.isExcepted('staging.test', FP_A)).toBe(true)
   })
 
-  it('025-AC-021 forgets an exception 7 days after Proceed anyway, on the clock', async () => {
+  it('forgets an exception 7 days after Proceed anyway, on the clock', async () => {
     const store = await BrowserCertificateStore.open(root, home, testSigner('k'), clock)
     await store.add('staging.test', FP_A)
     clock.advance(CERTIFICATE_EXCEPTION_MS - 1)
@@ -72,7 +72,7 @@ describe('BrowserCertificateStore', () => {
     expect(reopened.isExcepted('b.test', FP_B)).toBe(true)
   })
 
-  it('025-AC-021 Clear removes every exception, in memory and in the file', async () => {
+  it('Clear removes every exception, in memory and in the file', async () => {
     const store = await BrowserCertificateStore.open(root, home, testSigner('k'), clock)
     await store.add('staging.test', FP_A)
     await store.clear()
@@ -80,7 +80,7 @@ describe('BrowserCertificateStore', () => {
     expect((await BrowserCertificateStore.open(root, home, testSigner('k'), clock)).size()).toBe(0)
   })
 
-  it('keeps exceptions in memory only without a signing key (S-26)', async () => {
+  it('keeps exceptions in memory only without a signing key', async () => {
     const store = await BrowserCertificateStore.open(root, home, testSigner(null), clock)
     expect(store.persistence).toBe('session')
     await store.add('staging.test', FP_A)

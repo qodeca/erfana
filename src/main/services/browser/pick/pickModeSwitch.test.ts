@@ -39,8 +39,8 @@ function setup() {
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
-describe('PickModeSwitch (025-FR-025)', () => {
-  it('on: enables the pick domains, focus emulation on every frame target, and the default cursor at user origin (S-11, #507)', async () => {
+describe('PickModeSwitch', () => {
+  it('on: enables the pick domains, focus emulation on every frame target, and the default cursor at user origin (#507)', async () => {
     const { cdp, page, sw } = setup()
     await sw.on(() => true)
     await flush()
@@ -149,7 +149,7 @@ describe('PickModeSwitch (025-FR-025)', () => {
     expect(page.removed).toEqual(['key-1'])
   })
 
-  it('an off while the pick domains are being enabled leaves no focus emulation on and no cursor rule (F-03)', async () => {
+  it('an off while the pick domains are being enabled leaves no focus emulation on and no cursor rule', async () => {
     const { cdp, page, sw } = setup()
     let on = true
     let enable: () => void = () => undefined

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The renderer host's comment-mode pointer guard (`contentGuard.ts`; spec 024
- * 024-AC-001, 024-FR-004): what the preview's content sees, what Erfana's own
+ * The renderer host's comment-mode pointer guard (`contentGuard.ts`): what the preview's content sees, what Erfana's own
  * listeners above it still see, and which defaults it leaves alone.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -61,7 +60,7 @@ afterEach(() => {
   outside.remove()
 })
 
-describe('guardContent (024-AC-001)', () => {
+describe('guardContent', () => {
   it('in comment mode keeps a press and its release from the content; the scroller still sees both in capture', () => {
     fire(paragraph, 'pointerdown', { button: 0 })
     fire(paragraph, 'mousedown', { button: 0 })
@@ -72,7 +71,7 @@ describe('guardContent (024-AC-001)', () => {
     expect(scrollerSaw).toEqual(['pointerdown', 'mousedown', 'pointerup', 'mouseup'])
   })
 
-  it('024-FR-004: a primary press keeps its default, so a drag still selects words', () => {
+  it('a primary press keeps its default, so a drag still selects words', () => {
     expect(fire(paragraph, 'mousedown', { button: 0 }).defaultPrevented).toBe(false)
   })
 

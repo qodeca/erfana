@@ -91,7 +91,7 @@ test.describe('#499 device identity', () => {
     await page.waitForInputReady()
     await page.clickSelector('#beforeunload')
     await page.waitFor(`document.getElementById('beforeunload').checked === true`, 'beforeunload armed')
-    // The identity goes out before the reload (025-FR-012), so the page held by the prompt already reports it:
+    // The identity goes out before the reload, so the page held by the prompt already reports it:
     // only a new document – one without this mark – is the reload.
     await page.eval('window.__beforeLeave = true')
     const skip = await stripLength(window)
@@ -194,7 +194,7 @@ test.describe('#499 device identity', () => {
     expect(await deviceState(app, page.tabId)).toMatchObject({ applied: 'full', pending: null })
     expect(await page.eval<boolean>(`document.getElementById('beforeunload').checked`), 'the page stayed').toBe(true)
 
-    // The identity goes out before the reload (025-FR-012), so the page that stays open under the prompt already
+    // The identity goes out before the reload, so the page that stays open under the prompt already
     // reports it: only a new document – one without this mark – is the reload.
     await page.eval('window.__beforeLeave = true')
     skip = await stripLength(window)
@@ -311,7 +311,7 @@ test.describe('#499 device identity', () => {
     const desktopUa = await presetUserAgent(app, 'full')
     // No tab session attaches to a shared worker, and a service worker's own navigator is not overridden:
     // both report the process's default user agent (`app.userAgentFallback`), at every preset – which
-    // Erfana sets to the desktop identity, so neither names Electron or Erfana (025-FR-024).
+    // Erfana sets to the desktop identity, so neither names Electron or Erfana.
     const defaultUa = await app.evaluate(({ app: electronApp }) => electronApp.userAgentFallback)
     expect(defaultUa, 'the default user agent is the desktop identity').toBe(desktopUa)
     expect(workers.dedicated.userAgent, 'dedicated worker: the tab\'s identity').toBe(phoneUa)

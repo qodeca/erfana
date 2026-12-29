@@ -48,7 +48,7 @@ describe('commentContentAttrs', () => {
     expect(focusable.getAttribute('tabindex')).toBe('0')
   })
 
-  it('024-AC-032 the strip removes what the host wrote and every data-erf-comment marker, nothing else', () => {
+  it('the strip removes what the host wrote and every data-erf-comment marker, nothing else', () => {
     const root = block('<p aria-details="own" tabindex="0" data-line-start="2">Own</p><p>Mine</p>')
     const mine = root.querySelectorAll('p')[1] as HTMLElement
     setCommentDetails(mine, 'icon-1')
@@ -61,7 +61,7 @@ describe('commentContentAttrs', () => {
     expect(mine.getAttribute('aria-details')).toBe('icon-1')
   })
 
-  it('024-AC-032 the export HTML is read from a stripped copy; unmarked content is read as it is', () => {
+  it('the export HTML is read from a stripped copy; unmarked content is read as it is', () => {
     const plain = block('<p title="a &amp; b">x</p>')
     expect(htmlWithoutCommentAttributes(plain)).toBe('<p title="a &amp; b">x</p>')
     const marked = block('<p>x</p>')
@@ -70,7 +70,7 @@ describe('commentContentAttrs', () => {
     expect(marked.querySelector('p')!.getAttribute('aria-details')).toBe('icon-1')
   })
 
-  describe('024-AC-032 a copy of the content', () => {
+  describe('a copy of the content', () => {
     function copyEvent(): { event: ClipboardEvent; data: Map<string, string> } {
       const data = new Map<string, string>()
       const event = new Event('copy', { cancelable: true }) as ClipboardEvent
@@ -85,7 +85,7 @@ describe('commentContentAttrs', () => {
       window.getSelection()!.addRange(range)
     }
 
-    it('024-AC-032 is left to the browser while the host wrote nothing into the content', () => {
+    it('is left to the browser while the host wrote nothing into the content', () => {
       const content = block('<p>Plain words</p>')
       selectText(content)
       const { event, data } = copyEvent()
@@ -94,7 +94,7 @@ describe('commentContentAttrs', () => {
       expect(data.size).toBe(0)
     })
 
-    it('024-AC-032 is taken over as stripped HTML and plain text once the host wrote into it', () => {
+    it('is taken over as stripped HTML and plain text once the host wrote into it', () => {
       const content = block('<p>Plain words</p>')
       const p = content.querySelector('p')!
       setCommentDetails(p, 'icon-1')
@@ -107,7 +107,7 @@ describe('commentContentAttrs', () => {
       expect(data.get('text/plain')).toBe('Plain words')
     })
 
-    it('024-AC-032 a selection outside the content is not touched', () => {
+    it('a selection outside the content is not touched', () => {
       const content = block('<p aria-details="i" data-erf-comment-details="">In</p>')
       const outside = block('<p>Out</p>')
       selectText(outside)

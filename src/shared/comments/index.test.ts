@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The shared comment barrel (spec 024 architecture note 001 § 1 `index`):
+ * The shared comment barrel:
  * it serves the kind-agnostic base and leaves the HTML kind out, so
  * importing the base never loads parse5.
  */

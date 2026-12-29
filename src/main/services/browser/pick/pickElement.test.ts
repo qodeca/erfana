@@ -76,7 +76,7 @@ describe('pickElement', () => {
     })
   })
 
-  it('reads the chain root first, with every entry\'s node and top-level box (025-FR-027)', async () => {
+  it('reads the chain root first, with every entry\'s node and top-level box', async () => {
     const { reader, frames } = setup()
     const chain = await readChain(reader, frames, top(5))
     expect(chain.entries.map((e) => [e.name.tagName, e.node?.backendNodeId, e.boxInView?.x])).toEqual([
@@ -93,7 +93,7 @@ describe('pickElement', () => {
     expect(chain.closedShadow).toBe(false)
   })
 
-  it('crosses from a frame to its owner iframe and the parent document (Up crosses frames, 025-FR-027, 025-FR-029)', async () => {
+  it('crosses from a frame to its owner iframe and the parent document (Up crosses frames)', async () => {
     const { reader, frames } = setup()
     const chain = await readChain(reader, frames, inner(102))
     expect(chain.entries.map((e) => `${e.node?.sessionKey ?? '?'}:${e.name.tagName}`)).toEqual([':html', ':body', ':iframe', 'S1:html', 'S1:button'])

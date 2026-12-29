@@ -1,6 +1,6 @@
 # Audio test fixtures
 
-Sample speech audio files for manual UAT of the audio transcription feature (issue #75 / spec 009).
+Sample speech audio files for manual UAT of the audio transcription feature (issue #75).
 
 All files contain **real human speech with known content**, enabling word-for-word transcription verification.
 

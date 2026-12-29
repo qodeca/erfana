@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** The name a download is offered under (spec 025, 025-FR-020, S-18). */
+/** The name a download is offered under. */
 import { describe, expect, it } from 'vitest'
 import { DOWNLOAD_FALLBACK_NAME, DOWNLOAD_NAME_MAX_CHARS, isExecutableDownload, sanitizeDownloadName } from './downloadFileName'
 
@@ -23,11 +23,11 @@ describe('sanitizeDownloadName', () => {
     ['lpt9.log', '_lpt9.log'],
     ['CON .txt', '_CON .txt'],
     ['CONSOLE.txt', 'CONSOLE.txt']
-  ])('025-AC-020 %j → %j', (input, expected) => {
+  ])('%j → %j', (input, expected) => {
     expect(sanitizeDownloadName(input)).toBe(expected)
   })
 
-  it('removes bidi overrides, so "…txt.exe" cannot be drawn as "…exe.txt" (S-18)', () => {
+  it('removes bidi overrides, so "…txt.exe" cannot be drawn as "…exe.txt"', () => {
     expect(sanitizeDownloadName('invoice\u202Etxt.exe')).toBe('invoicetxt.exe')
   })
 
@@ -49,7 +49,7 @@ describe('sanitizeDownloadName', () => {
   })
 })
 
-describe('isExecutableDownload (S-18)', () => {
+describe('isExecutableDownload', () => {
   it.each(['setup.exe', 'SETUP.EXE', 'install.msi', 'run.bat', 'a.ps1', 'App.dmg', 'tool.pkg', 'go.command', 'x.sh', 'x.AppImage', 'x.deb', 'lib.jar', 'eviltxt.exe'])(
     'warns for %s',
     (name) => {

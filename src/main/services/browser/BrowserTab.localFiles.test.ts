@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * A browser tab's local files (spec 025, 025-FR-005 rule 1, 025-FR-010; ADR
- * 0012 option 4, S-6, S-7): loads from a served folder, arms every load the
+ * A browser tab's local files: loads from a served folder, arms every load the
  * user starts, shows `file://` addresses and never loads a local file for
  * the page.
  */
@@ -104,7 +103,7 @@ describe('navigateLocal', () => {
   })
 })
 
-describe('local files and the page (S-7)', () => {
+describe('local files and the page', () => {
   it('never loads a served address for the page', () => {
     expect(tab.navigateForPage(INDEX)).toEqual({ refused: 'local-file' })
     expect(contents.loadURL).not.toHaveBeenCalled()

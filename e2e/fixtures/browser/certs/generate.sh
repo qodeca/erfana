@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 #
-# Regenerates the TEST-ONLY certificates of the spec 025 browser fixtures.
+# Regenerates the TEST-ONLY certificates of the built-in browser fixtures.
 # Every private key written here is public by design: it protects nothing and
 # is trusted by nothing outside the e2e suite.
 #

@@ -22,7 +22,7 @@ describe('PickFrames', () => {
     expect(frames.frameTargets().map((t) => t.sessionKey)).toEqual(['', 'S1'])
   })
 
-  it('tells whether a frame is still there: its target attached and the frame in its tree (025-FR-029)', async () => {
+  it('tells whether a frame is still there: its target attached and the frame in its tree', async () => {
     const { page, frames } = setup()
     page.addFrame({ frameId: 'sub', parentId: 'top', session: '', origin: 'https://app.test' })
     expect(await frames.frameAlive('', 'top')).toBe(true)
@@ -53,7 +53,7 @@ describe('PickFrames', () => {
     expect(page.cdp.listenerCount('protocolEvent')).toBe(0)
   })
 
-  it('lists the frames of every frame target with their origins, and joins the chain across sessions (025-FR-029)', async () => {
+  it('lists the frames of every frame target with their origins, and joins the chain across sessions', async () => {
     const { page, frames } = setup()
     page.addFrame({ frameId: 'sandboxed', parentId: 'top', session: '', origin: '://' })
     const all = await frames.allFrames()
@@ -65,7 +65,7 @@ describe('PickFrames', () => {
     expect((await frames.frameChain('F1')).map((f) => f.frameId)).toEqual(['top', 'F1'])
   })
 
-  it("gives a srcdoc frame its parent's origin, but keeps null when its own iframe is sandboxed without allow-same-origin (025-FR-029)", async () => {
+  it("gives a srcdoc frame its parent's origin, but keeps null when its own iframe is sandboxed without allow-same-origin", async () => {
     const { page, frames } = setup()
     // The engine reports `://` for every srcdoc frame, sandboxed or not.
     const srcdoc = (frameId: string, id: number, attrs: Record<string, string>) => {
@@ -91,7 +91,7 @@ describe('PickFrames', () => {
     })
   })
 
-  it('records null for an out-of-process sandboxed frame the engine reports with its URL origin, and for its child (025-FR-029)', async () => {
+  it('records null for an out-of-process sandboxed frame the engine reports with its URL origin, and for its child', async () => {
     const { page, frames } = setup()
     page.add({ id: 50, tag: 'iframe', parent: 2, attrs: { id: 'sandboxed', sandbox: 'allow-scripts' }, box: [0, 300, 100, 50], contentFrameId: 'SB' })
     page.addFrameTarget('S9', 'SB', 'top', '', { width: 100, height: 50 }, 'https://app.test')
@@ -132,7 +132,7 @@ describe('PickFrames', () => {
     expect(await frames.viewBox('S1')).toMatchObject({ box: { x: 400, y: 100, width: 300, height: 150 } })
   })
 
-  it("maps through the owner's content box, not its border box: a bordered frame keeps the frame's own scale (025-AC-029)", async () => {
+  it("maps through the owner's content box, not its border box: a bordered frame keeps the frame's own scale", async () => {
     const { page, frames } = setup()
     // An <iframe> 300 × 150 inside a 1 px border: its border box is 302 × 152, its viewport starts 1 px in.
     page.remove(6)

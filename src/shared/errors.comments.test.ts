@@ -23,7 +23,7 @@ const NOT_IN_MICROCOPY = new Set<ErrorCode>([
   ErrorCode.COMMENT_KEY_INVALID,
   ErrorCode.COMMENT_LIMIT,
   ErrorCode.COMMENT_PATH_REFUSED,
-  // Spec 024 (C25): the Markdown render check; its sentence and next step come with C-19's copy table
+  // C25: the Markdown render check; its sentence and next step come with C-19's copy table
   ErrorCode.COMMENT_RENDER_CHANGED
 ])
 

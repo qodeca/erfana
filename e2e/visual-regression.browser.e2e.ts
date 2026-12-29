@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Visual regression of the built-in browser's Erfana surfaces (spec 025,
- * issue #448): the toolbar (navigation row + pick row), the Select menu over
+ * Visual regression of the built-in browser's Erfana surfaces (issue #448): the toolbar (navigation row + pick row), the Select menu over
  * the page, the Select menu alone, the instruction dialog and the three
  * warning pages (certificate, load error, crashed).
  *

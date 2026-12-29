@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One browser tab (spec 025, 025-FR-002, 003, 005, 007, 013; § 3.4, S2, A4).
+ * One browser tab (003, 005, 007, 013; § 3.4, S2, A4).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -89,11 +89,11 @@ describe('from creation, before any page loads', () => {
     expect(() => withoutCdp.close()).not.toThrow()
   })
 
-  it('025-FR-019 reports no camera, microphone or screen in use: the state has no in-use field', () => {
+  it('reports no camera, microphone or screen in use: the state has no in-use field', () => {
     expect(tab.state()).not.toHaveProperty('inUse')
   })
 
-  it('025-FR-057 hands Open in system browser the whole committed address, without user info', () => {
+  it('hands Open in system browser the whole committed address, without user info', () => {
     expect(tab.pageAddress()).toBeNull()
     const long = `https://a.test/${'x'.repeat(9000)}`
     contents.commit(long.replace('https://', 'https://user:secret@'))
@@ -303,7 +303,7 @@ describe('page-started navigations (the page source, S2)', () => {
   })
 })
 
-describe('history (025-FR-003)', () => {
+describe('history', () => {
   beforeEach(() => {
     contents.commit('https://a.test/')
     contents.commit('https://b.test/')
@@ -341,7 +341,7 @@ describe('history (025-FR-003)', () => {
   })
 })
 
-describe('applyBounds (025-FR-007)', () => {
+describe('applyBounds', () => {
   const RECT = { x: 10, y: 20, width: 300, height: 200 }
 
   it('#499 without a CDP session Tablet is width only (#497 shrink to fit) with the note, re-applied at each commit', () => {
@@ -428,7 +428,7 @@ describe('applyBounds (025-FR-007)', () => {
     expect(tab.applyBounds(RECT, 4, true)).toBeNull()
   })
 
-  it('025-AC-061 reports a shown page whose top edge moved (a row above it appeared or went), and nothing else', () => {
+  it('reports a shown page whose top edge moved (a row above it appeared or went), and nothing else', () => {
     const onPageMoved = vi.fn()
     const moving = make({ onPageMoved })
     moving.applyBounds(RECT, 1, true)
@@ -472,7 +472,7 @@ describe('applyBounds (025-FR-007)', () => {
     expect(contents.focus).not.toHaveBeenCalled()
   })
 
-  it('drops a waiting page focus when the user goes to the terminal with no toolbar report, so the page takes no focus when shown (F-01)', () => {
+  it('drops a waiting page focus when the user goes to the terminal with no toolbar report, so the page takes no focus when shown', () => {
     tab.applyBounds(RECT, 1, true)
     tab.applyBounds(RECT, 2, false)
     tab.focusPage()
@@ -561,7 +561,7 @@ describe('applyBounds (025-FR-007)', () => {
   })
 })
 
-describe('DevTools (025-FR-013)', () => {
+describe('DevTools', () => {
   it('expects the front end in the tab session, opens it detached, and withdraws the expectation once open', () => {
     tab.devTools()
     expect(deps.expectDevTools).toHaveBeenCalledWith(contents.session)
@@ -613,10 +613,10 @@ describe('destruction', () => {
   })
 })
 
-describe('certificate page and sign-in hooks (025-FR-021, 025-FR-022)', () => {
+describe('certificate page and sign-in hooks', () => {
   const WARNING = { decisionId: 'd1', host: 'selfsigned.test', code: -202, shownAt: 5 }
 
-  it('025-AC-021 shows the certificate page with its parts and the warning-up badge, then the page again', () => {
+  it('shows the certificate page with its parts and the warning-up badge, then the page again', () => {
     onStateChange.mockClear()
     tab.setCertificateState({ warning: WARNING, sign: null })
     expect(onStateChange).toHaveBeenCalledTimes(1)
@@ -628,7 +628,7 @@ describe('certificate page and sign-in hooks (025-FR-021, 025-FR-022)', () => {
     expect(tab.state()).not.toHaveProperty('certificate')
   })
 
-  it('025-AC-021 names the failed address in the bar and the tab after its host while the warning is up', () => {
+  it('names the failed address in the bar and the tab after its host while the warning is up', () => {
     contents.commit('https://a.test/x')
     contents.emit('page-title-updated', {}, 'Page A', true)
     tab.setCertificateState({ warning: WARNING, sign: null, failedUrl: 'https://selfsigned.test/login' })
@@ -646,7 +646,7 @@ describe('certificate page and sign-in hooks (025-FR-021, 025-FR-022)', () => {
     expect(tab.state()).toMatchObject({ committedUrl: 'https://a.test/x', pendingUrl: null, title: 'Page A', erfanaPage: null })
   })
 
-  it('025-AC-021 shows the warning sign for a proceeded host or a failed subresource', () => {
+  it('shows the warning sign for a proceeded host or a failed subresource', () => {
     contents.commit('https://selfsigned.test/')
     tab.setCertificateState({ warning: null, sign: 'proceeded' })
     expect(tab.state()).toMatchObject({ security: 'proceeded', erfanaPage: null })
@@ -749,7 +749,7 @@ describe('#499 device mode', () => {
     const t = make({ armLeave, attachCdp: () => ({ detach: vi.fn(), setVisible: vi.fn(), device: port }) })
     contents.commit('https://a.test/')
     t.deviceMode.choose('phone')
-    // Touch and the identity go first; the reload once they answered (#499 plan § 1.8, 025-FR-012).
+    // Touch and the identity go first; the reload once they answered (#499 plan § 1.8).
     expect(calls).toEqual(['touch true', 'identity phone'])
     await vi.waitFor(() => expect(contents.reloadIgnoringCache).toHaveBeenCalledTimes(1))
     expect(t.state()).toMatchObject({ widthPreset: 'phone', pendingUrl: 'https://a.test/', presetReloading: true })

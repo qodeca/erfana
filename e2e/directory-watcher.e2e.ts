@@ -8,10 +8,9 @@
  * latency budget.
  *
  * Targets:
- * - 016-NFR-001: 500ms target latency for file appearance
+ * 500ms target latency for file appearance
  * - E2E threshold: 2000ms (accounts for CI overhead)
  *
- * @see specs/spec-t3-016-project-tree-refresh
  * @see docs/file-watching/README.md
  */
 
@@ -41,7 +40,7 @@ import {
 test.describe('Directory watcher pipeline', () => {
   // Budget assertions must not be retried — a transient slow run silently
   // hidden by a fast retry masks real performance regressions. Same discipline
-  // as `visual-regression.e2e.ts` (spec-019-FR-003).
+  // as `visual-regression.e2e.ts` (the visual tests' rule).
   test.describe.configure({ retries: 0 })
 
   // Platform-specific latency budget:
@@ -131,15 +130,15 @@ test.describe('Directory watcher pipeline', () => {
         `Directory watcher pipeline latency: ${elapsed}ms (target: 500ms, threshold: ${LATENCY_BUDGET_MS}ms, platform: ${process.platform})`
       )
       if (elapsed <= 500) {
-        console.log('Within 016-NFR-001 target (500ms)')
+        console.log('Within target (500ms)')
       } else {
         console.log(
-          `Exceeds 016-NFR-001 target by ${elapsed - 500}ms (still within E2E threshold)`
+          `Exceeds target by ${elapsed - 500}ms (still within E2E threshold)`
         )
       }
 
       // Emit structured data for trend tracking (picked up by Playwright trace /
-      // CI log analysis). The 500 ms NFR-001 target is asserted in the
+      // CI log analysis). The 500 ms target is asserted in the
       // integration test at `src/main/services/DirectoryWatcherService.pipeline.test.ts`
       // where mocked chokidar isolates from Defender + UI noise.
       await test.info().attach('latency-trend', {

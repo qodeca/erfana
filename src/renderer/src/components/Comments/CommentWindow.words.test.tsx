@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The words of a new comment in the shared window (spec 024 024-FR-004;
- * comments-v2 C-07 "Comment on specific words", C-21 clamped quote): the quote, the
+ * The words of a new comment in the shared window (comments-v2 C-07 "Comment on specific words", C-21 clamped quote): the quote, the
  * notices, the field and what Save sends. Split from CommentWindow.test.tsx
  * because the dirty-guard mock hoists to module scope.
  */
@@ -72,23 +71,23 @@ describe('CommentWindow – the words of a new comment', () => {
     resetCommentPendingWrites()
   })
 
-  it('024-AC-004 (g) words not in the file as written: the window itself says the comment is on the whole section', () => {
+  it('words not in the file as written: the window itself says the comment is on the whole section', () => {
     setup({ text: TEXT, start: 0, end: 0, cut: false }, { wordsMissing: true })
     expect(screen.getByTestId(TEST_IDS.COMMENT_WORDS_MISSING)).toHaveTextContent(SELECTION_COPY.wordsNotInFile('section'))
   })
 
-  it('024-AC-005: without words from the preview there is no quote and no field – the shipped HTML window', () => {
+  it('without words from the preview there is no quote and no field – the shipped HTML window', () => {
     setup(undefined)
     expect(screen.queryByTestId(TEST_IDS.COMMENT_NARROW_TOGGLE)).toBeNull()
     expect(screen.queryByTestId(TEST_IDS.COMMENT_WORDS)).toBeNull()
   })
 
-  it('024-AC-005: a target with no text (an image, a divider) offers no Comment on specific words', () => {
+  it('a target with no text (an image, a divider) offers no Comment on specific words', () => {
     setup({ text: '', start: 0, end: 0, cut: false })
     expect(screen.queryByTestId(TEST_IDS.COMMENT_NARROW_TOGGLE)).toBeNull()
   })
 
-  it('024-AC-005: Comment on specific words opens with the mouse selection selected, and Whole {kind} clears it to a comment on the whole target', async () => {
+  it('Comment on specific words opens with the mouse selection selected, and Whole {kind} clears it to a comment on the whole target', async () => {
     const user = userEvent.setup()
     const onSave = setup({ text: TEXT, start: 8, end: 16, cut: false })
     expect(screen.getByTestId(TEST_IDS.COMMENT_WORDS)).toHaveTextContent(SELECTION_COPY.result('the beta'))
@@ -103,7 +102,7 @@ describe('CommentWindow – the words of a new comment', () => {
     expect(onSave.mock.calls[0]).toHaveLength(1)
   })
 
-  it('024-AC-004 Save on the selected words sends them as the comment\'s words, with the text around them', async () => {
+  it('Save on the selected words sends them as the comment\'s words, with the text around them', async () => {
     const user = userEvent.setup()
     const onSave = setup({ text: TEXT, start: 8, end: 16, cut: false })
     await type(user)
@@ -116,7 +115,7 @@ describe('CommentWindow – the words of a new comment', () => {
     expect(TEXT.slice(16).startsWith(sel.suffix)).toBe(true)
   })
 
-  it('024-AC-005: only spaces chosen in the field is refused – Save waits and the notice says why', async () => {
+  it('only spaces chosen in the field is refused – Save waits and the notice says why', async () => {
     const user = userEvent.setup()
     const onSave = setup({ text: TEXT, start: 0, end: 0, cut: false })
     await user.click(screen.getByTestId(TEST_IDS.COMMENT_NARROW_TOGGLE))
@@ -132,7 +131,7 @@ describe('CommentWindow – the words of a new comment', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 
-  it('024-AC-005: words that appear twice with the same context are a tie – the window offers the whole target', async () => {
+  it('words that appear twice with the same context are a tie – the window offers the whole target', async () => {
     const user = userEvent.setup()
     const half = `${'x'.repeat(40)} the ${'y'.repeat(40)}`
     const text = `${half} ${half}`
@@ -148,7 +147,7 @@ describe('CommentWindow – the words of a new comment', () => {
     expect(onSave.mock.calls[0]).toHaveLength(1)
   })
 
-  it('024-AC-005: a long quote is clamped with Show all; the 200-character notice stays outside it', async () => {
+  it('a long quote is clamped with Show all; the 200-character notice stays outside it', async () => {
     const user = userEvent.setup()
     const long = `Start ${'word '.repeat(60)}end.`
     setup({ text: long, start: 6, end: long.length - 1, cut: false })

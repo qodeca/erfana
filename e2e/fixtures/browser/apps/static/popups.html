@@ -10,7 +10,7 @@
 </head>
 <body>
 <h1>New tabs and popups</h1>
-<p>025-AC-005, 025-AC-011. Popups load <code>popup-child.html</code> on this origin, or the URL in <code>?popup=</code>. Open this page on <code>staging.test</code> (any site serves any <code>*.test</code> name) for the popup to show that host; a cookie the popup sets is then visible here.</p>
+<p>Popups load <code>popup-child.html</code> on this origin, or the URL in <code>?popup=</code>. Open this page on <code>staging.test</code> (any site serves any <code>*.test</code> name) for the popup to show that host; a cookie the popup sets is then visible here.</p>
 <div class="row">
   <a id="blank-link" target="_blank" href="/popup-child.html?via=blank-link">target=_blank link</a>
   <a id="plain-link" href="/popup-child.html?via=plain-link">Plain link (middle-click)</a>
@@ -61,7 +61,7 @@
     openPopup('user-' + userOpens, 'user' + userOpens, 'width=500,height=400')
   })
 
-  // Called through page.evaluate, so there is no user activation (025-AC-011: 6 opens, "Pop-up blocked").
+  // Called through page.evaluate, so there is no user activation (6 opens, "Pop-up blocked").
   window.__fixture.openMany = function (count) {
     var results = []
     for (var i = 0; i < (count || 6); i += 1) results.push(openPopup('auto-' + i, 'auto' + i, 'width=400,height=300') !== null)

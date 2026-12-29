@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The drawer's review loop, one behaviour in both previews (spec 024
- * 024-FR-028, 024-AC-039, plan step 13; P-F21, P-F23, P-F24). Split out of
+ * The drawer's review loop, one behaviour in both previews (plan step 13; P-F21, P-F23, P-F24). Split out of
  * `overlay.suite.ts` as its siblings are: that suite is the overlay's own
  * behaviour, and the drawer is shared renderer code behind each preview's
  * words. Every case runs with no mouse. The writes themselves, and each check
@@ -102,7 +101,7 @@ export function runDrawerBulkSuite(name: string, makeDriver: () => DrawerBulkDri
       await d.dispose()
     })
 
-    it(`024-AC-039 (${name}) BLK-01 the review lists only Changed and Words changed, with Was and Now; Cancel sends nothing; confirming sends those`, async () => {
+    it(`(${name}) BLK-01 the review lists only Changed and Words changed, with Was and Now; Cancel sends nothing; confirming sends those`, async () => {
       await d.open({ files: [MIXED], identity: 'ready' })
       expect(d.action()).toBe('Resolve all changed comments')
       await d.openReview()
@@ -121,7 +120,7 @@ export function runDrawerBulkSuite(name: string, makeDriver: () => DrawerBulkDri
       expect(d.drawsOutcome()).toBe(false)
     })
 
-    it(`024-AC-039 (${name}) BLK-02 Esc backs out of the review, and focus returns to the action`, async () => {
+    it(`(${name}) BLK-02 Esc backs out of the review, and focus returns to the action`, async () => {
       await d.open({ files: [MIXED], identity: 'ready' })
       await d.openReview()
       await d.escape()
@@ -130,23 +129,23 @@ export function runDrawerBulkSuite(name: string, makeDriver: () => DrawerBulkDri
       expect(d.focused()).toBe('action')
     })
 
-    it(`024-FR-028 (${name}) BLK-03 nothing changed: nothing is offered`, async () => {
+    it(`(${name}) BLK-03 nothing changed: nothing is offered`, async () => {
       await d.open({ files: [['open', 'not-found']], identity: 'ready' })
       expect(d.action()).toBeNull()
     })
 
-    it(`024-FR-028 (${name}) BLK-04 a file that cannot be written offers neither action`, async () => {
+    it(`(${name}) BLK-04 a file that cannot be written offers neither action`, async () => {
       await d.open({ files: [MIXED], identity: 'ready', readOnly: true })
       expect(d.action()).toBeNull()
     })
 
-    it(`024-FR-028 (${name}) BLK-05 unsaved edits hold the action back, in a sentence`, async () => {
+    it(`(${name}) BLK-05 unsaved edits hold the action back, in a sentence`, async () => {
       await d.open({ files: [MIXED], identity: 'ready', editor: 'dirty' })
       expect(d.action()).toBeNull()
       expect(d.pausedText()).toMatch(/has unsaved changes/)
     })
 
-    it(`024-FR-022 (${name}) BLK-06 a resolve with no name asks first, then goes by itself`, async () => {
+    it(`(${name}) BLK-06 a resolve with no name asks first, then goes by itself`, async () => {
       await d.open({ files: [MIXED], identity: 'none' })
       await d.openReview()
       await d.confirmByKeys()
@@ -180,14 +179,14 @@ export function runDrawerBulkSuite(name: string, makeDriver: () => DrawerBulkDri
       expect(d.action()).toBeNull()
     })
 
-    it(`024-FR-028 (${name}) BLK-09 one request names each file once: one write per file`, async () => {
+    it(`(${name}) BLK-09 one request names each file once: one write per file`, async () => {
       await d.open({ files: [['changed', 'changed'], ['words']], identity: 'ready' })
       await d.openReview()
       await d.confirmByKeys()
       expect(d.sent()).toEqual([{ change: 'resolve', threads: [['changed', 'changed'], ['words']] }])
     })
 
-    it(`024-FR-028 (${name}) BLK-10 a partial failure says how many and why, and leaves the refused comments listed`, async () => {
+    it(`(${name}) BLK-10 a partial failure says how many and why, and leaves the refused comments listed`, async () => {
       await d.open({ files: [['changed', 'changed'], ['words']], identity: 'ready', refuseFile: 1 })
       await d.openReview()
       await d.confirmByKeys()

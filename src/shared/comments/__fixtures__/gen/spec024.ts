@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * The bytes of every spec 024 golden (`../v1-spec024/`), built from the real
- * serializer and planner. `genSpec024.ts` writes them; `spec024.golden.test.ts`
+ * serializer and planner. `genSpec024.ts` writes them; `formatAdditions.golden.test.ts`
  * compares them with the committed files. Pure: no file system.
  *
  * - `<case>.block.txt` – each block case of `../v1-spec024/cases.ts`;

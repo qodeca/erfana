@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * executePromptTemplate options for the built-in browser (spec 025, § 9.3):
+ * executePromptTemplate options for the built-in browser (§ 9.3):
  * `terminalId`, `openPanel`, `reveal`. Uses the real registry and renderer,
  * so the browser templates and their footer are exercised as shipped.
  */
@@ -111,7 +111,7 @@ describe('executePromptTemplate terminal-target options', () => {
   })
 
   describe('terminalId', () => {
-    it('025-AC-032 sends browser-change to the named terminal with the instruction, references and footer', async () => {
+    it('sends browser-change to the named terminal with the instruction, references and footer', async () => {
       const managers = createMockManagers()
 
       const result = await executePromptTemplate('browser-change', CAPTURE_VARIABLES, { managers, ...BROWSER_OPTIONS })
@@ -129,7 +129,7 @@ describe('executePromptTemplate terminal-target options', () => {
       expect(managers.terminalManager.sendToTerminal).not.toHaveBeenCalled()
     })
 
-    it('025-AC-036 keeps page-derived text passed in other variables out of the sent prompt', async () => {
+    it('keeps page-derived text passed in other variables out of the sent prompt', async () => {
       const managers = createMockManagers()
       const marker = 'INJECT-7f3a'
 

@@ -28,8 +28,8 @@ const toolbar = run(pick, { type: 'focusToolbar' })
 const ctrl = (k: string): BrowserKeyInput => key(k, `Key${k.toUpperCase()}`, { control: true })
 const browser = (action: string): unknown => ({ to: 'erfana', key: { kind: 'browser', action } })
 
-describe('routeKey (025-FR-047 to 025-FR-051)', () => {
-  it('025-AC-061 browsing: browser keys act, every other key reaches the page', () => {
+describe('routeKey', () => {
+  it('browsing: browser keys act, every other key reaches the page', () => {
     expect(routeKey(browse, ctrl('r'), win)).toEqual(browser('reload'))
     expect(routeKey(browse, ctrl('e'), win)).toEqual(browser('pick'))
     for (const k of ['s', 'k', 'p']) expect(routeKey(browse, ctrl(k), win)).toEqual({ to: 'page' })
@@ -38,7 +38,7 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
     expect(routeKey(browse, key('Escape', 'Escape'), win)).toEqual({ to: 'page' })
   })
 
-  it('025-AC-061 browsing on macOS: Edit roles and app keys are performed by the router', () => {
+  it('browsing on macOS: Edit roles and app keys are performed by the router', () => {
     expect(routeKey(browse, key('c', 'KeyC', { meta: true }), mac)).toEqual({ to: 'erfana', key: { kind: 'macEdit', action: 'copy' } })
     expect(routeKey(browse, key('q', 'KeyQ', { meta: true }), mac)).toEqual({
       to: 'erfana',
@@ -48,7 +48,7 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
     expect(routeKey(browse, key('Tab', 'Tab', { meta: true }), mac)).toEqual({ to: 'os' })
   })
 
-  it('025-AC-061 F6 and editor-tab switching act from page focus', () => {
+  it('F6 and editor-tab switching act from page focus', () => {
     expect(routeKey(browse, key('F6', 'F6'), win)).toEqual({
       to: 'erfana',
       key: { kind: 'reserved', key: { kind: 'app', action: 'focusNextZone' } }
@@ -56,7 +56,7 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
     expect(routeKey(pick, key('Tab', 'Tab', { control: true }), win)).toMatchObject({ to: 'erfana' })
   })
 
-  it('025-AC-062 pick mode: pick keys and browser keys act, nothing reaches the page', () => {
+  it('pick mode: pick keys and browser keys act, nothing reaches the page', () => {
     expect(routeKey(pick, key('Escape', 'Escape'), win)).toEqual({ to: 'erfana', key: { kind: 'pick', action: 'exitPick' } })
     expect(routeKey(pick, key('ArrowUp', 'ArrowUp', { alt: true }), mac)).toEqual({ to: 'erfana', key: { kind: 'pick', action: 'parent' } })
     expect(routeKey(pick, key('Enter', 'Enter'), win)).toEqual({ to: 'erfana', key: { kind: 'pick', action: 'confirm' } })
@@ -79,7 +79,7 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
     expect(routeKey(browse, key('Tab', 'Tab'), win)).toEqual({ to: 'page' })
   })
 
-  it('025-AC-063 menu: its keys go to the menu; Ctrl/Cmd+E, find and zoom do nothing; navigation keys act', () => {
+  it('menu: its keys go to the menu; Ctrl/Cmd+E, find and zoom do nothing; navigation keys act', () => {
     for (const input of [key('Tab', 'Tab'), key('Tab', 'Tab', { shift: true }), key(' ', 'Space')]) {
       expect(routeKey(menu, input, win)).toEqual({ to: 'focused' })
     }
@@ -98,7 +98,7 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
     }
   })
 
-  it('025-AC-064 dialog: every key but the reserved ones goes to the dialog; F6 moves nothing', () => {
+  it('dialog: every key but the reserved ones goes to the dialog; F6 moves nothing', () => {
     for (const input of [key('a', 'KeyA'), ctrl('r'), ctrl('w'), ctrl('e'), key('Escape', 'Escape'), key('Enter', 'Enter', { control: true })]) {
       expect(routeKey(dialog, input, win)).toEqual({ to: 'focused' })
     }
@@ -108,7 +108,7 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
     expect(routeKey(dialog, key('Escape', 'Escape', { isComposing: true }), win)).toEqual({ to: 'focused' })
   })
 
-  it('025-AC-065 toolbar: typing goes to the control, browser keys act except Ctrl/Cmd+E', () => {
+  it('toolbar: typing goes to the control, browser keys act except Ctrl/Cmd+E', () => {
     expect(routeKey(toolbar, key('a', 'KeyA'), win)).toEqual({ to: 'focused' })
     expect(routeKey(toolbar, key('Escape', 'Escape'), win)).toEqual({ to: 'focused' })
     expect(routeKey(toolbar, ctrl('e'), win)).toEqual({ to: 'drop' })
@@ -116,18 +116,18 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
     expect(routeKey(toolbar, key('=', 'Equal', { control: true }), win)).toEqual(browser('zoomIn'))
   })
 
-  it('025-AC-014 an IME composition takes every key, including Esc and Enter', () => {
+  it('an IME composition takes every key, including Esc and Enter', () => {
     expect(routeKey(toolbar, key('Enter', 'Enter', { isComposing: true }), win)).toEqual({ to: 'focused' })
     expect(routeKey(browse, key('Escape', 'Escape', { isComposing: true }), win)).toEqual({ to: 'page' })
     expect(routeKey(pick, key('Process', 'KeyA'), win)).toEqual({ to: 'drop' })
   })
 
-  it('025-AC-014 the tab receives no key while focus is outside it', () => {
+  it('the tab receives no key while focus is outside it', () => {
     const out = run(pick, { type: 'focusOut' })
     expect(routeKey(out, ctrl('e'), win)).toEqual({ to: 'focused' })
   })
 
-  it('popups: pick, address bar and new tab do nothing; close, find, zoom and DevTools act (025-FR-014)', () => {
+  it('popups: pick, address bar and new tab do nothing; close, find, zoom and DevTools act', () => {
     const popup = { popup: true }
     for (const k of ['e', 'l', 't']) expect(routeKey(browse, ctrl(k), win, popup)).toEqual({ to: 'drop' })
     expect(routeKey(browse, ctrl('w'), win, popup)).toEqual(browser('closeTab'))
@@ -135,7 +135,7 @@ describe('routeKey (025-FR-047 to 025-FR-051)', () => {
     expect(routeKey(browse, key('F12', 'F12'), win, popup)).toEqual(browser('devTools'))
   })
 
-  it('Esc in fullscreen or pointer lock only exits it (025-FR-019)', () => {
+  it('Esc in fullscreen or pointer lock only exits it', () => {
     expect(routeKey(browse, key('Escape', 'Escape'), win, { fullscreenOrPointerLock: true })).toEqual({
       to: 'erfana',
       key: { kind: 'exitFullscreen' }

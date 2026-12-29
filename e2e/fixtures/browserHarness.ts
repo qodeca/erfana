@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Playwright fixtures for the built-in browser (spec 025 solution design
- * § 12, T2, T6, T22): the fixture servers (`browser/serve.ts`), the app
+ * Playwright fixtures for the built-in browser: the fixture servers (`browser/serve.ts`), the app
  * launched with the sealed-network switches and a test project open, and the
  * browser POMs.
  *
  * ```ts
  * import { test, expect } from './fixtures/browserHarness'
- * test('025-AC-003 …', async ({ browserTabs, browserServers }) => {
+ * test('a page opens …', async ({ browserTabs, browserServers }) => {
  *   const page = await browserTabs.open()
  *   await browserTabs.navigate(page.tabId, browserServers.sites.static.url('/index.html'))
  * })

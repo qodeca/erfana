@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The `file-comment:*` family with the REAL Markdown kind (spec 024
- * architecture note 001 § 4, § 8 C18): the production registry
+ * The `file-comment:*` family with the REAL Markdown kind: the production registry
  * (`fileCommentKinds`), the production settings row (`KIND_SETTINGS`) and the
  * Markdown job table run in-process, through `FileCommentService` on a temp
  * `.md` file. A full lifecycle leaves the file's bytes as they were; the
@@ -117,8 +116,8 @@ afterEach(async () => {
   await project.dispose()
 })
 
-describe('024-AC-003 Markdown through the file-comment service', () => {
-  it('024-AC-003 list, draft, add on a paragraph, reply, resolve and delete leave the bytes as they were', async () => {
+describe('Markdown through the file-comment service', () => {
+  it('list, draft, add on a paragraph, reply, resolve and delete leave the bytes as they were', async () => {
     const before = await project.write('plan.md', PLAN)
     const original = await project.read('plan.md')
     expect((await listOk('plan.md')).file).toMatchObject({ writable: true, threads: [] })
@@ -151,7 +150,7 @@ describe('024-AC-003 Markdown through the file-comment service', () => {
   it.each([
     ['off', false],
     ['on', true]
-  ])('024-AC-003 "preserve line breaks" %s reaches the Markdown write job, read at save time', async (_name, preserve) => {
+  ])('"preserve line breaks" %s reaches the Markdown write job, read at save time', async (_name, preserve) => {
     await project.write('notes.md', SOFT_BREAKS)
     await listOk('notes.md')
     settings = GlobalSettingsSchema.parse({ editor: { preserveLineBreaks: preserve } })
@@ -161,10 +160,10 @@ describe('024-AC-003 Markdown through the file-comment service', () => {
   })
 })
 
-describe('024-AC-031 a pick inside a generated region is refused when the draft opens (W-08, § 8 C19)', () => {
+describe('a pick inside a generated region is refused when the draft opens (§ 8 C19)', () => {
   const GENERATED = ['# Top', '', '<!-- START toc -->', '', 'Generated line.', '', '<!-- END toc -->', '', 'Own words.', ''].join('\n')
 
-  it('024-AC-031 openDraft with a pick in a START/END region mints the draft and says generated-region, from main\'s one list parse', async () => {
+  it('openDraft with a pick in a START/END region mints the draft and says generated-region, from main\'s one list parse', async () => {
     await project.write('toc.md', GENERATED)
     await listOk('toc.md')
     listJobs = 0
@@ -173,7 +172,7 @@ describe('024-AC-031 a pick inside a generated region is refused when the draft 
     expect(listJobs).toBe(1)
   })
 
-  it('024-AC-031 a pick outside the region, or no pick (a keep-alive renewal), carries no refusal', async () => {
+  it('a pick outside the region, or no pick (a keep-alive renewal), carries no refusal', async () => {
     await project.write('toc.md', GENERATED)
     await listOk('toc.md')
     const own = await service.openDraft(caller(), { panelId: PANEL, filePath: project.path('toc.md'), target: paragraphOn(GENERATED, 9) })
@@ -181,7 +180,7 @@ describe('024-AC-031 a pick inside a generated region is refused when the draft 
     expect(await service.openDraft(caller(), { panelId: PANEL, filePath: project.path('toc.md') })).toEqual({ ok: true, draftToken: expect.any(String) })
   })
 
-  it('024-AC-031 the save on that pick is still refused as generated-region and writes nothing', async () => {
+  it('the save on that pick is still refused as generated-region and writes nothing', async () => {
     const original = Buffer.from(GENERATED)
     await project.write('toc.md', GENERATED)
     await listOk('toc.md')
@@ -194,12 +193,12 @@ describe('024-AC-031 a pick inside a generated region is refused when the draft 
   })
 })
 
-describe('024-AC-003 M-A a list item\'s later block indented past the item\'s content column takes a comment', () => {
+describe('M-A a list item\'s later block indented past the item\'s content column takes a comment', () => {
   it.each([
     ['four spaces under "1. "', '1. Ship it.\n\n    Then tell the team.\n'],
     ['a tab under "- "', '- Ship it.\n\n\tThen tell the team.\n'],
     ['four spaces under "- "', '- Ship it.\n\n    Then tell the team.\n']
-  ])('024-AC-003 %s: the save writes the block at the item\'s column and keeps every other byte', async (_name, text) => {
+  ])('%s: the save writes the block at the item\'s column and keeps every other byte', async (_name, text) => {
     await project.write('later.md', text)
     await listOk('later.md')
     expect(await addOn('later.md', 3, 'Who tells them?')).toMatchObject({ ok: true })
@@ -215,7 +214,7 @@ describe('024-AC-003 M-A a list item\'s later block indented past the item\'s co
   })
 })
 
-describe('Markdown comments off in Settings (024-FR-022)', () => {
+describe('Markdown comments off in Settings', () => {
   const off ={ ok: false, code: ErrorCode.COMMENT_PATH_REFUSED, reason: 'comments-off' }
 
   it('refuses a draft and every save with comments-off', async () => {
@@ -255,8 +254,8 @@ describe('Markdown comments off in Settings (024-FR-022)', () => {
   })
 })
 
-describe('024-AC-028 item 5: the file-comment family is bound to Markdown', () => {
-  it('024-AC-028 every kind of the family has a Settings row; the txt test kind has neither', () => {
+describe('item 5: the file-comment family is bound to Markdown', () => {
+  it('every kind of the family has a Settings row; the txt test kind has neither', () => {
     for (const extension of fileCommentKinds.extensions()) {
       const kind = fileCommentKinds.kindOfName(`a${extension}`)
       expect(kind?.id, extension).toBe(markdownKind.id)
@@ -266,7 +265,7 @@ describe('024-AC-028 item 5: the file-comment family is bound to Markdown', () =
     expect(rowOf('txt')).toBeUndefined()
   })
 
-  it.each(['index.html', 'page.htm', 'notes.txt'])('024-AC-028 %s is refused by name on file-comment:*, and nothing is watched', async name => {
+  it.each(['index.html', 'page.htm', 'notes.txt'])('%s is refused by name on file-comment:*, and nothing is watched', async name => {
     await project.write(name, '<p>Hello</p>\n')
     expect(await service.list(caller(), { panelId: PANEL, filePath: project.path(name) })).toMatchObject({
       ok: false,
@@ -277,8 +276,8 @@ describe('024-AC-028 item 5: the file-comment family is bound to Markdown', () =
   })
 })
 
-describe('024-AC-005 a selection comment on a second list item (a line-start slot)', () => {
-  it('024-AC-005 is written inside the first item with its indent, keeps anchor.sel, and leaves every other byte as it was', async () => {
+describe('a selection comment on a second list item (a line-start slot)', () => {
+  it('is written inside the first item with its indent, keeps anchor.sel, and leaves every other byte as it was', async () => {
     const text = ['# Review', '', '- alpha', '- beta release notes', '', 'Closing paragraph.', ''].join('\n')
     await project.write('review.md', text)
     await listOk('review.md')
@@ -304,7 +303,7 @@ describe('024-AC-005 a selection comment on a second list item (a line-start slo
   })
 })
 
-describe('024-AC-003 (Markdown) the icon names the inner target (markdown-format.md § 5)', () => {
+describe('(Markdown) the icon names the inner target (markdown-format.md § 5)', () => {
   /** Save one comment on the target the Markdown adapter would pick, and list the file again. */
   async function commentOn(rel: string, text: string, target: Omit<PickedTargetRequest, 'baseHash'>) {
     await project.write(rel, text)
@@ -324,7 +323,7 @@ describe('024-AC-003 (Markdown) the icon names the inner target (markdown-format
     return listOk(rel)
   }
 
-  it('024-AC-003 (Markdown) a comment on list item 1 is labelled as the list item, not the list it is written before', async () => {
+  it('(Markdown) a comment on list item 1 is labelled as the list item, not the list it is written before', async () => {
     const text = ['# Plan', '', '- Freeze the API on Monday.', '- Run the load test.', ''].join('\n')
     const listed = await commentOn('item1.md', text, {
       lineStart: 3,
@@ -343,7 +342,7 @@ describe('024-AC-003 (Markdown) the icon names the inner target (markdown-format
     expect(listed.placements).toEqual([{ threadKey: thread.threadKey, line: itemLine, tag: 'li' }])
   })
 
-  it('024-AC-003 (Markdown) a comment on a table cell past the first stays on the table: a placement cannot name that cell', async () => {
+  it('(Markdown) a comment on a table cell past the first stays on the table: a placement cannot name that cell', async () => {
     const text = ['| a | b |', '| - | - |', '| one | two |', ''].join('\n')
     const listed = await commentOn('cells.md', text, {
       lineStart: 3,

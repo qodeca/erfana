@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * #499 keys, the click guard and Select mode at Phone (plan § 6 rows; 025-AC-014,
- * 025-AC-061, 025-AC-028 under device mode):
+ * #499 keys, the click guard and Select mode at Phone (plan § 6 rows;
+ * under device mode:
  *
  * - Ctrl/Cmd+R, Ctrl/Cmd+L and F12 from page focus are forwarded and never reach the page.
  * - A page click within 500 ms of a row shift is not delivered; one at 500 ms is.
@@ -11,12 +11,12 @@
  *   page's touch values equal the golden again.
  * - Ctrl/Cmd+R keeps the device values (the first-script and load readings equal the golden).
  * - While the Select menu is open (the modal dialog keeps the toolbar out of reach), the Page width dropdown – or its
- *   choices in the second row's "…" menu – is disabled with its reason (025-FR-012, #530).
- * - The right-click menu opens at plain Phone and **Select this element** works (025-FR-057).
+ *   choices in the second row's "…" menu – is disabled with its reason (#530).
+ * - The right-click menu opens at plain Phone and **Select this element** works.
  * - A `width=500` page lays out at 500, a page wider than the device is zoomed out to fit,
- *   and Ctrl/Cmd+Plus zooms: each send still records Phone (025-AC-012, 025-AC-033).
+ *   and Ctrl/Cmd+Plus zooms: each send still records Phone.
  * - After Phone → Full width the page, its frame and its worker show the desktop identity,
- *   touch is gone, a click is a mouse and a send records Full width (025-AC-024).
+ *   touch is gone, a click is a mouse and a send records Full width.
  *
  * Input is main-side `sendInputEvent` in view DIP: at Phone CSS px are converted
  * through the fit scale (`cssToDip`). Condition-based waits only.

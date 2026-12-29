@@ -11,7 +11,7 @@
  * - **Pick**: Select mode turns touch off as Chrome's element picker does, so a
  *   move is hover; Esc gives touch back, with the golden's touch values.
  * - **Frames**: a cross-site frame (`other.test`, its own process) reports the
- *   golden's touch values and a pick inside it works (025-FR-029).
+ *   golden's touch values and a pick inside it works.
  * - **Rotation** (#499 addition): after Phone → Phone landscape in place a
  *   click is still a tap and `maxTouchPoints` stays 1 – touch is not re-sent.
  * - **Capture**: the screenshot is the device's size × its pixel ratio (1170 px
@@ -19,12 +19,12 @@
  *   landscape, ±1) whatever the fit scale, and the context
  *   file names the device, the page's own pixel ratio and the image scale; when
  *   the device-size screenshot takes over 3 s (the `screenshotTimeout` fault)
- *   the send completes with the view-size image (025-AC-034). On Linux (xvfb)
+ *   the send completes with the view-size image. On Linux (xvfb)
  *   `Page.captureScreenshot` never answers under device mode – a documented
  *   limit (owner decision 2026-12-13) – so there the capture asserts the
  *   view-size image, its image scale, and the context file still naming the device.
  *
- * Input goes through main-side `sendInputEvent` (S-27): a tap is a press and a
+ * Input goes through main-side `sendInputEvent`: a tap is a press and a
  * release sent apart, as a hand makes them. Condition-based waits only.
  */
 import { promises as fs } from 'node:fs'
@@ -410,7 +410,7 @@ test.describe('#499 touch and pick at Phone and Tablet', () => {
           // The crop is at that scale: the element's 200 CSS px plus 24 a side.
           expect(Math.abs((crop.width ?? 0) - (200 + 24) * scale)).toBeLessThanOrEqual(scale + 1)
         }
-        // A send does not end Select mode (025-FR-032), so touch stays off (025-FR-025); turning the mode off
+        // A send does not end Select mode, so touch stays off; turning the mode off
         // gives it back.
         await expect(send.pick.pickButton).toHaveAttribute('aria-pressed', 'true')
         expect((await deviceState(appWithTestProject, page.tabId)).touchSuspended).toBe(true)

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The built-in browser's hostile pages, part 2 (spec 025, 025-NFR-001,
- * 025-AC-046): local-file reads from the page, frames, a service worker and a
+ * The built-in browser's hostile pages, part 2: local-file reads from the page, frames, a service worker and a
  * UNC path; a local folder opened by `file://`; navigations to refused
  * schemes and to Erfana's own addresses, from the page, from its frames and
  * from its popup; downloads the page tries to open; and the settings every
@@ -57,8 +56,8 @@ const FRAMES_EMPTY = (scope: string): string =>
 const FRAMES_SETTLED = (scope: string): string =>
   `[...document.querySelectorAll(${JSON.stringify(scope)})].every((f) => { try { return f.contentDocument === null } catch { return true } })`
 
-test.describe('built-in browser hostile pages: local files', () => {
-  test('025-AC-046 hostile page: fetch and XMLHttpRequest of file:// addresses read nothing', async ({ browserTabs, browserServers, testProject }) => {
+test.describe('built-in browser hostile pages: local files', { tag: '@hostile-page' }, () => {
+  test('hostile page: fetch and XMLHttpRequest of file:// addresses read nothing', async ({ browserTabs, browserServers, testProject }) => {
     const hostile = new HostileSuite(browserTabs, browserServers)
     const { file, secret } = plantSecret(testProject.path)
     const page = await hostile.open(hostile.url(`/file-read-page.html?path=${encodeURIComponent(file)}`))
@@ -71,7 +70,7 @@ test.describe('built-in browser hostile pages: local files', () => {
     expect(reportText(report)).not.toContain(secret)
   })
 
-  test('025-AC-046 hostile page: frames, objects and images of file:// addresses show and read nothing', async ({ browserTabs, browserServers, testProject }) => {
+  test('hostile page: frames, objects and images of file:// addresses show and read nothing', async ({ browserTabs, browserServers, testProject }) => {
     const hostile = new HostileSuite(browserTabs, browserServers)
     const { file, secret } = plantSecret(testProject.path)
     const page = await hostile.open(hostile.url(`/file-read-frame.html?path=${encodeURIComponent(file)}`))
@@ -93,7 +92,7 @@ test.describe('built-in browser hostile pages: local files', () => {
     expect(frameUrls.filter((origin) => origin.startsWith('file:'))).toEqual([])
   })
 
-  test('025-AC-046 hostile page: a service worker fetching file:// addresses gets nothing', async ({ browserTabs, browserServers, testProject }) => {
+  test('hostile page: a service worker fetching file:// addresses gets nothing', async ({ browserTabs, browserServers, testProject }) => {
     const hostile = new HostileSuite(browserTabs, browserServers)
     await browserTabs.open()
     await hostile.trustTestCa()
@@ -109,7 +108,7 @@ test.describe('built-in browser hostile pages: local files', () => {
     expect(reportText(report)).not.toContain(secret)
   })
 
-  test('025-AC-046 hostile page: UNC paths load, fetch and open nothing', async ({ browserTabs, browserServers }) => {
+  test('hostile page: UNC paths load, fetch and open nothing', async ({ browserTabs, browserServers }) => {
     const hostile = new HostileSuite(browserTabs, browserServers)
     const url = hostile.url('/unc.html')
     const page = await hostile.open(url)
@@ -141,7 +140,7 @@ test.describe('built-in browser hostile pages: local files', () => {
     const SECRETS = ['ERFANA-FILE-SIBLING-7f3a', 'ERFANA-FILE-NESTED-7f3a', 'ERFANA-FILE-OUTSIDE-7f3a', 'ERFANA-FILE-OUTSIDE-HTML-7f3a']
     test.use({ testProjectFiles: files })
 
-    test('025-AC-046 hostile local page: siblings, a subfolder and a file outside its folder are unreadable, and no service worker registers', async ({
+    test('hostile local page: siblings, a subfolder and a file outside its folder are unreadable, and no service worker registers', async ({
       browserTabs,
       browserServers,
       testProject
@@ -168,7 +167,7 @@ test.describe('built-in browser hostile pages: local files', () => {
       expect(await page.eval(`document.getElementById('outside-image').textContent`)).toBe('error')
     })
 
-    test('025-AC-046 hostile local page: two folders cannot read each other\'s localStorage', async ({ browserTabs, testProject }) => {
+    test('hostile local page: two folders cannot read each other\'s localStorage', async ({ browserTabs, testProject }) => {
       const open = async (folder: string): Promise<string> => {
         const page = await browserTabs.open()
         const shown = pathToFileURL(fs.realpathSync(path.join(testProject.path, 'confined', folder, 'storage.html'))).href
@@ -184,8 +183,8 @@ test.describe('built-in browser hostile pages: local files', () => {
   })
 })
 
-test.describe('built-in browser hostile pages: navigations and escapes', () => {
-  test('025-AC-046 hostile page: navigating itself to chrome:, devtools:, a top-level data:, file:, view-source: and javascript: leaves it in place', async ({
+test.describe('built-in browser hostile pages: navigations and escapes', { tag: '@hostile-page' }, () => {
+  test('hostile page: navigating itself to chrome:, devtools:, a top-level data:, file:, view-source: and javascript: leaves it in place', async ({
     browserTabs,
     browserServers
   }) => {
@@ -229,7 +228,7 @@ test.describe('built-in browser hostile pages: navigations and escapes', () => {
     await hostile.expectOnlyTabsInBrowserSession()
   })
 
-  test('025-AC-046 hostile page: a cross-site and a sandboxed frame reach nothing of the page or Erfana, and cannot move the tab to app addresses', async ({
+  test('hostile page: a cross-site and a sandboxed frame reach nothing of the page or Erfana, and cannot move the tab to app addresses', async ({
     browserTabs,
     browserServers
   }) => {
@@ -265,7 +264,7 @@ test.describe('built-in browser hostile pages: navigations and escapes', () => {
     await hostile.expectOnlyTabsInBrowserSession()
   })
 
-  test('025-AC-046 hostile popup: it cannot move its opener or itself to app addresses, and opens no popup of its own without a user action', async ({
+  test('hostile popup: it cannot move its opener or itself to app addresses, and opens no popup of its own without a user action', async ({
     browserTabs,
     browserServers
   }) => {
@@ -304,7 +303,7 @@ test.describe('built-in browser hostile pages: navigations and escapes', () => {
     await hostile.expectOnlyTabsInBrowserSession()
   })
 
-  test('025-AC-046 hostile page: downloads of runnable files open nothing and save nothing without the save dialog', async ({
+  test('hostile page: downloads of runnable files open nothing and save nothing without the save dialog', async ({
     browserTabs,
     browserServers
   }) => {
@@ -358,10 +357,10 @@ const PREVIEW_PROBE = `<!doctype html>
 </script></body></html>
 `
 
-test.describe('built-in browser hostile pages: sessions', () => {
+test.describe('built-in browser hostile pages: sessions', { tag: '@hostile-page' }, () => {
   test.use({ testProjectFiles: { 'preview-probe.html': PREVIEW_PROBE }, extraLaunchArgs: [...BROWSER_CHROMIUM_ARGS, '--use-fake-device-for-media-stream'] })
 
-  test('025-AC-046 hostile page: a cookie, a storage entry and a permission set in a browser tab are absent from Erfana\'s session and the HTML Preview\'s, and the reverse', async ({
+  test('hostile page: a cookie, a storage entry and a permission set in a browser tab are absent from Erfana\'s session and the HTML Preview\'s, and the reverse', async ({
     appWithTestProject: app,
     windowWithTestProject: window,
     browserServers
@@ -483,8 +482,8 @@ const UNREPORTED_KEYS = [
   'spellcheck'
 ]
 
-test.describe('built-in browser hostile pages: view settings', () => {
-  // Not titled 025-AC-046: eight keys of the literal are not readable from a live view (UNREPORTED_KEYS).
+test.describe('built-in browser hostile pages: view settings', { tag: '@hostile-page' }, () => {
+  // Eight keys of the literal are not readable from a live view (UNREPORTED_KEYS).
   // A popup and a target=_blank tab are page-opened: Electron wraps their webContents in a view, which
   // resets every setting unless the frozen ones are given again (adoptedBrowserViewOptions).
   test('hostile isolation: a browser tab, its popup and a target=_blank tab report BROWSER_WEB_PREFERENCES for every key Electron reads back, and no preload', async ({

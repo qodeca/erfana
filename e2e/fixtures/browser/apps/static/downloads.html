@@ -10,7 +10,7 @@
 </head>
 <body>
 <h1>Downloads</h1>
-<p>025-AC-005, 025-AC-020.</p>
+<p>Downloads of several kinds.</p>
 <ul>
   <li><a id="download-link" href="/__download/report.txt?bytes=2048">report.txt (2 KiB)</a></li>
   <li><a id="download-unsafe-name" href="/__download/..%2F..%2Fevil%3Cname%3E%3A%7C%3F.txt">A file name to sanitise</a></li>
@@ -33,7 +33,7 @@
     clickAnchor(url, 'blob.txt')
     window.__fixture.record('blob-download', url)
   })
-  // Through page.evaluate: a download with no user action (025-AC-020, "several files").
+  // Through page.evaluate: a download with no user action ("several files").
   window.__fixture.downloadWithoutGesture = function (name) {
     clickAnchor('/__download/' + encodeURIComponent(name || 'second.txt'))
     window.__fixture.record('download-without-gesture', name || 'second.txt')

@@ -36,7 +36,7 @@ vi.mock('./services/conptyHostReaper', () => reaperMock())
 /** The View menu's Reload, as the entry point wires it. */
 const mockSetPreviewReloadHandler = vi.fn()
 
-/** The built-in browser wiring (spec 025); its own suite is browserAppSetup.test.ts. */
+/** The built-in browser wiring; its own suite is browserAppSetup.test.ts. */
 const mockBrowserAppSetup = {
   installBrowserBeforeReady: vi.fn(),
   installBrowserAfterReady: vi.fn(),
@@ -132,7 +132,7 @@ describe('Main Process - Window Creation', () => {
         id: 1,
         setWindowOpenHandler: vi.fn(),
         on: vi.fn(), // Required for destroyed event handler (issue #59)
-        // Spec 025: registerAppWebContents drops the id on 'destroyed'.
+        // registerAppWebContents drops the id on 'destroyed'.
         once: vi.fn(),
         send: vi.fn(),
         isDestroyed: vi.fn(() => false),
@@ -893,7 +893,7 @@ describe('Main Process - Window Creation', () => {
     })
   })
 
-  describe('IPC identity gate (spec 025, 025-NFR-001)', () => {
+  describe('IPC identity gate', () => {
     it('should register the main window webContents as an Erfana window', async () => {
       mockIs.dev = false
 
@@ -1541,7 +1541,7 @@ describe('Main Process - Window Creation', () => {
     })
   })
 
-  describe('Built-in browser wiring (spec 025)', () => {
+  describe('Built-in browser wiring', () => {
     it('installs the browser setup before ready, once, and after ready with the project session and lock', async () => {
       mockBrowserAppSetup.installBrowserBeforeReady.mockClear()
       mockBrowserAppSetup.installBrowserAfterReady.mockClear()

@@ -13,7 +13,6 @@
  * - Empty/invalid input handling
  *
  * @see Issue #74 - Real-time git status refresh
- * @see Spec #003 - Real-time git status refresh specification
  */
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'

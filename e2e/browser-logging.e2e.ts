@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Built-in browser logging contract (spec 025, 025-FR-064 / 025-AC-080, and
- * the recorded URL exception 025-FR-042 / 025-AC-042).
+ * Built-in browser logging contract (and
+ * the recorded URL exception).
  *
  * A capture-and-navigation scenario runs with canary values – a page title, a
  * form field, console text, a typed search and an instruction – and none of
@@ -28,7 +28,7 @@ const WAIT_MS = 20_000
 const LOG_FILES = ['main.log', 'renderer.log', 'combined.log'] as const
 
 test.describe('built-in browser logging', () => {
-  test('025-AC-080 canary title, form field, console text, search text and instruction never reach a log file; 025-AC-042 a failed load logs its full URL', async ({
+  test('canary title, form field, console text, search text and instruction never reach a log file; a failed load logs its full URL', async ({
     appWithTestProject,
     windowWithTestProject,
     browserServers,
@@ -84,7 +84,7 @@ test.describe('built-in browser logging', () => {
     await panel.load(`${canary.search} words`)
     await logs[0].waitFor(/search load failed/, { timeout: WAIT_MS })
 
-    // A failed load logs the full URL with its query, without userinfo or the fragment (025-FR-042).
+    // A failed load logs the full URL with its query, without userinfo or the fragment.
     const query = `token=QUERY${run}`
     await panel.load(`http://user:pw${run}@nowhere.example/path/to?${query}#FRAG${run}`)
     await logs[0].waitFor(new RegExp(`A browser tab page failed to load.*http://nowhere\\.example/path/to\\?${query}`), { timeout: WAIT_MS })

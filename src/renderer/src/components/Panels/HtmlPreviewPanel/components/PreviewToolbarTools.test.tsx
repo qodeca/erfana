@@ -95,7 +95,7 @@ describe('PreviewToolbarTools', () => {
     expect(container.querySelectorAll('.erf-band__separator')).toHaveLength(1)
   })
 
-  it('025-AC-010 puts Open in browser tab before Open in default browser, named after the file', async () => {
+  it('puts Open in browser tab before Open in default browser, named after the file', async () => {
     const onOpenInBrowserTab = vi.fn()
     const { container } = render(
       <PreviewToolbarTools onOpenInBrowser={vi.fn()} onOpenInBrowserTab={onOpenInBrowserTab} previewFileName="index.html" />

@@ -44,7 +44,7 @@ describe('findStartTarget (plan D29)', () => {
     expect(s.atViewDip).not.toHaveBeenCalled()
   })
 
-  it('F-06 the focused element\'s handle is in the pick object group, released with the others as Select mode ends', async () => {
+  it('the focused element\'s handle is in the pick object group, released with the others as Select mode ends', async () => {
     const s = setup()
     s.page.focusedId = 4
     await findStartTarget(s.deps)
@@ -106,7 +106,7 @@ describe('findStartTarget (plan D29)', () => {
     expect(await findStartTarget(s.deps)).toEqual({ node: top(3), viewPoint: { x: 16, y: 16 } })
   })
 
-  it('#530 025-FR-027: a gap at the view\'s centre is no blank page – the first element in view below the corner is found', async () => {
+  it('#530 a gap at the view\'s centre is no blank page – the first element in view below the corner is found', async () => {
     const s = setup()
     s.hits.set('16,16', 2)
     // The centre falls between two blocks: the body (the run that showed "move the mouse" on a page full of content).

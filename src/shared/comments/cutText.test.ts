@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-/** Cutting display text (spec 024 § 8 C22: `cutText` is part of the shared base). */
+/** Cutting display text. */
 import { describe, expect, it } from 'vitest'
 import { cutText } from './cutText'
 

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * `useMarkdownComments` – what one editor panel's comments cost and leave
- * behind (spec 024 024-NFR-001, 024-NFR-008; review findings M2, L1, L3):
+ * behind (review findings M2, L1, L3):
  *
  * - a closed panel tells main to forget it (`file-comment:release`), so its
  *   record and file watch do not hold the 64-watch budget until the window
@@ -71,7 +71,7 @@ describe('useMarkdownComments – release and render purity', () => {
     vi.restoreAllMocks()
   })
 
-  it('024-AC-036 a closed panel asks main to forget it and its watch, once, by panel id only', async () => {
+  it('a closed panel asks main to forget it and its watch, once, by panel id only', async () => {
     const view = render(<Harness content={DOC} />)
     await waitFor(() => expect(api.list).toHaveBeenCalled())
     expect(api.release).not.toHaveBeenCalled()
@@ -80,14 +80,14 @@ describe('useMarkdownComments – release and render purity', () => {
     expect(api.release).toHaveBeenCalledWith({ panelId: PANEL_ID })
   })
 
-  it('024-AC-036 a panel with comments off releases too: main may still hold its record from before the switch', async () => {
+  it('a panel with comments off releases too: main may still hold its record from before the switch', async () => {
     setSettings(undefined, false)
     const view = render(<Harness content={DOC} />)
     view.unmount()
     expect(api.release).toHaveBeenCalledWith({ panelId: PANEL_ID })
   })
 
-  it('024-AC-024 the scroller is found after the commit, never by a DOM query while the panel renders', async () => {
+  it('the scroller is found after the commit, never by a DOM query while the panel renders', async () => {
     const real = Element.prototype.querySelector
     const calls: string[] = []
     Element.prototype.querySelector = function (this: Element, selector: string) {
