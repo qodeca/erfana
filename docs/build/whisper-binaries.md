@@ -124,6 +124,14 @@ The macOS tarball ships `whisper-cli` with no libraries beside it, so `build-mac
 
 Why: `whisper-build-v1.8.4-erfana1` was a shared build. Its `whisper-cli` loads `@rpath/libwhisper.1.dylib` and five `libggml*` dylibs that are not in the tarball, so on a user's Mac it stops at launch and Erfana reports `WHISPER_PROCESS_FAILED`. The CI smoke test still passed, because it ran on the runner, where the binary's absolute `LC_RPATH` entries pointed into `build/`.
 
+## The oldest macOS the binary is built for
+
+`build-macos` passes `MACOS_MIN_VERSION` (14.0) to CMake as `CMAKE_OSX_DEPLOYMENT_TARGET`. Do not remove it: without it the binary is built for the runner's own macOS. The shipped `whisper-build-v1.8.4-erfana2` got its 14.0 that way, from the `macos-14` runner, and the move to `macos-15` would have raised it to 15 without any warning.
+
+The step **"Verify the oldest macOS whisper-cli starts on"** runs before signing. It reads `minos` (the macOS version a binary is built for) from both slices with `vtool` and fails if one differs. To read it from any build, run `vtool -show-build whisper-cli`.
+
+The app itself accepts macOS 13, so there is a gap for users of that version: [known issues](../known-issues.md#local-whisper-the-macos-program-is-built-for-macos-14).
+
 ## Windows build picks its own Visual Studio
 
 `build-windows` runs `cmake -A x64` with **no `-G` generator**, so CMake picks the newest Visual Studio installed on `windows-latest`. A generator pinned to Visual Studio 2022 with `-G` broke when the runner image moved to a newer Visual Studio. `-A x64` works only with a Visual Studio generator, so a non-VS fallback fails loudly, and the multi-config output stays in `build\bin\Release`. Do not add `-G` back.
@@ -192,13 +200,17 @@ No rebuild possible during the outage. Existing `whisper-build-*` releases remai
 
 ## Scheduled canary (wired — runs monthly)
 
-`.github/workflows/whisper-binaries-canary.yml` runs automatically on the 1st of every month at 09:00 UTC (`cron: '0 9 1 * *'`). Three jobs:
+`.github/workflows/whisper-binaries-canary.yml` starts automatically on the 1st of every month at 09:00 UTC, then waits for an approval – see below (`cron: '0 9 1 * *'`). Three jobs:
 
 - **`macos-notarization-canary`** — calls `xcrun notarytool history` with the same Apple ID / app-specific password / team ID the main workflow uses for `notarytool submit`. Non-zero exit = credentials can no longer authenticate. Catches the silent-rotation failure where an Apple app-specific password expires after ~6 months of inactivity.
 - **`windows-signtool-canary`** — currently a **resolvability** probe only: it looks for `signtool.exe` in the newest Windows 10 SDK `bin` folder, as `build_win.yml` does, because signtool is not on `PATH` on GitHub runners. Phase 4 ships unsigned on Windows, so there's no cert chain to verify yet. Phase 5 grows this into a real `signtool verify` once the Windows cert is procured.
-- **`notify-on-failure`** — on any probe failure, creates (or comments on) a GitHub issue with the failure date + run URL + link to the cert-revocation runbook. Label: `canary`.
+- **`notify-on-failure`** — on any failed or cancelled probe, creates (or comments on) a GitHub issue with the failure date + run URL + link to the cert-revocation runbook. Label: `canary`.
 
 Manual trigger: `gh workflow run whisper-binaries-canary.yml`.
+
+**Each run waits for an approval, the monthly one too.** Both probes use the `production-signing` environment, so the run stays in `waiting` until a reviewer approves it; the commands are in [release.md § Approval gate](./release.md#approval-gate-production-signing). When the approval runs out, the run counts as failed and `notify-on-failure` opens an issue that reads like a broken credential; [#500](https://github.com/qodeca/erfana/issues/500) was opened that way. So look first whether the probe ran any step at all: `gh run view <run-id>`.
+
+The macOS probe needs only `notarytool`, so it runs on `macos-latest` and not on a numbered image. It used `macos-14` before, and ended before its first step once GitHub had retired that image. The job then ends as `cancelled`, not as failed, so `notify-on-failure` runs after both (run 46615092381 opened no issue, because it ran only after a failure).
 
 ## Non-reproducibility caveat
 
@@ -313,7 +325,7 @@ What `src/main/utils/secureDownloader.ts` enforces for every whisper download (b
 
 1. **PowerShell `Compress-Archive` for Windows zips**. Produces stream-format zips that `yauzl` rejects on long or non-ASCII paths. Since v0.22.0 the Erfana client unpacks the zip with `yauzl` 3.4.0 directly (`src/main/utils/zipArchive.ts`, which also refuses symbolic-link and other non-regular entries); the workflow's round-trip step still checks the zip with `extract-zip@2.0.1`, a thin wrapper over `yauzl`, so it remains a close proxy rather than the exact client code. Use `7z a -tzip -mx=9 ...` as currently. A cleanup PR removing 7z as "redundant since Windows has native zip" would break every Erfana Windows install silently — the round-trip extract-zip check in the workflow catches it at CI time, but only if the check isn't removed too. **Leave 7z + extract-zip round-trip test in place.**
 2. **Live-log grep for leaked secrets from inside the runner job.** Infeasible — the runner doesn't have read access to its own rendered log (logs stream out to GitHub storage). The current impl scans `$GITHUB_STEP_SUMMARY` + `manifest.json` for credential patterns as a belt-and-suspenders check; the primary defense is GitHub's built-in `::add-mask::` redaction.
-3. **"Latest" Xcode on the `macos-15` runner.** The runner image ships a specific Xcode version; `latest` is a moving target that can break notarization or cmake detection. The workflow pins 16.2, which `macos-15` has but not as its default (16.4 as of 2026-12-29). `MACOS_MIN_VERSION` in the workflow sets the oldest macOS the binary starts on (14.0); without it that would be the runner's own version, and a verify step fails the build if it differs. Bump carefully when the runner image updates — check the `runner-images` repo release notes first.
+3. **"Latest" Xcode on the `macos-15` runner.** The runner image ships a specific Xcode version; `latest` is a moving target that can break notarization or cmake detection. The workflow pins 16.2, which `macos-15` has but not as its default (16.4 as of 2026-12-29). The macOS version the binary is built for does not follow the runner – see [The oldest macOS the binary is built for](#the-oldest-macos-the-binary-is-built-for). Bump carefully when the runner image updates — check the `runner-images` repo release notes first.
 4. **Pin to ggml-org releases (Option B).** Never worked for macOS — no CLI binary published. See [ADR 0001](../adrs/0001-self-host-whisper-binaries.md) for the full rejection.
 5. **Bundle whisper inside the Erfana installer.** Rejected in ADR 0001 — balloons installer size by ~8 MB for users who never turn on local transcription. The current lazy-download UX is better.
 

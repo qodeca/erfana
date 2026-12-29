@@ -112,6 +112,16 @@ Phases 0–2 of Windows enablement shipped in **v0.9.3** (2026-04-22); Phase 4 (
 
 ---
 
+### Local Whisper: the macOS program is built for macOS 14
+
+**Issue**: Erfana starts on macOS 13, but the local speech-to-text program (`whisper-cli`, `whisper-build-v1.8.4-erfana2`) is built for macOS 14.0 or newer. Whether it starts on macOS 13 has not been tested.
+
+**Workaround**: On macOS 13, use the OpenAI API transcription backend.
+
+**Tracking**: Not tracked. The build setting is in [whisper-binaries.md](./build/whisper-binaries.md#the-oldest-macos-the-binary-is-built-for).
+
+---
+
 ### Local Whisper: Windows binary is unsigned (0.9.4)
 
 **Issue**: The Windows `whisper.exe` + sidecar DLLs shipped in 0.9.4 are not code-signed. SmartScreen may prompt on first launch.

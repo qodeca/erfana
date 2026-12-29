@@ -17,25 +17,22 @@ if [ -n "${ERFANA_E2E_SHARD:-}" ]; then
   export PLAYWRIGHT_BLOB_OUTPUT_DIR="/work/$REPORT_DIR/blob-report"
 fi
 
+# Before the slow npm ci: a platform with no build of ours (arm64) would get stock Electron.
+node scripts/e2e-linux-engine.mjs --pinned || exit $?
+
 status=0
 npm ci --no-audit --no-fund || status=$?
 # npm ci's postinstall put our engine build in node_modules/electron/dist (electron-engine.lock.json).
-# Print what is installed and stop unless it is the version the lock pins, so a run never reports results for the wrong
-# engine. The --version line runs the binary itself (under xvfb, as Electron may open a display); the check reads process.versions.electron, which needs no display.
+# Print what is installed and stop unless it is the build the lock pins, by its recorded SHA-256, so a
+# run never reports results for the wrong engine.
 if [ "$status" -eq 0 ]; then
-  want="$(node -p "require('./electron-engine.lock.json').platforms['linux-x64'].tag.replace(/^v/, '').replace(/-erfana\\.[0-9]+\$/, '')")" || status=$?
   # Shown in full (first 20 lines) with its exit code: a crash here is information, not a stop – the check below decides.
   # --no-sandbox for this probe only: in the container, Chromium's SUID sandbox helper (chrome-sandbox) is not
   # root-owned with mode 4755, and the bare binary aborts with "The SUID sandbox helper binary was found, but is
   # not configured correctly" (exit 133). The tests launch the app through Playwright and are not affected.
   ver_out="$(timeout 60 xvfb-run -a node_modules/electron/dist/electron --no-sandbox --version 2>&1)"; ver_rc=$?
   echo "electron --version (exit $ver_rc):"; printf '%s\n' "$ver_out" | head -20 | sed 's/^/  /'
-  got="$(ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron -p 'process.versions.electron' 2>&1)"
-  echo "ENGINE: own, process.versions.electron=$got, lock wants $want ($(cat node_modules/electron/dist/.erfana-engine.json 2>/dev/null | tr -d '\n '))"
-  if [ "$got" != "$want" ]; then
-    echo "The installed Electron is $got, not $want from electron-engine.lock.json; stopping before the tests." >&2
-    status=4
-  fi
+  node scripts/e2e-linux-engine.mjs --installed || status=$?
 fi
 # Same limit as the CI builds: V8's default in this container (about 2 GB) is too small.
 if [ "$status" -eq 0 ]; then NODE_OPTIONS=--max-old-space-size=4096 npx electron-vite build --mode e2e || status=$?; fi

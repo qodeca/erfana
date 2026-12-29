@@ -80,7 +80,9 @@ jobs:
   notify-on-failure:
     name: Post failure issue
     needs: [macos-notarization-canary, windows-signtool-canary]
-    if: failure()
+    # Not `failure()`: a job on a retired runner image ends as `cancelled`, and `failure()` skipped
+    # this job then (run 46615092381). Cancelling a run by hand files an issue too.
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -97,12 +99,18 @@ jobs:
 
           Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-          Likely causes:
+          Results: macOS ${{ needs.macos-notarization-canary.result }}, Windows ${{ needs.windows-signtool-canary.result }}.
+
+          First look whether the job ran any step. If it ran none, the credentials were not checked. Repair the cause and start a new run:
+          - Nobody approved the run in time, or somebody rejected or cancelled it.
+          - GitHub retired the runner image (the job is \`cancelled\`; see \`docs/ci.md\` §"Troubleshooting").
+
+          If a step failed, likely causes:
           - Apple app-specific password silently expired (~6-month inactivity timeout).
           - Apple Developer ID cert expired or revoked.
           - Windows signtool no longer on runner PATH (runner-image regression).
 
-          See \`docs/build/whisper-binaries.md\` §"Cert-revocation runbook" for recovery steps.
+          See \`docs/build/whisper-binaries.md\` §"Scheduled canary" and §"Cert-revocation runbook" for recovery steps.
           EOF
           )
           # Avoid stacking duplicate issues — append a comment if one already

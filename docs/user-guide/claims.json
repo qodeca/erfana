@@ -13007,7 +13007,7 @@
       "quote": "creates (or comments on) a GitHub issue",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:114",
+      "source": ".github/workflows/whisper-binaries-canary.yml:122",
       "match": "--label canary"
     },
     {
@@ -15239,7 +15239,7 @@
       "quote": "| `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:114",
+      "source": ".github/workflows/whisper-binaries-canary.yml:122",
       "match": "--label canary"
     },
     {
@@ -24168,7 +24168,7 @@
       "quote": "titled `[canary] whisper-binaries credential health failure <date>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:94",
+      "source": ".github/workflows/whisper-binaries-canary.yml:96",
       "match": "[canary] whisper-binaries credential health failure"
     },
     {

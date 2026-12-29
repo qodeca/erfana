@@ -45,8 +45,8 @@ See: [UI Components - Error containment](./ui-components.md#error-containment) f
 Manual refresh button in the toolbar (rightmost position, after Open/Change project, Close project, New file, New folder and Import) triggers both tree content and git status refresh in parallel.
 
 **Keyboard Shortcut**: Cmd+Alt+R (macOS) / Ctrl+Alt+R (Windows/Linux)
-**Visual Feedback**: Icon spins during refresh (CSS animation)
-**Accessibility**: Tooltip "Refresh (<shortcut>)", ARIA label "Refresh project tree and git status"
+**Visual Feedback**: Icon spins during refresh (CSS animation).
+**Accessibility**: Tooltip "Refresh (<shortcut>)", ARIA label "Refresh project tree and git status". During a refresh, also one that runs in the background, the button is busy (`aria-busy`, `aria-disabled`) and ignores clicks. It is never `disabled`, because a disabled button loses the keyboard focus. In the "More actions" menu it is a disabled item, "Refreshing…"
 
 **Use Cases**:
 - Force refresh after external file changes

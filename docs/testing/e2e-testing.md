@@ -113,7 +113,9 @@ npm run build:mac:test
 
 ### Headless on Linux in Docker
 
-The `electron` project also runs on Linux under xvfb (a virtual X screen), inside Docker, so a run needs no visible window and does not take over the Mac. Any Docker engine works – Docker Desktop, OrbStack or Colima – but the checkout must be shared into the Docker VM. Docker Desktop and OrbStack share `/Users` by default. Colima shares only what `mounts:` lists in `~/.colima/<profile>/colima.yaml`: add the checkout's folder (`writable: true`) and run `colima restart`. The script checks this before the run and stops with the fix when the folder is not shared (before 2026-11-08 the run failed later with `run-suite.sh: No such file or directory`). On Windows, run it from WSL; Git Bash also works, because the script sets `MSYS_NO_PATHCONV=1` so Git Bash does not rewrite the container paths. `npm run doctor` shows whether Docker sees the checkout.
+The `electron` project also runs on Linux under xvfb (a virtual X screen), inside Docker, so a run needs no visible window and does not take over the Mac. Any Docker engine works – Docker Desktop, OrbStack or Colima – but the checkout must be shared into the Docker VM. Docker Desktop and OrbStack share `/Users` by default. A new Colima profile shares your home folder; once `mounts:` in `~/.colima/<profile>/colima.yaml` lists folders, it shares only those: then add the checkout's folder (`writable: true`) and run `colima restart`. The script checks this before the run and stops with the fix when the folder is not shared (before 2026-11-08 the run failed later with `run-suite.sh: No such file or directory`). On Windows, run it from WSL; Git Bash also works, because the script sets `MSYS_NO_PATHCONV=1` so Git Bash does not rewrite the container paths. `npm run doctor` shows whether Docker sees the checkout.
+
+**On an Apple Silicon Mac, use the setup in [On an Apple Silicon Mac](#on-an-apple-silicon-mac):** the plain command below stops there, because Erfana's engine has no arm64 Linux build.
 
 ```bash
 # Whole functional suite, then the timing gates, then the perf tests, each alone (--project=electron --project=timing --project=perf is added when you pass no --project)
@@ -125,7 +127,7 @@ npm run test:e2e:linux -- e2e/editor-save.e2e.ts -g "Autosave"
 
 What `scripts/e2e-linux.sh` does:
 
-1. Builds the image from `e2e/docker/Dockerfile` for the host's native architecture (arm64 on Apple Silicon, amd64 elsewhere): Node 24, the Electron runtime libraries, xvfb plus the openbox window manager, real `bash` and `zsh`, `git`, Python 3.12 and a C++ toolchain for node-pty. apt drops a mirror that sends nothing for 20 seconds and retries the download (up to 5 times), so a stalled mirror costs seconds rather than minutes. On CI the image is built once per run and loaded by every shard instead (`ERFANA_E2E_LINUX_IMAGE_ARCHIVE`, `ERFANA_E2E_LINUX_BUILD_ONLY` – [ci.md § Linux e2e](../ci.md#linux-e2e-e2e-linuxyml)); a local run sets neither and builds as before.
+1. Builds the image from `e2e/docker/Dockerfile` for the Docker machine's own architecture (arm64 on Apple Silicon unless you ask for amd64): Node 24, the Electron runtime libraries, xvfb plus the openbox window manager, real `bash` and `zsh`, `git`, Python 3.12 and a C++ toolchain for node-pty. apt drops a mirror that sends nothing for 20 seconds and retries the download (up to 5 times), so a stalled mirror costs seconds rather than minutes. On CI the image is built once per run and loaded by every shard instead (`ERFANA_E2E_LINUX_IMAGE_ARCHIVE`, `ERFANA_E2E_LINUX_BUILD_ONLY` – [ci.md § Linux e2e](../ci.md#linux-e2e-e2e-linuxyml)); a local run sets neither and builds as before.
 2. Mounts the repo read-write at `/work`, running as your own user id (HOME is `/tmp/home`). `node_modules`, `out/`, `.e2e-temp/` and the npm download cache live in **named Docker volumes** (`erfana-e2e-node-modules-<hash>`, `erfana-e2e-out-<hash>`, `erfana-e2e-temp-<hash>`, `erfana-e2e-npm-cache-<hash>`), so the macOS copies on the host are never touched. The test projects in `.e2e-temp/` stay on the Docker VM's own disk because, read through Docker Desktop's shared folder, a file the app saves atomically (temp file, then rename) can briefly look missing; the host's `.e2e-temp/` is not used by a Linux run. The image tag carries the same hash. The source is read live from the mount, so a branch switch or an edit in the checkout the run started from, while the run is going, can mix two versions of the code.
 3. Runs `npm ci` (never `npm install`), runs `npx electron-vite build --mode e2e` with a 4 GB Node memory limit, as the CI builds do, then `xvfb-run -a … npx playwright test <args>` (`e2e/docker/run-suite.sh`). The script compares the hash of `package-lock.json` before and after and fails if it changed; the suite's own exit code wins when both fail.
 4. Writes the HTML report and the test results straight to `.local/e2e-linux/` (git-ignored, emptied at the start of every run); the repo-root `playwright-report/` and `test-results/` are not used.
@@ -134,7 +136,7 @@ What `scripts/e2e-linux.sh` does:
 
 **Sharded runs.** `ERFANA_E2E_SHARD=i/n` runs one shard of the run: `run-suite.sh` adds Playwright's `--shard=i/n`, and `playwright.config.ts` adds the blob reporter, which writes `.local/e2e-linux/blob-report/report-electron-i.zip`. Workers stay at 2 per shard and retries at 0. The CI job (`e2e-linux.yml`) runs the `electron` project as 20 shards on 20 runners at once (owner decisions 57, 61), then merges the blobs into one HTML report with `npx playwright merge-reports --reporter=html <blob folder>`. Without the variable the run is whole, as before. Reproduce one CI shard locally with `ERFANA_E2E_SHARD=2/20 npm run test:e2e:linux -- --project=electron`; `npx playwright test --project=electron --shard=2/20 --list` shows which tests a shard holds. The split is not Playwright's own: its equal-count slices put every browser-* test, and every test that takes the exclusive OS-focus lock, into the last two shards, which then took twice as long as the first two. The `e2e/reporters/balanced-shards.ts` reporter deals the tests out in turn instead (test 1 to shard 1, test 2 to shard 2, …), so each shard gets an equal share of every file. It keeps a `mode: 'serial'` or `mode: 'default'` block, and a whole file that is not fully parallel, in one shard, and prints `[balanced-shards] shard i/n: <kept> of <total> tests`. It does nothing without `--shard`.
 
-The first run takes a few minutes longer (image build, `npm ci`, native rebuild); later runs reuse the volumes. A full run takes about 8 minutes on an Apple Silicon Mac.
+The first run takes a few minutes longer (image build, `npm ci`, native rebuild); later runs reuse the volumes. A full run has not been timed on an Apple Silicon Mac with the amd64 machine below.
 
 #### Sizing the Docker machine
 
@@ -145,6 +147,20 @@ The full suite was tested at 8 CPUs, 32 GB and `ERFANA_E2E_LINUX_SHM=4g`. Use at
 - A small machine can fail a heavy test for lack of resources. In a Docker machine with 6 CPUs and 12 GB, the 25 MB page in `e2e/html-preview-comments.perf.e2e.ts` (F-002) did not finish its reload in 600 s. With 8 CPUs, 32 GB and 4 GB of shared memory it finished: median 38.5 s with comments on, 19.0 s with them off ([known limits](../../specs/spec-t3-024-unified-comments/verification/known-limits.md)).
 - On Colima, `colima start` for a new profile makes that profile the current Docker context. Restore your previous context afterwards (`docker context use <name>`), and pass the profile to a run through `DOCKER_CONTEXT` (`DOCKER_CONTEXT=colima-<profile> npm run test:e2e:linux`), which the script's `docker` calls honour.
 - Colima's VM crashes on a Linux host, or the suite runs straight on a Linux host instead of in Docker: see [e2e-troubleshooting.md § Linux Docker run](./e2e-troubleshooting.md#linux-docker-run) and [§ Linux host run](./e2e-troubleshooting.md#linux-host-run-outside-docker).
+
+#### On an Apple Silicon Mac
+
+`electron-engine.lock.json` pins a `linux-x64` build and no `linux-arm64` one. On an arm64 Docker machine the run therefore stops before `npm ci` (`scripts/e2e-linux-engine.mjs`), because it would test stock Electron, without the browser tab's `<webview>` host. Use an amd64 image on a Colima profile with Rosetta (Apple's translator for x64 programs), for example to repeat a test that failed on Linux CI:
+
+```bash
+colima start -p erfana-amd64 --vm-type vz --vz-rosetta --cpu 8 --memory 16 --mount-type virtiofs --activate=false
+DOCKER_CONTEXT=colima-erfana-amd64 DOCKER_DEFAULT_PLATFORM=linux/amd64 \
+  npm run test:e2e:linux -- --project=electron --workers=2 --repeat-each=15 e2e/tree-keyboard.e2e.ts
+```
+
+When you no longer need the machine, `colima delete -p erfana-amd64 --data` removes it with its volumes.
+
+`--activate=false` keeps your current Docker context. This setup ran single files many times over on 29 Dec 2026; 16 GB is enough for that. The whole suite has not been run on it, so use CI for the suite, or the larger size above. Timing results there are not comparable with CI.
 
 #### From a Windows host
 
@@ -228,7 +244,7 @@ Why not the Mac itself: the [focus tests](#os-keyboard-focus-the-focus-lock) nee
 The VM script (`scripts/e2e-macos-vm.sh`) keeps the host awake itself: it re-runs itself under `caffeinate -dimsu` when it is not already under `caffeinate`, and runs Playwright in the VM under `caffeinate -dimsu` too.
 
 
-**The engine in the VM:** `npm ci` installs the `darwin-arm64` build that `electron-engine.lock.json` pins, and Playwright runs with it. Docker on an Apple Silicon Mac cannot run the engine: the lock has no `linux-arm64` build – Linux runs belong on the Linux build host or on CI.
+**The engine in the VM:** `npm ci` installs the `darwin-arm64` build that `electron-engine.lock.json` pins, and Playwright runs with it. Docker on an Apple Silicon Mac needs an amd64 image for the engine: the lock has no `linux-arm64` build ([On an Apple Silicon Mac](#on-an-apple-silicon-mac)).
 
 **Two VMs on a large Mac** (`scripts/e2e-macos-vms.mjs`, December 2026): the plain `npm run test:e2e`, with no arguments, on a Mac with at least 14 CPUs and about 60 GB of memory runs `electron` over two VMs, `erfana-e2e` and its copy `erfana-e2e-2` (made on the first run; the copy shares its disk blocks). macOS starts no third macOS VM. Any argument, or a smaller Mac, means the one-VM run.
 
