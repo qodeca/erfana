@@ -235,7 +235,7 @@
       "quote": "# HTML Preview comments (v0.23.0): PreviewCommentService",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/PreviewCommentService.ts:91",
+      "source": "src/main/services/preview/comments/PreviewCommentService.ts:93",
       "match": "export class PreviewCommentService",
       "note": "Said \"37 modules\"; a file count no single line pins, so it was dropped (37 non-test files today)."
     },
@@ -49719,7 +49719,7 @@
       "quote": "publishChanged fires only when counts change (PreviewCommentService.ts:481-488)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/preview/comments/PreviewCommentService.ts:480",
+      "source": "src/main/services/preview/comments/PreviewCommentService.ts:482",
       "match": "if (text === this.lastChanged && !force) return"
     },
     {

@@ -132,10 +132,10 @@ export class BrowserTabPick {
       reader: this.reader, frames: this.frames, band: marks.band, clock: deps.clock, toView, viewOrigin: deps.viewOrigin, selection: this.selection,
       refreshViewport: () => this.viewport.get(), line: () => this.highlight.lineColour(), live: () => this.active && this.held === null && !deps.routing.state().capturing && !this.hold.isOn,
       outlined: () => this.outlined(), hitAt: (point) => this.hovering.atViewDip(point), pageMark: marks.pageMark, scale: () => viewPerCss(this.pageScale(), this.viewport.latest()),
-      drawn: () => (reportSelected(this.selected), this.hold.drawn()), released: () => void this.hold.release()
+      drawn: () => { reportSelected(this.selected); this.hold.drawn() }, released: () => void this.hold.release()
     })
     const holds = (): boolean => { const s = deps.routing.state(); return this.active && this.held === null && s.pick && s.surface === 'none' && !s.capturing && this.selected.target !== null } // prettier-ignore
-    this.hold = new PickSelectHold({ clock: deps.clock, gate: this.reader.gate, wanted: holds, painted: async () => this.selected.target?.box != null && marks.painted(), freeze: () => this.freeze.freeze(), frozen: () => deps.deviceFrozen?.(true), thaw: () => this.thaw() })
+    this.hold = new PickSelectHold({ clock: deps.clock, gate: this.reader.gate, wanted: holds, placed: () => this.selected.target?.box != null, painted: () => marks.painted(), freeze: () => this.freeze.freeze(), frozen: () => deps.deviceFrozen?.(true), thaw: () => this.thaw() })
     this.offs.push(
       deps.cdp.on('protocolEvent', (event) => {
         if (event.method === 'CSS.styleSheetAdded') this.reads.recordStyleSheet(event.params)

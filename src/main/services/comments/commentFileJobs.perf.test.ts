@@ -52,7 +52,7 @@
  * The review's case is kept as a regression: a list of eight framed 3.9 MB
  * files, whose longest event-loop stall was 1.6 s, must stall it no longer
  * than {@link STALL_BUDGET_MS}. It too takes the best of its runs, for the same
- * reason: on GitHub's Windows machine one run in fifteen measured 62–72 ms while
+ * reason: on GitHub's Windows machine one run in fifteen measured 62–72 ms (#494) while
  * no turn of the list code was long – with nothing running the figure is the
  * same – and the regression stalls every run.
  */

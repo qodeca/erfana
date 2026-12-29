@@ -127,7 +127,9 @@ export function createPageHostLayer(
   listenFit: (apply: (tabId: string, page: BrowserRect | null) => void) => void = () => undefined,
   elementFocus: ElementFocusLink = { report: () => undefined, listen: () => undefined },
   /** Whether the engine keeps a frozen page's old place for the mouse here; macOS does not. */
-  keepsOldPlace: () => boolean = () => false
+  keepsOldPlace: () => boolean = () => false,
+  /** Whether a press is the user's own, not one a script made. Only tests replace it. */
+  isRealPress: (event: Event) => boolean = (event) => event.isTrusted
 ): PageHostLayer {
   let root: HTMLElement | null = null
   let listening = false
@@ -237,9 +239,9 @@ export function createPageHostLayer(
     // Every way focus moves: within the document, and to or from another window, app or frame.
     for (const event of ['focusin', 'focusout'] as const) doc.addEventListener(event, reportFocus, true)
     for (const event of ['focus', 'blur'] as const) doc.defaultView?.addEventListener(event, reportFocus)
-    // A press in a page reaches the page alone. No page can send one here, so this is always the user's.
+    // A press in a page reaches the page alone, and no page can send one here; a script of this window is not heard.
     doc.addEventListener('pointerdown', (event) => {
-      const tabId = tabOfPage(event.target)
+      const tabId = isRealPress(event) ? tabOfPage(event.target) : null
       if (tabId !== null) elementFocus.pressed?.(tabId)
     }, true)
     // A10: while Erfana's own press or drag runs, every page lets the pointer through (pageHostDrags.ts).
