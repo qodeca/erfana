@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 // Tests and specs have no connection (SDLC.md § Steps of a change): a spec is
 // a start plan that goes out of date. No test file names a spec ID or a file
-// under specs/. Fixture data is left out: its bytes are locked.
+// under specs/. The comment
+// fixtures (`__fixtures__`) are left out: their bytes are locked.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -16,8 +17,8 @@ const ALLOWED = [
   'scripts/check-claims.test.mjs',
   'src/main/services/comments/corpus/__test-helpers__/corpusSources.ts'
 ]
-const TEST_FILE = /\.(?:test|e2e|guide|bench)\.\w+$|^e2e\/(?!.*\/bundle\/).*\.tsx?$|^tests\/.*\.ts$|\/__(?:test-helpers|conformance)__\/|^(?:vitest|playwright)[\w.]*config\.ts$/
-const SPEC_LINK = /\b(?:AC|FR|NFR)-\d{1,3}\b|\b[Ss]pec[- ]#?0\d\d\b|\bspec-t\d-|\bspecs\/spec-/
+const TEST_FILE = /\.(?:test|e2e|guide|bench)\.\w+$|^e2e\/(?!.*\/bundle\/).*\.tsx?$|^e2e\/fixtures\/browser\/(?!.*\/bundle\/).*\.(?:html|md)$|^tests\/.*\.ts$|\/__(?:test-helpers|conformance)__\/|^(?:vitest|playwright)[\w.]*config\.ts$/
+const SPEC_LINK = /\b(?:AC|FR|NFR)-\d{1,3}[a-z]?\b|\b[Ss]pec[- ]#?0\d\d\b|\bspec-t\d-|\bspecs\/spec-/
 
 /** `line: text` of each line that names a spec ID or a spec file. */
 export function specLinks(text) {
@@ -34,6 +35,6 @@ describe('tests and specs', () => {
   })
 
   it('finds an ID and a path, and leaves other numbers alone', () => {
-    expect(specLinks("it('025-AC-046 x')\nit('AC-004: x')\n// @see Spec #021\n// see specs/spec-t4-025-x/a.md\n// 2025-10-03, ADR 0011, the e2e spec 3")).toHaveLength(4)
+    expect(specLinks("it('025-AC-046 x')\nit('AC-004: x')\nit('AC-009a: x')\n// @see Spec #021\n// see specs/spec-t4-025-x/a.md\n// 2025-10-03, ADR 0011, the e2e spec 3")).toHaveLength(5)
   })
 })

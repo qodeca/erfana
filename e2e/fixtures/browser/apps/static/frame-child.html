@@ -19,14 +19,14 @@
   document.getElementById('frame-button').addEventListener('click', function () {
     window.__fixture.record('click', frameName)
   })
-  // A clock the test advances (025-AC-028: a clock in a cross-origin frame also stops).
+  // A clock the test advances (a clock in a cross-origin frame also stops).
   var ticks = 0
   window.__fixture.tick = function () {
     ticks += 1
     document.getElementById('clock').textContent = String(ticks)
     return ticks
   }
-  // ?error=1: an error from this frame, for the recent-errors list (025-AC-038).
+  // ?error=1: an error from this frame, for the recent-errors list.
   if (window.__fixture.param('error') === '1') console.error('Error from frame ' + frameName + ' at ' + location.origin)
 </script>
 </body>

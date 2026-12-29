@@ -14,7 +14,7 @@
 </head>
 <body>
 <h1>Elements</h1>
-<p>Labels, refinement and selectors: 025-AC-025, 025-AC-026, 025-AC-027, 025-AC-033, 025-AC-034. Call <code>__fixture.resetCounters()</code> before counting mutations or layout changes. Elements meant to be labelled by their classes carry no id; find them by <code>data-testid</code>.</p>
+<p>Labels, refinement and selectors. Call <code>__fixture.resetCounters()</code> before counting mutations or layout changes. Elements meant to be labelled by their classes carry no id; find them by <code>data-testid</code>.</p>
 
 <!-- A <span> inside a <button> inside a <div>: Up twice reaches the div. -->
 <div id="outer" class="toolbar"><button id="save-button" class="btn primary" type="button"><span id="save-label">Save changes</span></button></div>
@@ -53,7 +53,7 @@
   })
 
   // Counters the test reads; they live in script, never in the DOM, so
-  // reading them changes nothing (025-AC-026: zero mutations, no layout change).
+  // reading them changes nothing (zero mutations, no layout change).
   var mutations = 0
   new MutationObserver(function (records) {
     mutations += records.length

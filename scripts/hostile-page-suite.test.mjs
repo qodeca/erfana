@@ -12,18 +12,21 @@ const E2E = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'e2
 const TAG = "{ tag: '@hostile-page' }"
 const read = file => readFileSync(path.join(E2E, file), 'utf8')
 
-/** The top-level `test(` and `test.describe(` lines of a file. */
-const blocks = text => text.split(/\r?\n/).filter(line => /^test(?:\.describe)?(?:\.\w+)?\(['"`]/.test(line))
+/** The head of each top-level `test(` and `test.describe(`, from the call to its arrow, also over several lines. */
+const blocks = text => text.match(/^test(?:\.\w+)*\(\s*['"`][\s\S]*?=>/gm) ?? []
+/** Top-level loops: a test made in one is not seen by `blocks`. */
+const loops = text => text.match(/^(?:for|while)\b.*|^[\w.[\]]+\.forEach\(.*/gm) ?? []
 
 describe('the hostile-page suite', () => {
   it.each(['browser-tab-isolation.e2e.ts', 'browser-hostile-pages.e2e.ts', 'browser-hostile-terminal.e2e.ts'])('%s: every top-level block carries the tag', file => {
     const found = blocks(read(file))
+    expect(loops(read(file)), 'put a loop of tests inside a tagged describe').toEqual([])
     expect(found.length).toBeGreaterThan(0)
     expect(found.filter(line => !line.includes(TAG))).toEqual([])
   })
 
   it('every test of browser-local-files.e2e.ts that says hostile carries the tag', () => {
-    const found = read('browser-local-files.e2e.ts').split(/\r?\n/).filter(line => /^\s*test\('[^']*hostile/.test(line))
+    const found = (read('browser-local-files.e2e.ts').match(/^\s*test\(\s*['"`][\s\S]*?=>/gm) ?? []).filter(head => /hostile/.test(head.replace(TAG, '')))
     expect(found.length).toBeGreaterThan(0)
     expect(found.filter(line => !line.includes(TAG))).toEqual([])
   })

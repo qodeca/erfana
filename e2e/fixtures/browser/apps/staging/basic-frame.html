@@ -9,7 +9,7 @@
 </head>
 <body>
 <h1>Basic auth in a cross-origin frame</h1>
-<p>025-AC-022: the box title names the frame's host first – "auth.test, inside staging.test, asks you to sign in".</p>
+<p>The box title names the frame's host first – "auth.test, inside staging.test, asks you to sign in".</p>
 <iframe id="basic-frame" title="cross-origin basic-auth frame" style="width: 420px; height: 160px"></iframe>
 <script>
   var authOrigin = location.protocol === 'https:' ? '{{origin staging https auth.test}}' : '{{origin staging http auth.test}}'

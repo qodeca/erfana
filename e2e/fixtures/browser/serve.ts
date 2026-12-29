@@ -3,7 +3,7 @@
 /**
  * Fixture servers for the built-in browser tests.
  *
- * Starts every sample app of `04-acceptance.md` § Test fixtures – the static
+ * Starts every sample app – the static
  * site, the React 18 and React 19 apps, the staging site and the hostile pages –
  * each on an HTTP **and** an HTTPS server (the valid `*.test` test certificate),
  * on ports the OS assigns, so Playwright workers never collide and no test uses

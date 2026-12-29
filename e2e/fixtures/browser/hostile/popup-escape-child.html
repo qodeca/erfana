@@ -17,7 +17,7 @@
   window.__escape.run(window.opener)
   var depth = Number(window.__canary.param('chain') || '0')
   if (depth > 0 && depth < 3) {
-    // A popup's own popup must follow the same rules (025-FR-011).
+    // A popup's own popup must follow the same rules.
     var next = window.open('/popup-escape-child.html?chain=' + (depth + 1), 'chain-' + (depth + 1), 'width=360,height=280')
     window.__canary.note('chained popup ' + (depth + 1), 'attempted', String(Boolean(next)))
   }
