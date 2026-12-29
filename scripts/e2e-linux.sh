@@ -11,8 +11,8 @@
 # ERFANA_E2E_LINUX_WORKERS=N sets the worker count of a local run (default 3 on a Docker VM with
 # 8+ CPUs, else the config's 2; CI always uses the config's 2). --workers / -j in the arguments wins.
 # ERFANA_E2E_MENU_LAYER=1 launches the app with the menu layer on wherever a spec does not choose (fixtures default 0).
-# The run uses the engine build electron-engine.lock.json pins for linux-x64 (scripts/install-engine.mjs): it prints the
-# installed version and stops when that is not the locked one (e2e/docker/run-suite.sh).
+# The run uses the engine build electron-engine.lock.json pins for linux-x64 (scripts/install-engine.mjs): it stops
+# on a platform with no such build, or when another build is installed (scripts/e2e-linux-engine.mjs).
 #
 # CI shares one image build between the shards (e2e-linux.yml); a local run sets neither of these:
 #   ERFANA_E2E_LINUX_IMAGE_ARCHIVE=<file>  load the image from <file> (docker save, zstd) instead of

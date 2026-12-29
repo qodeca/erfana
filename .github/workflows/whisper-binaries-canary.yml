@@ -101,7 +101,7 @@ jobs:
 
           Results: macOS ${{ needs.macos-notarization-canary.result }}, Windows ${{ needs.windows-signtool-canary.result }}.
 
-          First look whether the job ran any step. If it ran none, no credential is broken:
+          First look whether the job ran any step. If it ran none, the credentials were not checked. Repair the cause and start a new run:
           - Nobody approved the run in time, or somebody rejected or cancelled it.
           - GitHub retired the runner image (the job is \`cancelled\`; see \`docs/ci.md\` §"Troubleshooting").
 

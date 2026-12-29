@@ -34,7 +34,7 @@ export function requireInstalled(root, platformKey) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const check = { '--pinned': requirePinned, '--installed': requireInstalled }[process.argv[2]]
+  const check = new Map([['--pinned', requirePinned], ['--installed', requireInstalled]]).get(process.argv[2])
   if (!check) {
     console.error('usage: node scripts/e2e-linux-engine.mjs --pinned | --installed')
     process.exit(2)
