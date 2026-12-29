@@ -461,6 +461,16 @@ describe('ToolbarOverflow', () => {
       fireEvent.click(screen.getByTestId('btn-a'))
       expect(actions[0].onSelect).toHaveBeenCalledTimes(1)
     })
+
+    it('ignores a click on a busy button, which stays focusable', () => {
+      const actions = makeActions()
+      renderRow(actions)
+      const busy = screen.getByTestId('btn-d')
+      busy.focus()
+      fireEvent.click(busy)
+      expect(actions[3].onSelect).not.toHaveBeenCalled()
+      expect(busy).toHaveFocus()
+    })
   })
 
   describe('the app tooltip, opted in (#530, design § Tooltips and button text)', () => {
