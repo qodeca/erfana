@@ -139,7 +139,8 @@ test.describe('Project tree – Delete key (#463)', () => {
     expect(await trashedNames(app)).toEqual([])
     await dialog.accept()
 
-    await expect.poll(() => readFile(replaced, 'utf-8')).toBe(SEED['docs/guide.md'])
+    // The old file goes to the trash before the new one takes its place, so the path is empty for a moment.
+    await expect.poll(() => readFile(replaced, 'utf-8').catch(() => 'no file')).toBe(SEED['docs/guide.md'])
     expect(await trashedNames(app)).toHaveLength(1)
     await expect.poll(() => exists(join(testProject.path, 'docs', 'guide.md'))).toBe(false)
   })
