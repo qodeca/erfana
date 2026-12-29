@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
  * The four defects the in-app `<webview>` spike found, closed (engine plan A10, `PLAN.md` row A10, RG-10,
- * AC-14 of `docs/engine/plan/03-app-migration.md`):
+ * the engine migration):
  *
  * - **Touch leak**: touch is off on this engine at every device preset (A5), so a real click stays a mouse
  *   click in the page, and Erfana's own window never takes touch – before and after a click in the page, and

@@ -235,7 +235,7 @@ async function openSized(
 }
 
 /**
- * Turn HTML comments on or off before a view is built. Since the comments rework OD-01
+ * Turn HTML comments on or off before a view is built. Since OD-01
  * every page is instrumented while comments are on – a page without a block
  * too – so F-002's raw control is served raw only with the feature off. The
  * view's session policy is chosen when it is built, so call this with no

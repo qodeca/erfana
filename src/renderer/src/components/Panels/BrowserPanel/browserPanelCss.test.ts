@@ -3,8 +3,8 @@
 /**
  * The browser panel's CSS rules that jsdom cannot lay out or paint, read as
  * text (the `CommentDrawer.test.tsx` approach): the icon-only second row and
- * its equal gaps (#530 A19), the Select mode frame and forced-colours repaints
- *. The status bar is gone (#530).
+ * its equal gaps (#530 A19), the Select mode frame and forced-colours repaints.
+ * The status bar is gone (#530).
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

@@ -6,7 +6,7 @@
  *
  * 1. **target** – each open comment's target now reads `to`, and `from` is gone;
  * 2. **only targets** – outside the comment blocks the file is the sample
- *    with exactly the asked edits (stricter than the requirement's wording: an
+ *    with exactly the asked edits (stricter than the plain wording: an
  *    edit to any other block, a resolved comment's target included, fails);
  * 3. **comments** – every comment block is byte-identical, same count, same order;
  * 4. **resolved** – each resolved block is unchanged and its target still reads `from`;

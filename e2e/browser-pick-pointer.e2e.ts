@@ -13,7 +13,7 @@
  * `fill` for the instruction. Main's test clock passes the click windows
  * – a hook, not a key. Condition-based waits only.
  *
- * The manual pointer-only pass per platform that the requirement also asks for is
+ * The manual pointer-only pass per platform is
  * outside this lane.
  */
 import type { Locator } from '@playwright/test'

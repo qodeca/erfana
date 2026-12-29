@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * the requirement at integration level: the Markdown kind, the shared write core
+ * Integration level: the Markdown kind, the shared write core
  * and a real file on disk, no UI. Every action – add, reply,
  * edit, resolve, reopen, delete – runs on every block kind through the
  * Markdown job table, each write read from and written back to the file;
  * the frozen v0.23.1 parser reads every result `ok`, the frontmatter offers
  * no comment, and comment-shaped text in code, code spans, frontmatter and
- * the format document itself is never a block. Also the requirement: the work
+ * the format document itself is never a block. Also: the work
  * runs in the worker's job table.
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -41,7 +41,7 @@ afterAll(() => {
   rmSync(DIR, { recursive: true, force: true })
 })
 
-/** One of each block kind of the requirement, after a frontmatter section. */
+/** One of each block kind, after a frontmatter section. */
 const EVERY_KIND = [
   '---',
   'title: Launch plan',

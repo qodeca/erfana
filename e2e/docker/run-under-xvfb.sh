@@ -60,7 +60,7 @@ start_wm() {
   # Park the real X pointer in a corner. Xvfb starts it at the screen centre, over
   # the preview; sendInputEvent moves only the page's pointer, and Chromium on
   # Linux makes up a pointer move at the real one when windows change under it –
-  # a hover the comment picker follows (the E-007 flake, spec 024, 2026-10-31).
+  # a hover the comment picker follows (the E-007 flake, 2026-10-31).
   DISPLAY="$display" xdotool mousemove 0 0 || echo "warning: could not park the X pointer on $display" >&2
 }
 

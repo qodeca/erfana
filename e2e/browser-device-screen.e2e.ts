@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * #499 the page never draws outside its area, read off the real screen (plan § 6;
- * the requirement fit, ADR 0011 decision 1): a one-colour page at Phone, and every
+ * the fit, ADR 0011 decision 1): a one-colour page at Phone, and every
  * window shot taken while a preset change, a resize (height-driven fit), a
  * multi-step resize drag, a narrow (width-driven) fit, a reload, a crash
  * recovery and a pick capture run has no page pixel in the 4 DIP band around

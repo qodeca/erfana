@@ -138,7 +138,7 @@ test.describe('Directory watcher pipeline', () => {
       }
 
       // Emit structured data for trend tracking (picked up by Playwright trace /
-      // CI log analysis). The 500 ms NFR-001 target is asserted in the
+      // CI log analysis). The 500 ms target is asserted in the
       // integration test at `src/main/services/DirectoryWatcherService.pipeline.test.ts`
       // where mocked chokidar isolates from Defender + UI noise.
       await test.info().attach('latency-trend', {

@@ -7,11 +7,8 @@
  * actual PDF fixtures. These tests verify end-to-end parsing behavior
  * without mocking the LiteParse library.
  *
- * Skips gracefully when liteparse's native NAPI binary fails to load,
- * satisfying AC-036 (CI integration test guard).
+ * Skips gracefully when liteparse's native NAPI binary fails to load.
  *
- * @see Spec #021 – LiteParse document import
- * @see AC-036 – CI integration test guard
  */
 
 import { describe, it, expect, vi, beforeAll } from 'vitest'

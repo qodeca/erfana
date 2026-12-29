@@ -556,7 +556,7 @@ describe('TranscriptionDialog', () => {
       expect(closeDialogSpy).toHaveBeenCalledOnce()
     })
 
-    it('opens transcript file in editor on Done click (AC-022)', () => {
+    it('opens transcript file in editor on Done click', () => {
       const mockSetActive = vi.fn()
       const mockFocus = vi.fn()
       const mockGetPanel = vi.fn().mockReturnValue(null)
@@ -599,7 +599,7 @@ describe('TranscriptionDialog', () => {
       expect(mockRegisterEditorPanel).toHaveBeenCalled()
     })
 
-    it('reuses existing editor panel if already open (AC-022)', () => {
+    it('reuses existing editor panel if already open', () => {
       const mockSetActive = vi.fn()
       const mockFocus = vi.fn()
       const existingPanel = {
@@ -633,7 +633,7 @@ describe('TranscriptionDialog', () => {
       expect(mockFocus).toHaveBeenCalled()
     })
 
-    it('triggers organize-import prompt on Done click (AC-019)', () => {
+    it('triggers organize-import prompt on Done click', () => {
       useTranscriptionStore.setState({
         isDialogOpen: true,
         filePath: '/path/to/audio.mp3',

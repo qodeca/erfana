@@ -1,6 +1,6 @@
 # Video test fixtures
 
-Sample video files for manual UAT of the video import with transcription feature (issue #110 / spec 009 stage 3).
+Sample video files for manual UAT of the video import with transcription feature (issue #110).
 
 All video files contain **real human speech** (Harvard sentences, female speaker) muxed with a synthetic test pattern, enabling word-for-word transcription verification.
 

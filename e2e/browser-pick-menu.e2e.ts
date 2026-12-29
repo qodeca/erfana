@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Select menu and its dialogs end to end (#509): the requirement
+ * The Select menu and its dialogs end to end (#509):
  * (refinement by key before a confirm; with the menu open Up and Down move
  * between its items and never refine, plan D34), the menu – the
  * shared context menu – its header, keys, fresh-key rule, Esc, Tab, the inert

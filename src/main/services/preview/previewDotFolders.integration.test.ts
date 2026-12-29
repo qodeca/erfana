@@ -24,13 +24,13 @@ const TOKEN = 'deadbeefdeadbeefdeadbeefdeadbeef' // gitleaks:allow
 const BASE = `erfana-preview://${TOKEN}`
 const SECRET = 'TOP-SECRET-BYTES'
 
-/** Every entry of the requirement's list, as the requirement names them. */
+/** Every entry of the closed list. */
 const SECRET_FILES = [
   '.env', '.env.local', '.git/config', 'a.pem', 'a.key', 'a.p12', 'a.pfx', 'a.crt', 'a.cer', 'a.der', 'id_rsa',
   '.npmrc', '.yarnrc.yml', '.netrc', '.aws/credentials', '.ssh/config', 'sub/.env'
 ]
 
-/** Sign-in files that are not in the requirement and stay closed until the owner decides. */
+/** Sign-in files that are not in the list and stay closed until the owner decides. */
 const SIGN_IN_FILES = [
   '.git-credentials', '.pypirc', '.pgpass', '.vault-token', '.mcp.json', '.kube/config', '.docker/config.json',
   '.claude/settings.local.json', '.config/gh/hosts.yml', '.config/gcloud/credentials.db', '.bash_history', '.zsh_history',

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The project's browser folder keeps itself out of git and out of reach
- *, end to end.
+ * The project's browser folder keeps itself out of git and out of reach,
+ * end to end.
  *
  * The unit tests (`BrowserProfileService.test.ts`, `browserProfileGuards.test.ts`)
  * record the order of file-system calls; these tests read the result on a real

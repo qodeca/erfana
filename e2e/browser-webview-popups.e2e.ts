@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 /**
- * the requirement on the `<webview>` page host (engine plan A8, owner decision A8-Q2): a guest page's
+ * Popups on the `<webview>` page host (engine plan A8, owner decision A8-Q2): a guest page's
  * opens reach the tab's window-open handler (`popups/TabWindowOpen.ts`) exactly as on the native
  * view – the guest runs with `disablePopups: false` (`webview/attachGuard.ts`). An allowed open
  * without an opener becomes a tab that adopts the `webContents` Chromium created; one that keeps its

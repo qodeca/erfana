@@ -3,8 +3,8 @@
 /**
  * A `FileCommentService` over a temporary project, with the test-only
  * paragraph kind (`paragraphKind.ts`), in-process jobs, fake watches and a
- * controllable unsaved-files record – for the `file-comment:*` suites
- *.
+ * controllable unsaved-files record – for the `file-comment:*` suites.
+ *
  */
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

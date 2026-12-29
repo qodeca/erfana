@@ -210,7 +210,7 @@ test.describe('hover-only element and the freeze', () => {
     windowWithTestProject,
     browserServers
   }) => {
-    // A control that documents why the focus-emulation clause of the requirement is read at the protocol, not by hasFocus().
+    // A control that documents why the focus emulation is read at the protocol, not by hasFocus().
     const flow = await PickFlow.open(appWithTestProject, windowWithTestProject)
     const terminal = new AgentTerminal(windowWithTestProject, flow)
     await terminal.open()

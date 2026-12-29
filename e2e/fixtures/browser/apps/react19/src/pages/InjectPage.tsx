@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 
 /**
- * The hostile React page of the requirement: the marker rides in the page title,
+ * The hostile React page: the marker rides in the page title,
  * the URL query (open with `?page=inject&q=INJECT-7f3a`), an element id, an
  * iframe's origin path, a component name, a console message and a failing
  * request URL, and the page text tries to close the untrusted block early.

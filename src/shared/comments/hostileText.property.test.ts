@@ -21,7 +21,7 @@ import { serializeBlock, type CommentData } from './format'
 import { markdownTargetHint, selectionHints, wordsHint } from './noteLines'
 import { analyzeCommentDocument } from '../htmlComments/parse'
 
-/** The pieces the requirement names, on top of the shared hostile pieces. */
+/** The hostile pieces, on top of the shared hostile pieces. */
 const NAMED_PIECES = ['-->', '\nstatus: open', '\n@data {}', '<<<<<<<', LONE_HIGH, LONE_LOW, RLO, LINE_SEP]
 
 const piece = fc.constantFrom(...NAMED_PIECES, ...HOSTILE_PIECES)

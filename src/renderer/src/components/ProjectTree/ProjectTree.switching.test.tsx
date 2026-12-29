@@ -8,7 +8,7 @@
  * - New project loads (AC-009b)
  * - Stale events rejected (AC-009c)
  * - Git status updates (AC-009d)
- * - In-flight events silently dropped (AC-014)
+ * - In-flight events silently dropped
  *
  * These tests complement switchHelpers.test.ts (token guards) and
  * ProjectTree.timing.test.tsx (watcher timing) by focusing on the
@@ -144,7 +144,7 @@ beforeEach(() => {
 // Tests
 // ---------------------------------------------------------------------------
 
-describe('ProjectTree project switching (AC-009)', () => {
+describe('ProjectTree project switching', () => {
   describe('AC-009a: Tree clears promptly on switch', () => {
     it('tree shows no project A files after switching to project B', async () => {
       const { readDirectory } = setupMockApi()
@@ -424,9 +424,9 @@ describe('ProjectTree project switching (AC-009)', () => {
   })
 })
 
-describe('AC-014: In-flight event from project A silently dropped', () => {
+describe('In-flight event from project A silently dropped', () => {
   it('useDirectoryWatcher cleanup unsubscribes from old project events', async () => {
-    // AC-014: When a project switch occurs, the useDirectoryWatcher effect cleanup
+    // When a project switch occurs, the useDirectoryWatcher effect cleanup
     // unsubscribes from the old project's directory watcher. This prevents in-flight
     // events from the old project's watcher from reaching the component.
     //

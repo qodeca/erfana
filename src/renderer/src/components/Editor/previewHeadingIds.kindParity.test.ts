@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Markdown comment kind names a heading by the id the preview gives it
- *. The kind runs in
+ * The Markdown comment kind names a heading by the id the preview gives it.
+ * The kind runs in
  * main's parse worker and may not import the renderer, so it mirrors
  * `slugifyHeading` and `rehypeHeadingIds` (`shared/markdownComments/mdHast.ts`);
  * this test pins the two together.

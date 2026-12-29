@@ -66,7 +66,7 @@ function makeWindow() {
   }
   // Identity members come from a plain fake, not vi.fn, so the suite's
   // `vi.resetAllMocks()` cannot strip them (the overlay registers its
-  // webContents in the IPC identity set – the original plan).
+  // webContents in the IPC identity set).
   const identity = createFakeWebContents()
   const webContents = {
     id: identity.id,

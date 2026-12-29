@@ -5,8 +5,8 @@
  * (`src/main/testHooks/browserHook.ts`) reached by `app.evaluate`.
  *
  * Input goes through main-side `webContents.sendInputEvent` with points in
- * page CSS px, zoom-corrected in main – the path the input routers see
- *. Playwright's own page mouse is never used for a browser tab.
+ * page CSS px, zoom-corrected in main – the path the input routers see.
+ * Playwright's own page mouse is never used for a browser tab.
  *
  * Condition-based waits only: every `waitFor…` polls a read.
  */

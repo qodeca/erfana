@@ -45,7 +45,7 @@ const COLLECTION = join(ROOT, 'temp', 'corpus', 'collection.json')
 const CACHE_DIR = join(ROOT, 'temp', 'corpus', 'cache')
 /** The seed when `CORPUS_SEED` is unset: fixed, so a rerun on the same files repeats. */
 const DEFAULT_SEED = 24_026
-/** The requirement's floors. */
+/** The floors of a full run. */
 const MIN_MARKDOWN_FILES = 2_000
 const MIN_HTML_FILES = 500
 const MAX_REFUSED_SHARE = 0.02
@@ -201,10 +201,10 @@ describe.runIf(process.env.CORPUS_COLLECT === '1')('corpus round trip (collects 
     const extras = extraRoots(ROOT)
     const frozen = snapshotCorpus(collectCorpus(ROOT, extras), CACHE_DIR)
     const count = (kind: CorpusEntry['kind']): number => frozen.entries.filter(e => e.kind === kind).length
-    // Stop here, not an hour later at the merge, when the corpus cannot reach the requirement's floor.
+    // Stop here, not an hour later at the merge, when the corpus cannot reach the floor.
     if (process.env.CORPUS_LIMIT === undefined && (count('markdown') < MIN_MARKDOWN_FILES || count('html') < MIN_HTML_FILES)) {
       throw new Error(
-        `corpus: ${count('markdown')} Markdown and ${count('html')} HTML files, below 's ${MIN_MARKDOWN_FILES} and ${MIN_HTML_FILES}. ` +
+        `corpus: ${count('markdown')} Markdown and ${count('html')} HTML files, below the floor of ${MIN_MARKDOWN_FILES} and ${MIN_HTML_FILES}. ` +
           `Run \`npm run corpus:fetch\` (pinned sources), or name more files in CORPUS_EXTRA_ROOTS.`
       )
     }

@@ -125,9 +125,9 @@ function firstPayload(): any {
  * - Renderer useGitStatus hook (250ms debounce + 500ms cooldown)
  * - GitStatusService.getStatus() call and response
  * - React render of status indicators
- * - Full end-to-end latency budget (1000ms for AC-004/005, 1500ms for AC-006)
+ * - Full end-to-end latency budget (1000ms for add and commit, 1500ms for checkout)
  *
- * For AC-018 operation queue serialization, see GitStatusService.test.ts (operation queue tests).
+ * For operation queue serialization, see GitStatusService.test.ts (operation queue tests).
  */
 describe('GitWatcherService pipeline integration (main process)', () => {
   let svc: any
@@ -157,10 +157,10 @@ describe('GitWatcherService pipeline integration (main process)', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-004: git add – main process emits IPC within coalesce window
+  // git add – main process emits IPC within coalesce window
   // (Full AC requires renderer + E2E verification of indicator change within 1000ms)
   // -------------------------------------------------------------------------
-  describe('AC-004: git add – main process emits IPC within coalesce window', () => {
+  describe('git add – main process emits IPC within coalesce window', () => {
     it('emits git:state-changed IPC after 150ms coalesce window on .git/index change', () => {
       seedActiveWatcher(svc, '/proj')
 
@@ -202,10 +202,10 @@ describe('GitWatcherService pipeline integration (main process)', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-005: git commit – main process coalesces index+HEAD into single IPC
+  // git commit – main process coalesces index+HEAD into single IPC
   // (Full AC requires renderer + E2E verification of indicator clearing within 1000ms)
   // -------------------------------------------------------------------------
-  describe('AC-005: git commit – main process coalesces index+HEAD into single IPC', () => {
+  describe('git commit – main process coalesces index+HEAD into single IPC', () => {
     it('coalesces .git/index and .git/HEAD changes into single IPC broadcast', () => {
       seedActiveWatcher(svc, '/proj')
 
@@ -238,10 +238,10 @@ describe('GitWatcherService pipeline integration (main process)', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-006: git checkout – main process coalesces multi-file changes
+  // git checkout – main process coalesces multi-file changes
   // (Full AC requires renderer + E2E verification of tree+status update within 1500ms)
   // -------------------------------------------------------------------------
-  describe('AC-006: git checkout – main process coalesces multi-file changes', () => {
+  describe('git checkout – main process coalesces multi-file changes', () => {
     it('coalesces HEAD, index, and refs changes into single IPC broadcast', () => {
       seedActiveWatcher(svc, '/proj')
 
@@ -279,12 +279,12 @@ describe('GitWatcherService pipeline integration (main process)', () => {
   })
 
   // -------------------------------------------------------------------------
-  // AC-018: rapid git events – coalescer deduplication
-  // NOTE: This tests the coalescing aspect of AC-018 only. The operation queue
+  // rapid git events – coalescer deduplication
+  // NOTE: This tests the coalescing aspect only. The operation queue
   // serialization that prevents index.lock errors is tested in
   // GitStatusService.test.ts (operation queue tests).
   // -------------------------------------------------------------------------
-  describe('AC-018: rapid git events – coalescer deduplication', () => {
+  describe('rapid git events – coalescer deduplication', () => {
     it('deduplicates two rapid .git/index changes into single IPC', () => {
       seedActiveWatcher(svc, '/proj')
 

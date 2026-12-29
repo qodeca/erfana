@@ -9,7 +9,7 @@
  * no terminal refuses – words T1 and T2. A wrapper or an unknown program is
  * typed into like an agent, paste and Enter. There is no "Send anyway".
  *
- * The requirement covers one terminal session (owner decision, 2026-11-05):
+ * This covers one terminal session (owner decision, 2026-11-05):
  * Erfana has one terminal – the terminal panel's single session, named
  * "Terminal" as its panel header names it. There is no target chooser (#509).
  * Since #530 slice 6 the guard answers where the send was made: in the modal

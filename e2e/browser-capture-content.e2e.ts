@@ -11,7 +11,7 @@
  * Titles carry an AC id only where the whole criterion is proven here.
  * the golden file is an example of another page, so the match is
  * its structure (its headings, in its order) with every field checked by
- * value. The requirement: the live pick outline's line and fill get unique test
+ * value. The live pick outline's line and fill get unique test
  * colours from main's pick hook (`setHighlightColours`, test builds only) and
  * the pick label one from a style on Erfana's window. The live outline is
  * Erfana's band, a native surface over the page (ADR 0007 decision 6, amended
@@ -21,10 +21,10 @@
  * The label is first seen drawn, then searched for. The 125 % and 150 % runs
  * the criterion names are Windows scaling:
  * they are covered by unit tests of the bitmap read at those scales
- * (`pickCaptureReads.test.ts`), not here. The requirement covers every case of the
+ * (`pickCaptureReads.test.ts`), not here. This covers every case of the
  * criterion, plus no entry of Erfana's own making (the DevTools agent's
  * `net::ERR_CACHE_MISS` reads at pick start, Electron's development security
- * warnings) and a multi-line message that cannot forge an entry. The requirement
+ * warnings) and a multi-line message that cannot forge an entry. It
  * runs on macOS, where `chflags uchg` locks a file.
  */
 import { execFile } from 'node:child_process'
@@ -44,7 +44,7 @@ const IS_POSIX = process.platform !== 'win32'
 const GOLDEN = path.join(__dirname, 'fixtures', 'browser', 'context-file.golden.md')
 const TOKENS = path.join(__dirname, '..', 'src', 'renderer', 'src', 'styles', 'design-tokens.css')
 
-/** The computed styles the requirement lists. */
+/** The computed styles a capture holds. */
 const STYLE_NAMES = [
   'display', 'position', 'top', 'right', 'bottom', 'left', 'width', 'height', 'min-width', 'max-width', 'min-height', 'max-height',
   'margin', 'padding', 'border', 'box-sizing', 'overflow', 'z-index', 'visibility', 'transform', 'flex', 'flex-direction', 'flex-wrap',

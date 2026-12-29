@@ -4,7 +4,7 @@
  * The format document covers both file types (design `markdown-format.md`; architecture note 001 § 6
  * commit 16).
  *
- * Each part FR-011 names is read out of `docs/html-comments/format-v1.md`
+ * Each part of the format is read out of `docs/html-comments/format-v1.md`
  * and checked against what the code writes, not against a second copy of
  * the words: the `target:` lines of the Markdown `@data` table against the
  * locked placement goldens, the Markdown limits against `markdownLimits.ts`,

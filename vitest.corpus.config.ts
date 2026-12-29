@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 //
-// The slow, opt-in comment measurements of the original plan, never part of the
+// The slow, opt-in comment measurements, never part of the
 // default suite. Each writes its report to the git-ignored temp/corpus/ and
 // checks that new report in the same run.
 //

@@ -7,7 +7,6 @@
  * documentCancel handler, and getDocumentExtensions handler.
  *
  * @see Issue #133 - LiteParse IPC handlers, Zod schemas, and preload bridge
- * @see Spec #021 - LiteParse document import
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'

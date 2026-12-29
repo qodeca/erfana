@@ -900,7 +900,7 @@ export class AgentTerminal {
 const TRAPPED_KEYBOARD = ['press', 'down', 'up', 'type', 'insertText'] as const
 
 /**
- * The no-key trap of the requirement: once armed, any key press fails the test at
+ * The no-key trap: once armed, any key press fails the test at
  * once – Playwright's `keyboard.press`/`down`/`up`/`type`/`insertText` in
  * Erfana's window throw, and a keyboard `sendInputEvent` to the page
  * throws in main and is recorded. `fill` stays allowed (typing the

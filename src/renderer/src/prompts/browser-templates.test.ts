@@ -12,7 +12,7 @@ import {
 import { MUTATE_DOCUMENT_FOOTER } from './applyFooter'
 import type { PromptVariables } from './types'
 
-/** Template ids from the original plan naming contract "Prompt template ids". */
+/** Template ids: the naming contract "Prompt template ids". */
 const BROWSER_TEMPLATE_IDS = ['browser-explain', 'browser-ask', 'browser-change', 'browser-prompt'] as const
 
 const CONTEXT_REF = '@.erfana/browser/captures/20261103-101500Z-0a1b2c3d.md'

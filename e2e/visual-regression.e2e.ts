@@ -95,7 +95,7 @@ async function clearSelection(page: import('@playwright/test').Page): Promise<vo
 /**
  * Prepare Monaco editor for deterministic screenshot capture.
  *
- * FR-008.7 (timestamp masking) – none of the 5 tested UI states display
+ * Timestamp masking – none of the 5 tested UI states display
  * timestamps or relative times. If future states include timestamps,
  * add mask entries targeting those elements.
  */

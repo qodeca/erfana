@@ -51,7 +51,7 @@ import { machine, summarise, writeBenchRecord } from './utils/bench-stats'
 const IS_POSIX = process.platform !== 'win32'
 const REACT_PICKS = Number(process.env.ERFANA_BENCH_PICKS ?? 100)
 const WORST_CASE_PICKS = Number(process.env.ERFANA_BENCH_WORST_PICKS ?? 20)
-/** The requirement targets, each at the 95th percentile. */
+/** The latency targets, each at the 95th percentile. */
 const TARGET_MENU_P95_MS = 500
 const TARGET_SEND_P95_MS = 2_000
 const LABEL = process.env.ERFANA_BENCH_LABEL ?? 'run'

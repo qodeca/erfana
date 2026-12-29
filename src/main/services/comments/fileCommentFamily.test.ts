@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Rule item 5 (architecture note 001 § 8 C18): each channel
+ * Each channel
  * family serves a fixed set of file kinds, the requested and the real name map
  * to the same kind, and the `.txt` conformance kind is in no production
  * registry. Also: the renderer's mirrored list of commentable extensions

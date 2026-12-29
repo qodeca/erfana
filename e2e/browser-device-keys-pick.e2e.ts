@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * #499 keys, the click guard and Select mode at Phone (plan § 6 rows;
- * the requirement under device mode):
+ * under device mode:
  *
  * - Ctrl/Cmd+R, Ctrl/Cmd+L and F12 from page focus are forwarded and never reach the page.
  * - A page click within 500 ms of a row shift is not delivered; one at 500 ms is.

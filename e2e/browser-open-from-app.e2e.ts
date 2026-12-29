@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Built-in browser, the ways in from the rest of Erfana:
- * a terminal link opens a browser tab and Cmd/Ctrl-click the system browser
- *; **Open in browser tab** in the HTML preview; the
- * confirmation before text dropped from outside Erfana reaches the terminal
- *; and the hung-page row as the user sees it, with **Reload**.
+ * a terminal link opens a browser tab and Cmd/Ctrl-click the system browser;
+ * **Open in browser tab** in the HTML preview; the
+ * confirmation before text dropped from outside Erfana reaches the terminal;
+ * and the hung-page row as the user sees it, with **Reload**.
  *
  * Driven through Erfana's DOM and the terminal POM; main-side facts through
  * the test hooks. `shell.openExternal` is stubbed in main, so no system

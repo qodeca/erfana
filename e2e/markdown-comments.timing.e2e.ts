@@ -19,11 +19,11 @@
  * the content) never answers from an earlier sample.
  *
  * The numbers are recorded first – an `MD-TIMING {…}` line on stdout, a test
- * annotation and a JSON attachment – then gated where the requirement says: P50
+ * annotation and a JSON attachment – then gated: P50
  * and P95 of pins ≤ 500 ms on macOS and Linux; save P50 and P95 ≤ 1,000 ms on
  * macOS, and on Linux P50 ≤ 3,500 ms and P95 ≤ 4,000 ms (measured on the CI
  * runners, owner decision 2026-12-18, #467). Windows records only, and is over
- * budget (verification/known-limits.md).
+ * budget.
  *
  * "Reading comments…" while the list loads is not checked here: the read now
  * runs while the preview renders, and the renderer is busy rendering until the
@@ -53,15 +53,15 @@ const SAMPLES = 20
 const PINS_BUDGET_MS = 500
 const SAVE_BUDGET_MS = 1_000
 /**
- * the requirement on Linux (owner decision 2026-12-18, #467): the save is two full parses of the 1 MB text – main's
+ * Linux (owner decision 2026-12-18, #467): the save is two full parses of the 1 MB text – main's
  * write check, then the preview's render – so it scales with the CPU. Set from 29 CI Linux runs since 2026-11-15
  * (slowest P50 2,819 / P95 3,179 ms): about 25 % above the slowest, and below twice the typical run (P50 1,929 /
- * P95 2,078 ms), so a 2× slowdown fails. Data: verification/large-file-timing.md § Linux save budget.
+ * P95 2,078 ms), so a 2× slowdown fails.
  */
 const LINUX_SAVE_BUDGET_MS = { p50: 3_500, p95: 4_000 } as const
 const SAVE_BUDGET = process.platform === 'linux' ? LINUX_SAVE_BUDGET_MS : { p50: SAVE_BUDGET_MS, p95: SAVE_BUDGET_MS }
 /**
- * the requirement gates macOS and Linux; Windows numbers are recorded, not gated. So are the
+ * The budget gates macOS and Linux; Windows numbers are recorded, not gated. So are the
  * numbers from the macOS VM (`npm run test:e2e:macos-vm` sets ERFANA_E2E_MACOS_VM=1): a
  * virtual machine is not the reference hardware – its save P50 was 1,256 ms against about
  * 780 ms on the host Mac (2026-11-10).
@@ -71,7 +71,7 @@ const GATED = process.platform !== 'win32' && !IN_MACOS_VM
 /**
  * Longest one open or one save may take before the sample is called lost: a
  * guard, not a wait for state. The Windows host reads the file's comments in
- * about 3.5 s main-side (verification/large-file-timing.md).
+ * about 3.5 s main-side.
  */
 const STEP_GUARD_MS = 60_000
 

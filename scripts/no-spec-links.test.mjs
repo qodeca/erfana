@@ -10,9 +10,14 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SELF = 'scripts/no-spec-links.test.mjs'
-const TEST_FILE = /\.(?:test|e2e|guide|bench)\.\w+$|^e2e\/(?!fixtures\/).*\.ts$|\/__(?:test-helpers|conformance)__\/|^(?:vitest|playwright)[\w.]*config\.ts$/
-const SPEC_LINK = /\b0\d\d-(?:AC|FR|NFR|BR|UC)-\d+|\bspecs\/spec-/
+/** This file, and the two that name a spec path only to refuse or skip it. */
+const ALLOWED = [
+  'scripts/no-spec-links.test.mjs',
+  'scripts/check-claims.test.mjs',
+  'src/main/services/comments/corpus/__test-helpers__/corpusSources.ts'
+]
+const TEST_FILE = /\.(?:test|e2e|guide|bench)\.\w+$|^e2e\/(?!.*\/bundle\/).*\.tsx?$|^tests\/.*\.ts$|\/__(?:test-helpers|conformance)__\/|^(?:vitest|playwright)[\w.]*config\.ts$/
+const SPEC_LINK = /\b(?:AC|FR|NFR)-\d{1,3}\b|\b[Ss]pec[- ]#?0\d\d\b|\bspec-t\d-|\bspecs\/spec-/
 
 /** `line: text` of each line that names a spec ID or a spec file. */
 export function specLinks(text) {
@@ -23,12 +28,12 @@ describe('tests and specs', () => {
   it('no test file names a spec', () => {
     const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })
       .split('\n')
-      .filter(f => TEST_FILE.test(f) && f !== SELF && existsSync(path.join(ROOT, f)))
+      .filter(f => TEST_FILE.test(f) && !ALLOWED.includes(f) && existsSync(path.join(ROOT, f)))
     expect(files.length).toBeGreaterThan(1000)
     expect(files.flatMap(f => specLinks(readFileSync(path.join(ROOT, f), 'utf8')).map(hit => `${f}:${hit}`))).toEqual([])
   })
 
   it('finds an ID and a path, and leaves other numbers alone', () => {
-    expect(specLinks("it('025-AC-046 x')\n// see specs/spec-t4-025-x/a.md\n// 2025-10-03, ADR 0011")).toHaveLength(2)
+    expect(specLinks("it('025-AC-046 x')\nit('AC-004: x')\n// @see Spec #021\n// see specs/spec-t4-025-x/a.md\n// 2025-10-03, ADR 0011, the e2e spec 3")).toHaveLength(4)
   })
 })

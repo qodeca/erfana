@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The HTML file kind wraps the shipped HTML modules without changing them
- *: every answer is the one the
+ * The HTML file kind wraps the shipped HTML modules without changing them:
+ * every answer is the one the
  * HTML module gives directly.
  */
 import { describe, expect, it } from 'vitest'

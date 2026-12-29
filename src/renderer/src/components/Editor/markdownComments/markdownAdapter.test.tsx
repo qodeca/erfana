@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The Markdown adapter against the real preview and main's own parse (spec
- * 024 architecture note 001 § 3, § 8 C7): every target the
+ * The Markdown adapter against the real preview and main's own parse: every target the
  * preview offers is described so that main's `locateMarkdownTarget` finds
  * that very target – by line while the text hash matches, by quote after an
  * edit moved it – and a listed thread re-attaches to its element.

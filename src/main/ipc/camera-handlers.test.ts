@@ -6,7 +6,6 @@
  * Tests the IPC handler registration and request/response handling
  * for camera photo save operations.
  *
- * @see Spec #014 - Camera photo capture specification
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'

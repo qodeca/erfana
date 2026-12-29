@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Built-in browser logging contract (and
- * the recorded URL exception the requirement).
+ * the recorded URL exception).
  *
  * A capture-and-navigation scenario runs with canary values – a page title, a
  * form field, console text, a typed search and an instruction – and none of

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The address classifier of the requirement and S-16: loopback, RFC 1918
+ * The address classifier: loopback, RFC 1918
  * private, other local, public – from the host literal only.
  */
 import { describe, expect, it } from 'vitest'

@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o. -->
 
-# Built-in browser test fixtures (spec 025)
+# Built-in browser test fixtures
 
 **Owner:** Qodeca team.
 
-The sample apps, hostile pages, test certificates and servers that the spec 025 browser tests run against – the "Test fixtures" section of [04-acceptance.md](../../../specs/spec-t4-025-built-in-browser/requirements/04-acceptance.md#test-fixtures). None of this is app source: the pages run inside a browser tab, and the servers run in the Playwright worker.
+The sample apps, hostile pages, test certificates and servers that the built-in browser tests run against – the "Test fixtures" section of [04-acceptance.md](../../../specs/spec-t4-025-built-in-browser/requirements/04-acceptance.md#test-fixtures). None of this is app source: the pages run inside a browser tab, and the servers run in the Playwright worker.
 
 ## Layout
 

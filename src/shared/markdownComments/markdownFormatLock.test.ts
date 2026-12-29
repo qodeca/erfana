@@ -7,7 +7,7 @@
  * and `__fixtures__/markdownFormat.lock.json` records what passed: the note
  * text's SHA-256, a digest of the placement goldens' lock, and the gate round,
  * Claude Code version and model of the report. A later change to the note or
- * to any placement golden fails here – FR-016: "any change to the note or the
+ * to any placement golden fails here: "any change to the note or the
  * placement means a full re-run". Run the gate again (`gate/README.md`), then
  * update this lock together with the report.
  */

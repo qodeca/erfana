@@ -26,7 +26,7 @@
  * below therefore reads as the click selecting and its bubble asking.
  *
  * The expectations are the v0.23.1 HTML overlay's behaviour, pinned before the
- * refactor (commit 4). Where the comments rework changes that behaviour on purpose, the
+ * refactor (commit 4). Where a later change alters that behaviour on purpose, the
  * test title says which requirement will change it; that change lands in the
  * `feat:` commit naming it, together with the new expectation here, and both
  * hosts must then pass it. Everything else must hold unchanged through every
@@ -73,13 +73,13 @@ export function runOverlaySuite(
   makeDriver: () => OverlayDriver | Promise<OverlayDriver>,
   options: OverlaySuiteOptions = {}
 ): void {
-  /** Every case proves the requirement's last clause for this preview. */
+  /** Every case holds for this preview. */
   const ac001 = `(${name}) `
   const knownGaps = options.knownGaps ?? {}
   const unknown = Object.keys(knownGaps).filter(id => !/^OVL-[MGEL]-\d\d$/.test(id))
   if (unknown.length > 0) throw new Error(`not overlay case ids: ${unknown.join(', ')}`)
 
-  /** One case, titled for AC-001; a known gap runs as `it.fails`, its defect in the title. */
+  /** One case; a known gap runs as `it.fails`, its defect in the title. */
   const caseIt = (title: string, fn: TestFunction): void => {
     const gap = knownGaps[title.split(' ')[0]]
     if (gap === undefined) it(ac001 + title, fn)

@@ -92,7 +92,7 @@ const MEASURES: ReadonlyArray<readonly [keyof MarkdownSize, string, number]> = [
   ['emphasisNesting', 'Emphasis nesting', limits.MARKDOWN_COMMENT_MAX_EMPHASIS_NESTING]
 ]
 
-/** 2 MB, the floor the requirement sets for the size limit. */
+/** 2 MB, the floor of the size limit. */
 const MIN_BYTES = 2 * 1024 * 1024
 
 /** The limits table: P50, P99, max, 10 × P99 and the limit in force, per measure. */

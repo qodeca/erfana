@@ -81,7 +81,7 @@ describe('CommentWindow – threads', () => {
   })
 
   describe('R-013 focus and title', () => {
-    // Changed expectation under the requirement A-02 (was the selector in the title: "Comment on button.cta").
+    // Changed expectation (was the selector in the title: "Comment on button.cta").
     it('A-02 #530 titles the window "Comment thread", names the section and its line in the context box, and focuses the title', async () => {
       setup()
       const title = screen.getByTestId('comment-window-title')

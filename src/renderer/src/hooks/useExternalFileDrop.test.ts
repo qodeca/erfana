@@ -4,7 +4,7 @@
  * useExternalFileDrop Hook Tests
  *
  * Tests for the external file drop custom hook.
- * Covers Spec #012: External File Drop to Project Tree
+ * External File Drop to Project Tree
  *
  * Test coverage:
  * - isExternalDrag() - detection of external vs internal drags
@@ -515,7 +515,7 @@ describe('useExternalFileDrop', () => {
       ])
     })
 
-    it('filters out directories per FR-011', () => {
+    it('filters out directories', () => {
       const { result } = renderHook(() => useExternalFileDrop(defaultOptions))
 
       const file = createMockFile({

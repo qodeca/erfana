@@ -4,7 +4,7 @@
  * outside damage. Each fixture in
  * `__fixtures__/outside/` is `original.md` after one outside tool, made once
  * with the command in that folder's README and the tool versions of
- * `verification/outside-tools.md`. Each test first checks its own
+ * the outside-tools record. Each test first checks its own
  * precondition – the block really differs from the original, or really
  * does not – then the state Erfana shows: `ok` where the tool left the block
  * readable, Damaged otherwise, and gone (the removed-outside note) where a
@@ -81,7 +81,7 @@ interface Expected {
   readonly readOnly?: string
 }
 
-/** The expected state per tool – `verification/outside-tools.md` § Results. */
+/** The expected state per tool. */
 const EXPECTED: Record<string, Expected> = {
   'prettier-prose-always.md': { blocksDiffer: false, states: ['ok attached', 'ok attached'] },
   'git-autocrlf.md': { blocksDiffer: true, states: ['ok attached', 'ok attached'] },

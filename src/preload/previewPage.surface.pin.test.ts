@@ -3,7 +3,7 @@
 /**
  * The page-reachable surface of the preview-page preload, pinned whole
  * (architecture note
- * § 2 NFR-005, § 6 commit 4, § 8 C26).
+ * § 2, § 6 commit 4, § 8 C26).
  *
  * INVARIANT PIN – never updated by the refactor. `surface.test.ts`
  * snapshots the MAIN preload's `window.api`; `previewPage.ipcSurface.test.ts`
@@ -18,7 +18,7 @@
  * - the channels it listens on and sends on,
  * - every field path of every message per channel.
  *
- * The original plan promises "no API, channel or listener is added to the page"
+ * The rule: "no API, channel or listener is added to the page"
  * (§ 2): a change here breaks that promise.
  */
 import { createRequire } from 'node:module'

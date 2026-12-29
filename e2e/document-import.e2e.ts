@@ -12,7 +12,6 @@
  * with OS dialogs).
  *
  * @see Issue #134 - LiteParse frontend UI
- * @see Spec #021 - LiteParse document import
  */
 
 import { expect, _electron as electron } from '@playwright/test'

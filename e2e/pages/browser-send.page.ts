@@ -428,8 +428,8 @@ export class BrowserSendUi {
    * Make the next prompt fail to reach the terminal: main's
    * `terminal:sendPrompt` handler answers `{ outcome: 'failed' }` once, as it
    * does when its paste write fails, and passes every later send through.
-   * Stands in for a terminal that fails after the capture files were written
-   *. Since #530 the paste and Enter are main's own writes, so
+   * Stands in for a terminal that fails after the capture files were written.
+   * Since #530 the paste and Enter are main's own writes, so
    * the `terminal:write` channel never sees a prompt.
    */
   async failNextTerminalPaste(): Promise<void> {

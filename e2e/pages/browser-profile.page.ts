@@ -27,7 +27,7 @@ export const REFUSED_TAB_TITLE = "Browser tab couldn't open"
 /** A capture file name more than 7 days old. */
 export const OLD_CAPTURE_NAME = '20200101-000000Z-0000aaaa.png'
 
-/** The levels under `.erfana/browser` that the requirement guards. */
+/** The levels under `.erfana/browser` that Erfana guards. */
 export type GuardedLevel = 'profile' | 'captures' | '.gitignore'
 
 export class BrowserProfileFolder {

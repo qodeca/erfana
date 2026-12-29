@@ -7,7 +7,6 @@
  * for document import via LiteParse: import, cancel, and extensions.
  *
  * @see Issue #133 - LiteParse IPC handlers, Zod schemas, and preload bridge
- * @see Spec #021 - LiteParse document import
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'

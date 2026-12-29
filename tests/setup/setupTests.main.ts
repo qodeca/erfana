@@ -72,7 +72,7 @@ vi.mock('electron', () => {
 // never in the path of a unit test either. It does NOT leave the gate untested —
 // `src/main/ipc/registry.test.ts` declares its own mock for this module and
 // exercises trusted, untrusted and sub-frame senders against every verb.
-// Since the original plan the per-handler checks – `isTrustedSender`, and the
+// The per-handler checks – `isTrustedSender`, and the
 // preview, Claude status and screenshot gates that now delegate to it – live
 // in this module too, so this stub covers them as well; a suite that asserts
 // their refusals opts out (`vi.unmock`, or a partial mock that keeps the real

@@ -470,8 +470,8 @@ export class BrowserPickUi {
 
   /**
    * Click the "…" bubble of the element selected at `selected` (top-level box, page CSS px) once it is drawn, and
-   * wait for the Select menu it opens. The click that selected is not the first half of a double click with this one
-   *: main's clock is stepped past that window first.
+   * wait for the Select menu it opens. The click that selected is not the first half of a double click with this one:
+   * main's clock is stepped past that window first.
    */
   async openBubble(selected: Box, words = false): Promise<ViewPoint> {
     const at = await this.waitForBubble(selected, words)

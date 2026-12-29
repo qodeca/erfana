@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * the comments rework format additions against the goldens and the frozen v0.23.1 copy
+ * The format additions against the goldens and the frozen v0.23.1 copy
  * (architecture note 001 § 6 commit 11, § 8 C30).
  *
  * HOW THE FROZEN PARSER READS A MARKDOWN FILE. v0.23.1 reads HTML only: it

@@ -201,7 +201,7 @@ describe('commentCopyWords', () => {
       ['read-only', 'index.html is read-only.'],
       ['not-owner', 'index.html is read-only.'],
       ['outside-project', "index.html is not in this project, so you can't comment on it here."],
-      // Changed expectation under the requirement § 4 (was "This part of the page can't hold a comment.").
+      // Changed expectation (was "This part of the page can't hold a comment.").
       ['not-commentable', "You can't add a comment here. Try a nearby section."]
     ]
     for (const [reason, sentence] of MATRIX) expect(HTML_WORDS.reasonText(reason, file), reason).toBe(sentence)
@@ -219,7 +219,7 @@ describe('commentCopyWords', () => {
     }
   })
 
-  // Changed expectation under was "keeps the HTML words exactly as the HTML Preview showed them",
+  // Changed expectation: was "keeps the HTML words exactly as the HTML Preview showed them",
   // with "New comment", "Show on page" and the old empty drawer: the aligned rows read the shared template.
   it('keeps the HTML words the HTML Preview showed, apart from the rows the differences table aligns', () => {
     const target = { tag: 'div', classes: ['note'], line: 7 }

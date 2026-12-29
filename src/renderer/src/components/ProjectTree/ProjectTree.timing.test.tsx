@@ -198,7 +198,7 @@ describe('ProjectTree project switching timing', () => {
   })
 })
 
-describe('AC-007: Manual refresh via keyboard shortcut', () => {
+describe('Manual refresh via keyboard shortcut', () => {
   it('Cmd+Alt+R triggers readDirectory and getStatus directly', async () => {
     const readDirectory = vi.fn(async () => [])
     const getStatus = vi.fn(async () => ({

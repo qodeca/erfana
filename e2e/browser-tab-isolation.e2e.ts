@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
  * Isolation of the built-in browser from Erfana: the IPC gate against a browser-session view at the renderer
- * entry, and the first hostile pages of the requirement – IPC,
+ * entry, and the first hostile pages – IPC,
  * `window.electron`, custom schemes, the renderer entry and the dev-server
  * origin, popup escape. Since commit 12e a user click may open one popup
  * window, so the popup tests check what that window can reach.

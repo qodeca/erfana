@@ -227,7 +227,7 @@ test.describe('built-in browser tab', () => {
 })
 
 /*
- * the requirement user agent. A page and a popup carry the Chromium version in
+ * the user agent. A page and a popup carry the Chromium version in
  * `navigator.userAgent`, `navigator.userAgentData.brands` and the `Sec-CH-UA`
  * header of their own request. A worker carries it in its navigator; it sends
  * `Sec-CH-UA` only where Chromium sends it, which is none (Google Chrome 156

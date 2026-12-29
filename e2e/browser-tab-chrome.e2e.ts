@@ -96,7 +96,7 @@ const externalOpens = (app: ElectronApplication): Promise<string[]> =>
 test.describe('built-in browser tab chrome', () => {
   // These tests check which control has keyboard focus (toBeFocused), which needs Erfana to be the OS's key
   // window: a second e2e app opening a window beside it takes that away (seen once: "inactive").
-  // They also read the second row at the default layout (the requirement's Clear data ▾ is on it only when the panel is
+  // They also read the second row at the default layout (the Clear data ▾ is on it only when the panel is
   // wide enough): an earlier spec in the worker that widened the terminal leaves that width in `localStorage`.
   test.use({ needsOsFocus: true, resetRendererStorage: true })
 

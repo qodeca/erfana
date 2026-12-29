@@ -16,7 +16,7 @@
  *   before it is recorded too, not gated.
  *
  * What it does not time: IPC, the worker's message copy, the renderer's
- * draw and the `performance.mark` points of the e2e test the requirement names –
+ * draw and the `performance.mark` points of the e2e test –
  * the report says so. It runs only with `TIMING_RUN=1` (`npm run test:timing`):
  * it measures, writes `temp/corpus/large-file-timing.md` (git-ignored) and
  * checks the new numbers against the budgets.
@@ -45,7 +45,7 @@ const REPORT = join(ROOT, 'temp', 'corpus', 'large-file-timing.md')
 const SAMPLES = 20
 /** Untimed runs first, so the samples do not time the first compile of the code. */
 const WARM_UP = 2
-/** The requirement's budgets, P50 and P95 both. */
+/** The budgets, P50 and P95 both. */
 const PINS_BUDGET_MS = 500
 const SAVE_BUDGET_MS = 1_000
 const SUMMARY_START = '<!-- timing-summary'

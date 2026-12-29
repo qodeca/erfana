@@ -17,7 +17,7 @@ import { addComment, changeThread, mdOf, parseMd, pickOf, written, type ThreadOp
 const BOM = '\uFEFF'
 const NFD_E = 'e\u0301'
 
-/** The requirement matrix, plus the list of the requirement. */
+/** The matrix, plus the byte-level list. */
 const MATRIX: Record<string, string> = {
   lf: '# Plan\n\nFirst paragraph.\n\n- one\n- two\n',
   crlf: '# Plan\r\n\r\nFirst paragraph.\r\n\r\n- one\r\n- two\r\n',

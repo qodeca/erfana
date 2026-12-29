@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Rule item 9 (architecture note 001 § 8 C20): no new log
+ * No new log
  * line carries comment text, selected words, excerpts, names, e-mails or a
  * path. Two proofs: a scan of every logger call in the `file-comment:*`
  * files, and a run of every operation and refusal with sentinel values that

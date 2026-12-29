@@ -4973,7 +4973,7 @@
       "quote": "`OcrLanguageSelect.tsx` – Dropdown with 31 Tesseract ISO 639-3 languages",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DocumentImport/OcrLanguageSelect.test.tsx:30",
+      "source": "src/renderer/src/components/DocumentImport/OcrLanguageSelect.test.tsx:29",
       "match": "expect(select.options).toHaveLength(31)",
       "note": "Unit test pins 31 OCR language options."
     },
@@ -5429,7 +5429,7 @@
       "quote": "only some dialogs' own tests check it (`CameraDialog.test.tsx:823`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Dialog/CameraDialog.test.tsx:757",
+      "source": "src/renderer/src/components/Dialog/CameraDialog.test.tsx:756",
       "match": "it('should have aria-labelledby attribute'"
     },
     {
@@ -6259,7 +6259,7 @@
       "quote": "language selection (31 languages)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/DocumentImport/OcrLanguageSelect.test.tsx:30",
+      "source": "src/renderer/src/components/DocumentImport/OcrLanguageSelect.test.tsx:29",
       "match": "expect(select.options).toHaveLength(31)",
       "note": "Unit test pins the 31 OCR languages offered in the import dialog."
     },
@@ -13773,7 +13773,7 @@
       "quote": "`OPENAI_API_KEY` (from `.env`, see `.env.example`) is the only credential any suite needs.",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/audio-transcription.e2e.ts:65",
+      "source": "e2e/audio-transcription.e2e.ts:64",
       "match": "const OPENAI_API_KEY = process.env.OPENAI_API_KEY"
     },
     {
@@ -21296,7 +21296,7 @@
       "quote": "now checks the printed line (`terminal.waitForOutputLine(window, 'E2E Terminal Test')`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/third-party-components.e2e.ts:163",
+      "source": "e2e/third-party-components.e2e.ts:162",
       "match": "await terminal.waitForOutputLine(window, 'E2E Terminal Test')",
       "note": "The 'still latent' claim was stale: the test now asserts the output line"
     },
@@ -24132,7 +24132,7 @@
       "quote": "| `e2e/third-party-components.e2e.ts:41` (`Monaco editor:",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/third-party-components.e2e.ts:44",
+      "source": "e2e/third-party-components.e2e.ts:43",
       "match": "test('Monaco editor: Set content via keyboard and verify in preview'",
       "note": "said :40"
     },
@@ -24143,7 +24143,7 @@
       "quote": "and `e2e/third-party-components.e2e.ts:121`",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/third-party-components.e2e.ts:125",
+      "source": "e2e/third-party-components.e2e.ts:124",
       "match": "test('xterm.js terminal: Type command and verify output'",
       "note": "said :120"
     },
@@ -46296,7 +46296,7 @@
       "quote": ")`, `submitName()`, `validationError()`). The c",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/pages/dialog.page.ts:139",
+      "source": "e2e/pages/dialog.page.ts:147",
       "match": "validationError(): Locator {"
     },
     {

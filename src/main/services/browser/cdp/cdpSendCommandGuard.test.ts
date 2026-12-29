@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Rule bullet 2 and solution design § 5: the DevTools-protocol methods
+ * The DevTools-protocol methods
  * Erfana sends come from a fixed allow-list in code. That holds only if no
  * code path reaches `webContents.debugger.sendCommand` except through
  * `BrowserCdpSession.send`. This test reads every main-process source file

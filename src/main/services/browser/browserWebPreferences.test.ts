@@ -12,7 +12,7 @@ import {
 
 const SESSION = { name: 'browser' } as unknown as Session
 
-/** The requirement list and the S-3 additions, written out again on purpose. */
+/** The list, written out again on purpose. */
 const EXPECTED = {
   sandbox: true,
   contextIsolation: true,

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The browser profile per project, across project switches and restarts
- *.
+ * The browser profile per project, across project switches and restarts.
+ *
  *
  * Each spec launches the app itself so it can restart it on the same user
  * data, sandbox home and project folders. The staging site is used over

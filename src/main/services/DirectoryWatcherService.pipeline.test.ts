@@ -390,7 +390,7 @@ describe('DirectoryWatcherService pipeline integration', () => {
   })
 
   // -------------------------------------------------------------------------
-  // Pause guard – supports AC-010 proof at main process level
+  // Pause guard – supports the pause proof at main process level
   // -------------------------------------------------------------------------
   describe('Pause guard drops events during internal operations', () => {
     it('drops events when PauseController is paused', () => {
@@ -563,7 +563,7 @@ describe('DirectoryWatcherService pipeline integration', () => {
   // platform-dependent ceiling (6 s on Windows, 2 s on POSIX) because the
   // real pipeline includes chokidar + Defender + UI reconciliation + IPC.
   // This integration test isolates the main-process portion under fake
-  // timers so the NFR-001 regression signal is preserved even when the
+  // timers so the 500 ms regression signal is preserved even when the
   // e2e test's wider ceiling masks incremental slowdowns.
   // -------------------------------------------------------------------------
   describe('Main-process pipeline latency budget', () => {

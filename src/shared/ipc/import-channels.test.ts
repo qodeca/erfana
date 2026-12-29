@@ -6,7 +6,6 @@
  * Tests for IMPORT_CHANNELS constants and ImportChannel type.
  *
  * @see Issue #133 - LiteParse IPC handlers, Zod schemas, and preload bridge
- * @see Spec #021 - LiteParse document import
  */
 import { describe, it, expect } from 'vitest'
 import { IMPORT_CHANNELS, type ImportChannel } from './import-channels'

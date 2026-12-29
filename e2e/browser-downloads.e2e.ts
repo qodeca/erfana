@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Downloads ask first: the parts of the requirement an e2e
+ * Downloads ask first: the parts an e2e
  * build can show.
  *
  * Downloads start from `apps/static/downloads.html` (a link pressed through
@@ -11,7 +11,7 @@
  * them (`browser-tab:notice`); the several-files question is answered in the
  * browser panel's strip, as a user answers it.
  *
- * Every part of the requirement is shown here: the executable-type warning is
+ * Every part is shown here: the executable-type warning is
  * read from the stubbed save dialog's options, and the notices are read both
  * as main sends them and as the toasts the window draws. One part is
  * platform-bound: the AC drives the unwritable folder through a test hook,

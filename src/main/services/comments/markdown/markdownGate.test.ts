@@ -42,7 +42,7 @@ const LOCK = join(GATE_DIR, 'gate.lock.json')
 const PROMPT_FILE = join(GATE_DIR, 'prompt.txt')
 const REPORT = join(GATE_DIR, 'claude-code-gate.md')
 
-/** The eleven sample kinds the requirement names. */
+/** The eleven sample kinds. */
 const REQUIRED_COVERS = [
   'paragraph',
   'heading',

@@ -22,7 +22,6 @@
  * hook never logs — that assertion lives in the service's own test. Cut deletes
  * ONLY after a successful clipboard write (write-guards-delete).
  *
- * @see Spec #002 - Editor context menu with AI prompts
  * @see docs/designs/clipboard/issue-203-clipboard-service.md §10
  */
 

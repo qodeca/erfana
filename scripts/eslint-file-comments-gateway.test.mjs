@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 /**
- * Rule item 10, proven to fire: only
+ * Proven to fire: only
  * `src/renderer/src/services/comments/fileCommentGateway.ts` may touch
  * `window.api.fileComments`.
  *

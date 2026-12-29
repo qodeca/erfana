@@ -25,7 +25,7 @@ export class ProjectTreePage {
     await waitForTestId(this.page, TEST_IDS.PROJECT_TREE)
   }
 
-  // TODO(spec-018): Extract to SettingsPage or AppPage when scope grows
+  // TODO: Extract to SettingsPage or AppPage when scope grows
   /**
    * Open Settings from the activity bar and wait for its opening focus: the overlay moves focus to its close button
    * a moment after it shows (`SettingsOverlay`, `FOCUS_DELAY_MS`). A test that moved focus before that saw it taken

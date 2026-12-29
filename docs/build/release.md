@@ -91,7 +91,7 @@ Before any signing job starts, `prepare` checks the engine. It downloads the eng
   1. The workflow `E2E (Linux, xvfb)`.
   2. `node scripts/release-supply-chain.mjs --engine own --dry-run`.
   3. A dry run of `release.yml`.
-  4. A full `npm run test:e2e` on macOS and one on Windows, each started by hand, because check 1 runs only on Linux. The touch test in `e2e/browser-webview-defects.e2e.ts` must be among the tests that ran on Windows. On Windows, a failed test that is in `docs/testing/flake-ledger.md` counts when it then passes 3 times in a row alone. Only the owner accepts any other failure, by name and for this build. The results name every skipped test.
+  4. A full `npm run test:e2e` on macOS and one on Windows, each in a virtual machine and started by hand, because check 1 runs only on Linux. The touch test in `e2e/browser-webview-defects.e2e.ts` must be among the tests that ran on Windows. On Windows, a failed test that is in `docs/testing/flake-ledger.md` counts when it then passes 3 times in a row alone. Only the owner accepts any other failure, by name and for this build. The results name every skipped test.
 - **The engine must be built on a stable or beta Electron**, not on an alpha or nightly.
 - **The engine must be built from a commit on the `main` branch** of `erfana-engine`.
 

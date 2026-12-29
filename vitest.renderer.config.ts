@@ -189,7 +189,7 @@ export default defineConfig({
         'src/renderer/src/stores/useBrowserPickStore.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 100/100/100/100
         'src/renderer/src/stores/useBrowserStillStore.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
-        // Built-in browser commit 20 (
+        // Built-in browser, ways in and out:
         // terminal links, the paste and drop guard, opening a
         // tab at an address or file, the width preset menu and Forget's
         // dialog. Pinned ~2 points under the value measured when they landed

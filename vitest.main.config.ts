@@ -716,7 +716,7 @@ export default defineConfig({
         'src/main/services/preview/PreviewRequestKindLedger.ts': { lines: 98, functions: 98, branches: 98, statements: 98 },
         // measured 93.9/100/94.73/93.9
         'src/main/services/preview/previewPathResolve.ts': { lines: 91, functions: 98, branches: 92, statements: 91 },
-        // Built-in browser commit 20 (
+        // Built-in browser, ways in and out:
         // page-clipboard marks, the load-failure log, the pick's
         // text and source, and the post-send flash. Pinned ~2 points under the
         // value measured when they landed (2026-11-03), never above 98.
