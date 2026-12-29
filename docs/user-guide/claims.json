@@ -5662,7 +5662,7 @@
       "quote": "Tags follow the pattern `whisper-build-<upstream_label>-erfana<N>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:590",
+      "source": ".github/workflows/whisper-binaries.yml:605",
       "match": "TAG=\"whisper-build-${{ inputs.upstream_label }}-erfana${{ inputs.erfana_revision }}\""
     },
     {
@@ -5672,18 +5672,18 @@
       "quote": "are **always** marked pre-release",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:635",
+      "source": ".github/workflows/whisper-binaries.yml:650",
       "match": "--prerelease"
     },
     {
       "id": "docs-adrs-0001-self-host-whisper-binaries/06",
       "audience": "developer",
       "doc": "docs/adrs/0001-self-host-whisper-binaries.md",
-      "quote": "runners this workflow uses (macos-14, windows-latest, ubuntu-latest)",
+      "quote": "runners this workflow uses (macos-15, windows-latest, ubuntu-latest)",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/whisper-binaries.yml:106",
-      "match": "runs-on: macos-14"
+      "match": "runs-on: macos-15"
     },
     {
       "id": "docs-adrs-0001-self-host-whisper-binaries/07",
@@ -5702,7 +5702,7 @@
       "quote": "`.github/workflows/whisper-binaries.yml` – the workflow that builds and publishes the binaries",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:447",
+      "source": ".github/workflows/whisper-binaries.yml:462",
       "match": "  publish-release:",
       "note": "Said \"the 4-job workflow\" (a job count no single line pins, and an em dash); reworded to the workflow's role."
     },
@@ -5798,7 +5798,7 @@
       "quote": "primary key lives as a GitHub Actions secret in the `production-signing` environment",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:460",
+      "source": ".github/workflows/whisper-binaries.yml:475",
       "match": "environment: production-signing"
     },
     {
@@ -12916,7 +12916,7 @@
       "quote": "the workflow decodes it with `base64 -d`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:537",
+      "source": ".github/workflows/whisper-binaries.yml:552",
       "match": "base64 -d >\"$KEYFILE\""
     },
     {
@@ -12926,7 +12926,7 @@
       "quote": "`skip_notarization` — debug only; the publish job refuses to create the release if this is true.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:462",
+      "source": ".github/workflows/whisper-binaries.yml:477",
       "match": "- name: Refuse non-prerelease on skip_notarization"
     },
     {
@@ -12936,7 +12936,7 @@
       "quote": "`build-macos` configures with `-DBUILD_SHARED_LIBS=OFF`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:144",
+      "source": ".github/workflows/whisper-binaries.yml:150",
       "match": "-DBUILD_SHARED_LIBS=OFF"
     },
     {
@@ -12946,7 +12946,7 @@
       "quote": "It also sets `-DGGML_OPENMP=OFF`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:145",
+      "source": ".github/workflows/whisper-binaries.yml:151",
       "match": "-DGGML_OPENMP=OFF"
     },
     {
@@ -12956,7 +12956,7 @@
       "quote": "**\"Verify whisper-cli links system libraries only\"** runs after staging",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:203",
+      "source": ".github/workflows/whisper-binaries.yml:209",
       "match": "- name: Verify whisper-cli links system libraries only"
     },
     {
@@ -12966,7 +12966,7 @@
       "quote": "`build-windows` runs `cmake -A x64` with **no `-G` generator**",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:346",
+      "source": ".github/workflows/whisper-binaries.yml:361",
       "match": "cmake -A x64 `"
     },
     {
@@ -12976,7 +12976,7 @@
       "quote": "`whisper-whisper` → `whisper-cli` → `main`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:163",
+      "source": ".github/workflows/whisper-binaries.yml:169",
       "match": "for candidate in whisper-whisper whisper-cli main; do"
     },
     {
@@ -12997,7 +12997,7 @@
       "quote": "it looks for `signtool.exe` in the newest Windows 10 SDK `bin` folder",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:69",
+      "source": ".github/workflows/whisper-binaries-canary.yml:70",
       "match": "signtool is not on PATH on GitHub runners"
     },
     {
@@ -13007,7 +13007,7 @@
       "quote": "creates (or comments on) a GitHub issue",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:113",
+      "source": ".github/workflows/whisper-binaries-canary.yml:114",
       "match": "--label canary"
     },
     {
@@ -13077,7 +13077,7 @@
       "quote": "Use `7z a -tzip -mx=9 ...` as currently.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:415",
+      "source": ".github/workflows/whisper-binaries.yml:430",
       "match": "& 7z a -tzip -mx=9 $pkg"
     },
     {
@@ -13087,7 +13087,7 @@
       "quote": "the workflow's round-trip step still checks the zip with `extract-zip@2.0.1`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:427",
+      "source": ".github/workflows/whisper-binaries.yml:442",
       "match": "npm install --silent extract-zip@2.0.1"
     },
     {
@@ -15239,7 +15239,7 @@
       "quote": "| `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:113",
+      "source": ".github/workflows/whisper-binaries-canary.yml:114",
       "match": "--label canary"
     },
     {
@@ -23285,11 +23285,11 @@
       "id": "docs-windows-implementation-plan/11",
       "audience": "developer",
       "doc": "docs/windows/implementation-plan.md",
-      "quote": "`build-macos` on macos-14",
+      "quote": "`build-macos` on macos-15",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/whisper-binaries.yml:106",
-      "match": "runs-on: macos-14"
+      "match": "runs-on: macos-15"
     },
     {
       "id": "docs-windows-implementation-plan/12",
@@ -24138,7 +24138,7 @@
       "quote": "notarytool history probe succeeded.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:54",
+      "source": ".github/workflows/whisper-binaries-canary.yml:55",
       "match": "notarytool history probe succeeded."
     },
     {
@@ -24148,7 +24148,7 @@
       "quote": "update `APPLE_APP_SPECIFIC_PASSWORD` secret in `production-signing` environment",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:38",
+      "source": ".github/workflows/whisper-binaries-canary.yml:39",
       "match": "APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}"
     },
     {
@@ -24158,7 +24158,7 @@
       "quote": "**`signtool.exe not found`** → Windows runner image regressed",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:74",
+      "source": ".github/workflows/whisper-binaries-canary.yml:75",
       "match": "signtool.exe not found under"
     },
     {
@@ -24168,7 +24168,7 @@
       "quote": "titled `[canary] whisper-binaries credential health failure <date>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:93",
+      "source": ".github/workflows/whisper-binaries-canary.yml:94",
       "match": "[canary] whisper-binaries credential health failure"
     },
     {
@@ -46193,7 +46193,7 @@
       "quote": "**Always marked pre-release** so they never become the GitHub \"Latest\" release.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:635",
+      "source": ".github/workflows/whisper-binaries.yml:650",
       "match": "--prerelease \\"
     },
     {
@@ -46223,7 +46223,7 @@
       "quote": "- `artifacts.macosUniversal.{filename, sha256, size}`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:498",
+      "source": ".github/workflows/whisper-binaries.yml:513",
       "match": "\"macosUniversal\": {"
     },
     {
@@ -46233,7 +46233,7 @@
       "quote": "- `artifacts.win64.{filename, sha256, size}`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:503",
+      "source": ".github/workflows/whisper-binaries.yml:518",
       "match": "\"win64\": {"
     },
     {
@@ -46253,7 +46253,7 @@
       "quote": "- `MIN_REVISION_INDEX` → bump to match `manifest.revisionIndex`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:488",
+      "source": ".github/workflows/whisper-binaries.yml:503",
       "match": "\"revisionIndex\": ${{ inputs.erfana_revision }},"
     },
     {
@@ -48433,7 +48433,7 @@
       "quote": "its package holds only `whisper.exe` and the DLLs that whisper.cpp builds",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:377",
+      "source": ".github/workflows/whisper-binaries.yml:392",
       "match": "Get-ChildItem build\\bin\\Release -Filter *.dll | Copy-Item -Destination staging\\",
       "note": "Reworded for #398 to what the build proves: the Windows engine package stages only whisper.exe and the DLLs whisper.cpp builds, so no VC++ runtime is bundled. That the runtime is needed is now stated as a cause reported in #398, not as a code fact."
     },
@@ -53378,7 +53378,7 @@
       "quote": "The environment carries a required-reviewer protection rule, set in repo settings rather than in the workflow",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:457",
+      "source": ".github/workflows/whisper-binaries.yml:472",
       "match": "Required-reviewer gate lives on the Environment configuration in repo",
       "note": "Dropped the reviewer name and prevent_self_review value (GitHub settings, not in the repo); the page keeps the gh verify call that shows them"
     },
@@ -53445,7 +53445,7 @@
       "quote": "Each release body carries a \"Do not delete\" retention note, but it does not list which Erfana versions pin the release",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:628",
+      "source": ".github/workflows/whisper-binaries.yml:643",
       "match": "**Do not delete** this release if any shipped Erfana app version pins it.",
       "note": "Doc said each release body lists the pinning Erfana versions; the generated notes (and the live whisper-build-v1.8.4-erfana2 body) carry only the do-not-delete note"
     },
@@ -53507,7 +53507,7 @@
       "quote": "Approval is what lets the jobs that read the signing / notarization / manifest secrets start.",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:460",
+      "source": ".github/workflows/whisper-binaries.yml:475",
       "match": "environment: production-signing",
       "note": "read with gh on 2026-10-29: repo secrets are not attached by approval; was 'Approval is what attaches the ... secrets'. Proof in repo: publish-release, which reads the manifest key (line 524), declares the environment"
     },
@@ -53551,7 +53551,7 @@
       "quote": "The CI workflow does NOT have a signtool step",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries.yml:318",
+      "source": ".github/workflows/whisper-binaries.yml:333",
       "match": "build-windows:",
       "note": "Checked by grep: the only signtool mention in whisper-binaries.yml is a comment at line 50; no step runs it"
     },

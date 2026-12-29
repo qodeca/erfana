@@ -267,7 +267,7 @@ All four sub-issues + umbrella closed 2026-04-21. Phase 2 **shipped in v0.9.3** 
 **Option A — self-host signed binaries via dedicated CI workflow.** Rejected Option B (pin ggml-org releases) because of the macOS gap. All Phase 4 work lives across two commit streams:
 
 **Branch A (`chore/whisper-binaries-ci`)** — CI infrastructure:
-- `.github/workflows/whisper-binaries.yml` — 4-job workflow (`validate-inputs` on ubuntu-latest, `build-macos` on macos-14, `build-windows` on windows-latest, `publish-release` on ubuntu-latest) gated on the `production-signing` GitHub Environment.
+- `.github/workflows/whisper-binaries.yml` — 4-job workflow (`validate-inputs` on ubuntu-latest, `build-macos` on macos-15, `build-windows` on windows-latest, `publish-release` on ubuntu-latest) gated on the `production-signing` GitHub Environment.
 - `docs/build/whisper-binaries.md` — ops runbook with diff-review checklist + cert-revocation procedures.
 - First release published as pre-release tag `whisper-build-v1.8.4-erfana1` with minisign-signed `manifest.json`, SHAs recorded in `docs/windows/phase4-binary-spec.md`.
 

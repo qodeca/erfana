@@ -103,7 +103,7 @@ jobs:
   build-macos:
     name: macOS universal build
     needs: [validate-inputs]
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 45
     # Fork exfiltration guard — defense-in-depth alongside the
     # production-signing environment gate.
@@ -112,6 +112,8 @@ jobs:
     # APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID, which are scoped to this
     # environment (not repo-wide).
     environment: production-signing
+    env:
+      MACOS_MIN_VERSION: "14.0"
     steps:
       - name: Checkout whisper.cpp
         # actions/checkout v7.0.1 — keep aligned with release.yml + checks.yml
@@ -122,8 +124,8 @@ jobs:
           persist-credentials: false
 
       - name: Pin Xcode version
-        # macos-14 runner currently ships 16.2 as latest; 16.3 is not
-        # available as of 2026-04-22. Bump when the runner image updates.
+        # The Xcode that built the shipped binaries. macos-15 has it too, but
+        # not as its default (16.4, 2026-12-29).
         # maxim-lobanov/setup-xcode v1 (resolved 2026-04-25 to commit
         # 1242409711ff5721add51979e9e11e23ebb7e5a4). Third-party action;
         # SHA-pin is a hard requirement for any step in the signing path.
@@ -136,11 +138,15 @@ jobs:
         # whisper-cli. The tarball ships whisper-cli alone, so a shared build
         # cannot start on a user's Mac. Do not add GGML_STATIC: on Apple it
         # passes `-static` to the linker, which macOS does not support.
+        # CMAKE_OSX_DEPLOYMENT_TARGET is the oldest macOS the binary starts on.
+        # Unset, it is the runner's own version, so a newer runner image would
+        # shut out users of older Macs.
         # GGML_OPENMP=OFF matches upstream build-xcframework.sh (no libomp dependency).
         run: >
           cmake -B build
           -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOS_MIN_VERSION"
           -DBUILD_SHARED_LIBS=OFF
           -DGGML_OPENMP=OFF
           -DGGML_NATIVE=OFF
@@ -228,6 +234,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify the oldest macOS whisper-cli starts on
+        run: |
+          set -euo pipefail
+          for arch in arm64 x86_64; do
+            minos=$(vtool -arch "$arch" -show-build staging/whisper-cli | awk '$1 == "minos" { print $2 }')
+            echo "$arch: macOS ${minos:-unknown}"
+            [ "$minos" = "$MACOS_MIN_VERSION" ] || { echo "::error::the $arch slice needs macOS ${minos:-unknown}, expected $MACOS_MIN_VERSION"; exit 1; }
+          done
+
       - name: Configure signing keychain
         # apple-actions/import-codesign-certs v7.1.0 (PR #226). This action
         # consumes MAC_CERT_P12_BASE64 directly — SHA-pin is mandatory; a
@@ -291,7 +306,7 @@ jobs:
       - name: Package reproducibly
         run: |
           set -euo pipefail
-          # GNU tar flags for reproducibility; macOS bsdtar on macos-14 supports --options
+          # GNU tar flags for reproducibility; macOS bsdtar on the runner supports --options
           # but we install GNU tar to keep flags consistent with what the Erfana
           # client expects. Reproducibility is best-effort; see ops runbook.
           brew install gnu-tar

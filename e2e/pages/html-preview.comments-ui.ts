@@ -852,7 +852,10 @@ export async function pressInPage(
  * 24 px box, placed as §10.5 says – see {@link pinBoxOf}) that shows the pin's
  * fill colour in the view's capture, 0–1. Only the body is read: the selected
  * outline (on the element's edge) and the hover label (1 px accent border)
- * never fill more than a sliver of it, and a pin fills most of it. `null` when
+ * never fill more than a sliver of it, and a pin fills most of it. Select
+ * mode's "…" bubble stands at the same corner and has the pin's fill while the
+ * pointer is on it (0.86 hovered, 0 at rest): call {@link pointerOut} first, as
+ * {@link expectPin} does. `null` when
  * the capture is empty (an undrawn view) – the caller polls.
  */
 export async function pinCoverage(app: ElectronApplication, box: ElementBox, target: PreviewTarget = {}): Promise<number | null> {
