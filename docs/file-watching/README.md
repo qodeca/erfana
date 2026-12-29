@@ -204,7 +204,7 @@ follows the detector's verdict lives in `watcher/atomicRearm.ts`; the re-arm its
 | Path no longer resolves inside the project | `ended` (`outside-project`), then drop |
 | `chokidar.watch()` throws on the replacement | `ended` (`watcher-error`), then drop |
 | The watch is stopped, replaced or the service disposed while a check waits on the disk (on Windows the check can wait 250 ms for a second look) | Nothing. The detector keeps each pending check until its verdict is delivered, so `cancelPending`, `stopAll` and `dispose` also stop one already running, and the re-arm re-checks that its entry is still the watched one. A late verdict never reaches, re-arms or drops a newer watch on the same path (#252) |
-| Path vanishes between the existence check and `chokidar.watch()` | `deleted` + drop, so no zombie entry holds a watch slot |
+| File missing at the re-arm, or just after it | One more unlink: it gets the 100 ms window again (#701). Still gone after it: `deleted` + drop, so no zombie entry holds a watch slot |
 
 Three design points that are easy to undo by accident:
 

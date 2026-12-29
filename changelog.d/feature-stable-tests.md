@@ -5,3 +5,4 @@
 - **A selected element in the browser tab gets its "…" button also when the page is slow to say where the element is.** Before, the page was paused too early and the button did not come. ([#720](https://github.com/qodeca/erfana/issues/720))
 - **Erfana leaves the page size alone while DevTools is open.** A late answer from the page could still send Erfana's phone or tablet values again. ([#710](https://github.com/qodeca/erfana/issues/710))
 - **The pin of a saved comment shows a little sooner in the HTML preview.** The page reloads as soon as the comment is saved, not when the file watcher reports it. ([#683](https://github.com/qodeca/erfana/issues/683))
+- **An open file is followed on when a program deletes and writes it several times in a row**, as a branch switch can do. Before, a file that was missing at the wrong moment counted as deleted at once. ([#701](https://github.com/qodeca/erfana/issues/701))

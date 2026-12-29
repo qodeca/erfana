@@ -111,6 +111,7 @@ function makeDeps(): Deps {
         createWatcher: () => createWatcher()
       }),
     discardWatch: vi.fn(),
+    lookAgain: vi.fn(),
     notifyDeleted: vi.fn(),
     notifyWatchDead: vi.fn(),
     emitChange: vi.fn(),
