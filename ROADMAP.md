@@ -2,11 +2,11 @@
 
 *Roadmap for active drafts. Shipped specs (021 LiteParse v0.9.0, 022 git-status offloading v0.9.0, 009 media import v0.8.0) are removed once archived; see `specs/registry.json` for lifecycle.*
 
-As of v0.24.1:
+As of v0.30.0-beta.1:
 
 - **Drafts, not shipped:** 004–008 (graph engine), 013 (multi-CLI tool prompts) and 020 (Google Drive links).
 - **Approved, not built:** 026 (open preview limits for agent output). It replaces the preview rules of #254.
-- **Built on `develop`, in no release yet:** 025 (built-in browser).
+- **Shipped in the beta v0.30.0-beta.1, not yet archived:** 025 (built-in browser).
 - **Work in another repository:** 027 (what is left on Erfana's own engine) is done in `qodeca/erfana-engine` and starts only when the owner says so ([engine notes](docs/engine/README.md)).
 - **Shipped in v0.24.0, not yet archived:** 023 (README video) and 024 (unified comments).
 
