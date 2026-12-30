@@ -195,10 +195,17 @@ jobs:
     with:
       tag: ${{ needs.prepare.outputs.tag }}
       is-dry-run: ${{ needs.prepare.outputs.is_dry_run == 'true' }}
-    # No `secrets:` here: the called workflow's `build` job names the
-    # `production-signing` environment and reads the signing secrets from it
-    # (operating model M0, finding G1). This caller has no environment, so
-    # anything it passed would be empty once the secrets left repository level.
+    # The signing secrets are still at repository level, and a called workflow
+    # sees those only when the caller passes them (dry run 52803000521 got empty
+    # values). Named one by one, so this leg sees no secret of the other. Once
+    # the owner moves them into the `production-signing` environment (operating
+    # model M0, finding G1), the called job reads them there; then drop this block.
+    secrets:
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+      MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
     permissions:
       contents: write
 
@@ -210,10 +217,19 @@ jobs:
     with:
       tag: ${{ needs.prepare.outputs.tag }}
       is-dry-run: ${{ needs.prepare.outputs.is_dry_run == 'true' }}
-    # No `secrets:` here: the called workflow's `build` job names the
-    # `production-signing` environment and reads the signing secrets from it
-    # (operating model M0, finding G1). This caller has no environment, so
-    # anything it passed would be empty once the secrets left repository level.
+    # The signing secrets are still at repository level, and a called workflow
+    # sees those only when the caller passes them (dry run 52803000521 got empty
+    # values). Named one by one, so this leg sees no secret of the other. Once
+    # the owner moves them into the `production-signing` environment (operating
+    # model M0, finding G1), the called job reads them there; then drop this block.
+    secrets:
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_CERTIFICATE_BASE64: ${{ secrets.AZURE_CLIENT_CERTIFICATE_BASE64 }}
+      AZURE_CLIENT_CERTIFICATE_PASSWORD: ${{ secrets.AZURE_CLIENT_CERTIFICATE_PASSWORD }}
+      AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+      AZURE_SIGNING_ACCOUNT_NAME: ${{ secrets.AZURE_SIGNING_ACCOUNT_NAME }}
+      AZURE_CERT_PROFILE_NAME: ${{ secrets.AZURE_CERT_PROFILE_NAME }}
     # id-token: write was previously declared here for an OIDC-federated
     # azure/login attempt. electron-builder 26 WindowsSignAzureManager does
     # not yet support AZURE_FEDERATED_TOKEN_FILE so we use cert-auth
