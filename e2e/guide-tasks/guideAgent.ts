@@ -84,11 +84,11 @@ function qwenCode(): GuideAgent {
 
 /**
  * Why the agent tasks cannot run here, or null when they must run. Only a
- * machine without Qwen Code skips: an agent somebody chose with a variable, or
- * an installed Qwen Code without its setup, still fails in {@link guideAgent}.
+ * machine without Qwen Code skips: with any ERFANA_GUIDE_* variable set, also a
+ * mistyped one, or with Qwen Code but not its setup, {@link guideAgent} fails.
  */
 export function skipReason(): string | null {
-  const chosen = process.env.ERFANA_GUIDE_AGENT === 'claude' || process.env.ERFANA_GUIDE_QWEN_BIN !== undefined
+  const chosen = Object.keys(process.env).some((name) => name.startsWith('ERFANA_GUIDE_'))
   return chosen || fs.existsSync(DEFAULT_QWEN_BIN) ? null : `Qwen Code is not at ${DEFAULT_QWEN_BIN} – set ERFANA_GUIDE_QWEN_BIN if it is somewhere else`
 }
 
