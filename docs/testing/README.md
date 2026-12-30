@@ -96,7 +96,7 @@ npm run test:e2e:visual            # Visual regression tests (visual project) �
 npm run test:e2e:update-screenshots  # Update visual baselines (on a Mac: e2e-testing.md § Replacing macOS baselines from the VM)
 ```
 
-**E2E test files** (a selection of the 176 specs in `e2e/`, counted 2026-12-26 – a longer list is in [e2e-testing.md § Test files](./e2e-testing.md#test-files)):
+**E2E test files** (a selection of the 177 specs in `e2e/`, counted 2026-12-29 – a longer list is in [e2e-testing.md § Test files](./e2e-testing.md#test-files)):
 - `html-preview-corpus.e2e.ts` - HTML-preview corpus acceptance (#74): the fixture corpus renders, the native view is sized on open, and the process-isolation floor holds
 - `html-preview-links.e2e.ts` - in-page links and independent previews (sd-074b): a new tab per target and reuse on a second click, a `javascript:` link opens no tab, a link out of the project refused, `#anchor` scrolls; plus the external-link case, where an `https:` link asks first and the cancelled outcome is read back from the main log
 - `html-preview-perf.e2e.ts` - the save-to-visible-change gate (sd-074b AC24), asserting the P95 against its budget

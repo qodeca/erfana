@@ -30,7 +30,9 @@ test('edit a Markdown file and see the preview', async ({
 
   await test.step('1. Select Open as source on the toolbar', async () => {
     await window.getByRole('button', { name: 'Open as source' }).click()
-    await expect(window.getByRole('textbox', { name: /editor/i }).first()).toBeVisible()
+    await expect(window.getByRole('region', { name: 'Source code' })).toBeVisible()
+    // Monaco's own text box has no size, so it is never "visible".
+    await expect(window.getByRole('textbox', { name: /editor/i }).first()).toBeAttached({ timeout: 15_000 })
   })
 
   await test.step('Edit the document: type a new line in the editor', async () => {

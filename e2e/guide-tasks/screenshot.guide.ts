@@ -13,6 +13,7 @@
  */
 
 import * as fs from 'fs'
+import type { Locator } from '@playwright/test'
 import { test, expect } from '../fixtures'
 import { TerminalPage } from '../pages/terminal.page'
 
@@ -23,7 +24,7 @@ test.use({
 /** Quoted absolute image path pasted at the prompt, or null. */
 function findPastedPath(screen: string, ext: RegExp): string | null {
   const flat = screen.replace(/\n/g, '')
-  const re = new RegExp(`['"](/[^'"]+\\.(?:${ext.source}))['"]`, 'i')
+  const re = new RegExp(`['"]((?:/|[A-Za-z]:[\\\\/])[^'"]+\\.(?:${ext.source}))['"]`, 'i')
   const m = flat.match(re)
   return m ? m[1] : null
 }
@@ -31,6 +32,7 @@ function findPastedPath(screen: string, ext: RegExp): string | null {
 test('send a screenshot or photo to the agent', async ({ windowWithTestProject: window }) => {
   test.setTimeout(120_000)
   const terminal = new TerminalPage(window)
+  const byTooltip = (label: string): Locator => window.locator(`button[data-tip="${label}"]`)
 
   // Before you start: "open the terminal – the capture buttons appear only
   // while a terminal is running." (Terminal reference: a terminal opens when a
@@ -39,13 +41,13 @@ test('send a screenshot or photo to the agent', async ({ windowWithTestProject: 
   let screenshotPath: string | null = null
   const readScreen = async (): Promise<string> => (await terminal.readScreen()).lines.join('\n')
 
-  // The page names the buttons by their tooltips (title attributes).
+  // The page names the buttons by their tooltips (the app tooltip, `data-tip`).
   // Step 1: "Select **Capture screen**, **Capture window** or **Capture area**
   // in the terminal header."
-  const captureScreen = window.getByTitle('Capture screen', { exact: true })
+  const captureScreen = byTooltip('Capture screen')
   await expect(captureScreen).toBeVisible()
-  await expect(window.getByTitle('Capture window', { exact: true })).toBeVisible()
-  await expect(window.getByTitle('Capture area', { exact: true })).toBeVisible()
+  await expect(byTooltip('Capture window')).toBeVisible()
+  await expect(byTooltip('Capture area')).toBeVisible()
   await captureScreen.click()
 
   // Step 2: "Choose what to capture. If more than one display is connected,
@@ -94,7 +96,7 @@ test('send a screenshot or photo to the agent', async ({ windowWithTestProject: 
 
   // Step 4: "Select **Capture photo**, then select **Capture** in the dialog to
   // take a JPEG photo."
-  await window.getByTitle('Capture photo', { exact: true }).click()
+  await byTooltip('Capture photo').click()
   const dialog = window.getByRole('dialog')
   await expect(dialog).toBeVisible()
   // "**Mirror preview (saved photo is never mirrored)** is remembered per

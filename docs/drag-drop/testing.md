@@ -21,7 +21,7 @@ moved on.
 | `src/main/services/FileService.copyItem.limit.test.ts` | 2 | `MAX_COPY_ATTEMPTS` overflow guard |
 | `src/renderer/src/hooks/useDragDropTree.test.ts` | 46 | `flattenTree` (incl. invariant guard and at-scale behaviour, #60), `buildTree`, `isDescendant`, `getProjection` (with and without the optional node index), the node index itself, flatten timing instrumentation, `canMoveItem` |
 | `src/renderer/src/stores/useClipboardStore.test.ts` | 21 | `cut`, `copy`, `paste` (incl. the `replaceExisting` parameter), `clear`, `hasClipboard`, `getOperation` |
-| `src/renderer/src/components/ProjectTree/ProjectTree.lookup.test.tsx` | 15 | Node lookup used by the tree's drag targets |
+| `src/renderer/src/components/ProjectTree/ProjectTree.lookup.test.tsx` | 19 | Node lookup used by the tree's drag targets |
 
 The overflow guard lives in its own file because its mocks hoist to module
 scope; see the test-file split policy in

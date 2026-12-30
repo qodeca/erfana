@@ -31,6 +31,20 @@ function lineCount(rel: string): number {
   return text.endsWith('\n') ? lines - 1 : lines
 }
 
+/**
+ * The number a documentation page states: group 1 of `pattern`, without thousands separators. Read from the page
+ * and not repeated here, so that a corrected page never leaves an old number in this file.
+ */
+function stated(doc: string, pattern: RegExp): number {
+  const text = fs.readFileSync(path.join(ROOT, doc), 'utf8').replace(/\r\n/g, '\n')
+  const found = pattern.exec(text)
+  if (!found) throw new Error(`${doc} has no text for ${pattern}`)
+  return Number(found[1].replaceAll(',', ''))
+}
+
+/** `text` for use inside a regular expression. */
+const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+
 /** Every file under `dir` (repository-relative), recursively. */
 function walk(dir: string): string[] {
   const out: string[] = []
@@ -54,25 +68,33 @@ interface VitestFileResult {
 test.describe('Claims: developer docs (dev-1)', () => {
   test('unit-test counts the docs state match what vitest runs', async () => {
     test.setTimeout(180_000)
-    // file -> [expected count, describe block to count within (optional)]
+    const table = 'docs/drag-drop/testing.md'
+    const watching = 'docs/file-watching/README.md'
+    const patterns = 'docs/file-watching/patterns-and-testing.md'
+    /** The count in the row of `file` in the test table of docs/drag-drop/testing.md. */
+    const row = (file: string): [string, number] => [file, stated(table, new RegExp(`\\| \`${escaped(file)}\` \\| (\\d+) \\|`))]
+    /** The "(N tests" on the line of docs/file-watching/patterns-and-testing.md that starts with `name`. */
+    const bullet = (name: string): number => stated(patterns, new RegExp(`^- \`${escaped(name)}\`.*?\\((\\d+) tests`, 'm'))
+    const pipeline = 'src/main/services/DirectoryWatcherService.pipeline.test.ts'
+    const catchUp = '#210 catch-up after a pause'
+    // file -> [count the page states, describe block to count within (optional)]
     const expected: Array<[string, number, string?]> = [
-      // docs/drag-drop/testing.md
-      ['src/main/services/FileService.moveItem.test.ts', 18],
-      ['src/main/services/FileService.copyItem.test.ts', 11],
-      ['src/renderer/src/components/ProjectTree/ProjectTree.lookup.test.tsx', 15],
-      ['src/renderer/src/hooks/useDragDropTree.test.ts', 46],
-      ['src/renderer/src/stores/useClipboardStore.test.ts', 21],
-      // docs/file-watching/README.md
-      ['src/main/services/DirectoryWatcherService.pipeline.test.ts', 26],
-      ['src/main/services/DirectoryWatcherService.pipeline.test.ts', 9, '#210 catch-up after a pause'],
-      // docs/file-watching/patterns-and-testing.md
-      ['src/renderer/src/hooks/useProjectManagement.refreshSingleFlight.test.ts', 21],
-      ['src/main/services/DirectoryWatcherService.health.test.ts', 6],
-      ['src/main/services/watcher/PauseEpisode.test.ts', 27],
-      ['src/main/ipc/file-handlers.test.ts', 20, '#210 watcher catch-up hooks'],
-      ['src/shared/coalescingRunner.test.ts', 12],
-      ['src/main/services/FileService.readDirectory.singleFlight.test.ts', 14],
-      // Windows-only suite: counted on every host, run (not skipped) only on win32
+      row('src/main/services/FileService.moveItem.test.ts'),
+      row('src/main/services/FileService.copyItem.test.ts'),
+      row('src/renderer/src/components/ProjectTree/ProjectTree.lookup.test.tsx'),
+      row('src/renderer/src/hooks/useDragDropTree.test.ts'),
+      row('src/renderer/src/stores/useClipboardStore.test.ts'),
+      [pipeline, stated(watching, /\((\d+) tests, \d+ of them the #210 catch-up\)/)],
+      [pipeline, stated(watching, /\(\d+ tests, (\d+) of them the #210 catch-up\)/), catchUp],
+      ...[
+        'src/renderer/src/hooks/useProjectManagement.refreshSingleFlight.test.ts',
+        'src/main/services/DirectoryWatcherService.health.test.ts',
+        'src/main/services/watcher/PauseEpisode.test.ts',
+        'src/shared/coalescingRunner.test.ts',
+        'src/main/services/FileService.readDirectory.singleFlight.test.ts'
+      ].map((file): [string, number] => [file, bullet(file)]),
+      ['src/main/ipc/file-handlers.test.ts', bullet('file-handlers.test.ts'), '#210 watcher catch-up hooks'],
+      // Windows-only suite: counted on every host, run (not skipped) only on win32. The page writes "Nine cases".
       ['src/main/services/watcher/NativeRecursiveWatcher.win32.test.ts', 9]
     ]
     const files = [...new Set(expected.map(([file]) => file))]
@@ -104,9 +126,9 @@ test.describe('Claims: developer docs (dev-1)', () => {
     }
   })
 
-  test('e2e/ holds 84 *.e2e.ts specs (docs/testing/README.md)', () => {
+  test('e2e/ holds as many *.e2e.ts specs as docs/testing/README.md states', () => {
     const specs = fs.readdirSync(path.join(ROOT, 'e2e')).filter((f) => f.endsWith('.e2e.ts'))
-    expect(specs.length).toBe(84)
+    expect(specs.length).toBe(stated('docs/testing/README.md', /a selection of the (\d+) specs in `e2e\/`/))
   })
 
   test('both darwin and win32 baselines are committed for all six visual states', () => {
@@ -136,18 +158,25 @@ test.describe('Claims: developer docs (dev-1)', () => {
     }
   })
 
-  test('the project tree context menu has 13 command classes (docs/project-panel.md)', () => {
+  test('the project tree context menu has as many command classes as docs/project-panel.md states', () => {
     const commands = fs.readFileSync(
       path.join(ROOT, 'src/renderer/src/components/ProjectTree/context-menu/commands.tsx'),
       'utf8'
     )
-    expect([...commands.matchAll(/^export class \w+Command\b/gm)].length).toBe(13)
+    expect([...commands.matchAll(/^export class \w+Command\b/gm)].length).toBe(
+      stated('docs/project-panel.md', /commands\.tsx\s+# (\d+) command classes/)
+    )
   })
 
   test('file sizes stated in docs/technical-debt.md', () => {
-    expect(lineCount('scripts/fuses.js')).toBe(2370)
-    expect(lineCount('src/main/services/preview/previewLiveVisibility.ts')).toBe(342)
-    expect(lineCount('src/main/services/preview/previewLiveWiring.ts')).toBe(445)
+    const page = 'docs/technical-debt.md'
+    expect(lineCount('scripts/fuses.js')).toBe(stated(page, /`scripts\/fuses\.js` is ([\d,]+) lines/))
+    expect(lineCount('src/main/services/preview/previewLiveVisibility.ts')).toBe(
+      stated(page, /previewLiveVisibility\.ts` \(334 lines when filed, (\d+) on/)
+    )
+    expect(lineCount('src/main/services/preview/previewLiveWiring.ts')).toBe(
+      stated(page, /previewLiveWiring\.ts` \(371 then, (\d+) now\)/)
+    )
   })
 
   test('GitHub-side CI state stated in docs/ci.md', async () => {
