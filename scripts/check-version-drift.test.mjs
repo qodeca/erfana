@@ -78,8 +78,13 @@ describe('readManifestVersions', () => {
     expect(readManifestVersions(dir)).toEqual({ app: '0.21.0', electron: '46', range: '46.0.0-beta.7', locked: '46.0.0-beta.7' })
   })
 
-  it('refuses a version that is not X.Y.Z', () => {
-    manifests({ version: '0.21.0-beta.1' })
+  it('accepts a beta version of Erfana', () => {
+    manifests({ version: '0.30.0-beta.1' })
+    expect(readManifestVersions(dir)).toMatchObject({ app: '0.30.0-beta.1' })
+  })
+
+  it.each(['0.21', '0.21.0-rc.1', '0.21.0-beta', '0.21.0-beta.1.2'])('refuses the version %s', (version) => {
+    manifests({ version })
     expect(() => readManifestVersions(dir)).toThrow(/"version" is not X\.Y\.Z/)
   })
 
@@ -126,6 +131,20 @@ describe('check-version-drift main', () => {
     const out = lines.join('\n')
     expect(out).toContain('Version drift in 1 of')
     expect(out).toContain('CLAUDE.md:2 says 0.21.0; expected 0.22.0 (app)')
+  })
+
+  it('reads the whole beta version from the banner', () => {
+    manifests({ version: '0.30.0-beta.1' })
+    put('CLAUDE.md', DOCS['CLAUDE.md'].replace('v0.21.0', 'v0.30.0-beta.1'))
+    expect(main(dir, CLAIMS, quiet)).toBe(0)
+  })
+
+  it('fails when the banner names the final version of a beta', () => {
+    manifests({ version: '0.30.0-beta.1' })
+    put('CLAUDE.md', DOCS['CLAUDE.md'].replace('v0.21.0', 'v0.30.0'))
+    const { lines, log } = capture()
+    expect(main(dir, CLAIMS, log)).toBe(1)
+    expect(lines.join('\n')).toContain('CLAUDE.md:2 says 0.30.0; expected 0.30.0-beta.1 (app)')
   })
 
   it('fails every Electron claim after an Electron upgrade the docs missed', () => {

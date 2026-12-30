@@ -60,7 +60,7 @@ if [ -z "$SNAP_HIT" ]; then
   echo "  *Last updated YYYY-MM-DD, anchored on vX.Y.Z (...)" >&2
   exit 1
 fi
-SNAP_VER=$(printf '%s' "$SNAP_HIT" | sed -E 's/.*anchored on v([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+SNAP_VER=$(printf '%s' "$SNAP_HIT" | sed -E 's/.*anchored on v([0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?).*/\1/')
 if [ "$SNAP_VER" != "$VERSION" ]; then
   echo "FAIL: Windows status snapshot anchored on v$SNAP_VER; package.json is $VERSION" >&2
   echo "Remediation: edit $SNAP_FILE:${SNAP_HIT%%:*} - re-anchor on v$VERSION, refresh the date." >&2

@@ -48,10 +48,10 @@ Run the Phase 0 release-readiness checklist and return structured results.
 
 4. Version gate
    `Read {project_path}/package.json` → extract version.
-   Assert matches /^[0-9]+\.[0-9]+\.[0-9]+$/.
+   Assert matches /^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$/.
 
 5. CHANGELOG gate
-   `Grep pattern='^## {version}' path='docs/CHANGELOG.md'` → must find exactly one match.
+   `Grep pattern='^## {version}$' path='docs/CHANGELOG.md'` → must find exactly one match.
    Fail if zero matches.
 
 6. Required tools
@@ -64,6 +64,7 @@ Run the Phase 0 release-readiness checklist and return structured results.
    → must equal "success". Any other value = FAIL.
 
 8. GitHub Secrets completeness (release-only secrets — NOT verifying values)
+   They are repository secrets, not environment secrets: `docs/build/release.md` § Where the signing keys are.
    `Bash gh secret list --repo qodeca/erfana --json name --jq '.[].name' \| sort`
    Required set (14 secrets):
      APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID,
@@ -126,7 +127,7 @@ Run the Phase 0 release-readiness checklist and return structured results.
     `Bash cd {project_path} && VERSION={version} SNAP_FILE=docs/windows/implementation-plan.md bash -c '
       SNAP_HIT=$(grep -nE "^\\*Last updated [0-9]{4}-[0-9]{2}-[0-9]{2}, anchored on v[0-9]+\\.[0-9]+\\.[0-9]+" "$SNAP_FILE" | head -1 || true)
       if [ -z "$SNAP_HIT" ]; then echo "FAIL: no parsable status-snapshot anchor in $SNAP_FILE"; exit 1; fi
-      SNAP_VER=$(printf "%s" "$SNAP_HIT" | sed -E "s/.*anchored on v([0-9]+\\.[0-9]+\\.[0-9]+).*/\\1/")
+      SNAP_VER=$(printf "%s" "$SNAP_HIT" | sed -E "s/.*anchored on v([0-9]+\\.[0-9]+\\.[0-9]+(-beta\\.[0-9]+)?).*/\\1/")
       if [ "$SNAP_VER" != "$VERSION" ]; then
         echo "FAIL: snapshot anchored on v$SNAP_VER; package.json is $VERSION (edit $SNAP_FILE:${SNAP_HIT%%:*})"; exit 1
       fi

@@ -11,13 +11,15 @@ name: Release
 #                 │
 #                 └─ any failure → cleanup (deletes draft, fails workflow red)
 #
-# Tag pattern is strict: v[0-9]+.[0-9]+.[0-9]+. Pre-release suffixes
-# (-rc, -beta) are out of scope for v1 and will never match this trigger.
+# Two tag forms are released: vX.Y.Z, and the beta form vX.Y.Z-beta.N, whose
+# draft is marked as a GitHub pre-release so it never becomes "Latest". Any
+# other suffix (-rc, -alpha) does not match this trigger.
 
 on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
   workflow_dispatch:
     inputs:
       dry-run:
@@ -71,6 +73,20 @@ jobs:
       # actions/checkout v7.0.1
       - name: Checkout tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Assert the tag matches package.json
+        # The tag decides whether the release is a beta; package.json names the
+        # installers. A mismatch could publish beta installers as a final release.
+        if: steps.meta.outputs.is_dry_run != 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION=$(jq -r .version package.json)
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match package.json version $VERSION"
+            exit 1
+          fi
 
       - name: Supply-chain check (engine plan S7)
         # Electron is one exact version everywhere, the engine lock is valid,
@@ -166,10 +182,10 @@ jobs:
           # Draft is created ONCE here and matrix legs upload into it.
           # Do NOT let electron-builder create its own draft per leg
           # (electron-builder bug #6676 produces duplicate drafts).
-          gh release create "$TAG" \
-            --draft \
-            --title "$TAG" \
-            --notes-file "docs/release-notes/${TAG}.md"
+          ARGS=(--draft --title "$TAG" --notes-file "docs/release-notes/${TAG}.md")
+          # A beta is a GitHub pre-release: it must never become "Latest".
+          case "$TAG" in *-beta.*) ARGS+=(--prerelease) ;; esac
+          gh release create "$TAG" "${ARGS[@]}"
 
   build_mac:
     name: Build macOS
@@ -179,10 +195,17 @@ jobs:
     with:
       tag: ${{ needs.prepare.outputs.tag }}
       is-dry-run: ${{ needs.prepare.outputs.is_dry_run == 'true' }}
-    # No `secrets:` here: the called workflow's `build` job names the
-    # `production-signing` environment and reads the signing secrets from it
-    # (operating model M0, finding G1). This caller has no environment, so
-    # anything it passed would be empty once the secrets left repository level.
+    # The signing secrets are still at repository level, and a called workflow
+    # sees those only when the caller passes them (dry run 52803000521 got empty
+    # values). Named one by one, so this leg sees no secret of the other. Once
+    # the owner moves them into the `production-signing` environment (operating
+    # model M0, finding G1), drop this block only if a dry run without it still signs.
+    secrets:
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+      MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
     permissions:
       contents: write
 
@@ -194,10 +217,19 @@ jobs:
     with:
       tag: ${{ needs.prepare.outputs.tag }}
       is-dry-run: ${{ needs.prepare.outputs.is_dry_run == 'true' }}
-    # No `secrets:` here: the called workflow's `build` job names the
-    # `production-signing` environment and reads the signing secrets from it
-    # (operating model M0, finding G1). This caller has no environment, so
-    # anything it passed would be empty once the secrets left repository level.
+    # The signing secrets are still at repository level, and a called workflow
+    # sees those only when the caller passes them (dry run 52803000521 got empty
+    # values). Named one by one, so this leg sees no secret of the other. Once
+    # the owner moves them into the `production-signing` environment (operating
+    # model M0, finding G1), drop this block only if a dry run without it still signs.
+    secrets:
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_CERTIFICATE_BASE64: ${{ secrets.AZURE_CLIENT_CERTIFICATE_BASE64 }}
+      AZURE_CLIENT_CERTIFICATE_PASSWORD: ${{ secrets.AZURE_CLIENT_CERTIFICATE_PASSWORD }}
+      AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+      AZURE_SIGNING_ACCOUNT_NAME: ${{ secrets.AZURE_SIGNING_ACCOUNT_NAME }}
+      AZURE_CERT_PROFILE_NAME: ${{ secrets.AZURE_CERT_PROFILE_NAME }}
     # id-token: write was previously declared here for an OIDC-federated
     # azure/login attempt. electron-builder 26 WindowsSignAzureManager does
     # not yet support AZURE_FEDERATED_TOKEN_FILE so we use cert-auth

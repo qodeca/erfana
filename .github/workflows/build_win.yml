@@ -18,12 +18,10 @@ on:
         required: false
         type: boolean
         default: false
-    # Signing secrets live in the `production-signing` environment (operating
-    # model M0, finding G1), not at repository level, so a workflow pushed to
-    # any other branch cannot read them. The `build` job below names that
-    # environment and reads them from it directly; the caller passes none,
-    # because it has no environment and would pass empty values. These
-    # declarations stay as the list of what this leg uses, so not required.
+    # The `build` job below names the `production-signing` environment. The
+    # secrets are planned to live there (operating model M0, finding G1); until
+    # the owner moves them, they are at repository level and release.yml passes
+    # them. Not required, so a dry run can prove whether the caller may drop them.
     secrets:
       AZURE_TENANT_ID:
         required: false

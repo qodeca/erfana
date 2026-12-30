@@ -18,6 +18,7 @@ Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft rele
       ├──────────────────►─┐
       │                    │
       │                    │   on: push: tags: v[0-9]+.[0-9]+.[0-9]+
+      │                    │         (or the same with -beta.[0-9]+)
       │                    │   also: workflow_dispatch, input `dry-run`
       │                    │         (default TRUE — skips draft + uploads)
       │                    │   every job gated on
@@ -77,11 +78,27 @@ Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft rele
       │
       │  operator approval
       │    gh release edit v{tag} --draft=false --latest
+      │    (beta: --prerelease --latest=false)
 ```
 
 ## Release scope
 
 What goes into a release is tracked by a `release-<version>` issue label (for example `release-0.24.1`), not by a GitHub milestone – the repo has none. List the scope with `gh issue list --repo qodeca/erfana --label 'release-<version>' --state all`. Label conventions: [GitHub issues protocol § Release scope](../claude-code/github-issues-protocol.md#release-scope-no-milestones).
+
+## Beta releases
+
+A beta has the version `X.Y.Z-beta.N` and the tag `vX.Y.Z-beta.N`, for example `v0.30.0-beta.1`. It goes through every step and check of a final release. Three things differ:
+
+- `release.yml` marks the draft as a GitHub pre-release.
+- Publish it with `gh release edit v{tag} --draft=false --prerelease --latest=false`, so the last final release stays "Latest".
+- The next beta raises only `N`. So does the retry of a burned beta: where this page or the skill says "bump to the next patch", raise `N` instead. The final release drops the suffix, and only the owner decides that.
+
+The final release must also describe what shipped in its betas:
+
+- Draft its notes from the last final tag, without the beta tags: `git cliff --tag vX.Y.Z --ignore-tags "whisper-build.*|.*-beta\..*" <last-final-tag>..HEAD`.
+- Merge the changelog sections of its betas into the new `## X.Y.Z` section.
+
+No other suffix (`-rc`, `-alpha`) starts a release. The tag ruleset `v*.*.*` covers beta tags too: they must be signed and cannot be deleted.
 
 ## Engine check
 
@@ -140,9 +157,32 @@ sequenceDiagram
 
 ## Secrets
 
+### Where the signing keys are
+
+**All 14 signing secrets are repository secrets: Settings → Secrets and variables → Actions.** Checked on 2026-12-30. This section is the one place that says where they are; other pages link here.
+
+| Place | Holds now |
+|---|---|
+| Repository secrets | All 14 signing secrets |
+| `production-signing` environment | No secrets. It only makes a run wait for an approval |
+
+To check both places (names only; GitHub never shows a value):
+
+```bash
+gh secret list --repo qodeca/erfana
+gh secret list --repo qodeca/erfana --env production-signing
+```
+
+- `release.yml` passes them by name to `build_mac.yml` and `build_win.yml`. A called workflow does not see a repository secret that its caller does not pass: it gets an empty value and no error. Do not remove those `secrets:` blocks while the secrets are here. That happened on 2026-12-12 and stopped the dry run of 2026-12-30.
+- A repository secret can be read by a workflow on any branch. The plan is to move all 14 into the environment (operating model M0, finding G1). Only the owner can do it, because the values must be typed in again.
+- After the move, change this section, prove it with a dry run, and only then delete the repository copies.
+
+### The secrets
+
+
 **Scope of this table: `release.yml` only.** Every secret and variable below is a repo-level Actions secret on `qodeca/erfana` (Settings → Secrets and variables → Actions); variables (non-secret) live in the same UI under Variables. Verified live on **2026-08-23** with `gh api repos/qodeca/erfana/actions/secrets`. The signing jobs also require a GitHub Environment named `production-signing` with required reviewers — this is what gates human approval before any credential is touched.
 
-`whisper-binaries.yml` is not a separate credential set: it reads seven of these same secrets – `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `MINISIGN_SECRET_KEY_BASE64`, `MINISIGN_KEY_PASSWORD` – from the same `production-signing` environment. Since operating model M0 (finding G1) the secrets live in that environment instead of at repository level, so a workflow on any other branch cannot read them; rotating one of them changes it for both workflows. The whisper build itself is covered in [`whisper-binaries.md`](./whisper-binaries.md).
+`whisper-binaries.yml` is not a separate credential set: it reads seven of these same secrets – `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `MINISIGN_SECRET_KEY_BASE64`, `MINISIGN_KEY_PASSWORD` – in jobs that name the `production-signing` environment, so rotating one of them changes it for both workflows. The whisper build itself is covered in [`whisper-binaries.md`](./whisper-binaries.md).
 
 | Secret or variable | Scope | Purpose | Rotation policy |
 |---|---|---|---|

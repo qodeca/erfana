@@ -1,6 +1,6 @@
 # Build Documentation
 
-**Last updated**: November 2026 (v0.24.1)
+**Last updated**: December 2026 (v0.30.0-beta.1)
 
 This directory contains detailed documentation for Erfana's production build configuration.
 

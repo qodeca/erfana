@@ -16,7 +16,7 @@ An agent-native Markdown workspace (Electron): terminal for CLI coding agents, M
 - **Repository**: `qodeca/erfana` (GitHub, public)
 - **License and legal**: `GPL-3.0-only` with REUSE-style SPDX headers – [LICENSE](LICENSE), [`REUSE.toml`](REUSE.toml), [TRADEMARKS.md](TRADEMARKS.md) (forks must rebrand), [CLA.md](CLA.md). `"private": true` in package.json is a publish guard, not a license statement.
 - **Node Version**: 24+ (development), Electron 46 bundles Node.js 26.15.1 (Erfana's own build, [qodeca/erfana-engine](https://github.com/qodeca/erfana-engine), pinned in `electron-engine.lock.json`; `npm ci` installs it)
-- **Current version**: v0.24.1 (see [docs/CHANGELOG.md](docs/CHANGELOG.md); bump this line at release)
+- **Current version**: v0.30.0-beta.1 (see [docs/CHANGELOG.md](docs/CHANGELOG.md); bump this line at release)
 - node-pty may fail to build on Python 3.13; use 3.12 (3.14.3 also verified)
 
 ## Branching model

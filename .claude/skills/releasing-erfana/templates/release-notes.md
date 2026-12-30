@@ -12,7 +12,7 @@ _Released: {YYYY-MM-DD}_
 <details>
 <summary>Technical changes</summary>
 
-{Output of `git cliff --tag "v{version}" --unreleased` — auto-generated from commit history, grouped by Conventional Commits type. Operator does NOT edit this section; it's the canonical changelog from git history.}
+{Output of the `git cliff` command in SKILL.md § 1.1 — auto-generated from commit history, grouped by Conventional Commits type. Operator does NOT edit this section; it's the canonical changelog from git history.}
 
 </details>
 
@@ -49,7 +49,7 @@ Template guidance for the operator (delete in final notes):
 
 PHASE 1.2 — operator supplies the user-facing summary via AskUserQuestion. Aim for 3-5 bullets that describe what END USERS can now do or what FRUSTRATION is now resolved. Plain language, no internal terms.
 
-PHASE 1.3 — release-notes-drafter agent fills the technical section from `git cliff --tag "v{version}" --unreleased`. Do not hand-edit; if cliff output is wrong, fix the underlying commits or cliff.toml.
+PHASE 1.3 — release-notes-drafter agent fills the technical section from the `git cliff` command in SKILL.md § 1.1. Do not hand-edit; if cliff output is wrong, fix the underlying commits or cliff.toml.
 
 EXCLUDE from the user-facing section:
 - Test coverage numbers

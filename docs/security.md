@@ -714,6 +714,20 @@ The reachability column says where the package runs, not that a flaw is exploita
 
 **At v0.20.1** (audited 2026-10-01): **4 high** production advisories – `electron`, `extract-zip`, `@llamaindex/liteparse` and `sharp` – accepted under the dated exception below, plus **1 moderate**, `fast-uri` (GHSA-hrr3-gc8f-f4qj, host case normalization, CVSS 4.8). The former `mermaid → langium → chevrotain` moderate advisories no longer count against production because Monaco and Mermaid moved to `devDependencies` in v0.11.0 (#206 – pre-migration PR, no longer resolves on the public repo); `axios` and `fast-uri` high-severity advisories were patched in v0.11.2.
 
+### Accepted exceptions for v0.30.0-beta.1 (owner decision 2026-12-30)
+
+A dated exception to the policy above, for this beta only: it ships with these seven production highs open. `npm audit --omit=dev` on 2026-12-30 reports 10 advisories – 7 high, 2 moderate, 1 low. Whether an attacker can reach the flaws through Erfana has not been analysed.
+
+| Package | GHSA id(s) rated high, or the path | What clears it |
+|---|---|---|
+| `parse5` | GHSA-wp8c-jm64-5g84 | 8.1.1 |
+| `axios` | GHSA-6746-99mh-37fc | 1.21.0, through `@turbodocx/html-to-docx` |
+| `probe-image-size` | GHSA-gvwc-5hr5-44p8 | A release after 7.4.0, through `@turbodocx/html-to-docx` |
+| `domutils` | GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr | A release after 4.0.2; `@turbodocx/html-to-docx` 1.25.0 still pins 3.2.2 |
+| `html-minifier-terser` | See `npm audit`; every version up to 8.0.0 is affected | No fixed release on 2026-12-30 |
+| `htmlparser2` | Through `domutils` | As `domutils` |
+| `@turbodocx/html-to-docx` | Through `htmlparser2` and `html-minifier-terser` | As those two |
+
 ### Accepted exceptions for v0.20.1 (owner decision 2026-09-26)
 
 A dated exception to the policy above: v0.20.1 shipped with these four production highs open, to be fixed after the release.

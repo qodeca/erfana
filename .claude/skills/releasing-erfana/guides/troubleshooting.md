@@ -146,6 +146,15 @@ This is the canonical cookbook for `release.yml` failures. Each row below is a r
 - **Platform:** macOS (the Windows leg uses the same step)
 - **First seen:** run 40669617826 (v0.23.0 tag run, 2026-10-28)
 
+### Row 15: Signing secrets arrive empty
+
+- **Regex:** `Decoded PFX is implausibly small \(0 bytes\)`
+- **Human-readable symptom:** Both build legs fail before any build: Windows in "Decode Azure signing certificate to PFX file", macOS in "Import Developer ID cert into ephemeral keychain". The log shows `AZURE_CLIENT_ID:` with nothing after it instead of `***`.
+- **Root cause:** The keys are not lost. The workflow reads them from a place where they are not. A called workflow gets an empty value, with no error, for a repository secret that `release.yml` does not pass.
+- **Fix:** Compare `docs/build/release.md` § Where the signing keys are with the `secrets:` blocks of the `build_mac` and `build_win` jobs in `release.yml`. Each block must name every secret its workflow declares.
+- **Platform:** All
+- **First seen:** dry run 52803000521
+
 ## Operator-side failures (not `release.yml`)
 
 These happen on the operator's machine or against the REST API, so no CI log carries them and the analyzer never matches them. They are kept here because they stop a release just as hard.

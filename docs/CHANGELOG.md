@@ -10,6 +10,397 @@ Each version uses the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) g
 
 Changes merged since the last release are not listed here. Each pull request adds a fragment to [`changelog.d/`](../changelog.d/README.md) instead, so no two pull requests edit the same lines of this file. At release time the fragments are folded into a new `## X.Y.Z` section directly below this one and deleted in the same commit; this section stays as it is. To see what is pending, read the fragments, or run `npx git-cliff --unreleased`, which lists the Conventional Commits since the last `v*` tag – the same command drafts the technical half of the release notes.
 
+## 0.30.0-beta.1
+
+*Released 2026-12-30. Tag `v0.30.0-beta.1`. A beta: the latest final release is 0.24.1.*
+
+### Added
+
+- **The About box names the engine Erfana runs on.** Erfana is built on Electron, the
+  same base as many desktop apps, and runs on its own build of it, kept by the Erfana
+  project so fixes for the built-in browser and preview can ship without waiting for an
+  upstream release. On macOS, **Erfana > About Erfana** shows one line: `Engine: Erfana's own
+  Electron build 46.0.0-erfana.1 (Electron 46.0.0)`, the `-erfana` ending
+  marking it as ours. Your projects,
+  settings and agents are unchanged by it, and Erfana still hosts the command-line agents you
+  run; it adds no AI of its own. The log files carry the same fact as an `ENGINE:` line at
+  start-up, so a bug report says which engine was in use. Engine plan A13.
+- **Phone and Tablet in the built-in browser now work like Chrome's device mode.** **Phone width (390px)** is an iPhone 12 Pro (390 × 844, pixel ratio 3) and **Tablet width (768px)** is an iPad Mini (768 × 1024, pixel ratio 2): the site gets the device's user agent and client hints, a mobile layout, the device's screen size and touch input, so sites that choose their phone layout by user agent now show it. Choosing a preset reloads the page once; **Full width** goes back to Erfana's normal browser identity. While you pick an element, touch is switched off so hover menus work, and the screenshot is at the device's size (1170 pixels wide at Phone). The context file names the device, the page's pixel ratio and the image scale (context-file schema version 2). The user guide lists what is not emulated. Spec 025. (#499)
+- **Phone landscape (844px)** and **Tablet landscape (1024px)** show the same devices turned sideways (844 × 390 and 1024 × 768); switching between a device's portrait and landscape presets turns it without reloading the page, as Chrome does. (#499)
+- **A built-in browser.** Open a web page, your dev server or a project HTML file in a browser tab
+  next to the terminal: the **New browser tab** button after the last tab, **File > New browser
+  tab** (Cmd+T, Ctrl+T on Windows and Linux), or **Open in browser tab** in the HTML preview. Each project has
+  its own browser data in `.erfana/browser/`, which **More > Clear browsing data…** and **Forget this
+  project's browser data…** remove. Spec 025.
+- **Pick an element and send it to your agent.** **Pick element** (Cmd+E, Ctrl+E on Windows and Linux) holds
+  a still image of the page; choose **Explain**, **Ask…**, **Change…** or **Prompt…**, and Erfana
+  types the request into the agent's terminal with a screenshot and a context file. Erfana checks
+  that an agent runs there first. What is stored, sent and logged is in the user guide's
+  **Browser data handling** page.
+- **Erfana builds for Linux x64.** `npm run build:linux` makes a `.deb` (Debian, Ubuntu) and an `.rpm` (Fedora, openSUSE) in a container, with the same fuses and packaging checks as the other builds and the Chromium sandbox on. They are local builds; nothing is released yet.
+- **Screenshots work on Linux.** Under Wayland the desktop's own screenshot screen takes the picture; under X11 Erfana shows the same pickers as on Windows.
+- **The Claude Code status bar works on Linux.** The running session is found in `/proc`.
+- **The Linux menu has About, and Maximize in place of a Zoom item that did nothing.**
+- **A menu of hidden tabs.** When the tabs do not fit, the list of the rest looks and works like the other menus.
+- **Save in the question about unsaved text.** Closing a tab, closing several and quitting now offer **Save**,
+  **Don't save** and **Cancel**. Several files get one question, with their names.
+- **Source code tabs.** Every text file that has no preview opens as source, with colours for its language. The tab
+  saves by itself and has a **Wrap lines** button. **Open as source** is in the toolbar of the Markdown, HTML and SVG
+  previews, at the same place in each, on the screen of a page or an SVG that cannot be shown, and in the project tree's menu for every text file; **Open preview** in the source tab goes back.
+- **Full width Markdown preview.** A button above the page fills the pane, for that tab only, and keeps your reading place. **Settings > Editor** has
+  the default.
+- **Terminal font size.** **Settings > Terminal** sets it from 10 to 24 px; an open terminal changes at once.
+- **File > Open project and File > Change project.** They work with a minimized window too.
+- **Open any file that the terminal shows.** A click on a file path opens the file in Erfana, also when it is
+  outside the project, in your home folder (`~/…`), written as `file://…`, has spaces in its name, or is broken
+  over two lines or inside a table cell. It opens like a project file, so your changes are saved to it. The first time, Erfana asks
+  **Open a file outside this project?**. Files in system folders stay closed. This works with every program.
+- **A right-click menu for links and paths in the terminal.** A web address offers **Open link in new tab**,
+  **Open link in system browser** and **Copy link address**; a file offers **Open** and **Reveal in Finder**
+  (Windows and Linux: their own file manager). Shift+F10 offers the same for the link at the text cursor.
+- **Select all and reload keys in the HTML preview.** The right-click menu has **Select all**, and
+  Cmd+R / Ctrl+R reloads the page instead of the whole app. In the terminal, Ctrl+R (search in the shell
+  history) now works in the installed app too.
+
+### Changed
+
+- **Open tabs follow their file on disk, and say so when they cannot.** The Markdown editor, the image
+  viewer, the HTML preview, Markdown preview images and the comments drawer now share one way of following a
+  file. An outside change shows in about 0.15–0.2 s instead of about 0.7 s, a burst of writes keeps the tab
+  moving, and a tab never shows a half-written file. A tab catches up after a failed project open, a window
+  reload, a wake from sleep, a deleted and recreated folder, a file opened while an agent writes it, a copy
+  that keeps the modified time, and a path spelled with another drive-letter case, an 8.3 name or a junction.
+  When Erfana cannot follow a file the tab shows a notice: "Auto-refresh stopped" with **Reload**, a watch
+  limit, limited live refresh on network drives and WSL, or a file it cannot show (over 10 MB, binary,
+  UTF-16 or UTF-32, locked), which makes the editor read-only. Autosave checks the file on disk first and
+  shows "Not saved" instead of overwriting a newer file. (#478)
+- **Dismiss on the "changed on disk" bar is Keep My Version.** It always was: autosave writes your text over the
+  disk change about 2 seconds later. The guide now says so, and the button's accessible name reads
+  "Dismiss – keeps your version". (#478)
+- **Delete in the project tree moves the item to the Recycle Bin / Trash.** Files and folders deleted from the
+  tree (menu or Delete key) can be restored from there. When the trash cannot take a free item – a network drive,
+  a WSL path, no trash – a second question offers **Delete permanently**, and its button ignores clicks for half a
+  second so a double-click cannot answer it. An item in use – open in another program, or a folder a terminal is
+  working in – shows an error asking to close it and is never offered for permanent delete; a permanent delete
+  checks for this first, so a lock cannot leave a folder half-deleted. Erfana's own file watches do not count
+  as "in use": a folder with a file open in a tab, or with a hidden subfolder, goes to the Recycle Bin, and the
+  open tab shows that its file was deleted, with Restore file and Close tab. (#486)
+- **A preset that is wider than the panel no longer scrolls the panel sideways.** The page is drawn scaled down to fit the panel, and the width button shows the scale in percent. At Phone and Tablet the whole device is fitted to the panel, as Chrome's "Fit to window" does. (#497, #499)
+- **Erfana's own windows and background workers no longer name Electron or Erfana in their user agent.** (#499)
+- **A plain click on a web link in the terminal now opens it in an Erfana browser tab.** Cmd-click
+  (Ctrl-click on Windows and Linux) opens it in your system's default browser, as a plain click did before.
+- **Pasting or dropping text that could run at once asks first.** Text a web page put on the
+  clipboard, or text dragged into the terminal from outside Erfana, that holds a line break or a
+  control character shows a confirmation with the text before it reaches the terminal.
+- **Erfana now runs on its own engine.** It is Erfana's own build of Electron 46, and a browser tab is drawn inside the
+  window, so menus and messages sit over a live page. (#670)
+- **A web page can go full screen only after you click it or press a key in it.** (#670)
+- **Spell check in the built-in browser is on for Linux too**, as on macOS and Windows. Linux has no checker of its own, so the engine downloads the word list of your system's language from Google the first time.
+- **"Open in browser" uses your default browser on Linux**, not the app that opens `.html` files.
+- **Menus and messages open over a live page.** On macOS and Linux, a menu, a dropdown or a message
+  that reaches over a web page in the HTML preview or the built-in browser now draws on top of it, and
+  the page stays on screen and keeps running. On Windows, and wherever that is not possible, the page
+  still pauses behind a picture of itself, as before. (#530)
+- **Every prompt is sent, from every tab.** Explain, Ask, Change and Prompt from the HTML preview now
+  press Enter for you, like everywhere else. Erfana sends nothing when the terminal shows a bare shell
+  with no program running, and says **Prompt not sent**; when the text reached the terminal but Enter
+  could not be pressed safely, it says **Prompt pasted, not sent**, so you can press Enter yourself.
+  A program running inside tmux, screen, ssh or sudo receives the prompt as before. (#530)
+- **One Select menu, in one order.** In Select mode a click or right-click opens the same menu in the
+  Markdown preview, the HTML preview and the built-in browser: **Open thread** when the words already
+  have a comment, **Add comment**, then **Explain**, **Ask**, **Change** and **Prompt** (and
+  **Visualize** in the Markdown preview). No item ends in "…". **Modify** is now called **Change**. An
+  **Add comment** that cannot be used is greyed out. Outside Select mode, a right-click in either
+  preview offers only **Copy** and **Select all**. (#530)
+- **Comments and prompts open in a centred dialog.** The comment window no longer sits beside the
+  element; adding, reading and answering comments, and writing a prompt, happen in one dialog in the
+  middle of the window, in all three tabs. (#530)
+- **Select mode keys.** Up and Down move to the parent and child element and Left and Right to the
+  neighbours, in all three tabs; Alt+Up and Alt+Down still work for one release. (#530)
+- **The built-in browser's toolbar has two rows and no status bar.** The first row holds navigation and
+  the address; the second holds Select mode, Find, the page width, the last capture, the developer
+  tools, the system browser, clearing data and the zoom, with tooltips on every button. In a narrow tab
+  the rest moves into a "…" menu. The Select mode label at the top of the page names the outlined
+  element; the page width's scale shows in its tooltip. (#530)
+- **Add comment in the built-in browser.** On a page opened from a project file, the Select menu's
+  **Add comment** saves the comment into that file, as the HTML preview does. (#530)
+- **One Select mode in the browser and both previews.** The built-in browser's pick mode and the
+  previews' comment mode are now one Select mode, with one button and one shortcut, Cmd/Ctrl+E, in all
+  three tabs (Cmd/Ctrl+Alt+M still works in the previews for one more release). In the mode a click,
+  Enter or Shift+F10 opens the Select menu at the element: comment items in the previews, and prompts
+  that send the element to the agent in the terminal you used last – the HTML preview gains Explain,
+  Ask…, Change… and Prompt…, which paste and never press Enter for you. The outline is a 2px violet line
+  with a light fill everywhere, the pointer stays the normal arrow, and the keyboard alone can outline,
+  refine and open the menu. (#507, #509)
+- **The browser has a status bar.** The bar under the page shows the Select mode label, notes, the
+  outlined element, Page paused, waiting requests, the width preset with its scale, the zoom (select to
+  reset) and Pop-up blocked. Nothing appears after a send any more: a screen reader hears it, and
+  **More > Open last capture** opens the last context file. (#508)
+- **Hidden folders work in the HTML preview.** A page in a folder such as `.claude` runs, and a page can load files from
+  it. Files that can hold secrets, such as `.env`, `.git`, `.ssh` and keys, stay closed, and so does `.erfana`.
+- **A web page's message box no longer locks Erfana.** In a browser tab it shows as a row above the page. In a
+  pop-up it is a box on that window only. From the third box on you can stop them. A white dot marks a tab whose page waits.
+- **Replace moves the old file or folder to the Trash**, also for files from Finder or Explorer. The question says so.
+- **A drag in the project tree asks before it replaces**, like a paste does.
+- **An open tab follows its file** when you rename or move the file or its folder.
+- **The smallest window is 860 × 500**, so that all panels stay usable.
+- **Esc closes a full-screen diagram**, unless its edit panel is open.
+- **The Home tab shows as many recent projects as fit.** Erfana keeps 50 instead of five, and a taller window shows more.
+- **A tab is as wide as its name** while there is room, and a link to a picture in a Markdown preview opens the image
+  viewer.
+- **In a narrow HTML preview the two buttons that open the page in a browser leave the toolbar.** Find and Open as
+  source stay.
+- **A slow file says that it loads.** The source and Markdown preview tabs show the file's name after a short wait.
+- **In Select mode a right-click on the selected part opens its menu,** in the browser tab and in both previews.
+  A right-click anywhere else still does nothing. The "…" button stays in view while the menu is open and
+  moves with the page.
+- **A new browser tab puts the cursor in the address field,** and the address text is larger.
+- **Find closes when you leave a Markdown or HTML preview tab,** so another tab no longer shows its words and count.
+
+### Removed
+
+- **The browser's status bar and More menu.** Their contents moved to the toolbar's second row, the
+  label and the messages. (#530)
+- **The comment window beside the page, and F6 to move between it and the page.** (#530)
+- **The browser's actions panel, its Parent element and Child element buttons, and the target
+  chooser.** Arrow keys refine the outline before the menu opens; inside the menu they move between its
+  items. A send goes to the terminal you used last. (#509)
+- **The Editor Only, Split Horizontal and Split Vertical views of a Markdown file**, with their linked scrolling. The
+  preview and the source are two tabs now.
+- **Removed: screen-reader support (live-region announcements, hidden reader text, the comment picker
+  speaker).** Keyboard use, focus handling and input methods are unchanged, and controls keep their
+  names and roles. (owner decision 2026-12-20)
+
+### Fixed
+
+- **Prompts sent from the Windows build no longer carry Windows line endings.** The built-in prompt
+  templates were bundled with CRLF line endings on Windows, so an agent received an extra carriage
+  return on every line. They are now pinned to LF in the repository and in every build. (#580)
+- **On Windows, a prompt send checks what runs in the terminal at that moment.** The check before a
+  send read a picture of the terminal's foreground program that could be up to 10 seconds old, so a
+  send could be refused while an agent was running, or let through after it had quit. It now reads
+  the foreground fresh. (#580)
+- **On Windows, a long prompt is no longer submitted before it has fully arrived.** The Windows
+  console delivers a long paste with a pause in the middle, and Enter could land in that pause. A
+  paste over 1,000 characters now waits for a full second of quiet before Enter. (#580)
+- **On macOS, a right-click on the HTML preview page in Select mode no longer selects a word.** The
+  right-click on the page now does nothing while Select mode is on. (#580)
+- **A pick in Select mode no longer fails on Linux when the first screenshot is refused.** Linux
+  sometimes refuses to copy the page (`UnknownVizError`). Erfana now tries once more, as it already
+  did for an empty screenshot, instead of showing "Couldn't capture this element". (#585)
+- **An open file no longer misses a change made just after its watch restarts.** After a delete in
+  the project tree, a watcher error, a project-switch resume or a wake from sleep, Erfana now waits
+  until the new watch is ready before it says the watch is back, so a write in that moment still
+  reaches the tab. (#579)
+- **After View › Reload, opening the same project shows its tree again.** A reload now closes the window's open
+  project, without a "Project Closed" toast; reopen it from Recent Projects. (#485)
+- **A tab no longer stops following its file without a word.** Every case where the watch ended silently now
+  restarts it or shows a notice. Known limits are listed in ADR 0013 and technical debt #72: no file lock
+  (an outside write in the two system calls between the last check and the save is overwritten), and an
+  atomic save is read without the write-finish wait. (#478)
+- **Menus and the find bar show above the page in a tab that a page opened by itself.** (#670)
+- **Your first click on the page after Esc closes the Select menu is no longer lost.** (#670)
+- **A click on the page that closes the Select menu no longer leaves the page paused.** The page stayed frozen and
+  silent until Esc; it now runs on as soon as the menu closes. (#670)
+- **The page's right-click menu opens at the click when Erfana's window is zoomed.** (#670)
+- **"Back to safety" on the certificate page always gets the keyboard** when the page before it had it. (#670)
+- **The About window on Linux shows the version.** **File > About** showed only the word
+  "erfana". It now shows the name, the version and, in an installed app, Erfana's icon.
+- **The menu of the Erfana icon on Linux shows "New Window" one time.** GNOME added a second
+  item with the same name beside Erfana's own.
+- **Removing the `.rpm` leaves no empty folders in `/opt/Erfana`.**
+- **LibreOffice no longer keeps running on Linux after a document import hits its time limit.** (#388)
+- **The built-in browser's folder is marked so that Dropbox skips it on Linux too.**
+- **A file changed again right after its last change shows sooner.** An open editor or image tab waited up to 250 ms and then checked the file a second time; it now waits at most 200 ms, and skips the second check when nothing has written since. ([#727](https://github.com/qodeca/erfana/issues/727))
+- **The first key after a click in a web page is not lost.** The browser tab could show that the page has the keyboard and still drop what you typed, for example the first Ctrl+C. ([#721](https://github.com/qodeca/erfana/issues/721))
+- **A selected element in the browser tab gets its "…" button also when the page is slow to say where the element is.** Before, the page was paused too early and the button did not come. ([#720](https://github.com/qodeca/erfana/issues/720))
+- **Erfana leaves the page size alone while DevTools is open.** A late answer from the page could still send Erfana's phone or tablet values again. ([#710](https://github.com/qodeca/erfana/issues/710))
+- **The pin of a saved comment shows a little sooner in the HTML preview.** The page reloads as soon as the comment is saved, not when the file watcher reports it. ([#683](https://github.com/qodeca/erfana/issues/683))
+- **An open file is followed on when a program deletes and writes it several times in a row**, as a branch switch can do. Before, a file that was missing at the wrong moment counted as deleted at once. ([#701](https://github.com/qodeca/erfana/issues/701))
+- **The Refresh button of the project tree keeps the keyboard focus** while Erfana reads the files or the Git state in the background.
+- **A large Markdown file opens much faster.** A long file shows a loading line first; a very long one can still stop the
+  window for some seconds.
+- **Quit from the menu no longer loses unsaved text.** It asks first, and a second press on the close button waits for your answer.
+  A minimised window comes back to show the question.
+- **After Cancel in the Delete question, your keys no longer go to the terminal.**
+- **Find in a source tab finds text with a dot or a bracket**, and the marks of the last search go away when there is no match.
+- **A project whose folder is gone says so**, and stays open while a tab has unsaved text or the terminal is busy. A recent
+  project that cannot open says why.
+- **Undo, Redo and Select all in the Edit menu work in a source tab.**
+- **The editor no longer suggests words while you type prose, such as Markdown**, and an en dash there has no yellow box.
+- **A rename that changes only the letter case works**, and saving keeps the byte order mark (a hidden sign at the start of some files).
+- **The dialogs for a new file, a new folder and a rename show the target folder in the same way** and name the problem with a name.
+- **Messages no longer cover the Settings button.** They show above it.
+- **Error messages use plain words**, and a file that cannot be shown gives its error once.
+- **A Word export has a short note in place of a broken diagram**, and its tables have lines.
+- **Close tab (<kbd>⌘W</kbd> / <kbd>Ctrl+W</kbd>) works while an HTML preview has the focus.**
+- **A page that waits for a sign-in is no longer called "not responding"**, and a second tab for the same page says that it waits.
+- **A terminal whose shell has ended says so.**
+- **Shortcuts no longer work behind an open question.**
+- **Tab names show every space**, and the active tab stays in view.
+- **Cut and paste says that the item moved**, and Erfana no longer asks to replace a file with itself.
+- **A link that is copied as a normal file gives a warning.**
+- **Broken project settings give one clear error**, and Erfana tells you when it had to reset its own settings.
+- **The progress of the speech model download no longer goes back.**
+- **The word count leaves out hidden comments**, and Ask names only the lines you marked.
+- **The find bar no longer covers matches on the first lines**, and the current match is easier to see.
+- **An empty browser tab no longer looks busy.**
+- **Find in the HTML preview starts at the first match**, and a page that asks there for full screen gets an answer.
+- **Preview issues no longer shows an internal address.**
+- **Closing a browser tab at Phone or Tablet width no longer closes the whole app.**
+- **A tooltip goes away with its button** when a click opens another tab.
+- **The status bar no longer says "Selected" after the selection is gone.**
+- **Saving in the source code tab no longer removes a comment you just added in the preview.**
+- **Closing a tab without saving no longer saves.** Autosave could write the file while the question was still open. It now waits for your answer.
+- **Export to PDF or Word saves the open source code tab first**, so your last words are in the document.
+- **The log no longer holds text from a broken front matter block or the address of a link.**
+- **A Markdown file whose front matter repeats itself many times no longer freezes the window.** Its start shows as plain text.
+- **Save above a preview never replaces a newer text on disk and never brings a deleted file back.** It leads you to the source tab, which asks what to do.
+- **"Auto-saving..." no longer moves the toolbar buttons**, and cut picture details end with "…".
+- **A recent project on a drive that is offline stays in the list**, and it no longer holds up opening another project.
+- **Two windows that open the same project at the same moment no longer disturb each other** while they set up the browser folder.
+- **Web links in the terminal open.** A link that a program marks with its own text asked every time and then
+  opened nothing. Erfana now shows the address, asks once per session and opens it. `file://` links of programs work too.
+- **Copy in the terminal and on web pages.** Copy was grey for a link, for text that a program marks itself,
+  and in the browser tab and the HTML preview for highlighted text. In the terminal it now also takes the
+  rows that scroll by while you drag, and Cmd+C / Ctrl+Shift+C does the same.
+- **Clear messages for files and links in the terminal.** Erfana says why a file did not open: it is gone, it is
+  a folder, you have no permission, or it is a system file. A link that does not open says so too.
+- **The browser tab.** The outline and the "…" button of Select mode follow the scroll and the zoom, menus
+  open above them, a page without its own background is white, the tab keeps its name after a reload, and
+  Cmd+W / Ctrl+W closes the right tab after **Allow once**.
+- **The HTML preview.** Reload, by key, menu or button, brings back a page that hung or could not open, and never closes the project,
+  Copy works wherever you right-click while text is highlighted, the list of hidden tabs opens above the page,
+  a page that is switched off says so and offers **Open settings**, and a repaired comment no longer says that it failed.
+- **The Markdown preview.** A link to a heading no longer moves the whole window, a link to a heading in
+  another file goes there, Cmd+A / Ctrl+A selects only the preview, and the page stays where it was after a
+  tab change.
+- **Unsaved text of a deleted file.** **Close tab** in the notice asks before it drops your words.
+- **Replace no longer deletes the item that you are moving.** Cutting a folder and pasting it over a folder
+  that contains it deleted both. Erfana now refuses the paste before it deletes anything, and says why. The
+  same check stops a replace with the same file in other letter case, and a folder pasted into itself.
+- **A Replace or a move that fails loses nothing.** Erfana deletes the old item only after the new one is in
+  place, and a move to another disk deletes only files that it copied and that nobody changed.
+  When the other disk cannot hold every file, Erfana moves nothing and says why.
+- **An HTML page that Git ignores opens as source again.** Erfana called `git check-ignore` with an option
+  that Git refuses, so it treated every ignored page as a normal one and ran it.
+- **On Windows, Enter no longer comes too early after a long prompt of about 5,000 to 20,000
+  characters.** The Windows console hands a long paste over in small pieces, so Enter could land before
+  the last one and the agent did not get the prompt. Erfana now waits longer the longer the prompt is:
+  about 6 seconds for 14,000 characters. (#692)
+- **Erfana finishes a settings save before it closes.** A setting changed just before quitting could be
+  lost when the disk was slow. (#694)
+
+### Security
+
+- **Erfana's log files record the full address of a browser page that fails to load,** query string
+  included, so support can see what failed. A failed search is logged without its text, and page
+  titles, form data and console text are never logged.
+- **A web page in full screen stays under the address bar.** On the new engine it could cover all of Erfana's window and
+  draw a false one. (#670)
+- **The address suggestions and the find bar ignore clicks for half a second after they appear over a page,** as the
+  menus do, so a page cannot trick you into a click on them. (#670)
+- **On Linux without a running keyring, Erfana refuses to save API keys and browser sign-ins.** Chromium then encrypts with a password that is public, while it still reports a keyring.
+- **On Linux, files in the keyring folders, in Chrome, Chromium, Edge, Brave and Firefox profiles, and in more system folders are refused**, as their macOS and Windows counterparts are.
+- **On Linux, screenshots, camera photos and sound to transcribe are kept in a folder that only you can open.** The system's temp folder is shared by every user of the machine.
+
+### Internal
+
+- **One shared freshness core.** `src/shared/freshness/` holds the tracker, the save add-on and one table of
+  timings (`TIMING_PROFILES`); `FileWatcherService` is the only watch layer, with buckets, owners, a health
+  round and a wake re-arm; a contract suite runs against every adapter, and latency gates run in the
+  `timing` Playwright project. The old watch slot, subscriber counter, deleted-file probe and legacy watch
+  channels are gone. See [ADR 0013](../docs/adrs/0013-one-freshness-capability.md). (#478)
+- **`npm run lint` names tracked files missing under `.vale/` or `.codex/`** and prints the `git restore`
+  command that brings them back. (#486)
+- **markdownlint-cli2 0.24.2**, clearing the dev-only `npm audit` highs. (#487)
+- **Erfana can ship beta versions.** A tag such as `v0.30.0-beta.1` now starts the release pipeline. Its
+  GitHub release is marked as a pre-release, so the last final version stays "Latest".
+- **The contributor docs match the checks that run.** They now say that `E2E (Linux, xvfb)` is required on `develop`, and the pull-request checklists name `check:claims` and `check:links`.
+- **The Windows e2e guide covers more than one clone.** The VM, its credential and its run lock belong to the clone that created them; the guide says how to run, remove or add a VM.
+- **The list of remaining engine work moved to `qodeca/erfana-engine`.** Spec 027 and the engine notes link to it.
+- **Specs no longer block tests or a release.** A spec is a start plan and goes out of date, so the checks that compared code with specs 024 and 025 are gone, with the `Spec 025 trace` CI job and `npm run check:trace:025`. The ordinary test run no longer reads any file in `specs/`: the corpus and timing measurements check their own new report, and the report of the Claude Code comment gate now sits beside its samples.
+- **Tests no longer name specs.** Spec IDs are gone from test titles and test comments, and `scripts/no-spec-links.test.mjs` keeps them out. The browser's hostile-page suite is now picked by the `@hostile-page` tag, not by spec IDs in titles; it holds the same 22 tests.
+- **`npm run check` passes again on a busy computer.** The Markdown parser patch tests ran out of time beside the other checks; they now run with the timing-budget suites, alone at the end.
+- **The quit test no longer fails when the app is quick.** After Save the app could be gone before the test looked for the closed dialog; the test now waits for the exit and the saved text.
+- **A local Linux Docker e2e run uses 3 workers on a machine with 8 or more CPUs.** A full
+  `electron` run took 19.5 instead of 26.3 minutes, with every test passing. CI keeps 2.
+  `ERFANA_E2E_LINUX_WORKERS=N` or `--workers` sets another count.
+- **A release may ship Erfana's engine on an Electron beta,** and stops when a shipped platform is not on that engine.
+  (#670)
+- **`npm ci`, the tests and the packages use only Erfana's own engine, `v46.0.0-beta.7-erfana.1`.** The
+  `ERFANA_ENGINE` and `ERFANA_BROWSER_ENGINE` switches and the test lanes for stock Electron are gone. (#670)
+- **The `<webview>` page host behaves as the native page view in more places:** page focus comes from the window, the
+  first click in Select mode selects, the page menu acts on the clicked spot, Back never leads to the blank start page,
+  and the Select menu stays open when it takes the keyboard. A page's full screen stays in the page area, "Leave this
+  page?" keeps the tab open until it is answered, F6 stops at the find bar, a press outside a menu keeps the keyboard
+  where it landed, and an empty tab offers no Select mode. No browser test is left out on that host any more. (#670)
+- **Electron 46's own security warnings stay out of the context file's console lines.** (#670)
+- **The release check covers the Linux engine files too:** hash, size, checksum list, build record and fuses. Erfana
+  still does not ship for Linux, but a fault in these files now stops a release. (#688)
+- **The contributor guides match the switch to Erfana's own engine.** They also say what to do when a random
+  test failure drops a pull request from the merge queue, and when to run `npm ci` after an engine change.
+- **`npm run check` runs every local check side by side.** The timing-budget suites still run last, with nothing
+  beside them. They stop measuring as soon as a "fastest of 7" budget is met, which cannot change the verdict.
+- **CI checks finish sooner.** `Windows checks` and `Coverage` are split over more runners, each job restores npm's
+  downloads once instead of twice, and the Linux e2e tests run in 20 shards. The same tests run, with the same budgets.
+- **The full local e2e run uses two VMs on a large Apple Silicon Mac.** It runs the tests that need the keyboard in a
+  pass of their own, and fails when a VM did not run all of its tests.
+- **A set of planted bugs proves what the checks catch.** `scripts/planted-bugs/run.mjs` plants 32 bugs one at a time
+  in a throw-away clone and records which check catches each.
+- **A unit test of the comment parse worker no longer fails at random on a busy machine** (#567). Its worker now stays
+  alive until the test ends it.
+- **`npm run check` can pass on Windows.** The Linux way to start a browser is now tested on every system, so `browserLauncher.ts` reaches its coverage floor on Windows too. ([#724](https://github.com/qodeca/erfana/issues/724))
+- **Fewer checks run at the same time on Windows.** The big test suites start when lint, the build and the type checks have ended, so they run out of time less often. ([#700](https://github.com/qodeca/erfana/issues/700))
+- **The user guide tests follow the present app again**, and the tests of numbers in the developer documents read the number from the page.
+- **New Windows reference pictures** for all 13 screenshot tests.
+- **The two guide tests that need Qwen Code are skipped** on a machine that does not have it, instead of failing.
+- **The Linux e2e run stops when it would test the wrong engine.** On an arm64 Docker machine `npm ci` installs stock Electron, whose version number is the same, and the run printed "ENGINE: own". It now checks the platform first and the installed build by its recorded SHA-256.
+- **The monthly Whisper check reports a cancelled job too.** When GitHub retired the `macos-14` image, the job ended as cancelled and no issue was opened. The issue now also says how to tell this from a broken credential.
+- **The guides hold the lessons of the last test repairs:** the approval wait of the Whisper workflows, the oldest macOS the speech program is built for, hanging checkouts, retired runner images, and Linux e2e on an Apple Silicon Mac.
+- **The three Linux e2e skips of #299 are gone**, and `scripts/linux-package/smoke.mjs` drives the packaged app on X11 or in a private GNOME Wayland session.
+- **The release guide explains the engine check.** It says what the check needs, what a dry run skips and
+  what to do when it fails. The release skill now runs this check and a package audit before a tag. The build
+  guide shows how to build a test app beside an installed Erfana.
+- **One write path for prompts.** The renderer hands a prompt to `terminal:sendPrompt`; main checks the
+  terminal, pastes, waits for the paste to settle, checks again and presses Enter. The terminal header's
+  unused `TerminalToolbar`, the unused `new-on-thread` comment command, and a few test-only words are
+  gone. `ERFANA_MENU_LAYER=0` / `1` turns the menu layer off or on. (#530)
+- **The monthly check of the signing logins runs again.** Its Mac job used the `macos-14` machine, which GitHub no longer offers, so the job ended before its first step. ([#500](https://github.com/qodeca/erfana/issues/500))
+- **The build of the speech-to-text program moves to `macos-15`** for the same reason. The program still starts on macOS 14: the build now says so itself, and stops if the result differs.
+- **A test clicks a busy toolbar button** and checks that nothing starts and that the button keeps the focus.
+- **The test guides say how to make new macOS screenshot baselines from the VM, and how to read a run
+  that failed on a busy Mac.** The flake ledger lists the nightly F-001 speed failures, and the CI
+  table has measured times for four workflows.
+- **`SDLC.md` now loads at the start of every Claude Code session.** `CLAUDE.md` imports it, `AGENTS.md` tells other agents to read it first, and both files are shorter with the same rules. The local check list now also names `check:claims`.
+- **Git worktrees are banned, and each project folder has one open branch and one pull request.** Agents push once, when the work is ready, and keep temporary files in `.local/`. `.claude/settings.json` makes Claude Code refuse worktree commands.
+- **`SDLC.md` is half its former size.** It holds the rules every change needs; the rules for special cases (design work, CI workflows, releases, tickets, guards) moved to `docs/claude-code/sdlc-details.md`, each with a "read when" trigger.
+- **The owner coordinates the agents.** There is no lead or coordinator agent; each agent works independently in its own clone.
+- **Four patches to the Markdown parser keep its work in line with the length of the text.** See
+  `docs/build/dependencies.md`.
+- **The manual test projects live in `.local/erfana-manual`** of the checkout, not in the home folder.
+- **Manual test cases for the whole app, written for an agent with a computer-use tool.** `docs/testing/manual/`
+  has the rules, the setup of a machine, a map of the screen, a short smoke set and a chapter for each
+  part. `npm run manual` makes and resets the test projects, runs the test servers, keeps the tester's
+  settings and saved key, and prints only the cases that a tester asks for.
+- **The built-in browser's screenshot tests match the present app again.** Three of them waited for
+  the page's still picture, which the app no longer shows on Erfana's own engine, and the macOS
+  pictures showed the old toolbar and pick panel. The Windows pictures still need the same update.
+- **The Windows test machine gets the commit under test,** so the latency tests can write their
+  results there. (#691)
+- **The logs folder test no longer opens a real folder window,** which stayed in front of Erfana on
+  Windows and took the mouse clicks of later tests. (#693)
+- **A stray `test.only` now fails the CI e2e run instead of shrinking it.** `playwright.config.ts`
+  sets `forbidOnly` on CI, so a focused test can no longer turn a full run into a green run of one
+  test.
+- **A change to a `.md` file under `src/` or `e2e/` now runs the Linux e2e suite.** The docs-only
+  skip in `e2e-linux.yml` treated the bundled prompt templates and the e2e golden files as
+  documentation, so a change to them passed the required check with no tests run.
+- **A local Linux Docker e2e run from a git worktree can use `git` again.** A worktree's `.git`
+  points into the main clone, outside the folder the container mounts, so `git` failed there and
+  the six `file-freshness-latency` timing tests failed with it. `scripts/e2e-linux.sh` now mounts
+  the shared git folder read-only at the same path.
+
 ## 0.24.1
 
 *Released 2026-11-07. Tag `v0.24.1`.*
