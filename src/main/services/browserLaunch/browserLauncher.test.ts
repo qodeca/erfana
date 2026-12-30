@@ -449,6 +449,22 @@ describe('runLaunchCommand – the real child_process, on this Node binary only'
     await expect(runLaunchCommand('darwin', missing, [])).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
+  // The Linux branch starts any program the same way, so this Node binary proves it on every host (#724);
+  // browserLauncher.linux.test.ts adds the cases that need /bin/sh.
+  it('waits for the exit on Linux and resolves on 0', async () => {
+    await expect(runLaunchCommand('linux', node, ['-e', 'process.exit(0)'])).resolves.toBeUndefined()
+  })
+
+  it('rejects with the exit code on Linux', async () => {
+    await expect(runLaunchCommand('linux', node, ['-e', 'process.exit(3)'])).rejects.toMatchObject({
+      code: 3
+    })
+  })
+
+  it('rejects a spawn error on Linux', async () => {
+    await expect(runLaunchCommand('linux', missing, [])).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it('settles on spawn on Windows, without waiting for the browser to exit', async () => {
     await expect(
       runLaunchCommand('win32', node, ['-e', 'setTimeout(() => {}, 200)'])
