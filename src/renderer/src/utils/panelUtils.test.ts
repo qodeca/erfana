@@ -204,11 +204,18 @@ describe('panelUtils.ts', () => {
       }
 
       mockLogger.warn.mockClear()
-      await waitForTerminalReady(terminalManager, 100, 30)
+      // A fake clock: on a busy computer a real 30 ms wait can last much longer, and then fewer polls fit (#700).
+      vi.useFakeTimers()
+      try {
+        const waiting = waitForTerminalReady(terminalManager, 100, 30)
+        await vi.advanceTimersByTimeAsync(200)
+        expect(await waiting).toBe(false)
+      } finally {
+        vi.useRealTimers()
+      }
 
-      // With 100ms timeout and 30ms interval, should poll ~3-4 times
-      expect(callCount).toBeGreaterThanOrEqual(3)
-      expect(callCount).toBeLessThanOrEqual(5)
+      // Polls at 0, 30, 60 and 90 ms; the default interval of 50 ms would give 2.
+      expect(callCount).toBe(4)
     })
   })
 
