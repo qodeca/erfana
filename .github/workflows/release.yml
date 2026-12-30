@@ -199,7 +199,7 @@ jobs:
     # sees those only when the caller passes them (dry run 52803000521 got empty
     # values). Named one by one, so this leg sees no secret of the other. Once
     # the owner moves them into the `production-signing` environment (operating
-    # model M0, finding G1), the called job reads them there; then drop this block.
+    # model M0, finding G1), drop this block only if a dry run without it still signs.
     secrets:
       APPLE_ID: ${{ secrets.APPLE_ID }}
       APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
@@ -221,7 +221,7 @@ jobs:
     # sees those only when the caller passes them (dry run 52803000521 got empty
     # values). Named one by one, so this leg sees no secret of the other. Once
     # the owner moves them into the `production-signing` environment (operating
-    # model M0, finding G1), the called job reads them there; then drop this block.
+    # model M0, finding G1), drop this block only if a dry run without it still signs.
     secrets:
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
