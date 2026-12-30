@@ -51,7 +51,7 @@ Run the Phase 0 release-readiness checklist and return structured results.
    Assert matches /^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$/.
 
 5. CHANGELOG gate
-   `Grep pattern='^## {version}' path='docs/CHANGELOG.md'` → must find exactly one match.
+   `Grep pattern='^## {version}$' path='docs/CHANGELOG.md'` → must find exactly one match.
    Fail if zero matches.
 
 6. Required tools

@@ -1,10 +1,10 @@
 # Phase 4: Verify + publish checkpoint (CRITICAL)
 
-This is the longest phase in the release flow and the only one that gates the final publish step. Three independent cryptographic checks (minisign signature, per-file SHA-256, byte-equal CI digest) must all pass before the operator may approve `gh release edit --draft=false --latest`.
+This is the longest phase in the release flow and the only one that gates the final publish step. Three independent cryptographic checks (minisign signature, per-file SHA-256, byte-equal CI digest) must all pass before the operator may approve the publish (`--latest`, or `--prerelease --latest=false` for a beta).
 
 **Pre-condition:** Phase 3 returned successfully — `release.yml` is green for tag `v${VERSION}` and `gh release view` reports a draft. `$RUN_ID` and `$VERSION` are set in the skill's working state.
 
-**Post-condition:** the release is either published-and-latest (operator approved), kept as draft (operator deferred), or deleted (operator aborted). Any verification failure aborts before the operator is asked.
+**Post-condition:** the release is either published (operator approved; a final release as latest, a beta as pre-release), kept as draft (operator deferred), or deleted (operator aborted). Any verification failure aborts before the operator is asked.
 
 ## 4.1 Fetch draft state
 
@@ -202,7 +202,7 @@ Only now may the skill prompt the operator. Present:
 
 Ask via `AskUserQuestion`:
 
-> "All cryptographic verifications passed for v{version}. Publish the release and mark it as latest?"
+> "All cryptographic verifications passed for v{version}. Publish the release and mark it as latest?" (for a beta: "Publish it as a pre-release?")
 
 | Option | Action |
 |--------|--------|

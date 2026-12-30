@@ -93,8 +93,9 @@ These values appear in multiple places. Update here first, then update `EXPECTED
 2. **Strict semver.** Phase 0 rejects anything other than `vX.Y.Z` or `vX.Y.Z-beta.N`. A beta is published as a GitHub pre-release, never as latest.
 3. **Signed tags only.** Protected-tag rule on the remote enforces this; skill surfaces actionable errors if tag push is rejected.
 4. **Verify before publish.** Phase 4 must complete minisign + per-file sha256 verification before the operator approval prompt is shown.
-5. **No auto-publish.** Marking the draft as `--latest` requires explicit operator approval after verification is green.
+5. **No auto-publish.** Publishing the draft (`--latest`, or `--prerelease --latest=false` for a beta) requires explicit operator approval after verification is green.
 6. **No bypass.** A verification failure in Phase 4 aborts — do not prompt for approval, do not suggest manual overrides. The release is burned; bump the patch.
+   **For a beta, "bump the patch" always means: raise `N`** (`0.30.0-beta.1` → `0.30.0-beta.2`), here and in every guide. Dropping the suffix makes a final release, and only the owner decides that.
 7. **MUST delegate every executor step.** The quality checklist (Phase 0) and release notes drafting (Phase 1) go through agents. Documented exceptions (e.g., Phase 5.1 minisign re-verify) must be explicitly justified in-place with a `Rule #7 exception` comment block.
 8. **Idempotency with honesty.** If a tag is already pushed, Phase 0 offers resume-to-Phase-3 (non-destructive) or delete-and-retry (destructive, explicit operator confirmation).
 
@@ -152,7 +153,7 @@ Then run two checks that no required status check covers. Stop and ask the owner
 - [ ] `node scripts/release-supply-chain.mjs --engine own` passes, without `--dry-run` ([release.md § Engine check](../../../docs/build/release.md#engine-check))
 - [ ] `npm audit --omit=dev` reports no high or critical advisory, or each one is an accepted exception ([security.md § Known vulnerabilities](../../../docs/security.md#known-vulnerabilities))
 
-Ask the operator (AskUserQuestion) for the **bump type** (patch / minor / major). The skill computes the proposed version from `package.json`. Then:
+Ask the operator (AskUserQuestion) for the **bump type** (patch / minor / major; from a beta: next beta, which raises `N`, or final, which drops the suffix). The skill computes the proposed version from `package.json`. Then:
 
 ```bash
 VERSION=$(node -p "require('./package.json').version")
@@ -163,7 +164,8 @@ fi
 # The suffix setting sorts v0.30.0-beta.1 before v0.30.0, not after it.
 LAST_TAG=$(git -c versionsort.suffix=-beta tag --list 'v*' --sort=-v:refname | head -1)
 # CHANGELOG must already contain a "## {version}" section for this release.
-grep -q "^## $VERSION" docs/CHANGELOG.md || {
+# Whole-line match: "## 0.30.0-beta.1" must not satisfy 0.30.0.
+grep -qxF "## $VERSION" docs/CHANGELOG.md || {
   echo "FAIL: docs/CHANGELOG.md is missing a '## $VERSION' section"
   exit 1
 }
@@ -239,16 +241,16 @@ Same as Case A — finalize is still in flight. Resume at Phase 3.
 | Delete draft, bump patch, restart | `gh release delete "v${VERSION}" --yes --cleanup-tag=false`, then bump to the next patch and re-enter from Phase 1. The tag itself cannot be deleted (ruleset `deletion` rule, no bypass actors). | **DESTRUCTIVE** — voids the signed artifacts. Require explicit confirmation. |
 | Abort | Exit the skill. | None |
 
-**Case D — `RELEASE_STATE=published`** (release already published as latest):
+**Case D — `RELEASE_STATE=published`** (release already published):
 
 ```bash
 URL=$(gh release view "v${VERSION}" --json url --jq .url)
-echo "Release v${VERSION} is already published and marked latest: $URL"
+echo "Release v${VERSION} is already published: $URL"
 echo "Nothing to do. Exiting."
 exit 0
 ```
 
-No options — exit cleanly. Re-running the skill on a published tag means the operator already approved publication; the only follow-up is a hotfix at the next patch version.
+No options — exit cleanly. Re-running the skill on a published tag means the operator already approved publication; the only follow-up is a hotfix at the next patch version (for a beta, the next `N`).
 
 ### 0.4.5 Branch protection allows direct push
 
@@ -310,14 +312,20 @@ Options: **Proceed** / **Abort**.
 ### 1.1 Generate the technical section
 
 ```bash
-# Requires cliff.toml at repo root.
-git cliff --tag "v${VERSION}" --unreleased > .release-notes-technical.tmp.md
+# Requires cliff.toml at repo root. Name the range: --unreleased also stops at whisper tags.
+# FROM is the previous released tag; for a final release it is the last FINAL tag, so the
+# notes also hold what shipped in the betas (docs/build/release.md § Beta releases).
+case "$VERSION" in
+  *-beta.*) IGNORE='whisper-build.*' ;;
+  *)        IGNORE='whisper-build.*|.*-beta\..*' ;;
+esac
+git cliff --tag "v${VERSION}" --ignore-tags "$IGNORE" "${FROM}..HEAD" > .release-notes-technical.tmp.md
 ```
 
 If `git cliff` is not installed, fall back:
 
 ```bash
-npx -y git-cliff --tag "v${VERSION}" --unreleased > .release-notes-technical.tmp.md
+npx -y git-cliff --tag "v${VERSION}" --ignore-tags "$IGNORE" "${FROM}..HEAD" > .release-notes-technical.tmp.md
 ```
 
 ### 1.2 Collect the user-facing summary from the operator
@@ -486,7 +494,7 @@ Summary table:
 | 4.3 | `minisign -V` over `SHA256SUMS` + `.minisig` | Proves the sums were signed by the release minisign key |
 | 4.4 | `sha256sum` every asset, `diff` against `SHA256SUMS` | Proves each asset matches what was signed |
 | 4.5 | `gh run download --name sha256sums-digest` + `diff -q` against the asset | Catches post-`finalize` tampering of the draft asset |
-| 4.6 | `AskUserQuestion` — Publish + mark latest / Leave as draft / Abort and delete | Explicit operator approval; no auto-publish |
+| 4.6 | `AskUserQuestion` — Publish + mark latest (a beta: publish as pre-release) / Leave as draft / Abort and delete | Explicit operator approval; no auto-publish |
 
 ⛔ **Any failure in 4.3–4.5 aborts before the operator is asked.** Do not prompt for approval, do not suggest manual override. The release is burned; bump the patch.
 

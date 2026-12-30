@@ -78,6 +78,7 @@ Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft rele
       │
       │  operator approval
       │    gh release edit v{tag} --draft=false --latest
+      │    (beta: --prerelease --latest=false)
 ```
 
 ## Release scope
@@ -90,7 +91,12 @@ A beta has the version `X.Y.Z-beta.N` and the tag `vX.Y.Z-beta.N`, for example `
 
 - `release.yml` marks the draft as a GitHub pre-release.
 - Publish it with `gh release edit v{tag} --draft=false --prerelease --latest=false`, so the last final release stays "Latest".
-- The next beta raises only `N`. The final release drops the suffix.
+- The next beta raises only `N`. So does the retry of a burned beta: where this page or the skill says "bump to the next patch", raise `N` instead. The final release drops the suffix, and only the owner decides that.
+
+The final release must also describe what shipped in its betas:
+
+- Draft its notes from the last final tag, without the beta tags: `git cliff --tag vX.Y.Z --ignore-tags "whisper-build.*|.*-beta\..*" <last-final-tag>..HEAD`.
+- Merge the changelog sections of its betas into the new `## X.Y.Z` section.
 
 No other suffix (`-rc`, `-alpha`) starts a release. The tag ruleset `v*.*.*` covers beta tags too: they must be signed and cannot be deleted.
 

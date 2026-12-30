@@ -74,6 +74,20 @@ jobs:
       - name: Checkout tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
+      - name: Assert the tag matches package.json
+        # The tag decides whether the release is a beta; package.json names the
+        # installers. A mismatch could publish beta installers as a final release.
+        if: steps.meta.outputs.is_dry_run != 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION=$(jq -r .version package.json)
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match package.json version $VERSION"
+            exit 1
+          fi
+
       - name: Supply-chain check (engine plan S7)
         # Electron is one exact version everywhere, the engine lock is valid,
         # and each pinned own-engine zip matches its
