@@ -157,9 +157,32 @@ sequenceDiagram
 
 ## Secrets
 
+### Where the signing keys are
+
+**All 14 signing secrets are repository secrets: Settings → Secrets and variables → Actions.** Checked on 2026-12-30. This section is the one place that says where they are; other pages link here.
+
+| Place | Holds now |
+|---|---|
+| Repository secrets | All 14 signing secrets |
+| `production-signing` environment | No secrets. It only makes a run wait for an approval |
+
+To check both places (names only; GitHub never shows a value):
+
+```bash
+gh secret list --repo qodeca/erfana
+gh secret list --repo qodeca/erfana --env production-signing
+```
+
+- `release.yml` passes them by name to `build_mac.yml` and `build_win.yml`. A called workflow does not see a repository secret that its caller does not pass: it gets an empty value and no error. Do not remove those `secrets:` blocks while the secrets are here. That happened on 2026-12-12 and stopped the dry run of 2026-12-30.
+- A repository secret can be read by a workflow on any branch. The plan is to move all 14 into the environment (operating model M0, finding G1). Only the owner can do it, because the values must be typed in again.
+- After the move, change this section, prove it with a dry run, and only then delete the repository copies.
+
+### The secrets
+
+
 **Scope of this table: `release.yml` only.** Every secret and variable below is a repo-level Actions secret on `qodeca/erfana` (Settings → Secrets and variables → Actions); variables (non-secret) live in the same UI under Variables. Verified live on **2026-08-23** with `gh api repos/qodeca/erfana/actions/secrets`. The signing jobs also require a GitHub Environment named `production-signing` with required reviewers — this is what gates human approval before any credential is touched.
 
-`whisper-binaries.yml` is not a separate credential set: it reads seven of these same secrets – `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `MINISIGN_SECRET_KEY_BASE64`, `MINISIGN_KEY_PASSWORD` – in jobs that name the `production-signing` environment. The secrets are still at repository level (checked 2026-12-30: the environment holds none), so a workflow on any branch can read them. The plan is to move them into that environment (operating model M0, finding G1). Until then `release.yml` passes them to the two build workflows by name; rotating one of them changes it for both workflows. The whisper build itself is covered in [`whisper-binaries.md`](./whisper-binaries.md).
+`whisper-binaries.yml` is not a separate credential set: it reads seven of these same secrets – `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `MINISIGN_SECRET_KEY_BASE64`, `MINISIGN_KEY_PASSWORD` – in jobs that name the `production-signing` environment, so rotating one of them changes it for both workflows. The whisper build itself is covered in [`whisper-binaries.md`](./whisper-binaries.md).
 
 | Secret or variable | Scope | Purpose | Rotation policy |
 |---|---|---|---|

@@ -51,7 +51,7 @@ Activate only when the working copy can reasonably be released.
 | `sha256sum` | Recompute asset hashes locally | `command -v sha256sum` |
 | `jq` | Parse `gh` JSON in §0.4 / §0.4.5 | `jq --version` |
 
-All external credentials (Apple Developer, Azure Artifact Signing, minisign release keypair) live in **GitHub secrets** and never flow through the local machine. See [docs/build/release.md § Secrets](../../../docs/build/release.md#secrets) — the rotation calendar is the subsection directly below it.
+All external credentials (Apple Developer, Azure Artifact Signing, minisign release keypair) live in **GitHub repository secrets** (not in the `production-signing` environment: [release.md § Where the signing keys are](../../../docs/build/release.md#where-the-signing-keys-are)) and never flow through the local machine. See [docs/build/release.md § Secrets](../../../docs/build/release.md#secrets) — the rotation calendar is the subsection directly below it.
 
 ## Constants
 

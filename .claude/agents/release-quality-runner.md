@@ -64,6 +64,7 @@ Run the Phase 0 release-readiness checklist and return structured results.
    → must equal "success". Any other value = FAIL.
 
 8. GitHub Secrets completeness (release-only secrets — NOT verifying values)
+   They are repository secrets, not environment secrets: `docs/build/release.md` § Where the signing keys are.
    `Bash gh secret list --repo qodeca/erfana --json name --jq '.[].name' \| sort`
    Required set (14 secrets):
      APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID,
