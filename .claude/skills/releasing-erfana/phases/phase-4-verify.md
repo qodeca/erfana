@@ -207,6 +207,7 @@ Ask via `AskUserQuestion`:
 | Option | Action |
 |--------|--------|
 | Publish + mark latest | `gh release edit "v${VERSION}" --draft=false --latest` |
+| Publish as beta (`X.Y.Z-beta.N` only; replaces the row above) | `gh release edit "v${VERSION}" --draft=false --prerelease --latest=false` |
 | Leave as draft | Skip final edit; instruct operator to publish manually after additional review |
 | Abort and delete | `gh release delete "v${VERSION}" --yes --cleanup-tag=false` and exit |
 
@@ -217,6 +218,8 @@ gh release view "v${VERSION}" --json url,isDraft,isPrerelease,publishedAt \
   --jq '"url=\(.url) draft=\(.isDraft) prerelease=\(.isPrerelease) published=\(.publishedAt)"'
 gh api repos/qodeca/erfana/releases/latest --jq '"latest_tag=\(.tag_name) draft=\(.draft)"'
 ```
+
+For a beta, expect `prerelease=true`, and `latest_tag` still names the last final release.
 
 The draft's URL is an opaque `releases/tag/untagged-<hash>` until publish; after `--draft=false` it canonicalises to `releases/tag/v${VERSION}`.
 

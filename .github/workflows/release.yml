@@ -11,13 +11,15 @@ name: Release
 #                 │
 #                 └─ any failure → cleanup (deletes draft, fails workflow red)
 #
-# Tag pattern is strict: v[0-9]+.[0-9]+.[0-9]+. Pre-release suffixes
-# (-rc, -beta) are out of scope for v1 and will never match this trigger.
+# Two tag forms are released: vX.Y.Z, and the beta form vX.Y.Z-beta.N, whose
+# draft is marked as a GitHub pre-release so it never becomes "Latest". Any
+# other suffix (-rc, -alpha) does not match this trigger.
 
 on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
   workflow_dispatch:
     inputs:
       dry-run:
@@ -166,10 +168,10 @@ jobs:
           # Draft is created ONCE here and matrix legs upload into it.
           # Do NOT let electron-builder create its own draft per leg
           # (electron-builder bug #6676 produces duplicate drafts).
-          gh release create "$TAG" \
-            --draft \
-            --title "$TAG" \
-            --notes-file "docs/release-notes/${TAG}.md"
+          ARGS=(--draft --title "$TAG" --notes-file "docs/release-notes/${TAG}.md")
+          # A beta is a GitHub pre-release: it must never become "Latest".
+          case "$TAG" in *-beta.*) ARGS+=(--prerelease) ;; esac
+          gh release create "$TAG" "${ARGS[@]}"
 
   build_mac:
     name: Build macOS

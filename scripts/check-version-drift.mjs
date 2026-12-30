@@ -36,7 +36,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
  * hostile doc cannot make them backtrack.
  */
 export const CLAIMS = [
-  { file: 'CLAUDE.md', source: 'app', pattern: /^- \*\*Current version\*\*: v(\d+\.\d+\.\d+)\b/m },
+  { file: 'CLAUDE.md', source: 'app', pattern: /^- \*\*Current version\*\*: v(\d+\.\d+\.\d+(?:-beta\.\d+)?)\b/m },
   { file: 'CLAUDE.md', source: 'electron', pattern: /Electron (\d+) bundles Node\.js/ },
   { file: 'docs/claude-code/sdlc-details.md', source: 'electron', pattern: /^\| Stack \| Electron (\d+)\b/m },
   { file: 'CONTRIBUTING.md', source: 'electron', pattern: /\(Electron (\d+) bundles Node\.js/ },
@@ -48,7 +48,8 @@ export const CLAIMS = [
   { file: 'docs/terminal/flickering-prevention.md', source: 'electron', pattern: /The app now runs Electron (\d+)\b/ },
 ]
 
-const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/
+/** Erfana's own version: `X.Y.Z`, or `X.Y.Z-beta.N` for a beta release. */
+const SEMVER = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/
 /** An Electron version; Erfana's own build may sit on an upstream beta. */
 const ELECTRON_VERSION = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/
 /** `^X.Y.Z`, `~X.Y.Z` or an exact `X.Y.Z` pin, each with an optional `-beta.N`; the group is the major. */
@@ -67,7 +68,7 @@ export function readManifestVersions(root) {
   const pkg = readJson(root, 'package.json')
   const lock = readJson(root, 'package-lock.json')
   if (typeof pkg.version !== 'string' || !SEMVER.test(pkg.version)) {
-    throw new Error(`package.json "version" is not X.Y.Z: ${JSON.stringify(pkg.version)}`)
+    throw new Error(`package.json "version" is not X.Y.Z or X.Y.Z-beta.N: ${JSON.stringify(pkg.version)}`)
   }
   const declared = pkg.devDependencies?.electron ?? pkg.dependencies?.electron
   const rangeParts = typeof declared === 'string' ? DECLARED_RANGE.exec(declared) : null

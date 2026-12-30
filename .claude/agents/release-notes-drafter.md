@@ -25,13 +25,13 @@ Write a two-tier release-notes markdown file at docs/release-notes/v{version}.md
 | Input | Type | Required | Validation |
 |-------|------|----------|------------|
 | project_path | string | Yes | Directory with .git |
-| version | string | Yes | Strict semver, e.g. "0.9.5" |
+| version | string | Yes | `X.Y.Z` or `X.Y.Z-beta.N`, e.g. "0.9.5" |
 | technical_section_path | string | Yes | Path to a file produced by `git cliff --tag v{version} --unreleased` |
 | user_summary | string | Yes | Operator-curated markdown; 3–5 bullet points, no empty string |
 | output_path | string | Yes | Target release-notes file, e.g. "docs/release-notes/v0.9.5.md" |
 
 ⛔ STOP if:
-- version does not match /^[0-9]+\.[0-9]+\.[0-9]+$/
+- version does not match /^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$/
 - technical_section_path does not exist or is empty
 - user_summary is blank or does not contain at least one bullet
 </input_contract>

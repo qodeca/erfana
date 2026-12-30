@@ -79,7 +79,7 @@ These values appear in multiple places. Update here first, then update `EXPECTED
 | Item | Value |
 |------|-------|
 | Release branch | `main` (skill refuses elsewhere) |
-| Tag pattern | `v[0-9]+.[0-9]+.[0-9]+` (strict; pre-release suffixes rejected) |
+| Tag pattern | `vX.Y.Z`, or `vX.Y.Z-beta.N` for a beta (any other suffix is rejected) |
 | Version source | `package.json` → `"version"` |
 | Release notes path | `docs/release-notes/v{version}.md` (two-tier with `<details>`) |
 | CI workflow | `.github/workflows/release.yml` |
@@ -90,7 +90,7 @@ These values appear in multiple places. Update here first, then update `EXPECTED
 ## Critical enforcement rules (NON-NEGOTIABLE)
 
 1. **Main only.** Phase 0 aborts if `git branch --show-current` is not `main`.
-2. **Strict semver.** Phase 0 rejects anything other than `v[0-9]+.[0-9]+.[0-9]+`.
+2. **Strict semver.** Phase 0 rejects anything other than `vX.Y.Z` or `vX.Y.Z-beta.N`. A beta is published as a GitHub pre-release, never as latest.
 3. **Signed tags only.** Protected-tag rule on the remote enforces this; skill surfaces actionable errors if tag push is rejected.
 4. **Verify before publish.** Phase 4 must complete minisign + per-file sha256 verification before the operator approval prompt is shown.
 5. **No auto-publish.** Marking the draft as `--latest` requires explicit operator approval after verification is green.
@@ -156,11 +156,12 @@ Ask the operator (AskUserQuestion) for the **bump type** (patch / minor / major)
 
 ```bash
 VERSION=$(node -p "require('./package.json').version")
-if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-  echo "FAIL: version '$VERSION' is not strict semver"
+if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$'; then
+  echo "FAIL: version '$VERSION' is not X.Y.Z or X.Y.Z-beta.N"
   exit 1
 fi
-LAST_TAG=$(git tag --list 'v*' --sort=-v:refname | head -1)
+# The suffix setting sorts v0.30.0-beta.1 before v0.30.0, not after it.
+LAST_TAG=$(git -c versionsort.suffix=-beta tag --list 'v*' --sort=-v:refname | head -1)
 # CHANGELOG must already contain a "## {version}" section for this release.
 grep -q "^## $VERSION" docs/CHANGELOG.md || {
   echo "FAIL: docs/CHANGELOG.md is missing a '## $VERSION' section"
@@ -174,7 +175,7 @@ if [ "$LOCK_VERSION" != "$VERSION" ]; then
 fi
 ```
 
-- [ ] `package.json` version is strict semver
+- [ ] `package.json` version is `X.Y.Z` or `X.Y.Z-beta.N`
 - [ ] `package-lock.json` version matches `package.json` (both copies are rewritten by `npm install`)
 - [ ] `docs/CHANGELOG.md` contains `## {version}` heading
 - [ ] Proposed version > last tag

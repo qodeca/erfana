@@ -18,6 +18,7 @@ Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft rele
       ├──────────────────►─┐
       │                    │
       │                    │   on: push: tags: v[0-9]+.[0-9]+.[0-9]+
+      │                    │         (or the same with -beta.[0-9]+)
       │                    │   also: workflow_dispatch, input `dry-run`
       │                    │         (default TRUE — skips draft + uploads)
       │                    │   every job gated on
@@ -82,6 +83,16 @@ Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft rele
 ## Release scope
 
 What goes into a release is tracked by a `release-<version>` issue label (for example `release-0.24.1`), not by a GitHub milestone – the repo has none. List the scope with `gh issue list --repo qodeca/erfana --label 'release-<version>' --state all`. Label conventions: [GitHub issues protocol § Release scope](../claude-code/github-issues-protocol.md#release-scope-no-milestones).
+
+## Beta releases
+
+A beta has the version `X.Y.Z-beta.N` and the tag `vX.Y.Z-beta.N`, for example `v0.30.0-beta.1`. It goes through every step and check of a final release. Three things differ:
+
+- `release.yml` marks the draft as a GitHub pre-release.
+- Publish it with `gh release edit v{tag} --draft=false --prerelease --latest=false`, so the last final release stays "Latest".
+- The next beta raises only `N`. The final release drops the suffix.
+
+No other suffix (`-rc`, `-alpha`) starts a release. The tag ruleset `v*.*.*` covers beta tags too: they must be signed and cannot be deleted.
 
 ## Engine check
 
