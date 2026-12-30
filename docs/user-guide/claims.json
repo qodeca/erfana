@@ -11379,7 +11379,7 @@
       "id": "docs-ci/09",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "tag push `v[0-9]+.[0-9]+.[0-9]+`, or `workflow_dispatch` (input `dry-run`, default `true`",
+      "quote": "tag push `v[0-9]+.[0-9]+.[0-9]+` or `v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+`, or `workflow_dispatch` (input `dry-run`, default `true`",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/release.yml:21",

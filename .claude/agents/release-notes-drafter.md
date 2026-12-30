@@ -26,7 +26,7 @@ Write a two-tier release-notes markdown file at docs/release-notes/v{version}.md
 |-------|------|----------|------------|
 | project_path | string | Yes | Directory with .git |
 | version | string | Yes | `X.Y.Z` or `X.Y.Z-beta.N`, e.g. "0.9.5" |
-| technical_section_path | string | Yes | Path to a file produced by `git cliff --tag v{version} --unreleased` |
+| technical_section_path | string | Yes | Path to a file produced by `git cliff` (`releasing-erfana` SKILL.md § 1.1) |
 | user_summary | string | Yes | Operator-curated markdown; 3–5 bullet points, no empty string |
 | output_path | string | Yes | Target release-notes file, e.g. "docs/release-notes/v0.9.5.md" |
 

@@ -316,9 +316,11 @@ Options: **Proceed** / **Abort**.
 # FROM is the previous released tag; for a final release it is the last FINAL tag, so the
 # notes also hold what shipped in the betas (docs/build/release.md § Beta releases).
 case "$VERSION" in
-  *-beta.*) IGNORE='whisper-build.*' ;;
-  *)        IGNORE='whisper-build.*|.*-beta\..*' ;;
+  *-beta.*) IGNORE='whisper-build.*';              PREV='^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' ;;
+  *)        IGNORE='whisper-build.*|.*-beta\..*'; PREV='^v[0-9]+\.[0-9]+\.[0-9]+$' ;;
 esac
+FROM=$(git -c versionsort.suffix=-beta tag --list 'v*' --sort=-v:refname | grep -E "$PREV" | grep -vxF "v${VERSION}" | head -1)
+echo "Range: ${FROM:?no previous release tag}..HEAD – if that tag was never published, name the one before it"
 git cliff --tag "v${VERSION}" --ignore-tags "$IGNORE" "${FROM}..HEAD" > .release-notes-technical.tmp.md
 ```
 
