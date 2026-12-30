@@ -15,7 +15,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { stubDialog } from 'electron-playwright-helpers'
 import { test, expect } from '../fixtures'
-import { askAgent, guideAgent } from './guideAgent'
+import { askAgent, guideAgent, skipReason } from './guideAgent'
 
 const PAGE = path.join(__dirname, '..', '..', 'docs', 'user-guide', 'first-ten-minutes.md')
 const AGENT_TURN_MS = 4 * 60_000
@@ -38,6 +38,8 @@ function pageReadingMs(): { words: number; ms: number } {
 }
 
 test.use({ testProjectFiles: { [NOTE_FILE]: NOTE_CONTENT } })
+
+test.skip(skipReason() !== null, skipReason() ?? '')
 
 test('first ten minutes: from first launch to a reviewed agent edit', async ({
   testProject,

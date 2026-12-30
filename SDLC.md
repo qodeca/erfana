@@ -55,7 +55,7 @@ Run from the repository root, in the foreground, before you push:
 npm run check
 ```
 
-- `check` runs lint, CSS lint, the design sync check, doc claims, SPDX headers, links, all typechecks, the build, every unit test and the coverage floors, side by side; the timing-budget suites run last, with nothing beside them (`scripts/check-all.mjs`). `test:ci` as well only repeats the suite (#170).
+- `check` runs lint, CSS lint, the design sync check, doc claims, SPDX headers, links, all typechecks, the build, every unit test and the coverage floors, side by side (on Windows the big test suites start when the rest has ended); the timing-budget suites run last, with nothing beside them (`scripts/check-all.mjs`). `test:ci` as well only repeats the suite (#170).
 - A check that could not run counts as failed. A quick partial check is not a check result.
 - CI also runs `reuse lint` and gitleaks over every ref, so a green local run is not a green pull request.
 - Electron-specific changes also need `npm run test:e2e` locally, with the result in the pull request.

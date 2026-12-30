@@ -27,7 +27,8 @@ npm run check
 
 It runs lint, CSS lint, the design sync check, doc claims, SPDX headers, links, all typechecks and the build side by
 side with every unit test (main, preload and renderer projects), then the timing-budget suites (main-perf) with
-nothing beside them, and checks every coverage floor (`scripts/check-all.mjs`). There is no separate `npm run test:ci` step (#170). CI still runs
+nothing beside them, and checks every coverage floor (`scripts/check-all.mjs`). On Windows the main suite, then the
+other two suites, start only when the rest has ended, because they ran out of time beside it (#700). There is no separate `npm run test:ci` step (#170). CI still runs
 `test:ci` as the required `Unit tests` check.
 
 The GitHub checks that gate a pull request are `Lint`, `Typecheck`, `Unit tests`, `Build`,

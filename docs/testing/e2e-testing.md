@@ -342,7 +342,9 @@ deterministic, and each is needed:
 The two visual option fixtures on `visualTest` (`e2e/fixtures/index.ts`) default to the old behaviour, so the six core baselines launch exactly as before:
 `visualExtraLaunchArgs` (extra Chromium switches for both visual apps; the browser cases pass `BROWSER_CHROMIUM_ARGS`) and `visualResetRendererStorage`.
 Both visual specs share `assertBaselineExists` from `e2e/utils/visual-baseline.ts`. The browser baselines exist in both sets: darwin (regenerated
-2026-12-28 in the macOS VM) and win32 (2026-11-08, so older than the present toolbar and Select menu: regenerate them on Windows). To choose what gets written, build in e2e mode (`npm run build:e2e`), then pass Playwright's mode yourself:
+2026-12-28 in the macOS VM) and win32 (all 13 pictures regenerated 2026-12-29 in the Windows VM). Take the win32 set from the VM, not from a desktop:
+the **Project Opened** message and the terminal prompt show the project path, which on a desktop holds your account name. The steps are those of
+[Replacing macOS baselines from the VM](#replacing-macos-baselines-from-the-vm), with `npm run test:e2e:windows-vm`, `.local/e2e-windows-vm/` and `-win32`. To choose what gets written, build in e2e mode (`npm run build:e2e`), then pass Playwright's mode yourself:
 `npx playwright test --project=visual --update-snapshots=missing` writes only absent baselines and never rewrites an existing one;
 `=changed` also rewrites every existing baseline that fails. Look at every written PNG before committing it.
 

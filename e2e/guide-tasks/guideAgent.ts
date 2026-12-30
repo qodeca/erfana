@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Which real CLI agent the guide tasks run. These tasks have no stand-in.
+ * Which real CLI agent the guide tasks run. These tasks have no stand-in:
+ * without Qwen Code on the machine they are skipped (`skipReason`).
  *
  * - Qwen Code with Qwen 3.8, the standard: it uses your own `~/.qwen` setup
  *   through a link in the test's home folder, so no setting or key is copied.
@@ -60,10 +61,11 @@ function claudeCode(): GuideAgent {
   }
 }
 
+const DEFAULT_QWEN_BIN = path.join(os.homedir(), '.local', 'bin', 'qwen')
+
 function qwenCode(): GuideAgent {
-  const realHome = os.homedir()
-  const bin = process.env.ERFANA_GUIDE_QWEN_BIN ?? path.join(realHome, '.local', 'bin', 'qwen')
-  const config = path.join(realHome, '.qwen')
+  const bin = process.env.ERFANA_GUIDE_QWEN_BIN ?? DEFAULT_QWEN_BIN
+  const config = path.join(os.homedir(), '.qwen')
   const model = process.env.ERFANA_GUIDE_QWEN_MODEL ?? 'qwen38-flash-next-mlx-mixed-4-8bit'
   if (!fs.existsSync(bin) || !fs.existsSync(config)) {
     throw new Error(`Qwen Code needs ${bin} and ${config} – this guide task has no stand-in.`)
@@ -78,6 +80,16 @@ function qwenCode(): GuideAgent {
       if (!fs.existsSync(link)) fs.symlinkSync(config, link)
     }
   }
+}
+
+/**
+ * Why the agent tasks cannot run here, or null when they must run. Only a
+ * machine without Qwen Code skips: with any ERFANA_GUIDE_* variable set, also a
+ * mistyped one, or with Qwen Code but not its setup, {@link guideAgent} fails.
+ */
+export function skipReason(): string | null {
+  const chosen = Object.keys(process.env).some((name) => name.startsWith('ERFANA_GUIDE_'))
+  return chosen || fs.existsSync(DEFAULT_QWEN_BIN) ? null : `Qwen Code is not at ${DEFAULT_QWEN_BIN} – set ERFANA_GUIDE_QWEN_BIN if it is somewhere else`
 }
 
 /** The agent this run uses. Throws when it cannot start. */

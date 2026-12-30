@@ -88,11 +88,11 @@ test.describe('Guide: import a document', () => {
 
       await done.click()
       await expect(dialog).toBeHidden({ timeout: 10_000 })
-      // "select Done to open the Markdown file" – its editor tab and content appear.
+      // "select Done to open the preview of the Markdown file" – its tab and content appear.
       await expect(window.getByRole('button', { name: 'Close hello-world.md' })).toBeVisible({
         timeout: 10_000
       })
-      await expect(window.getByRole('region', { name: 'Editor' })).toContainText('Hello World')
+      await expect(window.getByRole('region', { name: 'Preview' })).toContainText('Hello World')
     })
 
     await test.step('4 (cont.). With only a shell running, Erfana sends nothing and says Prompt not sent', async () => {

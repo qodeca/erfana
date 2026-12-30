@@ -156,11 +156,6 @@ test.describe('Excluded folders (settings.md)', () => {
 
     // Open the excluded file from a link in the Markdown preview.
     await window.getByText('links.md', { exact: true }).first().click()
-    const previewOnly = window
-      .getByTitle(/^Preview/)
-      .or(window.getByRole('button', { name: /^Preview/ }))
-      .first()
-    await previewOnly.click()
     await window.getByRole('link', { name: 'Open the note' }).first().click()
     await expect(window.getByText('First version.').first()).toBeVisible({ timeout: 15_000 })
 

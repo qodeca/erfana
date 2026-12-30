@@ -12,7 +12,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { test, expect } from '../fixtures'
 import { TerminalPage } from '../pages/terminal.page'
-import { askAgent, guideAgent } from './guideAgent'
+import { askAgent, guideAgent, skipReason } from './guideAgent'
 
 const FILE_NAME = 'notes.md'
 const BEFORE_LINE = 'Status: draft'
@@ -26,6 +26,8 @@ test.use({
 })
 
 test.describe('Guide: run an agent in the terminal', () => {
+  test.skip(skipReason() !== null, skipReason() ?? '')
+
   test('the agent edits a file and the edit shows in the app', async ({
     windowWithTestProject: window,
     testProject,

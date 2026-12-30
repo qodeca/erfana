@@ -179,9 +179,9 @@ test('Guide: preview an HTML page', async ({
     await prompt.getByRole('button', { name: 'Continue', exact: true }).click()
   })
 
-  await test.step('Comment 3. Type the comment and select Save. It is saved inside the .html file, and a comment icon marks the section.', async () => {
+  await test.step('Comment 3. Type the comment and select Comment. It is saved inside the .html file, and a comment icon marks the section.', async () => {
     const commentText = 'Please add the start time.'
-    const saveButton = window.getByRole('button', { name: 'Save', exact: true })
+    const saveButton = window.getByRole('button', { name: 'Comment', exact: true })
     const commentWindow = window.getByRole('dialog').filter({ has: saveButton })
     await expect(commentWindow).toBeVisible({ timeout: BUDGET })
     await commentWindow.getByRole('textbox').first().fill(commentText)

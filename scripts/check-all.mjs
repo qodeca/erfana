@@ -3,7 +3,8 @@
 /**
  * `npm run check` – every local check of SDLC.md § The checks, side by side instead of in a row.
  *
- * Phase 1 runs everything that does not measure time. Phase 2 runs the timing-budget suites
+ * Phase 1 runs everything that does not measure time: all at once, but on Windows in three groups,
+ * because the big test suites ran out of time there beside the build and lint (#700). Phase 2 runs the timing-budget suites
  * (`main-perf`) with nothing beside them, then merges main's coverage and checks its floors.
  * Every check runs even when another fails; the exit code is 1 when any failed, and each failed
  * check's full output is printed.
@@ -44,6 +45,14 @@ export const SIDE_BY_SIDE = {
   'coverage preload': vitest('preload', '--project', 'preload'),
   'coverage renderer': vitest('renderer', '--project', 'renderer'),
 }
+/** The big test suites, in the groups Windows runs them in. */
+const WINDOWS_SUITES = [['coverage main'], ['coverage preload', 'coverage renderer']]
+/** Phase 1 as groups of check names: the groups run one after the other, the checks of a group together. */
+export function phaseOneGroups(platform) {
+  const names = Object.keys(SIDE_BY_SIDE)
+  if (platform !== 'win32') return [names]
+  return [names.filter((name) => !WINDOWS_SUITES.flat().includes(name)), ...WINDOWS_SUITES]
+}
 /** Run one after the other, once phase 1 has ended. */
 export const ALONE = {
   'coverage main-perf (timing budgets)': mainPart('main-perf'),
@@ -73,7 +82,10 @@ function run(name, { command, args }) {
 async function main() {
   const started = Date.now()
   fs.rmSync(path.join(root, 'coverage'), { recursive: true, force: true })
-  const results = await Promise.all(Object.entries(SIDE_BY_SIDE).map(([name, step]) => run(name, step)))
+  const results = []
+  for (const group of phaseOneGroups(process.platform)) {
+    results.push(...(await Promise.all(group.map((name) => run(name, SIDE_BY_SIDE[name])))))
+  }
   for (const [name, step] of Object.entries(ALONE)) results.push(await run(name, step))
   // Vitest merges whatever reports it finds, so a missing one would leave its tests out of the floors unnoticed.
   const missing = MAIN_PARTS.filter((name) => !fs.existsSync(path.join(root, BLOBS, `${name}.json`)))

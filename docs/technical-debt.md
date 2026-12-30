@@ -188,7 +188,7 @@ After the heartbeat hardening (Phase A4 resume-refresh, B1 symlink defense, D3 H
 ### 13. `scripts/fuses.js` exceeds the 500-line guideline (#43, 2026-08)
 
 **Severity**: Low
-**Impact**: `scripts/fuses.js` is 2,370 lines against the project's ~500-line-per-file guidance; its suite `scripts/fuses.test.mjs` is 2,342. (Both re-measured 2026-10-25; they were ~1,715 and ~1,758 on 2026-08-23 and ~1,040 and ~835 when this item was filed, so the seam keeps widening.) `scripts/` is outside the max-lines ratchet of entry #26, so nothing stops it growing further.
+**Impact**: `scripts/fuses.js` is 2,393 lines against the project's ~500-line-per-file guidance; its suite `scripts/fuses.test.mjs` is 2,347. (Both re-measured 2026-12-29; they were ~1,715 and ~1,758 on 2026-08-23 and ~1,040 and ~835 when this item was filed, so the seam keeps widening.) `scripts/` is outside the max-lines ratchet of entry #26, so nothing stops it growing further.
 
 **Problem**: The issue #43 packaging-allowlist work added a self-contained `Packaged-contents allowlist` block (~400 lines: `deriveAllowedAppEntries`, `assertConfigMatchesAllowlist`, `assertPackagedAppContents` and their helpers) to a file that already carried the fuse flip, the `spawn-helper` chmod, the two foreign-arch prunes and the media-binary staging.
 
@@ -823,7 +823,7 @@ One extra obstacle found since: `PreviewViewService.applyApprovedHosts` returns 
 
 **Severity**: Low
 
-**Impact**: `src/main/services/preview/previewLiveVisibility.ts` (334 lines when filed, 342 on 2026-10-29) and `previewLiveWiring.ts` (371 then, 445 now) are reached only through the `PreviewLiveView` / `PreviewViewService` tests and e2e. `previewLiveVisibility.ts` owns the synchronous-hide invariant that keeps an untrusted page from covering Erfana's own permission prompt.
+**Impact**: `src/main/services/preview/previewLiveVisibility.ts` (334 lines when filed, 344 on 2026-12-29) and `previewLiveWiring.ts` (371 then, 488 now) are reached only through the `PreviewLiveView` / `PreviewViewService` tests and e2e. `previewLiveVisibility.ts` owns the synchronous-hide invariant that keeps an untrusted page from covering Erfana's own permission prompt.
 
 **Recommended Solution**: a direct test file for each, behind a per-file coverage floor.
 

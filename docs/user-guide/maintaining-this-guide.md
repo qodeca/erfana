@@ -58,4 +58,4 @@ npx electron-vite build
 npx playwright test --project=guide
 ```
 
-The agent tasks (`run-an-agent` and `first-ten-minutes`) run a real CLI agent. The standard is Qwen Code with Qwen 3.8, which uses your own `~/.qwen` setup and needs no extra steps. To run Claude Code instead, set `ERFANA_GUIDE_AGENT=claude` and set `ERFANA_GUIDE_CLAUDE_TOKEN_FILE` to a file that holds a Claude Code token, such as the capture runbook's `.local/capture/claude-token`. The token is read inside the terminal and never shown.
+The agent tasks (`run-an-agent` and `first-ten-minutes`) run a real CLI agent. The standard is Qwen Code with Qwen 3.8, which uses your own `~/.qwen` setup and needs no extra steps. Without Qwen Code on the machine, these two tasks are skipped. To run Claude Code instead, set `ERFANA_GUIDE_AGENT=claude` and set `ERFANA_GUIDE_CLAUDE_TOKEN_FILE` to a file that holds a Claude Code token, such as the capture runbook's `.local/capture/claude-token`. The token is read inside the terminal and never shown.
