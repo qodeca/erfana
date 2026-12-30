@@ -12554,7 +12554,7 @@
       "quote": "if: github.repository == 'qodeca/erfana'",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:47",
+      "source": ".github/workflows/release.yml:49",
       "match": "if: github.repository == 'qodeca/erfana'"
     },
     {
