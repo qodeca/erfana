@@ -373,8 +373,11 @@ test.describe('the screenshot and the crop', () => {
             expect((await driver.state()).capture, 'the focusing click picked nothing').toBeNull()
             await send.passClickGuard()
           }
+          // The label row moves the page and arms the click guard, which drops a select key that comes too early.
+          await send.pick.settle()
           await driver.move(centre.x, centre.y)
           await expect.poll(async () => (await driver.highlight())?.label ?? '', { timeout: SEND_WAIT_MS }).toMatch(/^div/)
+          await send.pick.passClickWindows()
           const tabId = await send.panel.tabId()
           // Erfana's own engine draws the hover outline itself (engine plan A6, fix 4): then the band draws no hover,
           // and the positive control is the engine's outline. On stock Electron it is the band.
