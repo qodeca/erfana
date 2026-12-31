@@ -124,6 +124,7 @@ and updates this row.
 | Branch rules block force push and deleting the base and release branches | Partly: `main` with admin enforcement; `develop` without |
 | Hook or permission rule blocks recursive deletes outside the project folder | To check |
 | Worktree ban | Partly: `.claude/settings.json` blocks `git worktree add`, `EnterWorktree`, worktree isolation and `claude --worktree` in Claude Code. Other agents, a command inside a script, and `.local/` for temporary files have only the written rule |
+| Agent guard refuses pushes to protected branches, secrets, settings and release tags in Claude Code | Partly: the installer is for Windows only, and some commands pass ([agent-guard.md § Known gaps and false refusals](agent-guard.md#known-gaps-and-false-refusals)) |
 | No signing, registry or production credentials in agent sessions | To check |
 | CI workflow rules (read-only token, pinned actions, no `pull_request_target` checkout) | To check |
 | No agent attribution in commits and pull requests | Yes: the owner's Claude Code setting adds no co-author line |
