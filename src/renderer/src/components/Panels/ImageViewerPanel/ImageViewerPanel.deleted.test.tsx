@@ -95,7 +95,7 @@ describe('ImageViewerPanel – live refresh', () => {
 
     it('Close tab closes the panel', async () => {
       const props = h.makeProps('/proj/icon.png')
-      await h.renderAndSettle('/proj/icon.png', props)
+      await h.renderAndSettle(props)
       h.getStats.mockRejectedValue(new Error('ENOENT'))
       h.emitDeleted('/proj/icon.png')
 
@@ -160,7 +160,7 @@ describe('ImageViewerPanel – live refresh', () => {
         params: { filePath: '/proj/icon.png' }
       } as unknown as IDockviewPanelHeaderProps<{ filePath?: string }>
 
-      await h.renderAndSettle('/proj/icon.png', props)
+      await h.renderAndSettle(props)
       render(<ImageTab {...tabProps} />)
 
       const tabLabel = screen.getByTestId(

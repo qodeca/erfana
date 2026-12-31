@@ -13,7 +13,7 @@ export const TEST_FILE = /\.test\.(?:[cm]?[jt]s|tsx)$/
 export const PERF_FILE = /\.perf\.test\./
 const CODE = /\.(?:[cm]?[jt]s|tsx|css)$/
 const EXTENSIONS = ['', '.ts', '.tsx', '.mjs', '.js', '.cjs', '.mts', '.d.ts', '/index.ts', '/index.tsx', '/index.js', '/index.mjs']
-const ALIASES = { '@main/': 'src/main/', '@shared/': 'src/shared/', '@preload/': 'src/preload/', '@renderer/': 'src/renderer/src/' }
+export const ALIASES = { '@main/': 'src/main/', '@shared/': 'src/shared/', '@preload/': 'src/preload/', '@renderer/': 'src/renderer/src/' }
 /** Every quoted string that can name a file. A path a test reads as text counts as much as an import. */
 const QUOTED = /(['"`])((?:\.{1,2}\/|@(?:main|shared|preload|renderer)\/|(?:src|scripts|docs|contract|\.github)\/)[^'"`\n$]+)\1/g
 

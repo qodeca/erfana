@@ -14,7 +14,8 @@
 //     allowance must come down with it, or the room would be regrown later);
 //   * an entry is at or under the limit, or names a file the limit no longer
 //     applies to (deleted, renamed or excluded);
-//   * a source the limit applies to turns the ESLint rule off with an inline
+//   * a source the limit applies to turns the ESLint rule, or another code limit
+//     (function size, nesting, import direction), off with an inline
 //     directive (an `eslint-disable…` naming max-lines or naming no rule at all,
 //     or an inline `/* eslint max-lines: … */` config), on one line or spread
 //     over several, or has a directive the scan cannot read with certainty
@@ -45,7 +46,7 @@ import {
   printable
 } from './lib/max-lines-baseline.mjs'
 import {
-  findMaxLinesDirectives,
+  findLimitDirectives,
   LINE_BREAK,
   MAX_DIRECTIVE_CHARS
 } from './lib/max-lines-directives.mjs'
@@ -146,7 +147,7 @@ function measureSources(root, baseline, sources) {
     sizes.set(file, lines)
     const allowance = allowanceOf(baseline, file)
     if (lines > allowance) oversize.push({ file: printable(file), lines, allowance })
-    for (const line of findMaxLinesDirectives(text)) directives.push(`${printable(file)}:${line}`)
+    for (const line of findLimitDirectives(text)) directives.push(`${printable(file)}:${line}`)
   }
   return { sizes, oversize, directives }
 }
@@ -182,11 +183,11 @@ function reportOversize(oversize, log) {
 }
 
 function reportDirectives(directives, log) {
-  log.error(`max-lines: ${directives.length} inline ESLint directive(s) switch the rule off:`)
+  log.error(`max-lines: ${directives.length} inline ESLint directive(s) switch a code limit off:`)
   for (const where of directives) log.error(`  ${where}`)
   log.error(
-    'Delete the directive and shrink the file instead. A bare eslint-disable switches every ' +
-      'rule off, max-lines included, so name the rules it is for. A directive over ' +
+    'Delete the directive and repair the code instead: the limits are max-lines, max-lines-per-function, ' +
+      'max-depth and erfana/import-direction. A bare eslint-disable switches every rule off, so name the rules it is for. A directive over ' +
       `${MAX_DIRECTIVE_CHARS} characters, or an eslint config with a backslash in it, is ` +
       'reported because it cannot be read with certainty (docs/technical-debt.md #26).'
   )

@@ -21731,7 +21731,7 @@
       "quote": "Run `npm run lint:max-lines -- --update` and commit",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/check-max-lines.mjs:53",
+      "source": "scripts/check-max-lines.mjs:54",
       "match": "export const UPDATE_COMMAND = 'npm run lint:max-lines -- --update'"
     },
     {

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { filesOfBranch, levelOf, matches, readRules, rulesFor } from './change-level.mjs'
+import { levelOf, levelOfBranch, matches, readRules } from './change-level.mjs'
 
 const PROJECT = path.resolve(import.meta.dirname, '..', '..')
 
@@ -27,6 +27,8 @@ describe('the level of a list of files', () => {
     ['risky', ['src/main/ipc/file-handlers.ts']],
     ['risky', ['src/main/ipc/file-watcher-handlers.ts']],
     ['risky', ['src/main/ipc/new-domain-handlers.ts']],
+    ['risky', ['src/main/ipc/new-domain/handlers.ts']],
+    ['normal', ['src/shared/freshness/__test__/fakeClock.ts']],
     ['risky', ['.claude/agents/reviewer.md']],
     ['risky', ['package-lock.json']],
     ['risky', ['.claude/settings.json']],
@@ -66,7 +68,7 @@ describe('the files of a branch', () => {
     git('add', '.')
     git('commit', '-qm', file)
   }
-  const level = (base = 'develop') => levelOf(filesOfBranch(root, base)).level
+  const level = (base = 'develop') => levelOfBranch(root, base).level
 
   beforeEach(() => {
     mkdirSync(path.join(PROJECT, '.local'), { recursive: true })
@@ -125,9 +127,18 @@ describe('the files of a branch', () => {
   it('also counts the paths that the base lists, so a branch cannot take a path off', () => {
     git('checkout', '-q', 'develop')
     commit('contract/risk-paths.yml', 'version: 1\nrisky:\n  old:\n    specs: none\n    paths: [old/**]\n')
+    git('checkout', '-q', '-b', 'feature/y')
+    commit('old/a.ts')
     expect(levelOf(['old/a.ts']).level).toBe('normal')
-    expect(levelOf(['old/a.ts'], rulesFor(root, 'develop')).level).toBe('risky')
-    expect(levelOf(['src/preload/index.ts'], rulesFor(root, 'develop')).level).toBe('risky')
+    expect(level()).toBe('risky')
+  })
+
+  it('is risky when the list of the base cannot be read', () => {
+    git('checkout', '-q', 'develop')
+    commit('contract/risk-paths.yml', 'version: 7\n')
+    git('checkout', '-q', '-b', 'feature/y')
+    commit('docs/a.md')
+    expect(level()).toBe('risky')
   })
 
   it('is risky when the base is unknown', () => {
@@ -142,6 +153,7 @@ describe('the command', () => {
   it('answers from any folder, and through a linked path', () => {
     const script = path.join(import.meta.dirname, 'change-level.mjs')
     expect(run(script, path.join(PROJECT, 'docs'))).toContain('Level: risky')
+    mkdirSync(path.join(PROJECT, '.local'), { recursive: true })
     const dir = mkdtempSync(path.join(PROJECT, '.local', 'level-link-'))
     try {
       symlinkSync(PROJECT, path.join(dir, 'project'), 'junction')

@@ -43,6 +43,7 @@ describe('limits for new code', () => {
     ['src/main/services/browser/probe.ts', '../../ipc/registry'],
     ['src/main/utils/probe.ts', '../services/FileService'],
     ['src/main/utils/probe.ts', '@main/services/FileService'],
+    ['src/main/utils/probe.ts', '@main/utils/../services/FileService'],
     ['src/renderer/src/hooks/probe.ts', '../components/Toast/Toast'],
     ['src/renderer/src/services/probe.ts', '../hooks/useX'],
     ['src/renderer/src/utils/probe.ts', '../stores/useX'],
@@ -71,14 +72,19 @@ describe('limits for new code', () => {
   })
 })
 
-/** The list as `origin/develop` has it, or null when that branch or the list is not there. */
+/** The list where this branch left `origin/develop`, or null when that branch or the list is not there. */
 function listOnBase() {
   try {
-    return JSON.parse(execFileSync('git', ['-C', ROOT, 'show', 'origin/develop:eslint-suppressions.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
+    const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    return JSON.parse(git('show', `${git('merge-base', 'origin/develop', 'HEAD')}:eslint-suppressions.json`))
   } catch {
     return null
   }
 }
+
+/** `file: rule` for each count that is higher than it was. */
+const grown = (now, before) =>
+  Object.entries(now).flatMap(([file, rules]) => Object.entries(rules).filter(([rule, { count }]) => count > (before[file]?.[rule]?.count ?? 0)).map(([rule]) => `${file}: ${rule}`))
 
 describe('the list of old code that breaks a limit', () => {
   const list = JSON.parse(readFileSync(path.join(ROOT, 'eslint-suppressions.json'), 'utf8'))
@@ -92,7 +98,13 @@ describe('the list of old code that breaks a limit', () => {
   // The totals alone would let one file grow while another shrinks. GitHub's test jobs have no base branch to compare with.
   const before = listOnBase()
   it.skipIf(before === null)('has no file with more findings than on develop', () => {
-    const grown = Object.entries(list).flatMap(([file, rules]) => Object.entries(rules).filter(([rule, { count }]) => count > (before[file]?.[rule]?.count ?? 0)).map(([rule]) => `${file}: ${rule}`))
-    expect(grown).toEqual([])
+    expect(grown(list, before)).toEqual([])
+  })
+
+  it('sees a file that got longer while another got shorter', () => {
+    const count = (n) => ({ 'max-depth': { count: n } })
+    expect(grown({ a: count(2), b: count(1) }, { a: count(1), b: count(2) })).toEqual(['a: max-depth'])
+    expect(grown({ a: count(1), b: count(1) }, { a: count(1) })).toEqual(['b: max-depth'])
+    expect(grown({ a: count(1) }, { a: count(2), b: count(1) })).toEqual([])
   })
 })

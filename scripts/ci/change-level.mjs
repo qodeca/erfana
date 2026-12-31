@@ -14,9 +14,10 @@ import { URL, fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import yaml from 'js-yaml'
 import { isDocument } from '../check-all.mjs'
+import { changedFiles } from '../lib/test-selection.mjs'
 
 const RULES = fileURLToPath(new URL('../../contract/risk-paths.yml', import.meta.url))
-const TEST_FILE = /\.test\.[cm]?[jt]sx?$|(?:^|\/)__(?:tests|test-helpers|test-utils|snapshots|conformance|fixtures)__\//
+const TEST_FILE = /\.test\.[cm]?[jt]sx?$|(?:^|\/)(?:__(?:tests?|test-helpers|test-utils|snapshots|conformance|fixtures)__|test-utils)\//
 
 export function readRules(text = readFileSync(RULES, 'utf8')) {
   const rules = yaml.load(text)
@@ -28,15 +29,23 @@ export function readRules(text = readFileSync(RULES, 'utf8')) {
 const undot = (name) => name.replace(/(^|\/)\./g, '$1')
 export const matches = (file, globs) => globs.some((glob) => path.posix.matchesGlob(undot(file), undot(glob)))
 
+const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 })
+
+function rulesOnBase(root, base) {
+  let text
+  try {
+    text = git(root, 'show', `${base}:contract/risk-paths.yml`)
+  } catch {
+    return { risky: {} }
+  }
+  // Outside the try: a list that is there but cannot be read is not the same as no list.
+  return readRules(text)
+}
+
 /** The rules of this branch and those of its base together, so that a branch cannot take a path off its own list. */
 export function rulesFor(root, base) {
   const own = readRules()
-  let before
-  try {
-    before = readRules(execFileSync('git', ['-C', root, 'show', `${base}:contract/risk-paths.yml`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))
-  } catch {
-    return own
-  }
+  const before = rulesOnBase(root, base)
   const names = new Set([...Object.keys(own.risky), ...Object.keys(before.risky)])
   const both = (name) => ({ specs: (own.risky[name] ?? before.risky[name]).specs, paths: [...(own.risky[name]?.paths ?? []), ...(before.risky[name]?.paths ?? [])] })
   return { version: 1, risky: Object.fromEntries([...names].map((name) => [name, both(name)])) }
@@ -56,26 +65,30 @@ export function levelOf(files, rules = readRules()) {
 
 /** Every file that any commit of the branch touched, plus the files not committed yet; null when the base is unknown. */
 export function filesOfBranch(root, base) {
-  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 })
-  const names = (text) => text.split('\0').map((name) => name.replace(/^\n+/, '')).filter(Boolean)
   try {
-    const from = git('merge-base', base, 'HEAD').trim()
     // All commits that the base does not have, also those of a branch that was merged into this one. A merge commit
-    // itself is left out; the final difference below still shows what it changed.
-    const committed = names(git('log', '--no-merges', '--name-only', '--no-renames', '--format=', '-z', `${base}..HEAD`))
-    const total = names(git('diff', '--name-only', '--no-renames', '-z', from))
-    const untracked = names(git('ls-files', '--others', '--exclude-standard', '-z'))
-    return [...new Set([...committed, ...total, ...untracked])].sort()
+    // itself is left out; the difference of changedFiles still shows what it changed.
+    const log = git(root, 'log', '--no-merges', '--name-only', '--no-renames', '--format=', '-z', `${base}..HEAD`)
+    const committed = log.split('\0').map((name) => name.replace(/^\n+/, '')).filter(Boolean)
+    return [...new Set([...committed, ...changedFiles(root, base)])].sort()
   } catch {
     return null
   }
 }
 
+/** The level of the branch that is checked out in `root`. On any doubt it is risky. */
+export function levelOfBranch(root, base) {
+  const files = filesOfBranch(root, base)
+  try {
+    return { files, ...levelOf(files, rulesFor(root, base)) }
+  } catch (error) {
+    return { files, level: 'risky', areas: [], why: error.message }
+  }
+}
+
 function main() {
   const { values } = parseArgs({ options: { base: { type: 'string', default: 'origin/develop' } } })
-  const root = fileURLToPath(new URL('../..', import.meta.url))
-  const files = filesOfBranch(root, values.base)
-  const { level, areas, why } = levelOf(files, rulesFor(root, values.base))
+  const { files, level, areas, why } = levelOfBranch(fileURLToPath(new URL('../..', import.meta.url)), values.base)
   console.log(`Level: ${level} (${files?.length ?? 0} files since ${values.base}) – ${why}`)
   for (const { name, specs } of areas) console.log(`  ${name}: end-to-end tests ${specs}`)
 }

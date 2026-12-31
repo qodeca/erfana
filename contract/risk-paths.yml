@@ -35,7 +35,7 @@ risky:
     paths:
       - src/preload/**
       - src/shared/ipc/**
-      - src/main/ipc/*
+      - src/main/ipc/**
       - src/main/ipc/confinement/**
       - src/main/bootstrap/**
       - src/main/testHooks/**

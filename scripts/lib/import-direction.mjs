@@ -6,15 +6,15 @@
  * `no-restricted-imports` in eslint.config.mjs guards the borders between main, preload, renderer and shared.
  */
 import path from 'node:path'
+import { ALIASES } from './test-selection.mjs'
 
 /** Highest layer first. A folder that is not listed has no layer, and nothing is said about it. */
 const LAYERS = [
   { root: 'src/main', layers: [['ipc'], ['services'], ['utils']] },
   { root: 'src/renderer/src', layers: [['components'], ['hooks'], ['stores', 'services'], ['utils']] }
 ]
-const ALIASES = { '@main/': 'src/main/', '@renderer/': 'src/renderer/src/' }
-/** Files that build the app out of its parts; they may import any layer. */
-export const WIRING = new Set(['src/main/ipc/preview-handlers.ts', 'src/main/ipc/preview/buildPreviewGraph.ts', 'src/main/services/browser/browserAppSetup.ts'])
+/** Files below the IPC layer that build the app out of its parts; they may import any layer. */
+export const WIRING = new Set(['src/main/services/browser/browserAppSetup.ts'])
 
 /** The side, the layer's name and its height (0 is the highest) of a repository path, or null. */
 export function layerOf(file) {
@@ -31,7 +31,7 @@ export function layerOf(file) {
 export function targetOf(file, spec) {
   if (spec.startsWith('.')) return path.posix.join(path.posix.dirname(file), spec)
   const alias = Object.keys(ALIASES).find((name) => spec.startsWith(name))
-  return alias === undefined ? null : ALIASES[alias] + spec.slice(alias.length)
+  return alias === undefined ? null : path.posix.normalize(ALIASES[alias] + spec.slice(alias.length))
 }
 
 /** Why `file` may not import `spec`, or null. */
