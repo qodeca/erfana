@@ -79,9 +79,11 @@ $env:PLAYWRIGHT_HTML_REPORT = 'playwright-report'
 Set-Location $repo
 Write-Log ("node " + (& node.exe -v) + ", npm " + (& npm.cmd -v))
 
-# The installed node_modules depends on the package lock and the engine lock (npm ci puts the
-# erfana-engine build in node_modules\electron\dist), so a change of either reinstalls.
+# The installed node_modules depends on the package lock, the engine lock (npm ci puts the
+# erfana-engine build in node_modules\electron\dist) and the patches (applied, and node-pty
+# compiled, at install), so a change of any of them reinstalls.
 $hash = (Get-FileHash -Algorithm SHA256 package-lock.json).Hash + ':' + (Get-FileHash -Algorithm SHA256 electron-engine.lock.json).Hash
+$hash += ':' + ((Get-ChildItem patches -File | Sort-Object Name | ForEach-Object { (Get-FileHash -Algorithm SHA256 $_.FullName).Hash }) -join ':')
 $stored = ''
 if (Test-Path .lock-hash) { $stored = (Get-Content -Raw .lock-hash).Trim() }
 if (-not (Test-Path node_modules) -or $stored -ne $hash) {
