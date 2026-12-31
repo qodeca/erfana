@@ -11,7 +11,7 @@ read each section here. A rule lives in one of the two files, never in both.
 ## Tickets and specs
 
 - Before filing, editing or closing an issue: [GitHub issues protocol](github-issues-protocol.md).
-- Mark each open question blocking or non-blocking. The maintainer may waive a readiness item by saying so
+- Mark each open question blocking or non-blocking. The owner may waive a readiness item by saying so
   on the ticket.
 - A spec is optional and only a start plan (`SDLC.md` § Steps of a change); the acceptance criteria that
   decide if the work is done go in the issue, each with an ID; copy them there from the spec. A spec can hold the business rules, the happy and main
@@ -44,8 +44,6 @@ feature, and a design there cites cards – it never decides a system rule.
   both run in the required `Lint` job. After a code change to tokens, synced component CSS, icons or
   a `deviates` marker, regenerate with `npm run design` and commit the result. Ignore the
   `check-design.mjs` of the `erfana:design` plugin skill: it does not fit this project's page format.
-- **Review.** The design review checks that the change follows every card its design cites, and that
-  each deviation is recorded. A screenshot of the changed screen is part of the evidence.
 
 ## Security and CI workflows
 
@@ -81,19 +79,19 @@ project has promised and nothing more. CI workflows follow these rules:
 - **When a release is bad:** never unpublish and never rewrite a released tag. Ship a fixed patch release,
   tell the owner, and write a short incident note in `docs/release-incidents/`.
 - **A hotfix** still goes through a pull request and every check: first a failing test that reproduces the
-  break, then the smallest fix. A follow-up issue for the root cause is mandatory. Releasing it is the
+  break, then the smallest fix. Always propose a follow-up issue for the root cause to the owner. Releasing it is the
   owner's go.
 
 The release runs through the `releasing-erfana` skill (`.claude/skills/releasing-erfana/`):
 preflight, release notes, signed `v*.*.*` tag on `main`, watch `release.yml`, verify the minisign
 signature and sha256, then the operator's publish approval in the `production-signing` environment.
-Release notes go to `docs/CHANGELOG.md`, folded from `changelog.d/`. Bump the version line in
+Release notes go to `docs/CHANGELOG.md`, written from the Git history. Bump the version line in
 `CLAUDE.md`. Failure recovery: `docs/build/release.md`.
 
 ## Changing this process
 
 - A change to `SDLC.md` or this file goes in the same pull request as the config or document it describes.
-- **One place per fact.** A rule lives in one file, a list in its config file. Name roles, not people.
+- **One place per fact.** A rule lives in one file, a list in its config file. Say "the owner", not a name.
 - **Keep `SDLC.md` small.** It loads in every session, so it holds only rules that every change needs and
   that an agent would otherwise get wrong. Put a special case here. Say when a rule has no mechanism behind it.
 - **Guard what cannot be undone with a mechanism**: a branch rule, a hook, a permission rule or a missing
@@ -105,17 +103,6 @@ Release notes go to `docs/CHANGELOG.md`, folded from `changelog.d/`. Bump the ve
   the mechanism added. The fix is a mechanism or an explicit "accepted risk", never only a new instruction.
 - **Two copies of the shared rules.** `qodeca/erfana-engine` has its own `SDLC.md` with the same rules and its own
   facts. When you change a shared rule here, tell the owner that it must change there too.
-
-## Roles
-
-| Role | Who | Owns |
-|---|---|---|
-| Owner | The person who owns the project | The owner-only decisions below, every release and every promotion between long-lived branches |
-| Author | A person or an agent | The change, from the issue to a merge-ready pull request |
-| Reviewer | Someone other than the author; for agent work, a different model | An approve or request-changes verdict on a named head |
-| QA | Independent of the author | Exercising a user-visible change and the QA verdict |
-| Designer | A person or a design step | The flow and its states before code, and the design verdict |
-| Maintainer | The owner, unless this file names someone else | Branch protection, labels, config and this file; arbitrates when checks conflict |
 
 ## Project facts
 

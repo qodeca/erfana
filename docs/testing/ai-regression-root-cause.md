@@ -1,5 +1,7 @@
 # Why AI agents keep breaking working features in Erfana, and what to do about it
 
+> **Note, 2026-12-31:** this page describes the project as it was when the page was written. `SDLC.md` no longer asks for a QA record, a pull request size or a reviewer on a different model, and its line numbers below are out of date.
+
 ## 1. Bottom line
 
 - **Nothing that runs the real app can stop a merge.** Erfana has about 1,430 unit test files and 129 end-to-end test files. End-to-end (e2e) means tests that start the real app and click and type like a user. All seven required checks are fast, Linux-only checks that never start the app. The e2e checks are optional, and the macOS one is switched off.
@@ -206,6 +208,6 @@ Do package 1 now, then the Windows smoke run and the "revert must fail" check fr
 1. **Make the smoke e2e check required?** It blocks merges whenever a core flow breaks, and each PR waits about 10–15 minutes longer. (Recommended: yes – it is the single biggest gap.)
 2. **Where should Windows e2e run?** Options: GitHub's hosted Windows runners (cost in CI minutes, no hardware), your own machine registered as a runner (free, but it must be on and idle), or keep it manual. (Recommended: hosted runners, for the smoke set only.)
 3. **PR size: hard limit or warning?** Options: block above about 2,000 changed source lines unless labelled, or warn only. (Recommended: block with a label override – a written rule has not worked.)
-4. **Reviewer from a different provider?** Running Codex or another non-Claude model as the PR reviewer, which `SDLC.md` already requires. (Recommended: yes, as an addition to the automatic checks, never instead of them.)
+4. **Reviewer from a different provider?** Running Codex or another non-Claude model as the PR reviewer, which `SDLC.md` required then. (Recommended: yes, as an addition to the automatic checks, never instead of them.)
 5. **Lock existing tests against agent edits?** Changes to tests would then need your approval label, which adds friction for you as a solo owner. (Recommended: yes for e2e and acceptance tests; unit tests are guarded by the deletion check only.)
 6. **Direct pushes to `develop`:** keep allowing them for code, or limit them to docs and release bumps so all code passes the smoke check? (Recommended: docs and release only.)

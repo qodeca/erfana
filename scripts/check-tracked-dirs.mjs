@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 // Fails when a tracked file under a guarded root folder is missing from the
-// working tree (#486).
+// working tree (#486), or when a file is tracked in a retired folder (#735).
 //
 // `.vale/` and `.codex/` were once deleted from this checkout by the app's own
 // project-tree Delete command, and nothing noticed until a tool that needs them
 // broke. They are dot-folders, so a file listing hides them. This runs inside
 // `npm run lint`, so a missing folder fails the lint run that follows the loss.
+//
+// `changelog.d/` is retired: the changelog is written from the Git history at
+// release. A branch opened before that can bring a fragment back in its merge.
 //
 // Only git is asked – no directory walk. When git itself is unavailable the
 // check cannot decide, so it warns and passes rather than block an unrelated
@@ -16,10 +19,11 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const GUARDED = ['.vale', '.codex']
+export const RETIRED = ['changelog.d']
 
-/** Tracked files under `dirs` that are deleted in the working tree, repository-relative with `/`. */
-export function deletedTracked(root, dirs = GUARDED) {
-  return execFileSync('git', ['ls-files', '--deleted', '-z', '--', ...dirs], {
+/** Runs `git ls-files -z` with `args` and returns the paths, repository-relative with `/`. */
+function lsFiles(root, args) {
+  return execFileSync('git', ['ls-files', '-z', ...args], {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -28,10 +32,22 @@ export function deletedTracked(root, dirs = GUARDED) {
     .filter(Boolean)
 }
 
+/** Tracked files under `dirs` that are deleted in the working tree, repository-relative with `/`. */
+export function deletedTracked(root, dirs = GUARDED) {
+  return lsFiles(root, ['--deleted', '--', ...dirs])
+}
+
+/** Tracked files under the retired `dirs`. */
+export function trackedRetired(root, dirs = RETIRED) {
+  return lsFiles(root, ['--', ...dirs])
+}
+
 export function main(root = process.cwd(), dirs = GUARDED, log = console) {
   let missing
+  let retired
   try {
     missing = deletedTracked(root, dirs)
+    retired = trackedRetired(root)
   } catch (err) {
     const reason = err instanceof Error ? err.message.split('\n')[0] : String(err)
     log.warn(`Tracked-folder check skipped – git is unavailable (${reason}).`)
@@ -41,8 +57,13 @@ export function main(root = process.cwd(), dirs = GUARDED, log = console) {
     log.error(`${missing.length} tracked file(s) missing from ${dirs.join(', ')}:`)
     for (const f of missing) log.error(`  ${f}`)
     log.error(`Restore them with: git restore -- ${dirs.join(' ')}`)
-    return 1
   }
+  if (retired.length) {
+    log.error(`${retired.length} tracked file(s) in a retired folder (${RETIRED.join(', ')}):`)
+    for (const f of retired) log.error(`  ${f}`)
+    log.error('Remove them with git rm: the changelog is written from the Git history at release.')
+  }
+  if (missing.length || retired.length) return 1
   log.log(`Tracked folders present: ${dirs.join(', ')}.`)
   return 0
 }

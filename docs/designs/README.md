@@ -106,5 +106,3 @@ One row per card: the card, its status (`decided` or `proposed`) and what this d
 ### Open decisions
 
 ### Developer handoff
-
-### Design review

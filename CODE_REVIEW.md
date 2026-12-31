@@ -5,8 +5,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Code review in Erfana
 
-A review names the file and the line, separates a direction question from a verified defect, and
-never approves the reviewer's own work.
+A review names the file and the line, and separates a direction question from a verified defect.
 
 ## Always check
 

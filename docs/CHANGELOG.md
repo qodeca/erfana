@@ -8,7 +8,7 @@ Each version uses the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) g
 
 ## [Unreleased]
 
-Changes merged since the last release are not listed here. Each pull request adds a fragment to [`changelog.d/`](../changelog.d/README.md) instead, so no two pull requests edit the same lines of this file. At release time the fragments are folded into a new `## X.Y.Z` section directly below this one and deleted in the same commit; this section stays as it is. To see what is pending, read the fragments, or run `npx git-cliff --unreleased`, which lists the Conventional Commits since the last `v*` tag – the same command drafts the technical half of the release notes.
+Changes merged since the last release are not listed here; the Git history holds them. To see what is pending, run `git log --oneline <last-app-tag>..HEAD`, where the last app tag is the newest `v*` tag. At release time a new `## X.Y.Z` section is written from that history directly below this one; this section stays as it is.
 
 ## 0.30.0-beta.1
 

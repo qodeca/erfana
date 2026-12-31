@@ -106,7 +106,7 @@ When user asks for help organizing issues:
 
 ## Available labels
 
-The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-11-03, plus `bug`, re-created on 2026-12-20; `documentation`, `dependencies` and `security` were removed with the agent pipeline's label set). Do not create new ones without user approval — and check this list before assuming a label is missing.
+The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-11-03, plus `bug`, re-created on 2026-12-20; `documentation`, `dependencies` and `security` were removed). Do not create new ones without user approval — and check this list before assuming a label is missing.
 
 | Label | Color | Purpose |
 |-------|-------|---------|
@@ -132,7 +132,7 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 
 ### Release scope (no milestones)
 
-The repo has no milestones: a release's scope is the set of issues carrying its `release-<version>` label. A new release label follows the same pattern: color `#0E8A16`, description "In scope for the X.Y.Z campaign".
+The repo has no milestones: a release's scope is the set of issues carrying its `release-<version>` label. A new release label follows the same pattern: color `#0E8A16`, description "In scope for release X.Y.Z".
 
 ## Issue templates
 

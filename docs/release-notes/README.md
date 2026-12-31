@@ -6,9 +6,10 @@ This directory holds per-version release-notes markdown for Erfana, one file per
 
 ```
 docs/release-notes/v{major}.{minor}.{patch}.md
+docs/release-notes/v{major}.{minor}.{patch}-beta.{N}.md
 ```
 
-Strict semver only — pre-release suffixes (`-rc`, `-beta`) are out of scope for the current release pipeline (see [`docs/build/release.md`](../build/release.md) §Scope). One file per version. Once a file is written and tagged, treat its contents as immutable — bugs in the notes get fixed in a follow-up version, not by editing the archived file.
+The second form is for a beta (see [`docs/build/release.md` § Beta releases](../build/release.md#beta-releases)). No other suffix, such as `-rc`, starts a release. One file per version. Once a file is written and tagged, treat its contents as immutable — bugs in the notes get fixed in a follow-up version, not by editing the archived file.
 
 ## Two-tier format
 
@@ -49,7 +50,7 @@ _Released: {YYYY-MM-DD}_
 
 The [`releasing-erfana`](../../.claude/skills/releasing-erfana/SKILL.md) skill drives release notes generation during its Phase 1:
 
-1. Skill runs `git cliff --tag v{VERSION} --unreleased` → produces the technical section content.
+1. Skill runs `git cliff` with an explicit commit range (`SKILL.md` § 1.1) → produces the technical section content.
 2. Skill invokes `AskUserQuestion` to collect the 3–5 bullet operator summary (subagents cannot call `AskUserQuestion`; this must happen at the skill level).
 3. Skill invokes the `release-notes-drafter` agent with both inputs.
 4. Agent composes the final markdown and writes it to `docs/release-notes/v{VERSION}.md`.

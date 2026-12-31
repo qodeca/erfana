@@ -80,8 +80,3 @@ transitions out of every state you add or keep; asking "who fires this?" finds t
 one pass. The failure this prevents is the one nobody catches: the new mechanism is correct, the
 tests are green, the spec is thorough, and the default path quietly lost a guarantee nobody had
 written down.
-
-## Stopping processes
-
-Never stop a process by command-line pattern (`pkill -f`): it matches every peer agent on this
-machine. Stop only a PID you started.

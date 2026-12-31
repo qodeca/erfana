@@ -6,8 +6,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 # README and GitHub presentation redesign (#139)
 
 > Status: **Implemented** – built by the #139 build PR; see [§ Implementation notes](#implementation-notes).
-> Issue: [#139](https://github.com/qodeca/erfana/issues/139) · depends on [#138](https://github.com/qodeca/erfana/issues/138) (user guide, demo fixture, capture script) · campaign `release-0.21.0`.
-> Approval: by a reviewer agent on a different model, not by the owner (owner decision, campaign `decisions.md`, 2026-09-25).
+> Issue: [#139](https://github.com/qodeca/erfana/issues/139) · depends on [#138](https://github.com/qodeca/erfana/issues/138) (user guide, demo fixture, capture script).
 
 ## Purpose
 
@@ -20,7 +19,7 @@ This document covers, in order: the research it rests on, the fact audit, the pa
 ### Binding inputs
 
 - Issue #139 body: owner decisions and acceptance criteria (AC-1 … AC-9 below).
-- The release 0.21.0 campaign decisions (no longer in the repository): the owner's interview picks.
+- The owner's interview picks for release 0.21.0 (no longer in the repository).
 - `CLAUDE.md`: never claim built-in AI (Erfana hosts CLI agents); the context meter is Claude Code-specific; REUSE annotations on new files; the design system (`docs/design-system/`) is the rule of record for anything visual.
 - `TRADEMARKS.md`: "Erfana" and the Erfana logo are Qodeca trademarks; third-party names are used nominatively only.
 - `BACKWARD_COMPATIBILITY.md`: release verification must keep working – the README must not publish key values that drift from `docs/release-pubkey.txt` (`checks.yml` Guard 5 reads `README.md`).
@@ -343,7 +342,7 @@ No ratio is typed, here or in the card: each one the card shows is a `data-contr
 
 > Superseded for the README video by [spec 023](../../../specs/spec-t3-023-readme-video/requirements/01-overview.md) (2026-10-29): the README now shows a 1920×1080 nine-step video at 880 px, recorded from the screen; `demo.gif` and `demo.mp4` are gone. This section is kept as the record of the #139 loop.
 
-**Format** (decided – owner's pick "A 10–20 second loop (GIF or WebP)", leader decision 2026-09-25): animated **WebP** if plan step 1 shows it plays on github.com in current Chrome, Safari and Firefox; otherwise **GIF**. WebP is preferred because GIF's 256-colour limit bands the app's UI and costs several times the bytes (research, "Against animated GIF"). Both come from **#138's** capture pipeline: its `encode.mjs` emits animated WebP beside the GIF and MP4 it already produces, and its output allow-list admits `docs/assets/readme/` (R138-9, R138-10). #139 writes no encoder of its own.
+**Format** (decided – owner's pick "A 10–20 second loop (GIF or WebP)", project decision 2026-09-25): animated **WebP** if plan step 1 shows it plays on github.com in current Chrome, Safari and Firefox; otherwise **GIF**. WebP is preferred because GIF's 256-colour limit bands the app's UI and costs several times the bytes (research, "Against animated GIF"). Both come from **#138's** capture pipeline: its `encode.mjs` emits animated WebP beside the GIF and MP4 it already produces, and its output allow-list admits `docs/assets/readme/` (R138-9, R138-10). #139 writes no encoder of its own.
 
 **Video, considered and not chosen without the owner.** Style guides favour MP4 over any animated image, and GitHub plays `.mp4`/`.webm`. But in a README a video plays only as a `user-attachments` URL uploaded through the web editor: `<video>` is stripped and a committed `.mp4` does not play. That means the file lives outside the repository, a person must re-upload it after every re-recording (no CLI path was found), it shows as a player rather than a silent loop, and it does not travel with a fork. Its gains are real – a much smaller file, full colour, and a pause control. Because it departs from the owner's "GIF or WebP", it is not used in the hero (see [open decision 5](#open-decisions)). #138's MP4 of the same scenario exists anyway and may be linked from the user guide.
 
@@ -418,9 +417,9 @@ Each is 2–3 lines and links the full text. Wording is the implementer's, bound
 
 ### Repository metadata (applied after merge)
 
-Changing repository settings is outward-facing. **Decided by the owner (2026-09-25): the description, topics and social preview are applied only after the README merges, with the values shown to the owner first.** The implementer proposes the values in the PR; after the merge the leader shows them to the owner and applies them. Nothing below is applied by this design or by the implementation PR itself.
+Changing repository settings is outward-facing. **Decided by the owner (2026-09-25): the description, topics and social preview are applied only after the README merges, with the values shown to the owner first.** The implementer proposes the values in the PR; after the merge they are shown to the owner and then applied. Nothing below is applied by this design or by the implementation PR itself.
 
-| Setting | Current | Proposed | Command (for the leader, after the merge and the owner has seen the values) |
+| Setting | Current | Proposed | Command (after the merge and the owner has seen the values) |
 |---|---|---|---|
 | Description | "An agent-native, open-source Markdown workspace – run Claude Code and other terminal coding agents right beside your editor. macOS & Windows." | "An agent-native, open-source Markdown workspace – editor, live preview, project tree and a terminal running Claude Code or any CLI agent. macOS & Windows." | `gh repo edit qodeca/erfana --description "…"` |
 | Topics (18 → 19) | as listed above | remove `ai` (on its own it reads as "an AI app"); add `agentic-coding`, `markdown-preview` | `gh repo edit qodeca/erfana --remove-topic ai --add-topic agentic-coding --add-topic markdown-preview` |
@@ -453,21 +452,21 @@ Written to the UX design skill's authoring questions.
 | Image fails or is slow | Alt text; pitch and features still carry the meaning | Alt text on every image |
 | shields.io down | Download button shows its alt text as a link to Releases; badges show alt text | Alt text; the "Get started" section repeats the Releases link as text |
 | User guide not yet merged | A broken "User guide" link | Ordering: the README PR merges only after #138's guide index exists (plan step 0) |
-| Demo not recordable (no Claude login on the capture machine) | – | Stop and report (#138 rule); do not ship a faked demo. The README may ship with `demo-still.png` only if the leader accepts that as a partial delivery of AC-3 – otherwise AC-3 stays open |
+| Demo not recordable (no Claude login on the capture machine) | – | Stop and report (#138 rule); do not ship a faked demo. The README may ship with `demo-still.png` only if the project accepts that as a partial delivery of AC-3 – otherwise AC-3 stays open |
 
 ## Open decisions
 
-Only decisions that are genuinely the owner's, or that this design cannot settle alone. Design choices themselves (pitch, layout, banner, storyboard) are for the reviewer agent to approve, per the owner.
+Only decisions that are genuinely the owner's, or that this design cannot settle alone. Design choices themselves (pitch, layout, banner, storyboard) are settled in the page design above.
 
 1. **Apply the repository metadata** (description, topics, social preview) – **decided** by the owner (2026-09-25): applied only after the README merges, with the values shown to the owner first (see [Repository metadata](#repository-metadata-applied-after-merge)).
 2. **Extend `TRADEMARKS.md` § Logos and brand assets** – **decided** by the owner (2026-09-25): `TRADEMARKS.md` will be extended to name the new banner, wordmark and social image (`docs/assets/readme/banner-*.png`, `social-preview.png`) as Erfana marks that a renamed fork must replace. Done in the build PR (plan step 7).
 3. **A permanent external-link check in CI.** Internal links, anchors and the wording rule are already covered: #138's `scripts/check-links.mjs` (`npm run check:links`) runs in the local checks once #138 adds it and its scope reaches `README.md`, which links into `docs/user-guide/`. External URLs and badge fetches are not; a CI job for them would be a new workflow job – a trust-boundary change (`.github/workflows/`) and outside #139's scope. Recommendation: fetch them by hand for this PR (AC-5, AC-6) and file a follow-up issue.
-4. **Recording the light-theme deviation.** The app is dark-only by rule; the banner card renders a light variant because GitHub has a light theme. Recommendation: the card says so in its Exceptions section (`/* deviates: … */` convention); no change to the app rule. Reviewer confirms; owner only if the reviewer disagrees.
-5. **Demo format** – **decided** (owner's pick "A 10–20 second loop (GIF or WebP)"; leader decision 2026-09-25): animated WebP if the step-1 spike shows it plays in Chrome, Safari and Firefox on github.com, otherwise GIF; both produced by #138's `encode.mjs` (R138-9). MP4 via a `user-attachments` upload is not used in the hero (hosted outside the repository, re-uploaded by hand after each recording). This comes back to the owner only if the spike fails for WebP *and* the GIF misses the 5 MiB cap.
+4. **Recording the light-theme deviation.** The app is dark-only by rule; the banner card renders a light variant because GitHub has a light theme. Recommendation: the card says so in its Exceptions section (`/* deviates: … */` convention); no change to the app rule.
+5. **Demo format** – **decided** (owner's pick "A 10–20 second loop (GIF or WebP)"; project decision 2026-09-25): animated WebP if the step-1 spike shows it plays in Chrome, Safari and Firefox on github.com, otherwise GIF; both produced by #138's `encode.mjs` (R138-9). MP4 via a `user-attachments` upload is not used in the hero (hosted outside the repository, re-uploaded by hand after each recording). This comes back to the owner only if the spike fails for WebP *and* the GIF misses the 5 MiB cap.
 
 ## Requirements on #138
 
-#138 owns the demo fixture project and the capture script (owner decision). This design **does not** design either; it states what the README needs from them. The leader hands this table to #138's design fix (draft PR #141) as-is (2026-09-25). If #138 lands without one of these, #139 adds it **inside #138's script and fixture**, never as a second copy.
+#138 owns the demo fixture project and the capture script (owner decision). This design **does not** design either; it states what the README needs from them. This table went to #138's design fix (draft PR #141) as-is (2026-09-25). If #138 lands without one of these, #139 adds it **inside #138's script and fixture**, never as a second copy.
 
 State at #141 head `b7864e20` (from the review of this spec): R138-5 and R138-7 are met, R138-4 partly; the rest are open there.
 
@@ -515,9 +514,9 @@ Ordered; each step lists its files and its verification. Evidence (screenshots, 
 - no `^RW[A-Za-z0-9+/=]+$` line in the README (Guard 5);
 - `SECURITY.md`'s `#release-verification` link still resolves.
 
-**Step 9 – Rendered QA on github.com.** Push the branch; open the README on github.com with the Chrome DevTools tools at 1440×900, emulating `prefers-color-scheme: light` and `dark` (logged-out GitHub follows the system theme), and additionally at 1280×800, at 375 px, with `prefers-reduced-motion: reduce`, and in the dark-dimmed theme if a logged-in session is available. Measure the [first-screen rule](#first-screen-budget-ac-1) with `getBoundingClientRect()`: the pass measurement on the unscrolled README file view (banner, pitch and Download fully visible; demo top ≤ 700 px from the viewport top), and the recorded one on the home page scrolled to the article top; also read the height of GitHub's chrome above the article and of the `<h1>` rule. The PR states that the unscrolled home page shows the file list first. *Verify*: screenshots of light and dark at 1440×900 (AC-1, AC-2) downscaled and committed under `docs/designs/readme/qa/` so the design review can see them (they contain only public GitHub content); the rest in the evidence directory. Update this document's "Design review" section with the reviewer's verdict link.
+**Step 9 – Rendered QA on github.com.** Push the branch; open the README on github.com with the Chrome DevTools tools at 1440×900, emulating `prefers-color-scheme: light` and `dark` (logged-out GitHub follows the system theme), and additionally at 1280×800, at 375 px, with `prefers-reduced-motion: reduce`, and in the dark-dimmed theme if a logged-in session is available. Measure the [first-screen rule](#first-screen-budget-ac-1) with `getBoundingClientRect()`: the pass measurement on the unscrolled README file view (banner, pitch and Download fully visible; demo top ≤ 700 px from the viewport top), and the recorded one on the home page scrolled to the article top; also read the height of GitHub's chrome above the article and of the `<h1>` rule. The PR states that the unscrolled home page shows the file list first. *Verify*: screenshots of light and dark at 1440×900 (AC-1, AC-2) downscaled and committed under `docs/designs/readme/qa/` (they contain only public GitHub content); the rest in the evidence directory.
 
-**Step 10 – Gates and handoff.** The workflow's gate step runs the local checks (SDLC.md § The checks); CI's seven required checks (AC-9). The PR description carries: the measured sizes and duration, the fact-audit checklist, the proposed repository metadata marked **applied after merge, values shown to the owner first**, the open decisions, and the statement that design approval is by a reviewer agent on a different model, not the owner. Labels: `needs-design`, `needs-qa`.
+**Step 10 – Checks and pull request.** Run the local checks (SDLC.md § The checks); CI's seven required checks (AC-9). The PR description carries: the measured sizes and duration, the fact-audit checklist, the proposed repository metadata marked **applied after merge, values shown to the owner first** and the open decisions.
 
 ### Files
 
@@ -551,8 +550,8 @@ Not touched: `SECURITY.md` (its anchor is preserved), `.github/workflows/` (no n
 | Animated WebP does not play on github.com in some browser (it is not in GitHub's documented media list; Safari animation support is not in Google's FAQ) | Blank or static demo | Step 1 spike before any recording; GIF fallback with the same budget; open decision 5 if both fail |
 | Real Claude Code output varies run to run and can take long | Unstable loop length; a different diagram each time | Only S4 is sped up; the storyboard fixes timing at the edit, not the agent; re-record until S5 shows a readable diagram; the caption discloses the speed-up |
 | Personal data leaks into a frame | Privacy breach, published | R138-4 at capture; frame-by-frame contact-sheet review before commit; never commit an unreviewed recording |
-| No Claude login on the capture machine | No demo | Stop and report; the still-only fallback is the leader's call, not the implementer's |
-| #138 slips or changes paths | README links break; scripts duplicated | Step 0 precondition; requirements R138-1…11 handed to #141 by the leader (2026-09-25), each ticked in step 0 |
+| No Claude login on the capture machine | No demo | Stop and report; the still-only fallback is the project's call, not the implementer's |
+| #138 slips or changes paths | README links break; scripts duplicated | Step 0 precondition; requirements R138-1…11 handed to #141 (2026-09-25), each ticked in step 0 |
 | Terminal text unreadable at the display width, or blurred by the recorder | The loop's key moment (the hand-off to the agent) cannot be read | Legibility check through the final encode in step 4, before the scenario is built; capture-only zoom or wider display; R138-3's recorder fallback |
 | Claude Code stops at an edit-approval prompt | S4 stalls or the scenario times out | R138-8: edit-accepting mode in the sandbox settings, or the keypress shown in S4 |
 | Demo text unreadable on a phone (NB-1, PR #159 design review) | At 375 px the 1280 px loop scales to about 309 px (24 %), so its terminal and editor text cannot be read | **Accepted limit, not fixed.** The design gives narrow views no other presentation: UX item 8 says nothing is removed and images shrink, and the `<picture>` sources switch only on `prefers-reduced-motion`. The alt text, the caption and the How it works bullets carry the sequence in text. A narrow-view variant (a cropped terminal clip, or a link to #138's MP4) would need a new design decision and a re-recording, which this build does not do |
@@ -563,13 +562,6 @@ Not touched: `SECURITY.md` (its anchor is preserved), `.github/workflows/` (no n
 | Anchor or link breakage | Broken links from `SECURITY.md` and outside | Kept headings; `npm run check:links` and the external fetch in step 8 |
 | Guard 5 trips | Required check fails | No key values in the README |
 | An overclaim slips into copy | Violates `CLAUDE.md` | Banned-phrase check in step 8; reviewer reads every sentence against AC-7 |
-
-## Design review
-
-Pending. Approval is by a reviewer agent on a different model from the author, not by the owner (owner decision, campaign `release-0.21.0`, 2026-09-25).
-
-- Round 1: REQUEST CHANGES at `68d292ae` ([PR #140](https://github.com/qodeca/erfana/pull/140)), eleven findings; all eleven addressed in the following commit, with the leader's cross-spec decisions shared with #141 (one 1280×800 size, WebP from #138's `encode.mjs`, R138-1…11).
-- Build review: FAIL at `56ba01bb` ([PR #159](https://github.com/qodeca/erfana/pull/159)) – B-1 account name in the QA screenshots (masked), NB-1 demo unreadable at 375 px (accepted limit, see Risks), NB-2 `gp-` class naming (documented deviation in the card).
 
 ## Implementation notes
 

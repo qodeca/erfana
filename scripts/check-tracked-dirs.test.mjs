@@ -78,6 +78,24 @@ describe('check-tracked-dirs', () => {
     expect(main(dir, undefined, capture())).toBe(0)
   })
 
+  it('fails and names a tracked file in a retired folder', () => {
+    put('.vale/x.yml')
+    put('changelog.d/feature-x.md')
+    track()
+    const out = capture()
+    expect(main(dir, undefined, out)).toBe(1)
+    expect(out.lines.error.join('\n')).toContain('changelog.d/feature-x.md')
+    expect(out.lines.error.join('\n')).toContain('Git history')
+  })
+
+  it('passes when a retired folder is only deleted from disk and index', () => {
+    put('.vale/x.yml')
+    put('changelog.d/feature-x.md')
+    track()
+    execFileSync('git', ['rm', '-q', '-f', 'changelog.d/feature-x.md'], { cwd: dir })
+    expect(main(dir, undefined, capture())).toBe(0)
+  })
+
   it('warns and passes when git cannot run', () => {
     const notARepo = mkdtempSync(path.join(tmpdir(), 'erfana-tracked-dirs-nogit-'))
     try {

@@ -12705,7 +12705,7 @@
       "quote": "That pattern (`v[0-9]+\\.[0-9]+\\.[0-9]+`) is not anchored",
       "status": "verified",
       "evidence": "source",
-      "source": "cliff.toml:50",
+      "source": "cliff.toml:49",
       "match": "tag_pattern = \"v[0-9]+\\\\.[0-9]+\\\\.[0-9]+\""
     },
     {
@@ -13069,7 +13069,7 @@
       "quote": "allows it only in `src/main/ipc/registry.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:743",
+      "source": "eslint.config.mjs:742",
       "match": "`src/main/ipc/registry.ts` (exempt below)"
     },
     {
@@ -48497,7 +48497,7 @@
       "id": "docs-ci/t10",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "`develop` requires the same seven (strict mode), set up with the agent pipeline in PR #136, plus `E2E (Linux, xvfb)` since owner decision 58; administrators are **not** enforced there",
+      "quote": "`develop` requires the same seven (strict mode), added in PR #136, plus `E2E (Linux, xvfb)` since owner decision 58; administrators are **not** enforced there",
       "status": "verified",
       "evidence": "app",
       "source": ".github/workflows/e2e-linux.yml:3",
@@ -48519,7 +48519,7 @@
       "id": "docs-ci/t12",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "Direct pushes to `develop` (the leader's record pushes, the develop-first release step) are not affected: administrators are not enforced on `develop`.",
+      "quote": "Direct pushes to `develop` (the develop-first release step) are not affected: administrators are not enforced on `develop`.",
       "status": "verified",
       "evidence": "app",
       "source": ".github/workflows/checks.yml:36",
@@ -51334,7 +51334,7 @@
       "quote": "an ESLint block scoped to `src/renderer/src/imageExport/**`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:678",
+      "source": "eslint.config.mjs:677",
       "match": "files: ['src/renderer/src/imageExport/**/*.{ts,tsx}'],"
     },
     {
@@ -51344,7 +51344,7 @@
       "quote": "(type-only imports are exempt, being erased by the compiler)",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:733",
+      "source": "eslint.config.mjs:732",
       "match": "allowTypeImports: true,"
     },
     {
@@ -51669,7 +51669,7 @@
       "quote": "keeps `ipcMain` from being imported anywhere else in `src/main/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:769",
+      "source": "eslint.config.mjs:768",
       "match": "ignores: ['src/main/ipc/registry.ts', 'src/main/**/*.test.ts']"
     },
     {
@@ -52380,7 +52380,7 @@
       "quote": "ESLint `react/no-danger` is an error under `HtmlPreviewPanel/comments/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:1008",
+      "source": "eslint.config.mjs:1007",
       "match": "'react/no-danger': 'error'"
     },
     {
@@ -53162,7 +53162,7 @@
       "quote": "now lint-block `src/shared/**` from importing `src/main`, `src/renderer`, `src/preload` or `electron`",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:625",
+      "source": "eslint.config.mjs:624",
       "match": "files: ['src/shared/**/*.ts'],",
       "note": "Said nothing lint-blocks src/shared from importing main, renderer or electron; the layer rules now do"
     },
@@ -53195,7 +53195,7 @@
       "quote": "which already carries the `ipcMain` rule and the layer patterns",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:776",
+      "source": "eslint.config.mjs:775",
       "match": "patterns: MAIN_LAYER_PATTERNS",
       "note": "Said adding the block meant restructuring the config; the src/main block already holds the ipcMain rule and layer patterns, so the pattern can be added there"
     },
