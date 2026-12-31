@@ -4092,7 +4092,7 @@
       "quote": "**Restart**: `RotateCw` icon in the header (`title=\"Restart terminal\"`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:739",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -4112,8 +4112,8 @@
       "quote": "an idle terminal restarts straight away (`TerminalPanel/restartGuard.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/hooks/useRestartRequest.ts:46",
-      "match": "if (risk !== null && showConfirm) {"
+      "source": "src/renderer/src/components/Panels/TerminalPanel/hooks/useRestartRequest.ts:50",
+      "match": "if (risk !== null && showConfirm && !hasShellEnded(xtermRef.current)) {"
     },
     {
       "id": "docs-ui-components/33",
@@ -4122,7 +4122,7 @@
       "quote": "| Capture screen | `Camera` | Capture screen |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:692",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "'Capture screen', 'Capture full screen screenshot'"
     },
     {
@@ -4132,7 +4132,7 @@
       "quote": "| Capture window | `AppWindow` | Capture window |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:694",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:691",
       "match": "'Capture window', 'Capture window screenshot'"
     },
     {
@@ -4142,7 +4142,7 @@
       "quote": "| Capture area | `BoxSelect` | Capture area |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:696",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:693",
       "match": "'Capture area', 'Capture area screenshot'"
     },
     {
@@ -4152,7 +4152,7 @@
       "quote": "| Capture photo (webcam) | `Webcam` | Capture photo |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:705",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:702",
       "match": "title: 'Capture photo',"
     },
     {
@@ -4162,7 +4162,7 @@
       "quote": "| Scroll to bottom | `ArrowDownToLine` | Scroll to bottom |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:751",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:748",
       "match": "title: 'Scroll to bottom',"
     },
     {
@@ -4172,7 +4172,7 @@
       "quote": "| Scroll lock | `LockKeyhole` / `LockKeyholeOpen` | Lock scroll to bottom / Disable scroll lock |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:729",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:726",
       "match": "title: scrollLocked ? 'Disable scroll lock' : 'Lock scroll to bottom',"
     },
     {
@@ -4182,7 +4182,7 @@
       "quote": "| Maximize terminal | `Maximize2` / `Minimize2` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:714",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:711",
       "match": "icon: terminalExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />,"
     },
     {
@@ -13999,7 +13999,7 @@
       "quote": "Click the \"Restart terminal\" button in the panel toolbar",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:739",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',",
       "note": "Said \"Click Restart in panel header\"; the toolbar button is \"Restart terminal\" and asks first when the terminal looks busy."
     },
@@ -15687,7 +15687,7 @@
       "quote": "The header buttons (screenshot, scroll, restart) are written inline in `TerminalPanel.tsx`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:751",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:748",
       "match": "title: 'Scroll to bottom',",
       "note": "Implied the panel renders TerminalToolbar; the header buttons are inline in TerminalPanel.tsx and TerminalToolbar is only re-exported."
     },
@@ -16157,7 +16157,7 @@
       "quote": "**Icon**: ⬇️ (ArrowDownToLine from lucide-react)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:749",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:746",
       "match": "<ArrowDownToLine size={14} />"
     },
     {
@@ -16167,7 +16167,7 @@
       "quote": "  title=\"Scroll to bottom\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:751",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:748",
       "match": "title: 'Scroll to bottom',",
       "note": "Title was given as \"Scroll to Bottom\"; the button's title is sentence case."
     },
@@ -16263,7 +16263,7 @@
       "quote": "- **Built-in Helper**: Erfana v0.3.2+ includes a \"Scroll to bottom\" button",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:750",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:747",
       "match": "label: 'Scroll to bottom',",
       "note": "Label was quoted in title case."
     },
@@ -16494,17 +16494,17 @@
       "quote": "`editorSaveRegistry.flushAll({ skipConflicts: true })`, called from `ProjectTree/switchHelpers.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:194",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:193",
       "match": "editorSaveRegistry.flushAll({ skipConflicts: true })"
     },
     {
       "id": "docs-editor-README/21",
       "audience": "developer",
       "doc": "docs/editor/README.md",
-      "quote": "(\"1 tab could not be saved. Discard and switch project?\")",
+      "quote": "(\"notes.md could not be saved. Discard and switch project?\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:110",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:109",
       "match": "could not be saved.`"
     },
     {
@@ -16514,7 +16514,7 @@
       "quote": "**Switch anyway** / **Close anyway**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:114",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:113",
       "match": "const confirmLabel = action === 'switch' ? 'Switch anyway' : 'Close anyway'"
     },
     {
@@ -20707,11 +20707,11 @@
       "id": "docs-project-panel/38",
       "audience": "developer",
       "doc": "docs/project-panel.md",
-      "quote": "3. Only if some tab is still unsaved – a conflict, a failed or timed-out write – does a prompt appear: \"1 tab could not be saved. Discard and switch project?\"",
+      "quote": "3. Only if some tab is still unsaved – a conflict, a failed or timed-out write – does a prompt appear, and it names the files: \"notes.md could not be saved. Discard and switch project?\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:110",
-      "match": "${unsavedCount === 1 ? 'tab' : 'tabs'} could not be saved."
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:109",
+      "match": "${listFileNames(unsavedFiles)} could not be saved."
     },
     {
       "id": "docs-project-panel/39",
@@ -20720,7 +20720,7 @@
       "quote": "**Options**: Switch anyway / Close anyway",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:114",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:113",
       "match": "const confirmLabel = action === 'switch' ? 'Switch anyway' : 'Close anyway'"
     },
     {
@@ -20730,7 +20730,7 @@
       "quote": "1. The UI is locked (\"Saving open tabs…\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:151",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:150",
       "match": "const SAVING_TABS_MESSAGE = 'Saving open tabs…'"
     },
     {
@@ -26227,7 +26227,7 @@
       "quote": "and screenshot and camera capture",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:705",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:702",
       "match": "title: 'Capture photo',"
     },
     {
@@ -26237,7 +26237,7 @@
       "quote": "screenshot and camera capture",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:692",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "'Capture screen', 'Capture full screen screenshot'"
     },
     {
@@ -28392,7 +28392,7 @@
       "quote": "Project switch or close saves edited tabs first",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:194",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:193",
       "match": "const flushed = await editorSaveRegistry.flushAll({ skipConflicts: true })"
     },
     {
@@ -28402,7 +28402,7 @@
       "quote": "asks only about tabs that could not be saved",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:110",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:109",
       "match": "could not be saved.`"
     },
     {
@@ -29106,7 +29106,7 @@
       "quote": "Header buttons: Scroll to bottom, Restart terminal, Lock scroll to bottom, Maximize terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:739",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -29116,7 +29116,7 @@
       "quote": "Screen / window / area capture; path pasted into the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:696",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:693",
       "match": "captureAction('area', 'Capture area'"
     },
     {
@@ -30867,7 +30867,7 @@
       "quote": "let you select **Restart terminal** or **Maximize terminal**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:739",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',",
       "note": "'restart it' named without its UI label; now uses the exact button label."
     },
@@ -30878,7 +30878,7 @@
       "quote": "or **Maximize terminal**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:716",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:713",
       "match": "title: `Maximize terminal ("
     },
     {
@@ -31776,18 +31776,18 @@
       "quote": "Before it switches or closes, Erfana saves every edited tab.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:194",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:193",
       "match": "editorSaveRegistry.flushAll({ skipConflicts: true })"
     },
     {
       "id": "user-guide-how-to-open-a-project/11",
       "audience": "user",
       "doc": "docs/user-guide/how-to/open-a-project.md",
-      "quote": "for example \"1 tab could not be saved\"",
+      "quote": "for example \"notes.md could not be saved\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:110",
-      "match": "unsavedCount === 1 ? 'tab' : 'tabs'} could not be saved."
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:109",
+      "match": "${listFileNames(unsavedFiles)} could not be saved."
     },
     {
       "id": "user-guide-how-to-open-a-project/12",
@@ -31796,7 +31796,7 @@
       "quote": "or when the terminal shows recent activity.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:113",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:112",
       "match": "Terminal shows recent activity. Stop it and",
       "note": "Page said Erfana asks only about unsaved tabs; it also asks when the terminal shows recent activity."
     },
@@ -31870,8 +31870,8 @@
       "quote": "It asks only about tabs it could not save",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:203",
-      "match": "const unsavedCount = useProjectStore.getState().dirtyPanelIds.size"
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:202",
+      "match": "const unsaved = [...useProjectStore.getState().dirtyPanelIds]"
     },
     {
       "id": "user-guide-how-to-open-a-project/20",
@@ -32593,7 +32593,7 @@
       "quote": "Select **Maximize terminal** when you need more terminal space.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:716",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:713",
       "match": "title: `Maximize terminal ("
     },
     {
@@ -32603,7 +32603,7 @@
       "quote": "![Screenshot of the maximized terminal over the editor.]",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:717",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:714",
       "match": "ariaLabel: 'Maximize terminal over the editor',",
       "note": "Alt text said 'maximised'; aligned spelling with the UI's 'Maximize'."
     },
@@ -32614,7 +32614,7 @@
       "quote": "Use **Restart terminal** if a shell is stuck.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:739",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -32686,7 +32686,7 @@
       "quote": "If Claude Code or another program is still running, Erfana asks before it ends it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/hooks/useRestartRequest.ts:47",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/hooks/useRestartRequest.ts:51",
       "match": "const confirmed = await showConfirm(buildRestartConfirm(risk))"
     },
     {
@@ -32696,7 +32696,7 @@
       "quote": "Select **Capture screen**, **Capture window** or **Capture area** in the terminal header.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:692",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "'Capture screen', 'Capture full screen screenshot'",
       "note": "Step named a generic 'capture button for screen, window, or area' instead of the exact button labels."
     },
@@ -32707,7 +32707,7 @@
       "quote": "**Capture window** or **Capture area** in the terminal header",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:694",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:691",
       "match": "'Capture window', 'Capture window screenshot'",
       "note": "Exact button label added."
     },
@@ -32718,7 +32718,7 @@
       "quote": "or **Capture area** in the terminal header.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:696",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:693",
       "match": "'Capture area', 'Capture area screenshot'",
       "note": "Exact button label added."
     },
@@ -32752,7 +32752,7 @@
       "quote": "Select **Capture photo**, then select **Capture** in the dialog",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:705",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:702",
       "match": "title: 'Capture photo',",
       "note": "Step implied the toolbar button itself takes the photo; it opens the Capture photo dialog, where the Capture button takes it."
     },
@@ -32880,7 +32880,7 @@
       "quote": "Screenshot of the terminal header capture buttons with the Capture area tooltip.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:696",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:693",
       "match": "'Capture area', 'Capture area screenshot'",
       "note": "Alt text tightened to name the terminal header control."
     },
@@ -32913,7 +32913,7 @@
       "quote": "the capture buttons appear only while a terminal is running",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:687",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:684",
       "match": "const headerActions: ToolbarAction[] = !terminalId",
       "note": "Prerequisite said 'open a project and terminal'; the buttons are gated on a live terminal id, nothing project-specific."
     },
@@ -33802,7 +33802,7 @@
       "quote": "If the terminal you typed in showed activity in the last 20 seconds, Erfana asks about it too.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:65",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:66",
       "match": "store.hasUserInteracted() && store.isRecentlyActive(windowMs)",
       "note": "Terminal activity only counts after the user has typed in the active terminal; the window is TERMINAL.RECENT_ACTIVITY_WINDOW (20 s), and useQuitHandler.ts asks when this is true."
     },
@@ -40448,7 +40448,7 @@
       "quote": "**Scroll to bottom** jumps to the latest output",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:751",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:748",
       "match": "title: 'Scroll to bottom',"
     },
     {
@@ -40458,7 +40458,7 @@
       "quote": "**Restart terminal** starts a new terminal session",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:739",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -40468,7 +40468,7 @@
       "quote": "**Lock scroll to bottom** keeps new output in view, while **Disable scroll lock**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:729",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:726",
       "match": "scrollLocked ? 'Disable scroll lock' : 'Lock scroll to bottom'"
     },
     {
@@ -40478,7 +40478,7 @@
       "quote": "**Maximize terminal** expands it over the editor",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:717",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:714",
       "match": "ariaLabel: 'Maximize terminal over the editor',"
     },
     {
@@ -40588,7 +40588,7 @@
       "quote": "**Capture screen**, **Capture window**, **Capture area** and **Capture photo**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:692",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "'Capture screen', 'Capture full screen screenshot'",
       "note": "Replaced the vague 'terminal header capture buttons' with the four exact button titles."
     },
@@ -40599,7 +40599,7 @@
       "quote": "**Capture screen**, **Capture window**, **Capture area** and **Capture photo**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:705",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:702",
       "match": "title: 'Capture photo',"
     },
     {
@@ -40639,7 +40639,7 @@
       "quote": "Windows uses pickers and an area overlay",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:799",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:796",
       "match": "{!hasNativeWindowPicker && ("
     },
     {
@@ -40987,7 +40987,7 @@
       "quote": "Before switching or closing, Erfana saves every edited tab.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:194",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:193",
       "match": "await editorSaveRegistry.flushAll({ skipConflicts: true })",
       "test": "e2e/project-switch-unsaved.e2e.ts"
     },
@@ -40998,7 +40998,7 @@
       "quote": "It asks first only about tabs that could not be saved, such as a file that changed on disk, or when the terminal is busy.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:105",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:106",
       "match": "const title = hasDirty ? 'Unsaved changes' : 'Active terminal session'",
       "note": "It asks about tabs that could not be saved, and also when the terminal is busy (Active terminal session dialog)."
     },
@@ -41245,7 +41245,7 @@
       "quote": "or a Claude Code terminal session respectively",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:825",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:822",
       "match": "{terminalId && <ClaudeStatusBar terminalId={terminalId} />}"
     },
     {
@@ -42330,7 +42330,7 @@
       "quote": "Use the terminal header's capture controls",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:692",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "captureAction('screen', 'Capture screen',"
     },
     {
@@ -42360,7 +42360,7 @@
       "quote": "- **Restart terminal** asks first",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:739",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -42567,7 +42567,7 @@
       "quote": "The dialog is titled **Unsaved changes** or **Active terminal session**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:105",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:106",
       "match": "const title = hasDirty ? 'Unsaved changes' : 'Active terminal session'"
     },
     {
@@ -42577,7 +42577,7 @@
       "quote": "**Switch anyway** or **Close anyway** goes ahead.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:114",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:113",
       "match": "const confirmLabel = action === 'switch' ? 'Switch anyway' : 'Close anyway'"
     },
     {
@@ -55145,7 +55145,7 @@
       "quote": "| screenshot | Capture window for the agent |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:694",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:691",
       "match": "'Capture window screenshot'"
     },
     {
@@ -56878,7 +56878,7 @@
       "quote": "**Lock scroll to bottom**, **Restart terminal** and **Scroll to bottom** are the first to move into its **More actions** (…) menu",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:712",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:709",
       "match": "// Scroll lock, Restart and Scroll to bottom follow it and hide first (owner, #462).",
       "note": "#462: owner-decided order; these three come last in the row and move into the menu first."
     },

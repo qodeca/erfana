@@ -179,7 +179,7 @@ test.describe('Project switch with unsaved tabs', () => {
 
     await tree.switchToRecent(basename(bPath))
     await dialog.waitForConfirm('Unsaved changes')
-    await expect(dialog.confirmMessage()).toContainText('1 tab could not be saved')
+    await expect(dialog.confirmMessage()).toContainText('a.md could not be saved')
     await expect(dialog.cancelButton()).toBeFocused()
 
     await dialog.decline()
@@ -271,7 +271,7 @@ test.describe('Project switch with unsaved tabs', () => {
       await tree.closeProjectButton().click()
 
       await dialog.waitForConfirm('Unsaved changes')
-      await expect(dialog.confirmMessage()).toContainText('1 tab could not be saved')
+      await expect(dialog.confirmMessage()).toContainText('a.md could not be saved')
       expect(await readFileIfPresent(aPath)).toBe(after)
     })
   }

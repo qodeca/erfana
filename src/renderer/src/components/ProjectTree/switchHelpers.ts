@@ -24,6 +24,7 @@ import { editorSaveRegistry } from '../../services/editorSaveRegistry'
 import { getLastSeenProjectGeneration } from '../../services/projectGeneration'
 import { fileGateway } from '../../services/fileGateway'
 import { terminalGateway } from '../../services/terminalGateway'
+import { listFileNames } from '../../utils/fileNameList'
 
 /**
  * Type for confirmation dialog function
@@ -86,9 +87,9 @@ export function needsSwitchConfirmation(hasDirty: boolean, terminalBusy: boolean
  * @param terminalBusy - Whether terminal has recent activity
  * @param action - Action being performed ('switch' or 'close')
  * @param confirm - Confirmation dialog function
- * @param unsavedCount - How many tabs could not be saved, when known. Names the
- *   count in the message ("1 tab could not be saved"); omitted, the message
- *   keeps the generic "You have unsaved changes" wording.
+ * @param unsavedFiles - The files of the tabs that could not be saved, when
+ *   known. The message names them ("notes.md could not be saved"); without
+ *   them it keeps the generic "You have unsaved changes" wording.
  * @returns true if user confirmed, false if cancelled
  */
 export async function confirmProjectSwitch(
@@ -96,7 +97,7 @@ export async function confirmProjectSwitch(
   terminalBusy: boolean,
   action: 'switch' | 'close',
   confirm: ConfirmFn,
-  unsavedCount?: number
+  unsavedFiles: readonly string[] = []
 ): Promise<boolean> {
   if (!needsSwitchConfirmation(hasDirty, terminalBusy)) {
     return true
@@ -105,9 +106,7 @@ export async function confirmProjectSwitch(
   const title = hasDirty ? 'Unsaved changes' : 'Active terminal session'
   const actionVerb = action === 'switch' ? 'switch project' : 'close project'
   const unsavedLead =
-    unsavedCount === undefined || unsavedCount < 1
-      ? 'You have unsaved changes.'
-      : `${unsavedCount} ${unsavedCount === 1 ? 'tab' : 'tabs'} could not be saved.`
+    unsavedFiles.length === 0 ? 'You have unsaved changes.' : `${listFileNames(unsavedFiles)} could not be saved.`
   const message = hasDirty
     ? `${unsavedLead} Discard and ${actionVerb}?`
     : `Terminal shows recent activity. Stop it and ${actionVerb}?`
@@ -158,7 +157,7 @@ const SAVING_TABS_MESSAGE = 'Saving open tabs…'
  * 2. Save every dirty tab under the rules of an autosave: a file that changed or
  *    was deleted on disk is left alone, also when its tab does not know yet (#718).
  * 3. Re-read what is still unsaved (conflicts, failed or timed-out writes,
- *    tabs dirty again) and, only then, prompt: "N tabs could not be saved".
+ *    tabs dirty again) and, only then, prompt, naming their files.
  *
  * With nothing to ask, the lock stays on until `settle()`, so there is no
  * unlock and relock between the flush and the open. A prompt lifts it, because
@@ -200,13 +199,16 @@ export async function prepareProjectTransition(
     })
 
     const terminalBusy = await checkTerminalBusy(TERMINAL.RECENT_ACTIVITY_WINDOW)
-    const unsavedCount = useProjectStore.getState().dirtyPanelIds.size
-    if (!needsSwitchConfirmation(unsavedCount > 0, terminalBusy)) {
+    const unsaved = [...useProjectStore.getState().dirtyPanelIds]
+    if (!needsSwitchConfirmation(unsaved.length > 0, terminalBusy)) {
       return { proceed: true, terminalBusy, settle }
     }
 
+    const { labelTabFiles } = await import('../../utils/tabFileLabels')
+    const { getFilenameFromPanelId } = await import('../Tabs/tabOperations')
+    const labelOf = await labelTabFiles(unsaved, getFilenameFromPanelId)
     useProjectStore.getState().setProjectChanging(false)
-    const confirmed = await confirmProjectSwitch(unsavedCount > 0, terminalBusy, action, confirm, unsavedCount)
+    const confirmed = await confirmProjectSwitch(unsaved.length > 0, terminalBusy, action, confirm, unsaved.map(labelOf))
     if (!confirmed) {
       settle(false)
       return { proceed: false, terminalBusy, settle }

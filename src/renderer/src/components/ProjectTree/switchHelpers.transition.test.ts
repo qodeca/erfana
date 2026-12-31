@@ -7,6 +7,7 @@
  * the terminal store are stood in for.
  */
 
+import type { DockviewApi } from 'dockview'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { prepareProjectTransition, type ConfirmFn } from './switchHelpers'
 import { editorSaveRegistry } from '../../services/editorSaveRegistry'
@@ -62,6 +63,9 @@ describe('prepareProjectTransition', () => {
 
   beforeEach(() => {
     terminal.busy = false
+    // `editor-a` shows /p/a.md
+    const getPanel = (id: string) => ({ params: { filePath: `/p/${id.replace('editor-', '')}.md` } })
+    useProjectStore.setState({ dockviewApi: { getPanel } as unknown as DockviewApi })
     confirm = vi.fn().mockResolvedValue(true) as typeof confirm
     generation += 10
     noteProjectGeneration(generation)
@@ -69,7 +73,7 @@ describe('prepareProjectTransition', () => {
 
   afterEach(() => {
     editorSaveRegistry.reset()
-    useProjectStore.setState({ dirtyPanelIds: new Set<string>(), isProjectChanging: false })
+    useProjectStore.setState({ dirtyPanelIds: new Set<string>(), isProjectChanging: false, dockviewApi: null })
   })
 
   it('saves dirty tabs and goes ahead without a prompt', async () => {
@@ -88,7 +92,7 @@ describe('prepareProjectTransition', () => {
 
     const transition = await prepareProjectTransition('switch', confirm)
 
-    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ message: '1 tab could not be saved. Discard and switch project?' }))
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ message: 'a.md could not be saved. Discard and switch project?' }))
     expect(transition.proceed).toBe(false)
     expect(useProjectStore.getState().dirtyPanelIds.has('editor-a')).toBe(true)
     expect(save).toHaveBeenCalled()
@@ -159,7 +163,7 @@ describe('prepareProjectTransition', () => {
     await prepareProjectTransition('switch', confirm)
 
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ message: '1 tab could not be saved. Discard and switch project?' })
+      expect.objectContaining({ message: 'a.md could not be saved. Discard and switch project?' })
     )
   })
 
@@ -206,7 +210,7 @@ describe('prepareProjectTransition', () => {
     expect(lockedDuringPrompt).toBe(false)
   })
 
-  it('prompts with the count of tabs that could not be saved', async () => {
+  it('prompts with the files of the tabs that could not be saved, and no other', async () => {
     registerTab('editor-a', { saves: false })
     registerTab('editor-b', { conflict: true })
     registerTab('editor-c')
@@ -216,7 +220,7 @@ describe('prepareProjectTransition', () => {
     expect(confirm).toHaveBeenCalledTimes(1)
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: '2 tabs could not be saved. Discard and switch project?',
+        message: 'a.md, b.md could not be saved. Discard and switch project?',
         danger: true
       })
     )
@@ -229,7 +233,7 @@ describe('prepareProjectTransition', () => {
 
     expect(tab.save).not.toHaveBeenCalled()
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ message: '1 tab could not be saved. Discard and close project?' })
+      expect.objectContaining({ message: 'a.md could not be saved. Discard and close project?' })
     )
   })
 
