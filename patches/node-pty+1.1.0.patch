@@ -316,12 +316,32 @@ index 7b286d3..dd3415e 100644
        TerminateProcess(handle->hShell, 1);
      }
    }
-@@ -567,6 +605,42 @@ static Napi::Value PtyKill(const Napi::CallbackInfo& info) {
+@@ -567,6 +605,66 @@ static Napi::Value PtyKill(const Napi::CallbackInfo& info) {
    return env.Undefined();
  }
  
-+// Erfana (#698): every process as { pid, ppid, name }, read in this process, so a
-+// terminal can be checked for a running program without starting PowerShell.
++// Erfana (#698): when the process started, in ms since 1970; 0 when this user may
++// not open it (a process of the system or of another user) or it has just ended.
++static double ProcessStartMs(DWORD pid) {
++  HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
++  if (process == nullptr) {
++    return 0;
++  }
++  FILETIME created, exited, kernel, user;
++  const BOOL known = GetProcessTimes(process, &created, &exited, &kernel, &user);
++  CloseHandle(process);
++  if (!known) {
++    return 0;
++  }
++  ULARGE_INTEGER ticks;
++  ticks.LowPart = created.dwLowDateTime;
++  ticks.HighPart = created.dwHighDateTime;
++  return (static_cast<double>(ticks.QuadPart) - 116444736000000000.0) / 10000.0;
++}
++
++// Erfana (#698): every process as { pid, ppid, name, startMs? }, read in this process,
++// so a terminal can be checked for a running program without starting PowerShell.
++// startMs shows a parent pid that Windows has given to a newer process since.
 +static Napi::Value ListProcesses(const Napi::CallbackInfo& info) {
 +  Napi::Env env(info.Env());
 +  Napi::HandleScope scope(env);
@@ -351,6 +371,10 @@ index 7b286d3..dd3415e 100644
 +    row.Set("pid", Napi::Number::New(env, entries[i].th32ProcessID));
 +    row.Set("ppid", Napi::Number::New(env, entries[i].th32ParentProcessID));
 +    row.Set("name", Napi::String::New(env, reinterpret_cast<const char16_t*>(entries[i].szExeFile)));
++    const double startMs = ProcessStartMs(entries[i].th32ProcessID);
++    if (startMs > 0) {
++      row.Set("startMs", Napi::Number::New(env, startMs));
++    }
 +    result.Set(i, row);
 +  }
 +  return result;
@@ -359,7 +383,7 @@ index 7b286d3..dd3415e 100644
  /**
  * Init
  */
-@@ -577,6 +651,7 @@ Napi::Object init(Napi::Env env, Napi::Object exports) {
+@@ -577,6 +675,7 @@ Napi::Object init(Napi::Env env, Napi::Object exports) {
    exports.Set("resize", Napi::Function::New(env, PtyResize));
    exports.Set("clear", Napi::Function::New(env, PtyClear));
    exports.Set("kill", Napi::Function::New(env, PtyKill));

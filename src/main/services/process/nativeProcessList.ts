@@ -9,16 +9,38 @@
  * `listProcesses` to the addon the terminal already runs on: one Toolhelp
  * snapshot in this process, a few milliseconds long.
  *
- * It gives pid, parent pid and image name only. The Claude status detector
- * needs command lines and start times, so it stays on the PowerShell snapshot
- * (`processSnapshot.ts`) and the two never share one.
+ * It gives pid, parent pid, image name and, where this user may read it, the
+ * start time. The Claude status detector needs command lines, so it stays on
+ * the PowerShell snapshot (`processSnapshot.ts`) and the two never share one.
  */
 import { createRequire } from 'module'
 import { logger } from '../LoggingService'
 import { defaultExecFile, ProcessSnapshot, windowsQuery, type SnapshotQuery, type WinProcRow } from './processSnapshot'
 
-type NativeRow = { pid: number; ppid: number; name: string }
+type NativeRow = { pid: number; ppid: number; name: string; startMs?: number }
 type ListProcesses = () => NativeRow[]
+
+/** How much older than its parent a child may look: a small correction of the clock while the terminal was open. */
+const CLOCK_SLACK_MS = 1_000
+
+/**
+ * `rows` without the links to a parent that is not the real one. Windows keeps
+ * the parent pid of a process after that parent has ended, and gives the pid to
+ * a new process: a shell can so get `csrss` and `winlogon` as children (seen on
+ * a test machine). It then read as several programs, so a prompt passed to an
+ * empty shell. A real child is not older than its parent, unless the clock was
+ * put back in between (docs/security.md). One without a start time normally
+ * belongs to the system or to another user, or has just ended. Our own children
+ * keep their link: we are running, so it is real. A cut link names pid 0.
+ */
+export function cutReusedParents(rows: readonly WinProcRow[]): WinProcRow[] {
+  const starts = new Map(rows.map((row) => [row.pid, row.startMs]))
+  return rows.map((row) => {
+    const parentStartMs = starts.get(row.ppid)
+    if (parentStartMs === undefined || row.ppid === process.pid) return row
+    return row.startMs !== undefined && row.startMs >= parentStartMs - CLOCK_SLACK_MS ? row : { ...row, ppid: 0 }
+  })
+}
 
 /** `listProcesses` of the installed node-pty addon, or null for one without Erfana's patch. Throws when no addon loads. */
 function loadListProcesses(): ListProcesses | null {
@@ -36,7 +58,7 @@ export function nativeQuery(load: () => ListProcesses | null = loadListProcesses
       const list = load()
       if (list !== null) {
         const takenAtMs = now()
-        return { rows: list().map(({ pid, ppid, name }): WinProcRow => ({ pid, ppid, name, commandLine: '' })), takenAtMs }
+        return { rows: cutReusedParents(list().map((row): WinProcRow => ({ ...row, commandLine: '' }))), takenAtMs }
       }
       if (!warned) logger.warn('Process list: node-pty has no listProcesses (built without the patch?), PowerShell is used')
       warned = true
@@ -44,7 +66,8 @@ export function nativeQuery(load: () => ListProcesses | null = loadListProcesses
       if (!warned) logger.warn('Process list: the native read failed, PowerShell is used', { error: error instanceof Error ? error.message : 'other' })
       warned = true
     }
-    return fallback(exec, now)
+    const { rows, takenAtMs } = await fallback(exec, now)
+    return { rows: cutReusedParents(rows), takenAtMs }
   }
 }
 

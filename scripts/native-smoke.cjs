@@ -90,7 +90,7 @@ console.log(`native-smoke: node-pty loaded ${nativeName}.node from build/Release
 // Windows: the parts the terminal's running-program read needs (#698, #723).
 if (process.platform === 'win32') {
   if (typeof loaded.module.listProcesses !== 'function') fail('conpty.node has no listProcesses: built without the node-pty patch')
-  if (!loaded.module.listProcesses().some((row) => row.pid === process.pid)) fail('listProcesses does not list this process')
+  if (!loaded.module.listProcesses().some((row) => row.pid === process.pid && row.startMs > 0)) fail('listProcesses does not list this process with its start time')
   const consoleList = require(path.join(ptyRoot, 'lib', 'utils')).loadNativeModule('conpty_console_list')
   if (typeof consoleList.module.getConsoleProcessList !== 'function') fail('conpty_console_list.node has no getConsoleProcessList')
   console.log('native-smoke: listProcesses and getConsoleProcessList load')

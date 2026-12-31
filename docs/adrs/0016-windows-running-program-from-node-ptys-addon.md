@@ -14,11 +14,12 @@ Before Erfana types a prompt into a terminal, and before it restarts one, main m
 
 ## Decision
 
-1. **The process list comes from `listProcesses`, a function Erfana adds to node-pty's `conpty` addon in its patch.** One read takes about 5 ms; PowerShell took about 600 ms on the same PC.
+1. **The process list comes from `listProcesses`, a function Erfana adds to node-pty's `conpty` addon in its patch.** One read takes about 6 ms; PowerShell took about 600 ms on the same PC.
 2. **PowerShell stays** as the fallback when the addon has no such function, with one warning in the log, and as the source for the Claude Code status, which needs command lines and start times.
 3. **When the tree shows only a shell of the Git Bash kind, the console's own process list is read too**, in one short-lived `utilityProcess` child per read (`console-list.process.ts`).
 4. **A program on the console whose starter has ended counts as started by the shell.** A background job therefore reads as the program in front ([owner-accepted risk](../security.md#prompts-to-the-terminal-530)).
 5. **A failed console read leaves what the tree shows, normally the shell**, so a prompt is refused. The failure itself never turns the answer into "unknown", which would pass.
+6. **A child that is older than its parent, or whose start time this user may not read, is not counted as its child** (`cutReusedParents`). Windows keeps the parent pid of a process after the parent has ended, and gives that pid to new processes. On a test machine a shell got the pid of the ended session starter, so `csrss` and `winlogon` looked like its programs: the answer was "unknown", which passes, and Restart asked about programs that were not there. The list therefore holds the start times too. The price: after the clock is put back, a program can look older than its shell ([Security](../security.md#prompts-to-the-terminal-530)).
 
 ## Consequences
 

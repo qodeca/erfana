@@ -44,6 +44,8 @@ describe(`the installed node-pty (${COMPILED ? 'compiled from the patch' : 'not 
     const own = rows.find((row) => row.pid === process.pid)
     expect(own).toMatchObject({ ppid: process.ppid, name: expect.stringMatching(/\.exe$/i) })
     expect(own?.name === 'from-powershell.exe').toBe(!COMPILED)
+    // The start time tells a real child from one that only names a reused pid.
+    if (COMPILED) expect(Math.abs((own?.startMs ?? 0) - performance.timeOrigin)).toBeLessThan(60_000)
   })
 
   it('gives the terminal reader its answer: no PowerShell when compiled, and "cannot tell" when PowerShell fails', async () => {
