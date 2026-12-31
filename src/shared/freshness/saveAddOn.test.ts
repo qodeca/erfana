@@ -197,7 +197,10 @@ describe('saveAddOn', () => {
       tab.disk.remove(FILE)
       await tab.run(headStartMs)
 
+      const statesBefore = tab.states.length
       const reply = await save('mine', 'autosave', { neverRecreate: true })
+      // A tab that says "deleted" must not say "changed on disk" in between.
+      if (headStartMs > 0) expect(tab.states.slice(statesBefore).map((state) => state.content.kind)).not.toContain('changed')
       await tab.run(700)
 
       expect(reply.status).toBe('changed-on-disk')

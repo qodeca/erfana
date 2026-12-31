@@ -77,6 +77,11 @@ describe('a send to a Git Bash terminal (#723)', () => {
     await expect(setup(rows, { members: [...GIT_BASH.map((r) => r.pid), TEE.pid] }).reader.readAtSend('t')).resolves.toEqual({ kind: 'program', name: 'tee' })
   })
 
+  it('names the agent on the first look while a tool it started runs on the same console', async () => {
+    const rows = [...GIT_BASH, ...NPM_AGENT, row(3102, 3101, 'git.exe')]
+    await expect(setup(rows).reader.readAtSend('t')).resolves.toEqual({ kind: 'program', name: 'node' })
+  })
+
   it('ignores our own console reader', async () => {
     const rows = [...GIT_BASH, row(4000, process.pid, 'Erfana.exe')]
     await expect(setup(rows).reader.readAtSend('t')).resolves.toEqual({ kind: 'shell', name: 'bash' })
