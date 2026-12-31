@@ -4,8 +4,8 @@ name: WIP Cap
 # 74: at most 8 open agent PRs, drafts included. The oldest eight pass; a newer one fails until an
 # older one merges or closes (re-run the check then). Agent work is a PR from
 # a non-bot agent account (AGENT_ACCOUNTS in scripts/wip-cap/agent-work.mjs,
-# decision 67), a session link or `Claude-Session:` line in the description or
-# in this PR's commits, or the `agent` label that agent-label.yml leaves (G28). Advisory until the
+# decision 67), or a session link or `Claude-Session:` line in the description or
+# in this PR's commits (G28). Advisory until the
 # owner adds `WIP cap` to the required checks. Logic and tests: scripts/wip-cap/.
 on:
   pull_request:
@@ -39,9 +39,9 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
-            --json number,createdAt,body,labels,isDraft,title,author > "$RUNNER_TEMP/prs.json"
-          # This PR's own commit messages, so its Claude-Session lines count
-          # even before agent-label.yml has labelled it. Listing every PR's
+            --json number,createdAt,body,isDraft,title,author > "$RUNNER_TEMP/prs.json"
+          # This PR's own commit messages, so its Claude-Session lines count.
+          # Other PRs count through their author or description. Listing every PR's
           # commits in one `gh pr list` query exceeds GitHub's GraphQL limit.
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" \
             --jq '.[] | .commit.message | @json' | jq -s . > "$RUNNER_TEMP/commits.json"

@@ -18,8 +18,7 @@ read each section here. A rule lives in one of the two files, never in both.
   unhappy paths, the impact on data and permissions, the dependencies and, for a user-facing change, a link
   to the design.
 - Labels describe the work; no process or check reads them. Issues and pull requests carry GitHub's triage
-  labels (`enhancement`, `duplicate`, `wontfix`, …), Dependabot's ecosystem labels (`javascript`,
-  `github_actions`, `docker`) and the project's area labels (`windows`, `graph-engine`, …). A bug carries
+  labels (`enhancement`, `duplicate`, `wontfix`, …) and the project's area labels (`windows`, `graph-engine`, …). A bug carries
   the `[Bug]: ` title prefix and the `bug` label, both applied by the bug form.
 
 ## Design system in this project

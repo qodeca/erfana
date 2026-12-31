@@ -106,27 +106,21 @@ When user asks for help organizing issues:
 
 ## Available labels
 
-The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-11-03, plus `bug`, re-created on 2026-12-20; `documentation`, `dependencies` and `security` were removed with the agent pipeline's label set). Do not create new ones without user approval — and check this list before assuming a label is missing.
+The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-12-31, after the owner removed the Dependabot, `agent`, newcomer and old release labels). Do not create new ones without user approval — and check this list before assuming a label is missing.
 
 | Label | Color | Purpose |
 |-------|-------|---------|
 | `bug` | #d73a4a | Something isn't working; applied by the bug form |
 | `enhancement` | #a2eeef | New feature or request |
 | `duplicate` | #cfd3d7 | Already exists |
-| `good first issue` | #7057ff | Good for newcomers |
-| `help wanted` | #008672 | Extra attention needed |
 | `invalid` | #e4e669 | Doesn't seem right |
 | `question` | #d876e3 | Further information requested |
 | `wontfix` | #ffffff | Will not be worked on |
-| `github_actions` | #000000 | GitHub Actions updates (applied by Dependabot) |
-| `docker` | #21ceff | Docker image updates (applied by Dependabot) |
-| `javascript` | #168700 | JavaScript code changes (applied by Dependabot) |
 | `graph-engine` | #5319e7 | Graph engine (spec 004 / R1) work |
 | `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |
+| `claimed` | #FBCA04 | Taken by a working session |
+| `regression` | #B60205 | A break that reached develop, a release or the owner |
 | `windows` | #1d76db | Windows platform enablement; session-start filter named in `docs/windows/README.md` |
-| `release-0.21.0` | #0E8A16 | In scope for the 0.21.0 campaign |
-| `release-0.22.0` | #0E8A16 | In scope for the 0.22.0 campaign |
-| `release-0.24.1` | #0E8A16 | In scope for the 0.24.1 campaign |
 
 `gh label list` is the authority — this table is a snapshot and can go stale.
 

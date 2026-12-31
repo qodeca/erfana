@@ -15115,36 +15115,6 @@
       "match": "label: Alternatives considered"
     },
     {
-      "id": "docs-claude-code-github-issues-protocol/10",
-      "audience": "developer",
-      "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| `github_actions` | #000000 | GitHub Actions updates (applied by Dependabot) |",
-      "status": "verified",
-      "evidence": "source",
-      "source": ".github/dependabot.yml:90",
-      "match": "labels: [\"github_actions\"]"
-    },
-    {
-      "id": "docs-claude-code-github-issues-protocol/11",
-      "audience": "developer",
-      "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| `docker` | #21ceff | Docker image updates (applied by Dependabot) |",
-      "status": "verified",
-      "evidence": "source",
-      "source": ".github/dependabot.yml:108",
-      "match": "labels: [\"docker\"]"
-    },
-    {
-      "id": "docs-claude-code-github-issues-protocol/12",
-      "audience": "developer",
-      "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| `javascript` | #168700 | JavaScript code changes (applied by Dependabot) |",
-      "status": "verified",
-      "evidence": "source",
-      "source": ".github/dependabot.yml:29",
-      "match": "labels: [\"javascript\"]"
-    },
-    {
       "id": "docs-claude-code-github-issues-protocol/13",
       "audience": "developer",
       "doc": "docs/claude-code/github-issues-protocol.md",
