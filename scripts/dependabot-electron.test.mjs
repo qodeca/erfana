@@ -16,6 +16,12 @@ function patternCatches(patterns, name) {
   return (patterns ?? []).some(p => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(name))
 }
 
+describe('Dependabot and the CI time', () => {
+  it('does not rebuild its open pull requests each time develop moves', () => {
+    expect(config.updates.map(({ 'rebase-strategy': strategy }) => strategy)).toEqual(config.updates.map(() => 'disabled'))
+  })
+})
+
 describe('Dependabot rule for Electron', () => {
   it('keeps electron out of every version-update and security-update group and checks it daily', () => {
     expect(npmBlocks.length).toBeGreaterThan(0)

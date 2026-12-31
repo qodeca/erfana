@@ -11290,7 +11290,7 @@
       "quote": "daily npm updates, and weekly GitHub Actions and Docker (the `e2e/docker` base images) updates",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/dependabot.yml:104",
+      "source": ".github/dependabot.yml:111",
       "match": "package-ecosystem: \"docker\"",
       "note": "Docker ecosystem for e2e/docker was missing"
     },
@@ -11301,7 +11301,7 @@
       "quote": "Pre-1.0 packages (`async-mutex`, the `@xterm/addon-*` packages",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/dependabot.yml:45",
+      "source": ".github/dependabot.yml:51",
       "match": "- \"async-mutex\""
     },
     {
@@ -11311,7 +11311,7 @@
       "quote": "`chokidar` (exact 5.0.0) and the other `overrides` pins",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/dependabot.yml:80",
+      "source": ".github/dependabot.yml:86",
       "match": "- dependency-name: \"chokidar\""
     },
     {
@@ -46919,7 +46919,7 @@
       "quote": "Dependabot ignores chokidar, so bump it by hand.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/dependabot.yml:80",
+      "source": ".github/dependabot.yml:86",
       "match": "- dependency-name: \"chokidar\""
     },
     {
