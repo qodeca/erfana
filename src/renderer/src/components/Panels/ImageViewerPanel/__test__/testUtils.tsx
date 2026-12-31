@@ -127,7 +127,7 @@ export interface ImageViewerHarness {
    */
   makeProps: (filePath: string) => ImageViewerProps
   /** Renders the panel, waits for its first image and for its watch's subscribe reply to land, returns the view. */
-  renderAndSettle: (filePath?: string) => Promise<RenderResult>
+  renderAndSettle: (filePath?: string, props?: ImageViewerProps) => Promise<RenderResult>
 }
 
 /**
@@ -411,8 +411,8 @@ export function installImageViewerHarness(): ImageViewerHarness {
       })
     },
     makeProps,
-    renderAndSettle: async (filePath = DEFAULT_IMAGE_PATH) => {
-      const view = render(<ImageViewerPanel {...makeProps(filePath)} />)
+    renderAndSettle: async (filePath = DEFAULT_IMAGE_PATH, props = makeProps(filePath)) => {
+      const view = render(<ImageViewerPanel {...props} />)
       await screen.findByTestId(TEST_IDS.IMAGE_VIEWER_IMAGE)
       await waitForWatchReply()
       return view
