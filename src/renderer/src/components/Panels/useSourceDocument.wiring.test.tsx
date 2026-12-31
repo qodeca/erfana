@@ -141,6 +141,20 @@ describe('useSourceDocument wiring', () => {
     expect(tab.disk.content(PATH)).toBe('two\n')
   })
 
+  it('a project switch does not bring back a file whose deletion is noticed while the save starts (#718)', async () => {
+    const hook = await open()
+    type(hook, 'two\n')
+    vi.spyOn(tab.source, 'pause').mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 1000)))
+    let result: FlushAllResult | undefined
+    act(() => void editorSaveRegistry.flushAll({ skipConflicts: true }).then((answer) => (result = answer)))
+    tab.disk.remove(PATH)
+    await pass(1100)
+
+    expect(hook.result.current.watch.isFileDeleted).toBe(true)
+    expect(result).toEqual({ saved: [], failed: [], conflicted: [ID] })
+    expect(tab.disk.exists(PATH)).toBe(false)
+  })
+
   it('an editor that mounts during a hold is read-only until the hold ends', async () => {
     mounted = null
     const hook = await open()

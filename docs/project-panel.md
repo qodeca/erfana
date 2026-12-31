@@ -84,8 +84,8 @@ See: [IPC Patterns](./ipc-patterns.md) for filter persistence channels
 Opening another project (from the picker or the recent list) or closing the project first **saves** every edited tab, then asks only about what could not be saved (`prepareProjectTransition` in `ProjectTree/switchHelpers.ts`, v0.22.0):
 
 1. The UI is locked ("Saving open tabs…") and every tab's autosave is held, so nothing can be typed or saved into the project being left
-2. Every dirty tab is saved; a tab whose file changed on disk (the conflict bar is showing) is left alone
-3. Only if some tab is still unsaved – a conflict, a failed or timed-out write – does a prompt appear: "1 tab could not be saved. Discard and switch project?"
+2. Every dirty tab is saved, but only while the file on disk is still the version the tab read. A file that something changed or deleted meanwhile is never overwritten or brought back, also when the tab has not noticed yet (#718); the tab counts as not saved
+3. Only if some tab is still unsaved – a conflict, a failed or timed-out write – does a prompt appear, and it names the files: "notes.md could not be saved. Discard and switch project?"
 
 **Options**: Switch anyway / Close anyway (leave those tabs unsaved, with no late write) | Cancel (keep the project; autosave runs again)
 **Busy terminal**: with nothing unsaved but recent terminal activity, the prompt reads "Terminal shows recent activity. Stop it and switch project?"

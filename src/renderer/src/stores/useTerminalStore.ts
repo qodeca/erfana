@@ -53,6 +53,9 @@ interface TerminalStore {
 
   // Scroll lock state (global - affects all terminals)
   scrollLocked: boolean
+  /** Whether a restart request is looking for a running program (`useRestartRequest`); both restart buttons show it. */
+  isCheckingRestart: boolean
+  setCheckingRestart: (checking: boolean) => void
   setScrollLocked: (locked: boolean) => void
 }
 
@@ -72,6 +75,11 @@ export function createTerminalStore(
   activeShellKind: null,
   activityById: new Map<string, number>(),
   userInputById: new Map<string, number>(),
+  isCheckingRestart: false,
+
+  setCheckingRestart: (checking) => {
+    set({ isCheckingRestart: checking })
+  },
 
   setActiveTerminalId: (id) => {
     logger.info(`Terminal store: Setting active terminal ID to ${id}`)

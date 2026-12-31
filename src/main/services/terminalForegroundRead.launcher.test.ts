@@ -9,7 +9,8 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { ProcessSnapshot, ProcessSnapshotReading, WinProcRow } from './process/processSnapshot'
-import { SEND_LOOKUP_TIMEOUT_MS, START_UP_WINDOW_MS, TerminalForegroundReader, launchedProgram, type ForegroundTerminal } from './terminalForegroundRead'
+import { SEND_LOOKUP_TIMEOUT_MS, START_UP_WINDOW_MS, TerminalForegroundReader, type ForegroundTerminal } from './terminalForegroundRead'
+import { launchedProgram } from './terminalProcessTree'
 
 vi.mock('./LoggingService', () => ({
   logger: { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }

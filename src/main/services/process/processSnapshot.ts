@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * One shared Windows process snapshot (spec 025 solution design § 9.4, Q8),
- * and the same cache over `ps` on macOS and Linux ({@link posixQuery}, #530
- * slice 4) for the send guard's launcher check.
+ * A process snapshot with a cache (spec 025 solution design § 9.4, Q8), over
+ * three queries: PowerShell on Windows ({@link windowsQuery}), `ps` on macOS
+ * and Linux ({@link posixQuery}, #530 slice 4, the send guard's launcher
+ * check), and the native Windows list (`nativeProcessList.ts`, #698).
  *
- * The Claude-status detector (`WinClaudeProcessDetector`) and the browser's
- * send guard (`terminalForegroundRead.ts`) both need the Windows process tree,
- * and each read costs a PowerShell start. This module runs that query for
- * both: at most one query is in flight, and a reader says how old a snapshot
- * it accepts – the guard takes one up to 10 s old for display, the detector
- * always asks for a new one (its own per-pid cache sets its pace).
+ * Two readers need the Windows process tree. The Claude-status detector
+ * (`WinClaudeProcessDetector`) needs command lines, so it pays for a
+ * PowerShell start through {@link sharedProcessSnapshot}. The terminal
+ * foreground reader (`terminalForegroundRead.ts`) needs only names and must
+ * answer fast, so it has the native snapshot, with PowerShell as its fallback.
+ * Of each snapshot at most one `read` query is in flight, and a reader says how
+ * old a snapshot it accepts.
  *
  * - {@link ProcessSnapshot.latest}: the last snapshot when it is young enough,
  *   never starts a query.
@@ -22,8 +24,7 @@
  *   while its age is strictly below the limit (a limit of 0 always queries).
  *
  * The query (moved here from `WinClaudeProcessDetector.ts`) projects pid,
- * parent pid, image name, command line and start time: the detector needs the
- * last two, the guard only the first three. Security: `powershell.exe` is
+ * parent pid, image name, command line and start time. Security: `powershell.exe` is
  * resolved by absolute path off `%SystemRoot%` (never PATH, never `pwsh`), the
  * query is a static string with no runtime value in it, and the child's cwd is
  * pinned to the trusted System32 PowerShell folder (no current-directory DLL
@@ -230,7 +231,7 @@ export class ProcessSnapshot {
 
 let shared: ProcessSnapshot | null = null
 
-/** The process-wide snapshot both Windows readers share (created on first use). */
+/** The process-wide PowerShell snapshot, for the Claude-status detector (created on first use). */
 export function sharedProcessSnapshot(): ProcessSnapshot {
   shared ??= new ProcessSnapshot()
   return shared

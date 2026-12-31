@@ -228,6 +228,57 @@ describe('TerminalPanel restart confirmation', () => {
     expect(screen.getAllByTestId(TEST_IDS.DIALOG_CONFIRM)).toHaveLength(1)
   })
 
+  it('shows that it is checking while main looks for a running program, then asks (#382)', async () => {
+    const user = userEvent.setup()
+    let answer: (activity: { success: true; busy: boolean }) => void = () => {}
+    ;(window as any).api.terminal.getActivity = vi.fn(() => new Promise((resolve) => { answer = resolve }))
+    await renderPanel()
+
+    const restart = screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART)
+    expect(restart).not.toHaveAttribute('aria-busy')
+    await user.click(restart)
+    await waitFor(() => expect(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART)).toHaveAttribute('aria-busy', 'true'))
+    expect(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART)).toHaveAccessibleName('Checking terminal, please wait')
+    expect(terminalMock().kill).not.toHaveBeenCalled()
+
+    act(() => answer({ success: true, busy: true }))
+    expect(await screen.findByTestId(TEST_IDS.DIALOG_CONFIRM)).toBeInTheDocument()
+    expect(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART)).not.toHaveAttribute('aria-busy')
+  })
+
+  it('looks once and restarts once for two clicks during the look', async () => {
+    // The busy button takes no mouse click; the check is off so that the second one still reaches it, as a key press would.
+    const user = userEvent.setup({ pointerEventsCheck: 0 })
+    let answer: (activity: { success: true; busy: boolean }) => void = () => {}
+    const getActivity = vi.fn(() => new Promise((resolve) => { answer = resolve }))
+    ;(window as any).api.terminal.getActivity = getActivity
+    await renderPanel()
+
+    await user.click(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART))
+    await user.click(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART))
+    act(() => answer({ success: true, busy: false }))
+
+    await waitFor(() => expect(terminalMock().create).toHaveBeenCalledTimes(2))
+    expect(getActivity).toHaveBeenCalledTimes(1)
+    expect(terminalMock().kill).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId(TEST_IDS.DIALOG_CONFIRM)).not.toBeInTheDocument()
+    expect(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART)).not.toHaveAttribute('aria-busy')
+  })
+
+  it('asks when the terminal became busy during the look that found nothing', async () => {
+    const user = userEvent.setup()
+    let answer: (activity: { success: true; busy: boolean }) => void = () => {}
+    ;(window as any).api.terminal.getActivity = vi.fn(() => new Promise((resolve) => { answer = resolve }))
+    await renderPanel()
+
+    await user.click(screen.getByTestId(TEST_IDS.TERMINAL_BTN_RESTART))
+    makeTerminalBusy()
+    act(() => answer({ success: true, busy: false }))
+
+    expect(await screen.findByTestId(TEST_IDS.DIALOG_CONFIRM)).toBeInTheDocument()
+    expect(terminalMock().kill).not.toHaveBeenCalled()
+  })
+
   it('says that the shell ended, and then restarts without asking', async () => {
     const user = userEvent.setup()
     // An instance of its own: an ended one stays ended, and the others share theirs

@@ -47,7 +47,7 @@ class MockTerminalService extends EventEmitter {
   resize = vi.fn(() => true)
   killTerminal = vi.fn(() => true)
   getTerminalInfo = vi.fn(() => ({ id: 'terminal-1', cwd: 'x', title: 'Terminal 1' }))
-  getActivity = vi.fn((): { busy: boolean; known: boolean } | null => ({ busy: true, known: true }))
+  getActivityNow = vi.fn(async (): Promise<{ busy: boolean; known: boolean } | null> => ({ busy: true, known: true }))
   listTerminals = vi.fn((): Array<{ id: string; title: string }> => [])
   markInitializationComplete = vi.fn()
   ackOutput = vi.fn()
@@ -244,7 +244,7 @@ describe('terminal-handlers', () => {
     })
 
     it('reports a terminal that is gone from the service', async () => {
-      mockTerminalService.getActivity.mockReturnValueOnce(null)
+      mockTerminalService.getActivityNow.mockResolvedValueOnce(null)
       expect(await invoke('terminal:getActivity', OWNER, 'terminal-1')).toMatchObject({ success: false })
     })
   })

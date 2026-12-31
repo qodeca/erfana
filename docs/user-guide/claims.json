@@ -1020,7 +1020,7 @@
       "quote": "#### `getActivity(terminalId: string): { busy: boolean; known: boolean } | null`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1066",
+      "source": "src/main/services/TerminalService.ts:1055",
       "match": "getActivity(terminalId: string): { busy: boolean; known: boolean } | null"
     },
     {
@@ -1030,7 +1030,7 @@
       "quote": "#### `getTerminalInfo(terminalId: string): { id: string; cwd: string; title: string } | null`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1043",
+      "source": "src/main/services/TerminalService.ts:1041",
       "match": "getTerminalInfo(terminalId: string)"
     },
     {
@@ -2945,7 +2945,7 @@
       "quote": "end shells through `ptyKillQuietly()`, which suppresses EPIPE and ESRCH",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1255",
+      "source": "src/main/services/TerminalService.ts:1249",
       "match": "private ptyKillQuietly(terminal: TerminalInstance): void {"
     },
     {
@@ -4092,7 +4092,7 @@
       "quote": "**Restart**: `RotateCw` icon in the header (`title=\"Restart terminal\"`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:763",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -4112,8 +4112,8 @@
       "quote": "an idle terminal restarts straight away (`TerminalPanel/restartGuard.ts`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:64",
-      "match": "import { getRestartRisk, buildRestartConfirm } from './TerminalPanel/restartGuard'"
+      "source": "src/renderer/src/components/Panels/TerminalPanel/hooks/useRestartRequest.ts:50",
+      "match": "if (risk !== null && showConfirm && !hasShellEnded(xtermRef.current)) {"
     },
     {
       "id": "docs-ui-components/33",
@@ -4122,7 +4122,7 @@
       "quote": "| Capture screen | `Camera` | Capture screen |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:716",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "'Capture screen', 'Capture full screen screenshot'"
     },
     {
@@ -4132,7 +4132,7 @@
       "quote": "| Capture window | `AppWindow` | Capture window |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:718",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:691",
       "match": "'Capture window', 'Capture window screenshot'"
     },
     {
@@ -4142,7 +4142,7 @@
       "quote": "| Capture area | `BoxSelect` | Capture area |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:720",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:693",
       "match": "'Capture area', 'Capture area screenshot'"
     },
     {
@@ -4152,7 +4152,7 @@
       "quote": "| Capture photo (webcam) | `Webcam` | Capture photo |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:729",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:702",
       "match": "title: 'Capture photo',"
     },
     {
@@ -4162,7 +4162,7 @@
       "quote": "| Scroll to bottom | `ArrowDownToLine` | Scroll to bottom |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:771",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:748",
       "match": "title: 'Scroll to bottom',"
     },
     {
@@ -4172,7 +4172,7 @@
       "quote": "| Scroll lock | `LockKeyhole` / `LockKeyholeOpen` | Lock scroll to bottom / Disable scroll lock |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:753",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:726",
       "match": "title: scrollLocked ? 'Disable scroll lock' : 'Lock scroll to bottom',"
     },
     {
@@ -4182,7 +4182,7 @@
       "quote": "| Maximize terminal | `Maximize2` / `Minimize2` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:738",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:711",
       "match": "icon: terminalExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />,"
     },
     {
@@ -6992,7 +6992,7 @@
       "quote": "the default store passes `terminalGateway`, which forwards to `window.api.terminal`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:253",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:261",
       "match": "_defaultStore = createTerminalStore(terminalGateway)",
       "note": "Said the default store passes window.api.terminal directly."
     },
@@ -7024,7 +7024,7 @@
       "quote": "it wraps multi-line text in bracketed paste mode",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:160",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:168",
       "match": "? `\\x1b[200~${text.replace(/\\r?\\n/g, '\\r')}\\x1b[201~`",
       "note": "#530: now only the renderer's plain writes"
     },
@@ -9154,7 +9154,7 @@
       "quote": "Synchronous resolve hook (`module.registerHooks`, Node 24.22 in Electron 44)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/bootstrap/confineModulePaths.cjs:79",
+      "source": "src/main/bootstrap/confineModulePaths.cjs:80",
       "match": "Module.registerHooks({"
     },
     {
@@ -10092,7 +10092,7 @@
       "quote": "registers a synchronous resolve hook (`module.registerHooks`, Node 24)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/bootstrap/confineModulePaths.cjs:78",
+      "source": "src/main/bootstrap/confineModulePaths.cjs:79",
       "match": "typeof Module.registerHooks === 'function'"
     },
     {
@@ -10941,7 +10941,7 @@
       "quote": "editors register through `useEditorSaveRegistration`. An unregistered id answers `false`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/services/editorSaveRegistry.ts:180",
+      "source": "src/renderer/src/services/editorSaveRegistry.ts:182",
       "match": "if (!entry) return false"
     },
     {
@@ -10971,7 +10971,7 @@
       "quote": "`PowerShellBootstrapBuilder` → `GitBashBootstrapBuilder` → `CmdExeBootstrapBuilder`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:166",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:172",
       "match": "export class PowerShellBootstrapBuilder implements WindowsBootstrapBuilder {"
     },
     {
@@ -11695,7 +11695,7 @@
       "quote": "`electron.vite.config.ts` registers an `assertSelfContainedPreloads()` plugin on the preload config",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:271",
+      "source": "electron.vite.config.ts:273",
       "match": "plugins: [assertSelfContainedPreloads()],"
     },
     {
@@ -11932,7 +11932,7 @@
       "quote": "Preload, four entries: ~38 kB `out/preload/index.js`",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:292",
+      "source": "electron.vite.config.ts:294",
       "match": "previewPage: resolve('src/preload/previewPage.ts')",
       "note": "sizes re-measured; previewPage now ~80 kB"
     },
@@ -11943,7 +11943,7 @@
       "quote": "`imageExport.html` is the hidden rasterize harness for image export",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:319",
+      "source": "electron.vite.config.ts:321",
       "match": "imageExport: resolve('src/renderer/imageExport.html')"
     },
     {
@@ -12074,7 +12074,7 @@
       "quote": "`src/main/bootstrap/confineModulePaths.cjs` narrows both for callers inside the three bundles",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/bootstrap/confineModulePaths.cjs:79",
+      "source": "src/main/bootstrap/confineModulePaths.cjs:80",
       "match": "Module.registerHooks({"
     },
     {
@@ -12225,7 +12225,7 @@
       "quote": "// Do not set externalizeDeps: false here.",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:264",
+      "source": "electron.vite.config.ts:266",
       "match": "// Do not set externalizeDeps: false here."
     },
     {
@@ -12492,7 +12492,7 @@
       "quote": "previewPage: resolve('src/preload/previewPage.ts')",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:292",
+      "source": "electron.vite.config.ts:294",
       "match": "previewPage: resolve('src/preload/previewPage.ts')"
     },
     {
@@ -12502,7 +12502,7 @@
       "quote": "    externalizeDeps: false,  // Bundle all dependencies for sandbox compatibility",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:279",
+      "source": "electron.vite.config.ts:281",
       "match": "externalizeDeps: false,"
     },
     {
@@ -12533,7 +12533,7 @@
       "quote": "`out/preload/previewPage.js`: ~80 kB bundled",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:292",
+      "source": "electron.vite.config.ts:294",
       "match": "previewPage: resolve('src/preload/previewPage.ts')",
       "note": "previewPage bundle was missing from the size list; sizes re-measured"
     },
@@ -12766,7 +12766,7 @@
       "quote": "All four entries must be present.",
       "status": "fixed",
       "evidence": "source",
-      "source": "electron.vite.config.ts:288",
+      "source": "electron.vite.config.ts:290",
       "match": "imageExport: resolve('src/preload/imageExport.ts'),",
       "note": "said two preload entries"
     },
@@ -13999,7 +13999,7 @@
       "quote": "Click the \"Restart terminal\" button in the panel toolbar",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:763",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',",
       "note": "Said \"Click Restart in panel header\"; the toolbar button is \"Restart terminal\" and asks first when the terminal looks busy."
     },
@@ -14650,7 +14650,7 @@
       "quote": "| Zoom in/out | Click `chat-btn-zoom-in` / `chat-btn-zoom-out` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:480",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:481",
       "match": "data-testid={TEST_IDS.CHAT_BTN_ZOOM_IN}"
     },
     {
@@ -15412,7 +15412,7 @@
       "quote": "| Claude Code is running | the Claude status store holds a snapshot for this terminal |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:101",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:111",
       "match": "claude: 'Claude Code is running in this terminal."
     },
     {
@@ -15422,7 +15422,7 @@
       "quote": "The prompt is a danger `ConfirmDialog` (\"Restart terminal?\", Restart / Cancel)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:122",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:132",
       "match": "title: 'Restart terminal?'"
     },
     {
@@ -15442,7 +15442,7 @@
       "quote": "- `TerminalPortalContext.TerminalControls`: `isScrollLocked()`, `toggleScrollLock()`; ChatBubble itself reads and sets `useTerminalStore.scrollLocked` directly",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:130",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:131",
       "match": "const scrollLocked = useTerminalStore((state) => state.scrollLocked)",
       "note": "Said the context controls were for ChatBubble access; ChatBubble reads the store directly."
     },
@@ -15475,7 +15475,7 @@
       "quote": "- **Native Shell**: Spawns real PTY process (zsh on macOS, bash on Linux",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1359",
+      "source": "src/main/services/TerminalService.ts:1353",
       "match": "return process.env.SHELL || '/bin/zsh'"
     },
     {
@@ -15556,7 +15556,7 @@
       "quote": "- **Windows (PowerShell)**: `-NoLogo -NoProfile -NoExit` - One process",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:189",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:195",
       "match": "return ['-NoLogo', '-NoProfile', '-NoExit', '-Command', script]"
     },
     {
@@ -15576,7 +15576,7 @@
       "quote": "**File**: `src/main/services/TerminalService.ts` (about 1,400 lines as of v0.22.0",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1424",
+      "source": "src/main/services/TerminalService.ts:1418",
       "match": "export const terminalService = new TerminalService()"
     },
     {
@@ -15586,7 +15586,7 @@
       "quote": "getActivity(terminalId: string): { busy: boolean; known: boolean } | null  // known: false on Windows",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1066",
+      "source": "src/main/services/TerminalService.ts:1055",
       "match": "getActivity(terminalId: string): { busy: boolean; known: boolean } | null {"
     },
     {
@@ -15687,7 +15687,7 @@
       "quote": "The header buttons (screenshot, scroll, restart) are written inline in `TerminalPanel.tsx`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:771",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:748",
       "match": "title: 'Scroll to bottom',",
       "note": "Implied the panel renders TerminalToolbar; the header buttons are inline in TerminalPanel.tsx and TerminalToolbar is only re-exported."
     },
@@ -15750,7 +15750,7 @@
       "quote": "Multi-line terminal prompt writes are wrapped in **bracketed paste mode** escape sequences",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:160",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:168",
       "match": "? `\\x1b[200~${text.replace(/\\r?\\n/g, '\\r')}\\x1b[201~`",
       "note": "Said all prompt writes are wrapped; only text containing a line break is wrapped."
     },
@@ -15802,7 +15802,7 @@
       "quote": "cmd.exe /D /S /K \"@echo off && cd && echo __ERFANA_PWD_MARKER_... && pause >nul && cls & echo on\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:314",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:320",
       "match": "return `/D /S /K \"@echo off && cd && echo ${marker}${pauseAndClear} & echo on\"`"
     },
     {
@@ -15822,7 +15822,7 @@
       "quote": "(`PowerShellBootstrapBuilder.build` returns `['-NoLogo', '-NoProfile', '-NoExit', '-Command', script]`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:189",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:195",
       "match": "return ['-NoLogo', '-NoProfile', '-NoExit', '-Command', script]"
     },
     {
@@ -15923,7 +15923,7 @@
       "quote": "2. `%ProgramFiles%\\PowerShell\\7\\pwsh.exe` — PowerShell 7+ native install",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1388",
+      "source": "src/main/services/TerminalService.ts:1382",
       "match": "`${programFiles}\\\\PowerShell\\\\7\\\\pwsh.exe`,"
     },
     {
@@ -15933,7 +15933,7 @@
       "quote": "4. `<%SystemRoot%>\\System32\\WindowsPowerShell\\v1.0\\powershell.exe` — Windows PowerShell 5.1",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1397",
+      "source": "src/main/services/TerminalService.ts:1391",
       "match": "System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe"
     },
     {
@@ -15943,7 +15943,7 @@
       "quote": "export type WindowsBootstrapKind = 'powershell' | 'git-bash' | 'cmd.exe'",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:83",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:89",
       "match": "export type WindowsBootstrapKind = 'powershell' | 'git-bash' | 'cmd.exe'"
     },
     {
@@ -15953,7 +15953,7 @@
       "quote": "- PowerShell: `/(?:^|[/\\\\])(pwsh(?:-preview)?|powershell)(?:\\.exe)?$/i`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:174",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:180",
       "match": "/(?:^|[/\\\\])(pwsh(?:-preview)?|powershell)(?:\\.exe)?$/i"
     },
     {
@@ -15963,7 +15963,7 @@
       "quote": "- Git Bash: `/(?:^|[/\\\\])bash(?:\\.exe)?$/i`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:215",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:221",
       "match": "PATTERN = /(?:^|[/\\\\])bash(?:\\.exe)?$/i"
     },
     {
@@ -16096,7 +16096,7 @@
       "quote": "#### 1. Scroll Position Tracking (`TerminalPanel.tsx`, the `dataHandler` in the terminal-data effect)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:372",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:370",
       "match": "const dataHandler = wrapOnDataHandler("
     },
     {
@@ -16157,7 +16157,7 @@
       "quote": "**Icon**: ⬇️ (ArrowDownToLine from lucide-react)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:769",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:746",
       "match": "<ArrowDownToLine size={14} />"
     },
     {
@@ -16167,7 +16167,7 @@
       "quote": "  title=\"Scroll to bottom\"",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:771",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:748",
       "match": "title: 'Scroll to bottom',",
       "note": "Title was given as \"Scroll to Bottom\"; the button's title is sentence case."
     },
@@ -16242,7 +16242,7 @@
       "quote": "- Copy fix command — copies `npm rebuild node-pty --build-from-source`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:309",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:307",
       "match": "textClipboard.writeText('npm rebuild node-pty --build-from-source')",
       "note": "Button label was quoted in title case; it reads \"Copy fix command\"."
     },
@@ -16263,7 +16263,7 @@
       "quote": "- **Built-in Helper**: Erfana v0.3.2+ includes a \"Scroll to bottom\" button",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:770",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:747",
       "match": "label: 'Scroll to bottom',",
       "note": "Label was quoted in title case."
     },
@@ -16284,7 +16284,7 @@
       "quote": "- Windows (cmd.exe): `/D /S /K \"@echo off && cd && echo <MARKER> && pause >nul && cls & echo on\"`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:313",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:319",
       "match": "const pauseAndClear = isCmdExe(shell) ? ' && pause >nul && cls' : ''"
     },
     {
@@ -16484,7 +16484,7 @@
       "quote": "each tab gets at most 10 seconds, `FLUSH_TAB_TIMEOUT_MS`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/services/editorSaveRegistry.ts:105",
+      "source": "src/renderer/src/services/editorSaveRegistry.ts:107",
       "match": "export const FLUSH_TAB_TIMEOUT_MS = 10_000"
     },
     {
@@ -16501,10 +16501,10 @@
       "id": "docs-editor-README/21",
       "audience": "developer",
       "doc": "docs/editor/README.md",
-      "quote": "(\"1 tab could not be saved. Discard and switch project?\")",
+      "quote": "(\"notes.md could not be saved. Discard and switch project?\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:110",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:109",
       "match": "could not be saved.`"
     },
     {
@@ -16514,7 +16514,7 @@
       "quote": "**Switch anyway** / **Close anyway**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:114",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:113",
       "match": "const confirmLabel = action === 'switch' ? 'Switch anyway' : 'Close anyway'"
     },
     {
@@ -16903,7 +16903,7 @@
       "quote": "fit to screen (`handleFitToView`, key `F`) and reset view (`handleReset`, key `0`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:487",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:488",
       "match": "title=\"Fit to screen (F)\""
     },
     {
@@ -16924,7 +16924,7 @@
       "quote": "Diagram modification through the CLI agent you run in an embedded terminal – Erfana itself has no built-in AI",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:246",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:247",
       "match": "executePromptTemplate('diagram-chat', {",
       "note": "Called the feature AI-assisted; it sends a prompt to the CLI agent in an embedded terminal."
     },
@@ -16935,7 +16935,7 @@
       "quote": "A floating action button sits in the bottom-right corner of the viewer",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\""
     },
     {
@@ -16955,7 +16955,7 @@
       "quote": "click outside or Escape collapses the panel and keeps the draft",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:82",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:83",
       "match": "Click outside or Escape to collapse (preserves draft)"
     },
     {
@@ -17007,7 +17007,7 @@
       "quote": "| Chat bubble | `src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:448",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:449",
       "match": "aria-label=\"Chat about diagram\""
     },
     {
@@ -17274,7 +17274,7 @@
       "quote": "zoom indicator in the chat bubble's header",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:471",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:472",
       "match": "className=\"chat-zoom-indicator\"",
       "note": "Screen-reader support removed (owner decision 2026-12-20): the indicator is visible text only, no aria-live."
     },
@@ -20707,11 +20707,11 @@
       "id": "docs-project-panel/38",
       "audience": "developer",
       "doc": "docs/project-panel.md",
-      "quote": "3. Only if some tab is still unsaved – a conflict, a failed or timed-out write – does a prompt appear: \"1 tab could not be saved. Discard and switch project?\"",
+      "quote": "3. Only if some tab is still unsaved – a conflict, a failed or timed-out write – does a prompt appear, and it names the files: \"notes.md could not be saved. Discard and switch project?\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:110",
-      "match": "${unsavedCount === 1 ? 'tab' : 'tabs'} could not be saved."
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:109",
+      "match": "${listFileNames(unsavedFiles)} could not be saved."
     },
     {
       "id": "docs-project-panel/39",
@@ -20720,7 +20720,7 @@
       "quote": "**Options**: Switch anyway / Close anyway",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:114",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:113",
       "match": "const confirmLabel = action === 'switch' ? 'Switch anyway' : 'Close anyway'"
     },
     {
@@ -20730,7 +20730,7 @@
       "quote": "1. The UI is locked (\"Saving open tabs…\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:151",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:150",
       "match": "const SAVING_TABS_MESSAGE = 'Saving open tabs…'"
     },
     {
@@ -21014,7 +21014,7 @@
       "quote": "The cmd.exe bootstrap waits in `pause >nul` after the marker",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:313",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:319",
       "match": "' && pause >nul && cls'"
     },
     {
@@ -21685,7 +21685,7 @@
       "quote": "introduced exactly that map, `{ index, imageExport }`",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:319",
+      "source": "electron.vite.config.ts:321",
       "match": "imageExport: resolve('src/renderer/imageExport.html')"
     },
     {
@@ -22624,7 +22624,7 @@
       "quote": "`resolveWindowsShell()` now lives at `:1386`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1376",
+      "source": "src/main/services/TerminalService.ts:1370",
       "match": "resolveWindowsShell(): string {",
       "note": "said :641-646"
     },
@@ -22695,7 +22695,7 @@
       "quote": "`:221` calls it (`useScreenshotCapture({ terminalIdRef, shellKindRef, xtermRef })`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:221",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:219",
       "match": "useScreenshotCapture({ terminalIdRef, shellKindRef, xtermRef })"
     },
     {
@@ -22755,7 +22755,7 @@
       "quote": "`TerminalService.ts:1386` (`resolveWindowsShell`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1376",
+      "source": "src/main/services/TerminalService.ts:1370",
       "match": "resolveWindowsShell(): string {"
     },
     {
@@ -22915,7 +22915,7 @@
       "quote": "with `ERFANA_DIAG_SKIP_TREE_KILL=1` (diagnostics only, logged as `Tree kill skipped`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1214",
+      "source": "src/main/services/TerminalService.ts:1208",
       "match": "Tree kill skipped: ${SKIP_TREE_KILL_ENV}=1 (diagnostics only)"
     },
     {
@@ -22935,7 +22935,7 @@
       "quote": "the shells we pass (`TerminalService.getLiveShells()`: pid plus spawn time",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1102",
+      "source": "src/main/services/TerminalService.ts:1096",
       "match": "getLiveShells(): LiveShell[] {"
     },
     {
@@ -22945,7 +22945,7 @@
       "quote": "`TerminalService.beginShutdown()` runs at the quit moment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1134",
+      "source": "src/main/services/TerminalService.ts:1128",
       "match": "beginShutdown(): void {"
     },
     {
@@ -23022,7 +23022,7 @@
       "id": "docs-windows-contributing/23",
       "audience": "developer",
       "doc": "docs/windows/contributing.md",
-      "quote": "and `scripts/node-pty-patch.test.mjs`; the `afterPack` guard",
+      "quote": "its cases in `scripts/node-pty-patch.test.mjs`",
       "status": "verified",
       "evidence": "source",
       "source": "scripts/node-pty-patch.test.mjs:8",
@@ -23086,7 +23086,7 @@
       "quote": "`CmdExeBootstrapBuilder` now returns one command-line string",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:314",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:320",
       "match": "return `/D /S /K \"@echo off && cd && echo ${marker}",
       "note": "added status note: the shipped Phase 1 argv form was superseded by #335"
     },
@@ -23130,7 +23130,7 @@
       "quote": "Shell-kind detection regex: `/(?:^|[/\\\\])(pwsh(?:-preview)?|powershell)(?:\\.exe)?$/i`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:174",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:180",
       "match": "(pwsh(?:-preview)?|powershell)(?:\\.exe)?$/i"
     },
     {
@@ -23160,7 +23160,7 @@
       "quote": "`PowerShellBootstrapBuilder` → `GitBashBootstrapBuilder` → `CmdExeBootstrapBuilder` (precedence order)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:324",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:330",
       "match": "new PowerShellBootstrapBuilder(),"
     },
     {
@@ -25130,7 +25130,7 @@
       "quote": "the dialog and diagram-chat text fields (`onKeyDownCapture`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:583",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:575",
       "match": "onKeyDownCapture={handleTextareaMenuKey}"
     },
     {
@@ -26227,7 +26227,7 @@
       "quote": "and screenshot and camera capture",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:729",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:702",
       "match": "title: 'Capture photo',"
     },
     {
@@ -26237,7 +26237,7 @@
       "quote": "screenshot and camera capture",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:716",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "'Capture screen', 'Capture full screen screenshot'"
     },
     {
@@ -28402,7 +28402,7 @@
       "quote": "asks only about tabs that could not be saved",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:110",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:109",
       "match": "could not be saved.`"
     },
     {
@@ -28811,7 +28811,7 @@
       "quote": "Full-screen diagram viewer: zoom, fit, reset, directions",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:487",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:488",
       "match": "title=\"Fit to screen (F)\""
     },
     {
@@ -28821,7 +28821,7 @@
       "quote": "Diagram chat (\"Edit diagram\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\""
     },
     {
@@ -29106,7 +29106,7 @@
       "quote": "Header buttons: Scroll to bottom, Restart terminal, Lock scroll to bottom, Maximize terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:763",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -29116,7 +29116,7 @@
       "quote": "Screen / window / area capture; path pasted into the terminal",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:720",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:693",
       "match": "captureAction('area', 'Capture area'"
     },
     {
@@ -29207,7 +29207,7 @@
       "quote": "Restart terminal asks first while Claude Code runs, output follows input",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:101",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:111",
       "match": "claude: 'Claude Code is running in this terminal. Restarting ends it"
     },
     {
@@ -30418,11 +30418,11 @@
       "id": "user-guide-feature-inventory/224",
       "audience": "user",
       "doc": "docs/user-guide/feature-inventory.md",
-      "quote": "or (macOS, Linux) a program runs",
+      "quote": "output follows input, or a program runs",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/terminalForegroundRead.ts:124",
-      "match": "if (this.platform() === 'win32') return { busy: false, known: false }"
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:113",
+      "match": "process: 'A program is running in this terminal."
     },
     {
       "id": "user-guide-feature-inventory/225",
@@ -30867,7 +30867,7 @@
       "quote": "let you select **Restart terminal** or **Maximize terminal**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:763",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',",
       "note": "'restart it' named without its UI label; now uses the exact button label."
     },
@@ -30878,7 +30878,7 @@
       "quote": "or **Maximize terminal**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:740",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:713",
       "match": "title: `Maximize terminal ("
     },
     {
@@ -31783,11 +31783,11 @@
       "id": "user-guide-how-to-open-a-project/11",
       "audience": "user",
       "doc": "docs/user-guide/how-to/open-a-project.md",
-      "quote": "for example \"1 tab could not be saved\"",
+      "quote": "for example \"notes.md could not be saved\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:110",
-      "match": "unsavedCount === 1 ? 'tab' : 'tabs'} could not be saved."
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:109",
+      "match": "${listFileNames(unsavedFiles)} could not be saved."
     },
     {
       "id": "user-guide-how-to-open-a-project/12",
@@ -31796,7 +31796,7 @@
       "quote": "or when the terminal shows recent activity.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:113",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:112",
       "match": "Terminal shows recent activity. Stop it and",
       "note": "Page said Erfana asks only about unsaved tabs; it also asks when the terminal shows recent activity."
     },
@@ -31817,7 +31817,7 @@
       "quote": "The terminal opens when a project loads.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:346",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:344",
       "match": "void startSession()"
     },
     {
@@ -31871,7 +31871,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:202",
-      "match": "const unsavedCount = useProjectStore.getState().dirtyPanelIds.size"
+      "match": "const unsaved = [...useProjectStore.getState().dirtyPanelIds]"
     },
     {
       "id": "user-guide-how-to-open-a-project/20",
@@ -32593,7 +32593,7 @@
       "quote": "Select **Maximize terminal** when you need more terminal space.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:740",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:713",
       "match": "title: `Maximize terminal ("
     },
     {
@@ -32603,7 +32603,7 @@
       "quote": "![Screenshot of the maximized terminal over the editor.]",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:741",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:714",
       "match": "ariaLabel: 'Maximize terminal over the editor',",
       "note": "Alt text said 'maximised'; aligned spelling with the UI's 'Maximize'."
     },
@@ -32614,7 +32614,7 @@
       "quote": "Use **Restart terminal** if a shell is stuck.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:763",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -32624,7 +32624,7 @@
       "quote": "If Claude Code or another program is still running, Erfana asks before it ends it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:101",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:111",
       "match": "claude: 'Claude Code is running in this terminal."
     },
     {
@@ -32634,7 +32634,7 @@
       "quote": "If Claude Code or another program is still running, Erfana asks before it ends it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:103",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:113",
       "match": "process: 'A program is running in this terminal."
     },
     {
@@ -32686,7 +32686,7 @@
       "quote": "If Claude Code or another program is still running, Erfana asks before it ends it.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:600",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/hooks/useRestartRequest.ts:51",
       "match": "const confirmed = await showConfirm(buildRestartConfirm(risk))"
     },
     {
@@ -32696,7 +32696,7 @@
       "quote": "Select **Capture screen**, **Capture window** or **Capture area** in the terminal header.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:716",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "'Capture screen', 'Capture full screen screenshot'",
       "note": "Step named a generic 'capture button for screen, window, or area' instead of the exact button labels."
     },
@@ -32707,7 +32707,7 @@
       "quote": "**Capture window** or **Capture area** in the terminal header",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:718",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:691",
       "match": "'Capture window', 'Capture window screenshot'",
       "note": "Exact button label added."
     },
@@ -32718,7 +32718,7 @@
       "quote": "or **Capture area** in the terminal header.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:720",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:693",
       "match": "'Capture area', 'Capture area screenshot'",
       "note": "Exact button label added."
     },
@@ -32729,7 +32729,7 @@
       "quote": "If more than one display is connected, **Capture screen** opens **Select display**",
       "status": "fixed",
       "evidence": "app",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:507",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:505",
       "match": "if (fresh.length > 1) {",
       "note": "Guide task run: with several displays the step said only 'asks for a display' and never named the Select display dialog or its Capture button, so the reader did not know how to confirm.",
       "test": "e2e/guide-tasks/screenshot.guide.ts"
@@ -32752,7 +32752,7 @@
       "quote": "Select **Capture photo**, then select **Capture** in the dialog",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:729",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:702",
       "match": "title: 'Capture photo',",
       "note": "Step implied the toolbar button itself takes the photo; it opens the Capture photo dialog, where the Capture button takes it."
     },
@@ -32805,7 +32805,7 @@
       "quote": "Erfana pastes the photo's file path into the terminal.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:556",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:554",
       "match": "terminalGateway.write(currentTerminalId, quotedPath)"
     },
     {
@@ -32880,7 +32880,7 @@
       "quote": "Screenshot of the terminal header capture buttons with the Capture area tooltip.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:720",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:693",
       "match": "'Capture area', 'Capture area screenshot'",
       "note": "Alt text tightened to name the terminal header control."
     },
@@ -32913,7 +32913,7 @@
       "quote": "the capture buttons appear only while a terminal is running",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:711",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:684",
       "match": "const headerActions: ToolbarAction[] = !terminalId",
       "note": "Prerequisite said 'open a project and terminal'; the buttons are gated on a live terminal id, nothing project-specific."
     },
@@ -33465,7 +33465,7 @@
       "quote": "open a project and start the agent that should receive the prompt",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:145",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:153",
       "match": "if (!terminalId) {",
       "note": "Prompts go to the active terminal only; with none, nothing is sent."
     },
@@ -33802,7 +33802,7 @@
       "quote": "If the terminal you typed in showed activity in the last 20 seconds, Erfana asks about it too.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:65",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:66",
       "match": "store.hasUserInteracted() && store.isRecentlyActive(windowMs)",
       "note": "Terminal activity only counts after the user has typed in the active terminal; the window is TERMINAL.RECENT_ACTIVITY_WINDOW (20 s), and useQuitHandler.ts asks when this is true."
     },
@@ -33942,7 +33942,7 @@
       "quote": "select **Edit diagram** in the viewer",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\"",
       "note": "Diagram chat was only shown in a screenshot with no step; added it."
     },
@@ -33953,7 +33953,7 @@
       "quote": "select **Send message** or press",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:642",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:634",
       "match": "aria-label=\"Send message\"",
       "note": "Added send step."
     },
@@ -34487,7 +34487,7 @@
       "quote": "On Windows, the meter follows the folder the terminal started in, not a later `cd`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/claudeStatus/process/WinClaudeProcessDetector.ts:89",
+      "source": "src/main/services/claudeStatus/process/WinClaudeProcessDetector.ts:87",
       "match": "Windows v1 never resolves the matched process's live cwd",
       "note": "Added the cause: Windows falls back to the panel's spawn cwd."
     },
@@ -37940,7 +37940,7 @@
       "quote": "fit, reset and use the **Edit diagram** chat",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:487",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:488",
       "match": "title=\"Fit to screen (F)\""
     },
     {
@@ -37950,7 +37950,7 @@
       "quote": "use the **Edit diagram** chat to ask a terminal agent to change it",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\"",
       "note": "Garbled sentence ('use **Edit diagram** chat with a terminal agent') reworded; label unchanged."
     },
@@ -37981,7 +37981,7 @@
       "quote": "opens the full-screen viewer, where you can zoom",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:460",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:461",
       "match": "aria-label=\"Zoom controls\""
     },
     {
@@ -37991,7 +37991,7 @@
       "quote": "where you can zoom, fit, reset",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:496",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:497",
       "match": "title=\"Reset view (0)\""
     },
     {
@@ -39229,7 +39229,7 @@
       "quote": "the layout direction buttons on the Mermaid diagram toolbar or in the full-screen viewer",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:290",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:291",
       "match": "executePromptTemplate('change-mermaid-direction'",
       "note": "Also sent from the full-screen viewer (DiagramViewer/ChatBubble.tsx); toolbar call site is entry 21"
     },
@@ -39240,7 +39240,7 @@
       "quote": "**How to reach it:** **Edit diagram** in the full-screen viewer",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\""
     },
     {
@@ -40448,7 +40448,7 @@
       "quote": "**Scroll to bottom** jumps to the latest output",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:771",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:748",
       "match": "title: 'Scroll to bottom',"
     },
     {
@@ -40458,7 +40458,7 @@
       "quote": "**Restart terminal** starts a new terminal session",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:763",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -40468,7 +40468,7 @@
       "quote": "**Lock scroll to bottom** keeps new output in view, while **Disable scroll lock**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:753",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:726",
       "match": "scrollLocked ? 'Disable scroll lock' : 'Lock scroll to bottom'"
     },
     {
@@ -40478,7 +40478,7 @@
       "quote": "**Maximize terminal** expands it over the editor",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:741",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:714",
       "match": "ariaLabel: 'Maximize terminal over the editor',"
     },
     {
@@ -40518,7 +40518,7 @@
       "quote": "(**Restart terminal?**, with focus on **Cancel**)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:122",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:132",
       "match": "title: 'Restart terminal?'"
     },
     {
@@ -40538,7 +40538,7 @@
       "quote": "while Claude Code runs there",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:74",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:84",
       "match": "byTerminalId.get(terminalId)) return 'claude'"
     },
     {
@@ -40548,28 +40548,28 @@
       "quote": "while the terminal is still producing output after you typed in it",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:79",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:89",
       "match": "terminal.userInputById.has(terminalId) && terminal.isRecentlyActiveId(terminalId, windowMs)"
     },
     {
       "id": "user-guide-reference-terminal/19",
       "audience": "user",
       "doc": "docs/user-guide/reference/terminal.md",
-      "quote": "on macOS – while any program other than the shell is running",
+      "quote": "or while any program other than the shell is running",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/terminalForegroundRead.ts:127",
+      "source": "src/main/services/terminalForegroundRead.ts:141",
       "match": "isForegroundBusy(foreground, terminal.shellNames)"
     },
     {
       "id": "user-guide-reference-terminal/20",
       "audience": "user",
       "doc": "docs/user-guide/reference/terminal.md",
-      "quote": "On Windows Erfana cannot see which program is running",
+      "quote": "On Windows the check for a running program can take up to 3 seconds.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/terminalForegroundRead.ts:124",
-      "match": "if (this.platform() === 'win32') return { busy: false, known: false }"
+      "source": "src/main/services/terminalForegroundRead.ts:60",
+      "match": "export const SEND_LOOKUP_TIMEOUT_MS = 3_000"
     },
     {
       "id": "user-guide-reference-terminal/21",
@@ -40578,8 +40578,8 @@
       "quote": "An idle terminal restarts straight away.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:83",
-      "match": "? 'process' : null"
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:75",
+      "match": "if (await hasRunningProgram(terminalId)) return 'process'"
     },
     {
       "id": "user-guide-reference-terminal/22",
@@ -40588,7 +40588,7 @@
       "quote": "**Capture screen**, **Capture window**, **Capture area** and **Capture photo**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:716",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "'Capture screen', 'Capture full screen screenshot'",
       "note": "Replaced the vague 'terminal header capture buttons' with the four exact button titles."
     },
@@ -40599,7 +40599,7 @@
       "quote": "**Capture screen**, **Capture window**, **Capture area** and **Capture photo**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:729",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:702",
       "match": "title: 'Capture photo',"
     },
     {
@@ -40639,7 +40639,7 @@
       "quote": "Windows uses pickers and an area overlay",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:819",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:796",
       "match": "{!hasNativeWindowPicker && ("
     },
     {
@@ -40816,7 +40816,7 @@
       "quote": "Restarting ends the running shell or agent",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:103",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:113",
       "match": "Restarting ends it and stops anything it is doing."
     },
     {
@@ -40824,11 +40824,9 @@
       "audience": "user",
       "doc": "docs/user-guide/reference/terminal.md",
       "quote": "a silent program that has printed nothing for 20 seconds is ended without a question",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:83",
-      "match": "return (await hasRunningProgram(terminalId)) ? 'process' : null",
-      "note": "On Windows getActivity returns busy:false (TerminalService.ts:1083), so only the recent-activity check (restartGuard.ts:79) can trigger the prompt; its window is TERMINAL.RECENT_ACTIVITY_WINDOW (g01)."
+      "note": "No longer true: since #382 the restart check looks for a running program on Windows too (TerminalService.getActivityNow)."
     },
     {
       "id": "user-guide-reference-terminal/47",
@@ -40874,7 +40872,7 @@
       "quote": "Restart terminal?**, with focus on **Cancel**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:125",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:135",
       "match": "cancelLabel: 'Cancel'"
     },
     {
@@ -41000,7 +40998,7 @@
       "quote": "It asks first only about tabs that could not be saved, such as a file that changed on disk, or when the terminal is busy.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:105",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:106",
       "match": "const title = hasDirty ? 'Unsaved changes' : 'Active terminal session'",
       "note": "It asks about tabs that could not be saved, and also when the terminal is busy (Active terminal session dialog)."
     },
@@ -41061,7 +41059,7 @@
       "quote": "source code, Markdown preview and image tabs show **(deleted)** when their files disappear from disk",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/useSourceDocument.ts:349",
+      "source": "src/renderer/src/components/Panels/useSourceDocument.ts:350",
       "match": "formatTabTitle(fileName, titleModified, isFileDeleted)",
       "test": "e2e/deleted-folder-tabs.e2e.ts",
       "note": "Page claimed HTML-preview tabs show (deleted); HtmlPreviewPanel sets a plain basename title and shows a banner instead. Only the source code tab, the Markdown preview and the image viewer use formatTabTitle with the deleted flag."
@@ -41247,7 +41245,7 @@
       "quote": "or a Claude Code terminal session respectively",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:845",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:822",
       "match": "{terminalId && <ClaudeStatusBar terminalId={terminalId} />}"
     },
     {
@@ -42136,7 +42134,7 @@
       "quote": "Windows capture offers an in-app window picker",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:527",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:525",
       "match": "setShowWindowPickerDialog(true)",
       "note": "Clarified the window picker is in-app on Windows (no native picker)"
     },
@@ -42147,7 +42145,7 @@
       "quote": "a display picker when more than one display is connected",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:507",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:505",
       "match": "if (fresh.length > 1) {",
       "note": "Display picker only opens with more than one display"
     },
@@ -42237,21 +42235,21 @@
       "id": "user-guide-reference-windows-differences/22",
       "audience": "user",
       "doc": "docs/user-guide/reference/windows-differences.md",
-      "quote": "**Restart terminal** asks first while Claude Code runs or the terminal is still producing output",
+      "quote": "**Restart terminal** asks first while a program runs in the terminal, also when that program runs in the background",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:122",
-      "match": "title: 'Restart terminal?',"
+      "source": "src/main/services/terminalForegroundRead.ts:161",
+      "match": "const found = tree.programs.length > 0"
     },
     {
       "id": "user-guide-reference-windows-differences/23",
       "audience": "user",
       "doc": "docs/user-guide/reference/windows-differences.md",
-      "quote": "Windows does not tell Erfana which program is running",
+      "quote": "The check can take up to 3 seconds.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/terminalForegroundRead.ts:124",
-      "match": "if (this.platform() === 'win32') return { busy: false, known: false }"
+      "source": "src/main/services/terminalForegroundRead.ts:60",
+      "match": "export const SEND_LOOKUP_TIMEOUT_MS = 3_000"
     },
     {
       "id": "user-guide-reference-windows-differences/24",
@@ -42332,7 +42330,7 @@
       "quote": "Use the terminal header's capture controls",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:716",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:689",
       "match": "captureAction('screen', 'Capture screen',"
     },
     {
@@ -42362,7 +42360,7 @@
       "quote": "- **Restart terminal** asks first",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:763",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
       "match": "title: 'Restart terminal',"
     },
     {
@@ -42569,7 +42567,7 @@
       "quote": "The dialog is titled **Unsaved changes** or **Active terminal session**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:105",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:106",
       "match": "const title = hasDirty ? 'Unsaved changes' : 'Active terminal session'"
     },
     {
@@ -42579,7 +42577,7 @@
       "quote": "**Switch anyway** or **Close anyway** goes ahead.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:114",
+      "source": "src/renderer/src/components/ProjectTree/switchHelpers.ts:113",
       "match": "const confirmLabel = action === 'switch' ? 'Switch anyway' : 'Close anyway'"
     },
     {
@@ -43851,11 +43849,9 @@
       "audience": "user",
       "doc": "docs/user-guide/reference/terminal.md",
       "quote": "has printed nothing for 20 seconds",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "src/renderer/src/components/ProjectTree/constants.ts:23",
-      "match": "RECENT_ACTIVITY_WINDOW: 20_000,",
-      "note": "Restart guard default window (restartGuard.ts:68) is TERMINAL.RECENT_ACTIVITY_WINDOW = 20 000 ms."
+      "note": "The sentence about silent programs on Windows was taken off the page with #382."
     },
     {
       "id": "user-guide-reference-troubleshooting/g01",
@@ -43881,20 +43877,20 @@
       "id": "user-guide-reference-troubleshooting/g03",
       "audience": "user",
       "doc": "docs/user-guide/reference/troubleshooting.md",
-      "quote": "contains `\"`, `&`, `|`, `^`, `<` or `>`, such as `R&D`",
+      "quote": "contains `\"`, `|`, `^`, `<` or `>`, such as `A^B`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:44",
-      "match": "export const UNSAFE_WINDOWS_CWD_CHARS = /[\"&|^<>\\r\\n]/"
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:50",
+      "match": "export const UNSAFE_WINDOWS_CWD_CHARS = /[\"|^<>\\r\\n]/"
     },
     {
       "id": "user-guide-reference-troubleshooting/g04",
       "audience": "user",
       "doc": "docs/user-guide/reference/troubleshooting.md",
-      "quote": "The panel then shows a message such as `cwd contains unsupported character \"&\"`",
+      "quote": "The panel then shows a message such as `cwd contains unsupported character \"^\"`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:61",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:67",
       "match": "reason: `cwd contains unsupported character ${JSON.stringify(match[0])}`"
     },
     {
@@ -46508,7 +46504,7 @@
       "quote": "1. **The pause belongs to the save**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/shared/freshness/saveAddOn.ts:74",
+      "source": "src/shared/freshness/saveAddOn.ts:80",
       "match": "if (watchId !== null) await source.pause(watchId)",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -46519,7 +46515,7 @@
       "quote": "Only an autosave sends `expectedStamp`, and never in the deleted state",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/shared/freshness/saveAddOn.ts:82",
+      "source": "src/shared/freshness/saveAddOn.ts:88",
       "match": "...(expectedStamp !== undefined ? { expectedStamp } : {}),",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -46530,7 +46526,7 @@
       "quote": "2. **Own-save identity is the written stamp**",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/shared/freshness/saveAddOn.ts:84",
+      "source": "src/shared/freshness/saveAddOn.ts:90",
       "match": "if (reply.status === 'written') tracker.adoptStamp(reply.stamp)",
       "note": "Reworded by #478: the old anchor was removed (S12-S16 legacy watch API)"
     },
@@ -46709,7 +46705,7 @@
       "quote": "(`PowerShellBootstrapBuilder.build` returns `['-NoLogo', '-NoProfile', '-NoExit', '-Command', script]`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:189",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:195",
       "match": "return ['-NoLogo', '-NoProfile', '-NoExit', '-Command', script]"
     },
     {
@@ -46729,7 +46725,7 @@
       "quote": "cmd.exe /D /S /K \"@echo off && cd && echo MARKER && pause >nul && cls & echo on\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:314",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:320",
       "match": "return `/D /S /K \"@echo off && cd && echo ${marker}${pauseAndClear} & echo on\"`"
     },
     {
@@ -46739,7 +46735,7 @@
       "quote": "- **UNC cwds**: cmd.exe refuses a UNC current folder",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:305",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:311",
       "match": "UNC cwds: cmd.exe refuses a UNC current folder"
     },
     {
@@ -46759,7 +46755,7 @@
       "quote": "bash.exe -c 'cd '\\''C:\\path'\\''; pwd; echo MARKER; printf '\\''\\033[2J\\033[3J\\033[H'\\''",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:236",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:242",
       "match": "`printf '\\\\033[2J\\\\033[3J\\\\033[H'`,"
     },
     {
@@ -46769,7 +46765,7 @@
       "quote": "- `exec -l '<absolute-shell-path>' -i`: login + interactive replacement.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:237",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:243",
       "match": "`exec -l '${posixEscapedShell}' -i`"
     },
     {
@@ -46779,18 +46775,18 @@
       "quote": "- `[Console]::Write([char]27 + '[2J' + ...)`: wipes ConPTY's screen buffer + scrollback",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:186",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:192",
       "match": "`[Console]::Write([char]27 + '[2J' + [char]27 + '[3J' + [char]27 + '[H')`,"
     },
     {
       "id": "docs-terminal-bootstrap-pattern/m09",
       "audience": "developer",
       "doc": "docs/terminal/bootstrap-pattern.md",
-      "quote": "- cwd rejected if it contains any of `\"&|^<>\\r\\n` (parens are allowed",
+      "quote": "- cwd rejected if it contains any of `\"|^<>\\r\\n` (parens are allowed",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:44",
-      "match": "export const UNSAFE_WINDOWS_CWD_CHARS = /[\"&|^<>\\r\\n]/"
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:50",
+      "match": "export const UNSAFE_WINDOWS_CWD_CHARS = /[\"|^<>\\r\\n]/"
     },
     {
       "id": "docs-terminal-bootstrap-pattern/m10",
@@ -46799,7 +46795,7 @@
       "quote": "/(?:^|[/\\\\])(pwsh(?:-preview)?|powershell)(?:\\.exe)?$/i",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:174",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:180",
       "match": "/(?:^|[/\\\\])(pwsh(?:-preview)?|powershell)(?:\\.exe)?$/i"
     },
     {
@@ -46909,7 +46905,7 @@
       "quote": "// externalizeDeps defaults to true for main process (electron-vite convention).",
       "status": "verified",
       "evidence": "source",
-      "source": "electron.vite.config.ts:261",
+      "source": "electron.vite.config.ts:263",
       "match": "// externalizeDeps defaults to true for main process (electron-vite convention)."
     },
     {
@@ -47450,7 +47446,7 @@
       "quote": "bracketed paste mode for safe multi-line input",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/stores/useTerminalStore.ts:160",
+      "source": "src/renderer/src/stores/useTerminalStore.ts:168",
       "match": "\\x1b[200~"
     },
     {
@@ -47519,7 +47515,7 @@
       "quote": "**Restart** asks first while Claude Code or another program is running",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:101",
+      "source": "src/renderer/src/components/Panels/TerminalPanel/restartGuard.ts:111",
       "match": "claude: 'Claude Code is running in this terminal."
     },
     {
@@ -51093,7 +51089,7 @@
       "quote": "(`MODULE_NOT_FOUND` for a `require`, `ERR_MODULE_NOT_FOUND` for an `import`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/bootstrap/confineModulePaths.cjs:106",
+      "source": "src/main/bootstrap/confineModulePaths.cjs:107",
       "match": ": 'ERR_MODULE_NOT_FOUND'"
     },
     {
@@ -55078,8 +55074,8 @@
       "quote": "`(` and `)` were removed from the deny-list",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:44",
-      "match": "export const UNSAFE_WINDOWS_CWD_CHARS = /[\"&|^<>\\r\\n]/"
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:50",
+      "match": "export const UNSAFE_WINDOWS_CWD_CHARS = /[\"|^<>\\r\\n]/"
     },
     {
       "id": "docs-windows-implementation-plan/s24",
@@ -55088,7 +55084,7 @@
       "quote": "`Set-Location -LiteralPath '<single-quote-doubled cwd>'`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:183",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:189",
       "match": "`Set-Location -LiteralPath '${psEscapedCwd}'`,"
     },
     {
@@ -55098,7 +55094,7 @@
       "quote": "`<%SystemRoot%>\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/TerminalService.ts:1397",
+      "source": "src/main/services/TerminalService.ts:1391",
       "match": "System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe"
     },
     {
@@ -55108,7 +55104,7 @@
       "quote": "**add new builder for WSL (`wsl.exe`) in Phase 6**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/WindowsTerminalBootstrap.ts:284",
+      "source": "src/main/services/WindowsTerminalBootstrap.ts:290",
       "match": "export class CmdExeBootstrapBuilder implements WindowsBootstrapBuilder",
       "note": "Still open: only PowerShell, Git Bash and cmd.exe builders exist"
     },
@@ -55149,7 +55145,7 @@
       "quote": "| screenshot | Capture window for the agent |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:718",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:691",
       "match": "'Capture window screenshot'"
     },
     {
@@ -56627,7 +56623,7 @@
       "quote": "To write your version back while the file is gone, press <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd>.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/useSourceDocument.ts:193",
+      "source": "src/renderer/src/components/Panels/useSourceDocument.ts:194",
       "match": "...(shouldRecreateParentDirs(trigger, isFileDeleted) ? { createParentDirs: true as const } : {})",
       "note": "#450: the tab's own save writes the file back (and recreates its folder) while it is deleted; autosave does not."
     },
@@ -56719,7 +56715,7 @@
       "quote": "<kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> still writes the file back.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/useSourceDocument.ts:193",
+      "source": "src/renderer/src/components/Panels/useSourceDocument.ts:194",
       "match": "...(shouldRecreateParentDirs(trigger, isFileDeleted) ? { createParentDirs: true as const } : {})",
       "note": "#450: the tab's own save writes a deleted file back."
     },
@@ -56882,7 +56878,7 @@
       "quote": "**Lock scroll to bottom**, **Restart terminal** and **Scroll to bottom** are the first to move into its **More actions** (…) menu",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:736",
+      "source": "src/renderer/src/components/Panels/TerminalPanel.tsx:709",
       "match": "// Scroll lock, Restart and Scroll to bottom follow it and hide first (owner, #462).",
       "note": "#462: owner-decided order; these three come last in the row and move into the menu first."
     },

@@ -20,8 +20,9 @@
  *    Catches any CLI agent or long-running command, not only Claude Code.
  * 3. **A program is running** – main reports a foreground process other than
  *    the shell (`terminal:getActivity`). Catches a silent agent or command that
- *    has produced no output and received no input for a while. Where the
- *    platform cannot tell (Windows), only signals 1 and 2 apply.
+ *    has produced no output and received no input for a while. On Windows main
+ *    looks at the process list, which takes up to 3 s (#382); when it cannot
+ *    tell, only signals 1 and 2 apply.
  *
  * "Input" covers keystrokes AND programmatic input: `sendToTerminal` (prompt
  * sends, drag-and-drop paths, ProjectTree actions) marks the terminal too, so
@@ -69,6 +70,15 @@ export async function getRestartRisk(
 ): Promise<RestartRisk> {
   if (!terminalId) return null
 
+  const local = localRestartRisk(terminalId, windowMs)
+  if (local !== null) return local
+  if (await hasRunningProgram(terminalId)) return 'process'
+  // Main's look can take seconds: something may have started meanwhile.
+  return localRestartRisk(terminalId, windowMs)
+}
+
+/** Signals 1 and 2: what this window knows without asking main. */
+function localRestartRisk(terminalId: string, windowMs: number): RestartRisk {
   // A `null` value is main's "bar hidden" signal (no live claude process);
   // only a real snapshot counts.
   if (useClaudeStatusStore.getState().byTerminalId.get(terminalId)) return 'claude'
@@ -80,7 +90,7 @@ export async function getRestartRisk(
     return 'activity'
   }
 
-  return (await hasRunningProgram(terminalId)) ? 'process' : null
+  return null
 }
 
 /**

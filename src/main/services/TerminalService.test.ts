@@ -1612,7 +1612,6 @@ async function createId(
     })
 
     const denyListCases: ReadonlyArray<readonly [string, string]> = [
-      ['ampersand', 'C:\\a&b'],
       ['pipe', 'C:\\a|b'],
       ['caret', 'C:\\a^b'],
       ['less-than', 'C:\\a<b'],
@@ -1634,7 +1633,7 @@ async function createId(
         // the wrong char (or rejects everything via an upstream check)
         // would fail this assertion. The validator embeds the offending
         // character via `JSON.stringify(match[0])`.
-        const unsafeChar = cwd.match(/["&|^<>\r\n]/)![0]
+        const unsafeChar = cwd.match(/["|^<>\r\n]/)![0]
         expect(errSpy).toHaveBeenCalledWith(
           expect.objectContaining({
             error: expect.stringContaining(

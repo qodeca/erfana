@@ -95,8 +95,10 @@ export interface FlushAllOptions {
    */
   timeoutMs?: number
   /**
-   * Leave a tab in its "changed on disk" conflict state alone (and report it
-   * in `conflicted`), because a save would overwrite the newer file.
+   * Never write over a newer file or bring a deleted one back: a tab in its
+   * "changed on disk" conflict state is left alone, and any other tab is saved
+   * with `saveIfUnchanged`, so a change on disk the tab has not heard of yet
+   * is found by the write itself (#718). Both are reported in `conflicted`.
    */
   skipConflicts?: boolean
 }
@@ -112,7 +114,7 @@ export interface FlushAllResult {
   saved: string[]
   /** Dirty tabs whose write failed, or that nothing registered could reach */
   failed: string[]
-  /** Dirty tabs left unsaved because of a conflict (only with `skipConflicts`) */
+  /** Dirty tabs left unsaved because the file changed or was deleted on disk (only with `skipConflicts`) */
   conflicted: string[]
 }
 
@@ -304,8 +306,8 @@ export const editorSaveRegistry = {
 
   /**
    * Save every dirty tab. A save already in flight is awaited first, then the
-   * tab is saved through its own `save` (so every autosave guard still
-   * applies) if it is still dirty. Never rejects: whatever cannot be saved is
+   * tab is saved through its own `save` – or, with `skipConflicts`, its
+   * `saveIfUnchanged` – if it is still dirty. Never rejects: whatever cannot be saved is
    * reported, not thrown.
    *
    * @param options - See {@link FlushAllOptions}
@@ -316,17 +318,25 @@ export const editorSaveRegistry = {
     const timeoutMs = options.timeoutMs ?? FLUSH_TAB_TIMEOUT_MS
     const isDirty = (panelId: string): boolean => useProjectStore.getState().dirtyPanelIds.has(panelId)
 
+    const write = async (panelId: string): Promise<FlushOutcome> => {
+      if (!options.skipConflicts) return (await editorSaveRegistry.save(panelId)) ? 'saved' : 'failed'
+      const outcome = await editorSaveRegistry.saveIfUnchanged(panelId)
+      return outcome === 'blocked' ? 'conflicted' : outcome
+    }
+
     const flushTab = async (panelId: string): Promise<FlushOutcome> => {
       if (!entries.has(panelId)) return 'failed'
       await editorSaveRegistry.whenSaveSettled(panelId)
       // The save that was in flight may have cleaned the tab.
       if (!isDirty(panelId)) return 'saved'
       if (options.skipConflicts && editorSaveRegistry.hasConflict(panelId)) return 'conflicted'
-      if (!(await editorSaveRegistry.save(panelId))) return 'failed'
+      const first = await write(panelId)
+      if (first !== 'saved') return first
       // Typing that landed while the write ran leaves the tab dirty again:
       // write once more, and count it as unsaved if it still is.
-      if (isDirty(panelId) && !(await editorSaveRegistry.save(panelId))) return 'failed'
-      return isDirty(panelId) ? 'failed' : 'saved'
+      if (!isDirty(panelId)) return 'saved'
+      const second = await write(panelId)
+      return second === 'saved' && isDirty(panelId) ? 'failed' : second
     }
 
     await Promise.all(

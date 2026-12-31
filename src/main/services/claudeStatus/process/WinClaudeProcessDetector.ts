@@ -18,9 +18,8 @@
  * serialize as a bare object (5.1 unrolls a one-element array and lacks
  * `-AsArray`); the array shape is GUARANTEED by `parseWin32Processes` normalizing
  * a bare object to a one-element array, not by the `@(...)` wrapper alone.
- * The query runs through the process-wide snapshot it shares with the browser
- * send guard (`../../process/processSnapshot.ts`, spec 025 § 9.4): one query in
- * flight for both.
+ * The query runs through the process-wide PowerShell snapshot
+ * (`../../process/processSnapshot.ts`, spec 025 § 9.4): one query in flight.
  *
  * Matching rule (design §10 "Match on args, not comm"): a process counts as
  * Claude when its image name is a `claude` shim (`claude.exe`/`.cmd`/`.bat`)
@@ -64,8 +63,7 @@ const LIVENESS_TTL_MS = 8000
 /**
  * Snapshot age this detector accepts: none. It always asks the shared snapshot
  * for a new query (joining one already in flight), so its freshness is set by
- * its own per-pid cache exactly as before the snapshot was shared; the browser
- * send guard is the reader that reuses these snapshots.
+ * its own per-pid cache.
  */
 const SNAPSHOT_MAX_AGE_MS = 0
 

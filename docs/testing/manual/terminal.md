@@ -57,7 +57,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S2.13 | 1 | Agent | mac | **After TERM-S2.12.** Press <kbd>Enter</kbd> as the first key | The dialog closes and `sleep` still runs: no new prompt shows |
 | TERM-S2.14 | 2 | Agent | mac | **After TERM-S2.13.** Click **Restart terminal**, then **Restart** in the dialog | The program ends and a new shell shows its prompt |
 | TERM-S2.15 | 1 | Person | any | Terminal: `claude`. Wait for the agent status bar. Click **Restart terminal**, then **Cancel** | The question starts with "Claude Code is running in this terminal." After **Cancel** the session goes on |
-| TERM-S2.16 | 3 | Agent | win | Terminal: `sleep 300`. Wait 25 seconds. Click **Restart terminal** | The terminal restarts with no question. This is the documented limit: on Windows Erfana cannot see the program |
+| TERM-S2.16 | 1 | Agent | win | Terminal: `sleep 300`. Wait 25 seconds. Click **Restart terminal**, wait 4 seconds, look, then click **Cancel** | **Restart terminal?** says "A program is running in this terminal. Restarting ends it and stops anything it is doing." After **Cancel** `sleep` still runs: no new prompt shows |
 | TERM-S2.17 | 1 | Agent | linux | Terminal: `sleep 300`. Wait 25 seconds. Click **Restart terminal**, then **Cancel** | **Restart terminal?** says "A program is running in this terminal. Restarting ends it and stops anything it is doing." After **Cancel** `sleep` still runs: no new prompt shows |
 
 ## TERM-S3 – Copy and paste
@@ -214,7 +214,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | TERM-S10.2 | 2 | Person | any | In a test copy of the source, rename the folder `node_modules/node-pty` and start the app. Open a project | The panel says **Terminal not available** and has **Recheck** and **Copy fix command** |
 | TERM-S10.3 | 3 | Person | any | **After TERM-S10.2.** Click **Copy fix command** and paste in a text editor | The text is `npm rebuild node-pty --build-from-source` |
 | TERM-S10.4 | 3 | Person | any | **After TERM-S10.2.** Click **Recheck** two times fast | The button is greyed out for about one second after a click. **Undo:** give the folder `node-pty` its name back |
-| TERM-S10.5 | 2 | Agent | win | Open the project `.local/erfana-manual/outside/R&D` | **Terminal error** says `cwd contains unsupported character "&"` |
+| TERM-S10.5 | 2 | Agent | win | Open the project `.local/erfana-manual/outside/R&D` | The terminal opens, and its prompt shows the folder `R&D` |
 | TERM-S10.6 | 2 | Agent | win | **After TERM-S10.5.** Open the project `manual-test`. Terminal: `pwd` | The path ends with `manual-test` |
 
 ## TERM-S11 – The shell ends

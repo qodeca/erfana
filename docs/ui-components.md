@@ -104,7 +104,7 @@ Hierarchical file tree with filtering, visual indicators, context menu operation
 Integrated terminal with xterm.js + node-pty.
 
 **Access**: Terminal icon (right sidebar) or Cmd/Ctrl+J
-**Restart**: `RotateCw` icon in the header (`title="Restart terminal"`) kills and restarts the session – there is no X in the terminal header. It asks first (focus on Cancel) when Claude Code is running in the terminal, when the terminal is still producing output after you typed in it, or – on macOS and Linux – when any program other than the shell is running (`terminal:getActivity`); an idle terminal restarts straight away (`TerminalPanel/restartGuard.ts`)
+**Restart**: `RotateCw` icon in the header (`title="Restart terminal"`) kills and restarts the session – there is no X in the terminal header. It asks first (focus on Cancel) when Claude Code is running in the terminal, when the terminal is still producing output after you typed in it, or when any program other than the shell is running (`terminal:getActivity`). On Windows that check takes up to 3 s, and the button shows a waiting state meanwhile; an idle terminal restarts straight away (`TerminalPanel/restartGuard.ts`)
 
 **Header controls** (left to right, all rendered only once the terminal is ready):
 

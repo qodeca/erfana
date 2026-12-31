@@ -12,11 +12,11 @@
  * the instruction about 1 in 1000 sends in a plain Linux pty, more under CI
  * load), so a count of the prompt's text could read 1 instead of 2.
  *
- * Windows cannot use `cat`: under Git Bash, `cat.exe` is an MSYS program, and MSYS starts it from a short-lived fork helper, so its
- * Windows parent pid points at a process that has already exited. The
- * Windows foreground walk (`src/main/services/terminalForegroundRead.ts`)
- * follows parent pids from the terminal's shell, never finds it, and reads
- * the shell. A native Windows program – a real agent such as `claude` or
+ * Windows uses `node`, not `cat`: under Git Bash `cat.exe` is an MSYS program
+ * whose Windows parent has already exited, so main finds it only through the
+ * console's process list (#723, covered by
+ * `terminal-running-program-windows.e2e.ts`). A native Windows program – a real
+ * agent such as `claude` or
  * `node` – keeps its parent, so `node` copying stdin to stdout reads as an
  * agent. Its console keeps its own echo of the line, so there a prompt shows
  * twice: the console's echo, then `node`'s copy.

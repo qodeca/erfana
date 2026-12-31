@@ -455,7 +455,7 @@ jobs:
           - { part: terminal, postinstall: 'true', rebuild: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main $TERMINAL' }
           - { part: timing budgets, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main-perf' }
     env:
-      TERMINAL: TerminalService terminal-handlers terminalForegroundRead WindowsTerminalBootstrap conptyHostReaper nodePty NodePty ClaudeWindowDetector claude-status-handlers confineModulePaths
+      TERMINAL: TerminalService terminal-handlers terminalForegroundRead WindowsTerminalBootstrap conptyHostReaper nodePty NodePty ClaudeWindowDetector claude-status-handlers confineModulePaths nativeProcessList consoleProcessList console-list
     timeout-minutes: 25
     if: github.repository == 'qodeca/erfana' || github.event_name == 'pull_request'
     steps:

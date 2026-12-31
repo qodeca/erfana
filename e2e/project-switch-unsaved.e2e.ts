@@ -19,6 +19,7 @@
  * @see src/renderer/src/services/editorSaveRegistry.ts
  */
 
+import { rmSync, writeFileSync } from 'fs'
 import { mkdtemp, readFile, stat, writeFile } from 'fs/promises'
 import { basename, join } from 'path'
 import type { Page } from '@playwright/test'
@@ -178,7 +179,7 @@ test.describe('Project switch with unsaved tabs', () => {
 
     await tree.switchToRecent(basename(bPath))
     await dialog.waitForConfirm('Unsaved changes')
-    await expect(dialog.confirmMessage()).toContainText('1 tab could not be saved')
+    await expect(dialog.confirmMessage()).toContainText('a.md could not be saved')
     await expect(dialog.cancelButton()).toBeFocused()
 
     await dialog.decline()
@@ -249,6 +250,31 @@ test.describe('Project switch with unsaved tabs', () => {
     await expect(byTestId(page, TEST_IDS.WELCOME_BTN_OPEN)).toContainText('Open project')
     await expect(toastOfType(page, 'error')).toHaveCount(0)
   })
+
+  // #718: the file changes a moment before the click, so the tab has not noticed it when its edit is flushed.
+  // Both ways – noticed or not – must end here, so a slow machine cannot make this fail.
+  for (const { name, change, after } of [
+    { name: 'changed', change: (path: string) => writeFileSync(path, EXTERNAL_BODY, 'utf-8'), after: EXTERNAL_BODY },
+    { name: 'deleted', change: (path: string) => rmSync(path), after: null }
+  ]) {
+    test(`a file ${name} on disk just before Close Project is left as it is, and the prompt names the unsaved tab`, async ({
+      windowWithTestProject: page,
+      testProject
+    }) => {
+      const tree = new ProjectTreePage(page)
+      const dialog = new DialogPage(page)
+      const aPath = join(testProject.path, 'a.md')
+      await openForEditing(page)
+      await typeUnsavedEdit(page, aPath)
+
+      change(aPath)
+      await tree.closeProjectButton().click()
+
+      await dialog.waitForConfirm('Unsaved changes')
+      await expect(dialog.confirmMessage()).toContainText('a.md could not be saved')
+      expect(await readFileIfPresent(aPath)).toBe(after)
+    })
+  }
 
   test('rapid double switch: the second project wins, with one toast and no tree from the first', async ({
     windowWithTestProject: page,

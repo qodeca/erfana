@@ -14,9 +14,9 @@ function editorTab(tab: TextTab = new TextTab()) {
     source: tab.source,
     tracker: tab.tracker as unknown as FreshnessTracker<unknown>,
   })
-  const save = async (content: string, trigger: SaveTrigger = 'autosave') => {
+  const save = async (content: string, trigger: SaveTrigger = 'autosave', extra: { neverRecreate?: true } = {}) => {
     tab.edit(content)
-    const reply = await addOn.save({ content, trigger })
+    const reply = await addOn.save({ content, trigger, ...extra })
     if (reply.status === 'written') {
       tab.shown = content
       tab.buffer = undefined
@@ -186,6 +186,26 @@ describe('saveAddOn', () => {
       expect(reply.status).toBe('written')
       expect(tab.state.content).toEqual({ kind: 'fresh' })
       expect(tab.disk.content(FILE)).toBe('mine')
+    })
+
+    it.each([
+      ['before the save starts', 600],
+      ['while the save waits', 0]
+    ])('never brings a file back for a caller that saw it present, when it was deleted %s (#718)', async (_name, headStartMs) => {
+      const { tab, save } = editorTab()
+      await tab.open()
+      tab.disk.remove(FILE)
+      await tab.run(headStartMs)
+
+      const statesBefore = tab.states.length
+      const reply = await save('mine', 'autosave', { neverRecreate: true })
+      // A tab that says "deleted" must not say "changed on disk" in between.
+      if (headStartMs > 0) expect(tab.states.slice(statesBefore).map((state) => state.content.kind)).not.toContain('changed')
+      await tab.run(700)
+
+      expect(reply.status).toBe('changed-on-disk')
+      expect(tab.disk.content(FILE)).toBeUndefined()
+      expect(tab.state.content).toEqual({ kind: 'deleted' })
     })
 
     it('no expected stamp in the deleted state: Save-to-restore brings the file back and the tab follows it', async () => {

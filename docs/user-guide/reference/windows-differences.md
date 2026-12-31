@@ -48,6 +48,6 @@ Related issues: [#398](https://github.com/qodeca/erfana/issues/398).
 
 **What it does:** A few terminal and import details differ on Windows. **How to reach it:** The terminal panel and **Settings > Import tools**.
 
-- **Restart terminal** asks first while Claude Code runs or the terminal is still producing output, but Windows does not tell Erfana which program is running, so a silent program is ended without a question.
+- **Restart terminal** asks first while a program runs in the terminal, also when that program runs in the background. The check can take up to 3 seconds. If Erfana cannot tell by then, it does not ask about the program.
 - Open the context menu of a tree row, a tab or the terminal with <kbd>Shift+F10</kbd> or the <kbd>Menu</kbd> key.
 - When LibreOffice is missing, [Import tools](settings.md#import-tools) offers a **Download LibreOffice** button; install it in its default folder, then choose **Check again**. Erfana finds it by its install location and does not start it to check.
