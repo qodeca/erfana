@@ -167,7 +167,7 @@ export class PickEngineOutline {
    */
   async conceal(): Promise<void> {
     this.hiding = true
-    await Promise.all([...new Set([...this.used, ...this.sessions()])].map((key) => this.hideOn(key)))
+    await Promise.all([...this.used].map((key) => this.hideOn(key)))
   }
 
   /** Paint the outlines again after a capture and its menu. */
@@ -193,10 +193,6 @@ export class PickEngineOutline {
    */
   forget(): void {
     this.shown.clear()
-  }
-
-  private sessions(): Set<string> {
-    return new Set([...this.shown.values()].map((record) => record.node.sessionKey))
   }
 
   private hideOn(sessionKey: string): Promise<unknown> {
