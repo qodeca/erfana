@@ -97,8 +97,8 @@ export class PickEngineOutline {
   private answer: OutlineSupport | null = null
   private readonly shown = new Map<EngineOutlineId, EngineOutlineRecord>()
   private hiding = false
-  /** Sessions told to stop painting while {@link hiding}. */
-  private readonly hiddenOn = new Set<string>()
+  /** Sessions told to stop painting while {@link hiding}, with the engine's answer. */
+  private readonly hiddenOn = new Map<string, Promise<unknown>>()
   /** Sessions an outline was set on since the last {@link end}: the end clears them all. */
   private readonly used = new Set<string>()
 
@@ -160,23 +160,27 @@ export class PickEngineOutline {
     this.send('Overlay.clearPersistentOutlines', { outlineId: id }, was.node.sessionKey)
   }
 
-  /** Before a capture's picture: stop painting every outline, kept, until {@link reveal}. Resolves once the engine answered. */
+  /**
+   * Before a capture's picture: stop painting every outline, kept, until {@link reveal}. Resolves once the engine
+   * answered. It asks every session an outline was set on, not only those that show one now: commands of a session
+   * are answered in order, so the answer also means that a {@link clear} sent just before has taken effect.
+   */
   async conceal(): Promise<void> {
     this.hiding = true
-    await Promise.all([...this.sessions()].map((key) => this.hideOn(key)))
+    await Promise.all([...new Set([...this.used, ...this.sessions()])].map((key) => this.hideOn(key)))
   }
 
   /** Paint the outlines again after a capture and its menu. */
   reveal(): void {
     if (!this.hiding) return
     this.hiding = false
-    for (const key of this.hiddenOn) this.send('Overlay.setPersistentOutlinesHidden', { hidden: false }, key)
+    for (const key of this.hiddenOn.keys()) this.send('Overlay.setPersistentOutlinesHidden', { hidden: false }, key)
     this.hiddenOn.clear()
   }
 
   /** Select mode ends: every outline goes and the hiding is lifted, while pick mode still lets the commands through. */
   async end(): Promise<void> {
-    const keys = new Set([...this.used, ...this.hiddenOn])
+    const keys = new Set([...this.used, ...this.hiddenOn.keys()])
     this.reveal()
     this.shown.clear()
     this.used.clear()
@@ -196,9 +200,11 @@ export class PickEngineOutline {
   }
 
   private hideOn(sessionKey: string): Promise<unknown> {
-    if (this.hiddenOn.has(sessionKey)) return Promise.resolve()
-    this.hiddenOn.add(sessionKey)
-    return this.sender.call('Overlay.setPersistentOutlinesHidden', { hidden: true }, sessionKey).catch(() => undefined)
+    const asked = this.hiddenOn.get(sessionKey)
+    if (asked !== undefined) return asked
+    const answer = this.sender.call('Overlay.setPersistentOutlinesHidden', { hidden: true }, sessionKey).catch(() => undefined)
+    this.hiddenOn.set(sessionKey, answer)
+    return answer
   }
 
   private send(method: string, params: unknown, sessionKey: string): void {
