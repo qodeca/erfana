@@ -1,13 +1,8 @@
 name: Quality Checks
 
-# Fast, platform-independent quality gates that run on every push to every
-# branch. Complements e2e.yml (slow, macOS-only, develop/main/PR) by giving
-# feature branches fast-feedback CI on lint / typecheck / unit tests / build
-# plus supply-chain and release-readiness guards.
-#
-# Runner: ubuntu-latest (~10x cheaper than macos-latest; none of these
-# checks need macOS). Node version matches e2e.yml (24). npm download cache
-# enabled via setup-node-with-retry.
+# The quality checks of every push to every branch: lint, types, unit tests with
+# coverage, build, licences, and the supply-chain and release guards. All on
+# Linux; the Windows checks run at night (e2e-nightly.yml).
 
 # merge_group: the develop merge queue (#173). Branch protection matches check
 # NAMES, so every required job below must also run on the queue's
@@ -72,6 +67,13 @@ jobs:
       # proves it; this fails when a label, default or shortcut changes under the docs.
       - name: Doc claims match the code
         run: npm run check:claims
+      # Text rules of the user guide. The check of web links runs at night: other people's sites fail at random.
+      - name: Docs text and Markdown rules
+        run: npm run lint:docs:prose && npm run lint:docs:markdown
+      # Pinned actions, no broad permissions, no `pull_request_target`. A pull request could change this check itself,
+      # so a reviewer reads every change to scripts/proof/.
+      - name: Workflow files are safe
+        run: node scripts/proof/workflow-hygiene.mjs
 
   typecheck:
     name: Typecheck
@@ -86,140 +88,22 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-  # Unit tests run in 5 parallel parts (operating model M0, M1 item 20): every
-  # project but `main-perf` split into 4 shards, plus `main-perf`, the
-  # timing-budget suites, on a runner of their own. Together they are the
-  # whole suite – `--project !main-perf` and `--project main-perf` partition
-  # the projects of vitest.config.ts, so a project added there runs in the
-  # shards. The timing-budget suites still run alone (owner decision
-  # 2026-10-27), now with no other file on their machine at all; before, they
-  # ran last inside whichever shard the hash split gave them, which made
-  # shard 1 take 8 minutes against 3 for the others (run 50090092148).
-  # The required check is the `Unit tests` job below, which passes only when
-  # every part passed – branch protection matches the check name, so the name
-  # stays. scripts/vitest-perf-project.test.mjs holds the matrix to this.
-  test-shard:
-    name: Unit tests (${{ matrix.label }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { part: 1, label: 'shard 1/4', vitest-args: '--project !main-perf --shard=1/4' }
-          - { part: 2, label: 'shard 2/4', vitest-args: '--project !main-perf --shard=2/4' }
-          - { part: 3, label: 'shard 3/4', vitest-args: '--project !main-perf --shard=3/4' }
-          - { part: 4, label: 'shard 4/4', vitest-args: '--project !main-perf --shard=4/4' }
-          - { part: 5, label: 'timing-budget suites', vitest-args: '--project main-perf' }
-    # 20, not 10: the timing-budget part runs its suites one file at a time
-    # (about 4.5 minutes of tests on 2026-12-17), so it is the longest part.
-    timeout-minutes: 20
-    if: github.repository == 'qodeca/erfana' || github.event_name == 'pull_request'
-    steps:
-      # actions/checkout v7.0.1 — MUST run before the local composite action
-      # below so the action.yml file can be loaded from the workspace.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: ./.github/actions/setup-node-with-retry
-        with:
-          # ConverterRegistry.test.ts + other electron-aware tests import
-          # the electron binary; `--ignore-scripts` skipped electron's
-          # postinstall download. Rebuild the allowlisted natives so the
-          # binary + node-pty are present for vitest.
-          run-postinstall: "true"
-
-      # Guard: chokidar pinned to exact 5.0.0, and no chokidar 3 left.
-      # chokidar 3 pulled `braces` (GHSA-vfj7-8cjw-p6xm, no patched release)
-      # into the production tree. 5.0.0 has no globbing and no fsevents, so
-      # the macOS project tree runs on NativeRecursiveWatcher instead
-      # (directoryWatchBackend.ts). A regenerated lockfile or a transitive
-      # declaring ^3 would quietly bring braces back; this guard makes it
-      # loud. Runs before tests so we know what's being tested.
-      - name: Guard - chokidar 5 pinned, no braces in production
-        if: matrix.part == 1
-        run: |
-          set -euo pipefail
-          ACTUAL=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/chokidar/package.json', 'utf8')).version")
-          if [ "$ACTUAL" != "5.0.0" ]; then
-            echo "::error::chokidar version drift: expected 5.0.0, got $ACTUAL — see package.json overrides"
-            exit 1
-          fi
-          BRACES=$(npm ls braces --omit=dev --all --parseable 2>/dev/null || true)
-          if [ -n "$BRACES" ]; then
-            echo "::error::braces is back in the production tree (GHSA-vfj7-8cjw-p6xm): $BRACES"
-            exit 1
-          fi
-          echo "chokidar pinned at $ACTUAL; no braces in production"
-
-      - name: Unit tests
-        id: unit-tests
-        # Deprecation tripwire: captures vitest output and fails if any
-        # deprecation warning appears (e.g. a new vitest warning, a Node.js
-        # DEPnnn). The allowlist is empty: the one tracked entry, vitest's
-        # `workspace` / `defineWorkspace` deprecation, went away when the
-        # projects moved to `test.projects` in vitest.config.ts (vitest 5).
-        # The JSON reporter only adds a file next to the dot output, for the
-        # raw-results bundle below; it changes neither which tests run nor
-        # how.
-        env:
-          VITEST_ARGS: ${{ matrix.vitest-args }}
-        run: |
-          set -euo pipefail
-          OUT="$RUNNER_TEMP/vitest.log"
-          read -ra PART_ARGS <<< "$VITEST_ARGS"
-          set +e
-          npm run test:ci -- "${PART_ARGS[@]}" --reporter=json --outputFile.json="$RUNNER_TEMP/proof-raw-input/results.json" 2>&1 | tee "$OUT"
-          TEST_EXIT=${PIPESTATUS[0]}
-          set -e
-          # Match deprecation/DEP-warning lines.
-          UNTRACKED=$(grep -iE 'deprecated|DEP[0-9]+' "$OUT" || true)
-          if [ -n "$UNTRACKED" ]; then
-            echo "::error::Untracked deprecation warning(s) detected:"
-            echo "$UNTRACKED"
-            exit 1
-          fi
-          exit "$TEST_EXIT"
-
-      # Operating model M1, trust zones (untrusted half, F2/G3): record what
-      # ran as a raw-results bundle (docs/testing/proof-raw-results.md) for the
-      # trusted verdict job to re-check later. Records, never judges; and
-      # continue-on-error, so a problem here can never change this required
-      # job's result.
-      - name: Build the raw-results bundle
-        if: always()
-        continue-on-error: true
-        # The bundle set counts parts, not vitest shards: part N of 5, the
-        # timing-budget part being 5/5.
-        env:
-          PART: ${{ matrix.part }}
-          OUTCOME: ${{ steps.unit-tests.outcome }}
-        run: |
-          node scripts/proof/raw-results.mjs build --suite unit --shard "$PART/5" \
-            --results "$RUNNER_TEMP/proof-raw-input/results.json" --outcome "${OUTCOME:-unknown}" \
-            --out "$RUNNER_TEMP/proof-raw/unit-shard-$PART"
-      - name: Upload the raw-results bundle
-        if: always()
-        continue-on-error: true
-        # actions/upload-artifact v7.0.2 — keep SHA aligned with build_*.yml
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: proof-raw-unit-shard-${{ matrix.part }}
-          path: ${{ runner.temp }}/proof-raw/
-          if-no-files-found: warn
-          retention-days: 7
-
+  # Every unit test runs once, in the nine `coverage-part` jobs below. This required check says whether every test
+  # passed; the required `Coverage` check says whether the coverage floors hold. Branch protection matches the name.
   test:
     name: Unit tests
-    needs: test-shard
+    needs: coverage-part
     runs-on: ubuntu-latest
     timeout-minutes: 3
     if: always() && (github.repository == 'qodeca/erfana' || github.event_name == 'pull_request')
     steps:
       - name: Every unit-test part passed
         env:
-          SHARDS_RESULT: ${{ needs.test-shard.result }}
+          PARTS_RESULT: ${{ needs.coverage-part.result }}
         run: |
-          echo "Unit-test parts: $SHARDS_RESULT"
-          if [ "$SHARDS_RESULT" != "success" ]; then
-            echo "::error::One or more unit-test parts did not pass ($SHARDS_RESULT)"
+          echo "Unit-test parts: $PARTS_RESULT"
+          if [ "$PARTS_RESULT" != "success" ]; then
+            echo "::error::One or more unit-test parts did not pass ($PARTS_RESULT)"
             exit 1
           fi
 
@@ -237,7 +121,7 @@ jobs:
   # one part; renderer = 3 shards. scripts/test-cov.test.mjs holds this matrix
   # and the merge steps to scripts/lib/test-cov-projects.mjs.
   coverage-part:
-    name: Coverage (part ${{ matrix.part }})
+    name: Unit tests with coverage (${{ matrix.part }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -266,7 +150,32 @@ jobs:
           # electron binary and node-pty native bindings; run the allowlisted
           # postinstall so they are present for the coverage run.
           run-postinstall: "true"
-      - name: Coverage part (its floors are checked in the Coverage job)
+      # Guard: chokidar pinned to exact 5.0.0, and no chokidar 3 left.
+      # chokidar 3 pulled `braces` (GHSA-vfj7-8cjw-p6xm, no patched release)
+      # into the production tree. 5.0.0 has no globbing and no fsevents, so
+      # the macOS project tree runs on NativeRecursiveWatcher instead
+      # (directoryWatchBackend.ts). A regenerated lockfile or a transitive
+      # declaring ^3 would quietly bring braces back; this guard makes it
+      # loud. Runs before tests so we know what's being tested.
+      - name: Guard - chokidar 5 pinned, no braces in production
+        if: matrix.part == 'main-1'
+        run: |
+          set -euo pipefail
+          ACTUAL=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/chokidar/package.json', 'utf8')).version")
+          if [ "$ACTUAL" != "5.0.0" ]; then
+            echo "::error::chokidar version drift: expected 5.0.0, got $ACTUAL — see package.json overrides"
+            exit 1
+          fi
+          BRACES=$(npm ls braces --omit=dev --all --parseable 2>/dev/null || true)
+          if [ -n "$BRACES" ]; then
+            echo "::error::braces is back in the production tree (GHSA-vfj7-8cjw-p6xm): $BRACES"
+            exit 1
+          fi
+          echo "chokidar pinned at $ACTUAL; no braces in production"
+
+      - name: Run this part (the coverage floors are checked in the Coverage job)
+        # Deprecation tripwire: a deprecation warning in the output (a vitest warning, a Node.js DEPnnn) fails the part.
+        # The dot reporter keeps test titles out of the output, so a title with the word in it does not count.
         env:
           CONFIG: ${{ matrix.config }}
           SCOPE: ${{ matrix.scope }}
@@ -274,7 +183,18 @@ jobs:
         run: |
           set -euo pipefail
           read -ra SCOPE_ARGS <<< "$SCOPE"
-          npx vitest --run --config "$CONFIG" "${SCOPE_ARGS[@]}" --coverage --coverage.thresholds=false --reporter=default --reporter=blob --outputFile.blob="$BLOB"
+          OUT="$RUNNER_TEMP/vitest.log"
+          set +e
+          npx vitest --run --config "$CONFIG" "${SCOPE_ARGS[@]}" --coverage --coverage.thresholds=false --reporter=dot --reporter=blob --outputFile.blob="$BLOB" 2>&1 | tee "$OUT"
+          TEST_EXIT=${PIPESTATUS[0]}
+          set -e
+          UNTRACKED=$(grep -iE 'deprecated|DEP[0-9]+' "$OUT" || true)
+          if [ -n "$UNTRACKED" ]; then
+            echo "::error::Deprecation warning(s) in the test output:"
+            echo "$UNTRACKED"
+            exit 1
+          fi
+          exit "$TEST_EXIT"
       - name: Upload the blob report
         # actions/upload-artifact v7.0.2 — keep SHA aligned with build_*.yml
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -296,9 +216,9 @@ jobs:
     # scripts/fuses.js (the issue #43/#55 packaging-integrity guards + Electron
     # fuses) and the whisper trust-chain modules
     # (verifyManifest / secureDownloader / zipArchive / tarArchive) + the #41
-    # model-id registry. The required `test` job runs `test:ci` WITHOUT coverage,
-    # so these floors fire ONLY here — this job is what makes them a gate rather
-    # than a local-only `npm run test:cov` nicety (issue #55, F4 residual).
+    # model-id registry. The parts switch the floors off, so they fire ONLY here —
+    # this job is what makes them a gate rather than a local-only
+    # `npm run test:cov` nicety (issue #55, F4 residual).
     # Preload and renderer floors (#124) run as extra steps in this same job, not
     # as new jobs: branch protection matches the `Coverage` check name, so a new
     # job would enforce nothing until it was added to the required set. The
@@ -432,62 +352,6 @@ jobs:
         # charset-normalizer extra avoids reuse's "no encoding module" error on
         # minimal runners. pipx is preinstalled on ubuntu-latest.
         run: pipx run --spec "reuse[charset-normalizer]" reuse lint
-
-  # Advisory Windows gate (typecheck, design sync, main-process tests), excluded from the
-  # required checks until proven stable. Split over runners: one runner took 12-17 minutes, the
-  # longest wait of a push. Same tests as one `npm run test:main`: four shards of `main`, and
-  # `main-perf` (the timing-budget suites) on a runner of its own with nothing beside it.
-  # Compiling the patched node-pty takes about 2.5 minutes, so only the `terminal` part does it
-  # and runs every test file that reaches node-pty a second time, on that build; the shards load
-  # node-pty's prebuilt binary. A new test file that starts a real terminal belongs in TERMINAL.
-  windows-part:
-    name: Windows checks (${{ matrix.part }})
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { part: static, postinstall: 'false', rebuild: 'false', run: 'npm run typecheck && npm run design -- --check' }
-          - { part: tests 1/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=1/4' }
-          - { part: tests 2/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=2/4' }
-          - { part: tests 3/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=3/4' }
-          - { part: tests 4/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=4/4' }
-          - { part: terminal, postinstall: 'true', rebuild: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main $TERMINAL' }
-          - { part: timing budgets, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main-perf' }
-    env:
-      TERMINAL: TerminalService terminal-handlers terminalForegroundRead WindowsTerminalBootstrap conptyHostReaper nodePty NodePty ClaudeWindowDetector claude-status-handlers confineModulePaths
-    timeout-minutes: 25
-    if: github.repository == 'qodeca/erfana' || github.event_name == 'pull_request'
-    steps:
-      # actions/checkout v7.0.1: before the local composite action, whose file it brings in.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: ./.github/actions/setup-node-with-retry
-        with:
-          # The tests import the electron binary and node-pty's native binding.
-          run-postinstall: ${{ matrix.postinstall }}
-          rebuild-native: ${{ matrix.rebuild }}
-      # The design sync check runs here too: two generated files once came out of a Windows
-      # checkout as CRLF (#104). bash, for parity with the other jobs (the default is PowerShell).
-      - name: Run this part
-        shell: bash
-        run: ${{ matrix.run }}
-
-  windows-checks:
-    name: Windows checks
-    needs: windows-part
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    if: always() && (github.repository == 'qodeca/erfana' || github.event_name == 'pull_request')
-    steps:
-      - name: Every Windows part passed
-        env:
-          PARTS_RESULT: ${{ needs.windows-part.result }}
-        run: |
-          echo "Windows parts: $PARTS_RESULT"
-          if [ "$PARTS_RESULT" != "success" ]; then
-            echo "::error::One or more Windows parts did not pass ($PARTS_RESULT)"
-            exit 1
-          fi
 
   audit-signatures:
     name: npm audit signatures

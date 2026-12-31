@@ -3,6 +3,7 @@
 import { defineConfig, type ReporterDescription } from '@playwright/test'
 import dotenv from 'dotenv'
 import { adoptWorkerDisplay } from './e2e/fixtures/workerDisplay'
+import { parkedPattern } from './e2e/fixtures/parkedTests'
 
 // Load .env file so E2E tests can access API keys (e.g., OPENAI_API_KEY)
 dotenv.config()
@@ -79,6 +80,15 @@ export default defineConfig({
       name: 'electron',
       testMatch: '**/*.e2e.ts',
       testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],
+      // Tests the owner parked because they fail at random (e2e/parked-tests.json). After its end date a test runs here again.
+      grepInvert: parkedPattern(),
+    },
+    {
+      // The parked tests, run each night (e2e-nightly.yml) so that their failures are still seen.
+      name: 'parked',
+      testMatch: '**/*.e2e.ts',
+      testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],
+      grep: parkedPattern(),
     },
     {
       // Timing gates (`*.timing.e2e.ts`): they assert a P95

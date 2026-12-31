@@ -45,33 +45,37 @@ describe('main-perf runs the timing-budget suites alone (owner decision 2026-10-
   })
 })
 
-// M1 item 20: the CI `Unit tests` parts. Four shards run every project but
-// main-perf, and one part runs main-perf on a runner of its own – together the
-// whole suite, with the timing-budget suites alone on their machine.
-describe('CI unit-test parts run the whole suite, main-perf alone (M1 item 20)', () => {
-  const workflow = yaml.load(readFileSync(join(root, '.github', 'workflows', 'checks.yml'), 'utf8'))
-  const parts = workflow.jobs['test-shard'].strategy.matrix.include
+// The CI parts: scripts/test-cov.test.mjs proves that they run every project once and in full.
+describe('CI runs every unit test once, main-perf alone', () => {
+  const { jobs } = yaml.load(readFileSync(join(root, '.github', 'workflows', 'checks.yml'), 'utf8'))
+  const parts = jobs['coverage-part'].strategy.matrix.include
 
-  it('splits every project but main-perf into shards 1..n and gives main-perf its own part', () => {
-    const shards = parts.filter((part) => part['vitest-args'].startsWith(`--project !${mainPerfProject.test.name} `))
-    const alone = parts.filter((part) => part['vitest-args'] === `--project ${mainPerfProject.test.name}`)
-    expect(shards.length + alone.length, 'every part is one or the other').toBe(parts.length)
-    expect(alone).toHaveLength(1)
-    const n = shards.length
-    expect(shards.map((part) => part['vitest-args'].split(' ').at(-1))).toEqual(
-      Array.from({ length: n }, (_, i) => `--shard=${i + 1}/${n}`)
-    )
-    // Raw-results bundles count parts 1..N, so the set is complete.
-    expect(parts.map((part) => part.part)).toEqual(Array.from({ length: parts.length }, (_, i) => i + 1))
-    const bundle = workflow.jobs['test-shard'].steps.find((step) => (step.run ?? '').includes('raw-results.mjs build'))
-    expect(bundle.run).toContain(`--shard "$PART/${parts.length}"`)
+  it('gives main-perf a part, and so a computer, of its own', () => {
+    const scopes = parts.map((part) => part.scope).filter((scope) => scope.includes(mainPerfProject.test.name))
+    expect(scopes).toEqual([`--project ${mainPerfProject.test.name}`])
   })
 
-  it('feeds each part its arguments and passes the whole only when every part passed', () => {
-    const unit = workflow.jobs['test-shard'].steps.find((step) => step.id === 'unit-tests')
-    expect(unit.env.VITEST_ARGS).toBe('${{ matrix.vitest-args }}')
-    expect(unit.run).toContain('npm run test:ci -- "${PART_ARGS[@]}"')
-    expect(workflow.jobs.test.name).toBe('Unit tests')
-    expect(workflow.jobs.test.needs).toBe('test-shard')
+  it('has parts for every project of the whole suite', () => {
+    const named = new Set(parts.map((part) => /--project (\S+)/.exec(part.scope)[1]))
+    const files = { 'vitest.preload.config.ts': 'preload', 'vitest.renderer.config.ts': 'renderer' }
+    const all = rootConfig.test.projects.map((project) => (typeof project === 'string' ? files[project.replace('./', '')] : project.test.name))
+    expect([...named].sort()).toEqual(all.sort())
+  })
+
+  it('runs no unit test in a second job, and passes `Unit tests` only when every part passed', () => {
+    const testing = Object.entries(jobs).filter(([, job]) => job.steps.some((step) => /vitest(?!.*--merge-reports)|npm (run )?test/.test(step.run ?? '')))
+    expect(testing.map(([id]) => id)).toEqual(['coverage-part'])
+    expect(jobs.test.name).toBe('Unit tests')
+    expect(jobs.test.needs).toBe('coverage-part')
+    expect(jobs.test.if).toMatch(/^always\(\)/)
+    expect(jobs.test.steps[0].env.PARTS_RESULT).toBe('${{ needs.coverage-part.result }}')
+    expect(jobs.test.steps[0].run).toContain('!= "success"')
+  })
+
+  it('keeps the chokidar guard and the deprecation tripwire with the tests', () => {
+    const { steps } = jobs['coverage-part']
+    const guard = steps.find((step) => step.name === 'Guard - chokidar 5 pinned, no braces in production')
+    expect(parts.map((part) => `matrix.part == '${part.part}'`)).toContain(guard.if)
+    expect(steps.find((step) => (step.run ?? '').includes('npx vitest')).run).toContain("grep -iE 'deprecated|DEP[0-9]+'")
   })
 })

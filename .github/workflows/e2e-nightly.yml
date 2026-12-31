@@ -1,56 +1,209 @@
-name: E2E Nightly (Linux, Timing And Perf)
+name: Nightly Checks
 
-# Advisory, never required. Runs the Playwright `timing` and `perf` projects
-# once a night on develop, headless on Linux under xvfb, in the same Docker
-# image as `npm run test:e2e:linux` (scripts/e2e-linux.sh).
+# The one night run on develop: what is too slow, too dependent on the computer's load, or too dependent on other
+# people's servers to run on every push. Advisory, never required. No job here may take the name of a required check.
 #
-# Why nightly: these tests measure how fast the app reacts, so they fail on
-# runner load as well as on real slowdowns. Owner decision 26
-# (docs/testing/ai-agent-operating-model-decisions.md) moved them out of the
-# per-PR run in e2e-linux.yml. A red night is still a real signal: it is
-# triaged into the flake ledger (docs/testing/flake-ledger.md) or filed as a
-# `regression` issue. Its name must not match a required check.
+# A red night opens one GitHub issue, or adds a comment to the open one (the `report` job). It is repaired before the
+# next merge in that area.
+#
+# By hand:
+#   gh workflow run e2e-nightly.yml --ref <branch> -f part=windows   the Windows checks of a risky change, or the
+#                                                                    green Windows run a release asks for
+#   gh workflow run e2e-nightly.yml --ref <branch>                   everything
 on:
   schedule:
     # 02:17 UTC, off the hour to avoid GitHub's scheduler peak.
     - cron: '17 2 * * *'
   workflow_dispatch:
+    inputs:
+      part:
+        description: What to run
+        type: choice
+        options: [all, windows]
+        default: all
 
 permissions:
   contents: read
 
+# One group per branch and part, so a run by hand never waits for the night run or cancels it.
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.part || 'all' }}
   cancel-in-progress: false
 
 jobs:
+  # The speed tests (owner decision 26) and the parked tests (e2e/parked-tests.json), headless on Linux under xvfb in
+  # the same Docker image as `npm run test:e2e:linux`.
   e2e-nightly:
-    name: E2E Nightly (Linux, timing and perf)
-    if: github.repository == 'qodeca/erfana'
+    name: E2E Nightly (Linux, ${{ matrix.label }})
+    if: github.repository == 'qodeca/erfana' && inputs.part != 'windows'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # --no-deps (owner decision 59): `timing` depends on `electron` in playwright.config.ts, so without it the
+          # night would rerun the whole functional suite, which runs on every pull request and every develop push.
+          - { part: speed, label: timing and perf, args: '--project=timing --project=perf --no-deps' }
+          - { part: parked, label: parked tests, args: '--project=parked --pass-with-no-tests' }
     timeout-minutes: 60
+    # A parked test may fail: its result is in the report and does not make the night red.
+    continue-on-error: ${{ matrix.part == 'parked' }}
     steps:
       # actions/checkout v6.0.3
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
-          ref: develop
           persist-credentials: false
-      - name: Run the timing and perf projects in Docker under xvfb
-        # --no-deps (owner decision 59): `timing` depends on `electron` in
-        # playwright.config.ts, so without it the night would rerun the whole
-        # functional suite, which already runs on every PR, in the merge queue
-        # and on every develop push (e2e-linux.yml). scripts/e2e-linux.sh and
-        # e2e/docker/run-suite.sh pass extra arguments through to Playwright.
+      # The image e2e-linux.yml saved, so the night does not depend on a download from Ubuntu's servers. The key must
+      # match the one there. In the first night of a week that week's image does not exist yet: take yesterday's.
+      - name: Compute the image cache keys
+        id: key
+        env:
+          INPUTS_HASH: ${{ hashFiles('e2e/docker/**', 'scripts/e2e-linux.sh') }}
+        run: |
+          set -euo pipefail
+          prefix="e2e-linux-image-${RUNNER_OS}-${RUNNER_ARCH}"
+          echo "today=${prefix}-$(date -u +%G-W%V)-${INPUTS_HASH}" >> "$GITHUB_OUTPUT"
+          echo "yesterday=${prefix}-$(date -u -d yesterday +%G-W%V)-${INPUTS_HASH}" >> "$GITHUB_OUTPUT"
+      - name: Restore the shared image
+        # actions/cache/restore v5.0.5
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          key: ${{ steps.key.outputs.today }}
+          restore-keys: ${{ steps.key.outputs.yesterday }}
+      - name: Run the tests in Docker under xvfb
         env:
           CI: '1'
-        run: bash scripts/e2e-linux.sh --project=timing --project=perf --no-deps
+          # Loaded instead of built when present; missing, the script builds.
+          ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
+          TEST_ARGS: ${{ matrix.args }}
+        run: |
+          read -ra ARGS <<< "$TEST_ARGS"
+          bash scripts/e2e-linux.sh "${ARGS[@]}"
       - name: Upload report and test results
         if: always()
         # actions/upload-artifact v7.0.2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: e2e-nightly-report
+          name: e2e-nightly-report-${{ matrix.part }}
           path: .local/e2e-linux/
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 14
+
+  # The Windows checks (typecheck, design sync, main-process tests). Split over runners: one runner
+  # took 12-17 minutes. Same tests as one `npm run test:main`: four shards of `main`, and
+  # `main-perf` (the timing-budget suites) on a runner of its own with nothing beside it.
+  # Compiling the patched node-pty takes about 2.5 minutes, so only the `terminal` part does it
+  # and runs every test file that reaches node-pty a second time, on that build; the shards load
+  # node-pty's prebuilt binary. A new test file that starts a real terminal belongs in TERMINAL.
+  windows-part:
+    name: Windows checks (${{ matrix.part }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: static, postinstall: 'false', rebuild: 'false', run: 'npm run typecheck && npm run design -- --check' }
+          - { part: tests 1/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=1/4' }
+          - { part: tests 2/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=2/4' }
+          - { part: tests 3/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=3/4' }
+          - { part: tests 4/4, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main --shard=4/4' }
+          - { part: terminal, postinstall: 'true', rebuild: 'true', run: 'npx vitest --run --config vitest.main.config.ts --project main $TERMINAL' }
+          - { part: timing budgets, postinstall: 'true', rebuild: 'false', run: 'npx vitest --run --config vitest.main.config.ts --project main-perf' }
+    env:
+      TERMINAL: TerminalService terminal-handlers terminalForegroundRead WindowsTerminalBootstrap conptyHostReaper nodePty NodePty ClaudeWindowDetector claude-status-handlers confineModulePaths
+    timeout-minutes: 25
+    if: github.repository == 'qodeca/erfana'
+    steps:
+      # actions/checkout v7.0.1: before the local composite action, whose file it brings in.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-node-with-retry
+        with:
+          # The tests import the electron binary and node-pty's native binding.
+          run-postinstall: ${{ matrix.postinstall }}
+          rebuild-native: ${{ matrix.rebuild }}
+      # The design sync check runs here too: two generated files once came out of a Windows
+      # checkout as CRLF (#104). bash, for parity with the other jobs (the default is PowerShell).
+      - name: Run this part
+        shell: bash
+        run: ${{ matrix.run }}
+
+  # release.yml looks for this job by name: a release needs it green for its own commit.
+  windows-checks:
+    name: Windows checks
+    needs: windows-part
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    if: always() && github.repository == 'qodeca/erfana'
+    steps:
+      - name: Every Windows part passed
+        env:
+          PARTS_RESULT: ${{ needs.windows-part.result }}
+        run: |
+          echo "Windows parts: $PARTS_RESULT"
+          if [ "$PARTS_RESULT" != "success" ]; then
+            echo "::error::One or more Windows parts did not pass ($PARTS_RESULT)"
+            exit 1
+          fi
+
+  secrets:
+    name: Secret scan (every branch)
+    if: github.repository == 'qodeca/erfana' && inputs.part != 'windows'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks and trufflehog over every commit of every branch
+        run: node scripts/secret-scan.mjs --all
+
+  # At night only: other people's websites fail at random.
+  links:
+    name: Web links in the docs
+    if: github.repository == 'qodeca/erfana' && inputs.part != 'windows'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-with-retry
+      - name: Check the web links (lychee)
+        env:
+          # For links to GitHub: without it GitHub limits the number of requests.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run lint:docs:links
+
+  # Tells the owner about a red night: GitHub mails the people who watch the repository about a new issue or comment.
+  report:
+    name: Report a red night
+    needs: [e2e-nightly, windows-checks, secrets, links]
+    if: always() && github.event_name == 'schedule' && github.repository == 'qodeca/erfana' && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: '[Bug]: the night run is red'
+        run: |
+          set -euo pipefail
+          RED=$(jq -r 'to_entries[] | select(.value.result == "failure") | "- `\(.key)`"' <<< "$RESULTS")
+          BODY=$(printf 'The night run of %s failed in:\n\n%s\n\nRun: %s\n\nRepair it before the next merge in that area. Close this issue when a night is green again.' "$(date -u +%F)" "$RED" "$RUN_URL")
+          # The list, not the search: the search index is minutes behind and a second issue would be opened.
+          OPEN=$(gh issue list --state open --limit 500 --json number,title | jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty')
+          if [ -n "$OPEN" ]; then
+            gh issue comment "$OPEN" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --label bug --body "$BODY"
+          fi

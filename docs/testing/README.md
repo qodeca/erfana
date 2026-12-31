@@ -276,3 +276,24 @@ For MCP visual testing:
 
 ### Visual/MCP Tests
 - Follow flows in [test-scenarios.md](./test-scenarios.md)
+
+## Made-up keys
+
+The secret scan stops a push when a file holds text that looks like a real key, also in a test. When a test needs a key, a token or an id, write it with `madeUpKey` from `src/shared/testing/madeUpKey.ts`:
+
+```ts
+const token = madeUpKey(32) // 0123456789abcdef0123456789abcdef
+const key = madeUpKey(20, 'sk-') // sk-0123456789abcdef0123
+```
+
+The scan never takes a call of that function for a key. Do not add lines to `.gitleaksignore` for new tests. A pull request is scanned for its own commits, so a key that you remove in a later commit is still found: change the commit before the first push.
+
+## Parked tests
+
+A test that fails at random can be parked for at most 14 days. Only the owner decides that. Add an entry to `e2e/parked-tests.json`:
+
+```json
+[{ "title": "Project tree opens a file", "file": "tree.e2e.ts:12", "issue": "#1234", "since": "2027-01-01", "until": "2027-01-15" }]
+```
+
+`title` holds the titles of the `describe` blocks and of the test, with one space between them. A parked test does not run on pull requests. It runs each night, in the `parked` project, and does not make the night red. On its `until` day it blocks again by itself.
