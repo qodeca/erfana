@@ -40,7 +40,6 @@ commit_parsers = [
   { message = "^test",     group = "Tests" },
   { message = "^ci",       group = "CI" },
   { message = "^build",    group = "Build" },
-  { message = "^chore\\(campaign\\)", skip = true },
   { message = "^chore",    group = "Chores" },
   { message = "^style",    skip = true },
   { message = ".*",        skip = true },

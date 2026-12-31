@@ -173,7 +173,6 @@ Not to be confused with **[`docs/design-system/`](design-system/index.html)**, w
 ## Changelog
 
 - [CHANGELOG](./CHANGELOG.md) – Per-version release notes (v0.9.0 onward; v0.8.x and v0.3–v0.5 in the [Archive](#archive); v0.6.x–v0.7.x have no entries). Latest release: v0.30.0-beta.1 (beta, 2026-12-30)
-- [Changelog fragments](../changelog.d/README.md) – where a pull request records its change instead of editing the changelog; folded into the changelog at release
 - [Release notes](./release-notes/README.md) – Per-version release-notes files used as GitHub release bodies (v0.9.5 onward)
 - [Release incidents](./release-incidents/index.md) – Running log of `release.yml` failures with matched signatures and fixes
 
@@ -190,15 +189,9 @@ Archived documentation was removed from the tree on 2026-10-25. It stays in git 
 
 The process documents sit at the repository root: [SDLC.md](../SDLC.md) (how work moves; special cases in [sdlc-details.md](./claude-code/sdlc-details.md)), [AGENTS.md](../AGENTS.md) (what every agent runs), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
 
-A folder appears when its first document does, so some of these do not exist yet.
-
 | Path | What lands there | Who it is for |
 |---|---|---|
 | `designs/` | one folder per functionality, each with a `README.md` (a dated trial folder holds one file instead); the [folder rules](designs/README.md) and the generated [index](designs/index.html) | whoever builds or reviews a screen |
-| `plans/` | one dated file per plan, `YYYY-MM-DD-<name>.md` | whoever does the planned work |
 | `adrs/` | decision records and architecture pages (shared with the records above) | anyone about to reverse a choice |
 | `spikes/` | the findings page of a spike, never its prototype code | whoever decides after the spike |
-| `runbooks/` | what to do when an alert fires, how a release is rolled back | whoever is on call |
-| `deprecations/` | what goes, its replacement, the dates | callers of what goes |
 | `performance/` | how a number was measured, and the baselines | whoever changes a hot path |
-| `migrations/` | one page per schema, data or format move, with a `reversibility:` line | whoever runs or reviews the move |

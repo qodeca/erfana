@@ -4,7 +4,7 @@
 // Worker cap shared by every vitest entry point (issue #171).
 //
 // vitest's default is one worker per core minus one, per invocation. Several
-// agents (and the gate) each starting a run on one machine therefore stacked
+// agents or terminals each starting a run on one machine therefore stacked
 // 7-10 workers apiece and drove a 10-core Mac to a load of 120-166. The cap is a
 // percentage of the cores, never a fixed number: a worker ceiling is a property
 // of a machine, not of the project.

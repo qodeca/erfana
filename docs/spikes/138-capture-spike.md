@@ -434,7 +434,7 @@ first use. The capture preflight needs network access or a cached language file.
   appear later in a session were not seen.
 - **`ANTHROPIC_API_KEY`**: not tried, by the owner's decision.
 - **The `Page.startScreencast` fallback clip was not measured.** Q8's "it would not help" is an
-  inference. The leader chose the design's capture-only zoom for the README demo, so the fallback is
+  inference. The project chose the design's capture-only zoom for the README demo, so the fallback is
   still built in part B and measured there.
 - **On-screen pixel comparison for the preview overlay**: `screencapture` needs Screen Recording
   permission, which only a person can grant.

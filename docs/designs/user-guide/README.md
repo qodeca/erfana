@@ -6,9 +6,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 # Illustrated user guide with automated screenshots (#138)
 
 Status: **implemented** – the guide is in `docs/user-guide/` and the capture script ships as
-`npm run docs:screenshots` (`scripts/capture/run.mjs`). The text below is the design record as
-reviewed (the owner waived owner approval for this issue; the record was in the release 0.21.0
-campaign decisions, which left the repository with the agent pipeline).
+`npm run docs:screenshots` (`scripts/capture/run.mjs`). The text below is the design record.
 
 Companion documents:
 
@@ -596,14 +594,13 @@ States of the capture script itself (what an operator sees):
 
 ## Decisions
 
-All four were open in the first draft; the design review agreed with each recommendation and the
-leader decided them that way (2026-09-25).
+The first four were open in the first draft and were decided on 2026-09-25.
 
 1. **Edit `BACKWARD_COMPATIBILITY.md`** to name `docs/user-guide/reference/keyboard-shortcuts.md` as
    the documented shortcut list. **Decided: yes.** The guarantee stays the same; only the pointer
    changes. The alternative kept the full tables in `docs/keyboard-shortcuts.md` and duplicated
    them in the guide; two tables drift.
-2. **Link check in CI.** **Decided: local gate now, CI step as a follow-up issue.** The new
+2. **Link check in CI.** **Decided: local check now, CI step as a follow-up issue.** The new
    `scripts/check-links.mjs` runs in the local checks (`npm run check:links`). Adding it as a step in the
    required `Lint` job needs a change to `.github/workflows/checks.yml`, a trust boundary that goes
    to security review and does not ride along in a docs PR. The build PR files the follow-up issue.
@@ -630,16 +627,3 @@ leader decided them that way (2026-09-25).
 
 Implementation order, file list, per-step verification and risks are in the
 [spec and implementation plan](../../features/138-user-guide.md).
-
-## Design review
-
-- Round 1: REQUEST CHANGES at `b7864e20` ([PR #141](https://github.com/qodeca/erfana/pull/141)),
-  two findings.
-  1. (major) Demo-loop format conflicted with #139's spec – **fixed**: WebP is emitted beside GIF
-     and MP4, `docs/assets/readme/` is on the output allow-list, the privacy pass covers the demo's
-     frames, the recorder and a legibility check are stated, and #139's requirements are taken in
-     as R138-1…11 (same leader decisions as #140).
-  2. (minor) The wording checker rejected correct negations such as "does not have built-in AI" –
-     **fixed**: a negation window in the same sentence ([spec § 3.4](../../features/138-user-guide.md#34-link-and-wording-checker-scriptscheck-linksmjs)).
-
-  The four open decisions were decided as recommended ([Decisions](#decisions)).

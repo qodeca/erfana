@@ -135,7 +135,7 @@ Names of buttons and their places are in the [screen map](./screen-map.md). Keys
 
 **To continue a round that stopped:** read `state.md`, do its undo list, reset the project, and start again at the first case of the scenario that is not finished. `npm run manual -- cases --p 1 --todo <results.md>` lists what is left.
 
-**Before you share results:** the repository is public. Write `~` for the home folder. No user name, email, key, host name or name of a real project. Quote only the line of a log that shows the fault. Cut each picture to the Erfana window. Put the summary in the pull request comment that starts with `## QA` ([SDLC](../../../SDLC.md#the-qa-gate)). A fault that nobody fixes at once becomes an issue.
+**Before you share results:** the repository is public. Write `~` for the home folder. No user name, email, key, host name or name of a real project. Quote only the line of a log that shows the fault. Cut each picture to the Erfana window. Put the summary in a pull request comment. A fault that nobody fixes at once becomes an issue.
 
 ## Which cases to run
 

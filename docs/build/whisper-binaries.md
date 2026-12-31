@@ -255,7 +255,7 @@ After CI publishes a new `whisper-build-<label>-erfana<N>` release, the app-side
 4. **Update `docs/windows/phase4-binary-spec.md`**:
    - Append a new entry to the history table with all SHAs.
    - Keep previous entries for retention / forensic reference.
-5. **Update `docs/CHANGELOG.md`** with a new in-flight / next-version section noting the pin bump + the upstream whisper.cpp version.
+5. **Name the pin bump and the upstream whisper.cpp version** in the commit message and the pull request text. `docs/CHANGELOG.md` is written from them at release time.
 6. **Bump `SCHEMA_VERSION` only if the on-disk layout changed** — e.g. a new sidecar DLL appeared, an existing one was renamed. Bumping `SCHEMA_VERSION` triggers legacy-cruft migration on end-user machines.
 7. **Run the pre-commit verification**:
    ```bash
@@ -270,7 +270,7 @@ After CI publishes a new `whisper-build-<label>-erfana<N>` release, the app-side
    - Expected log: `INFO: Whisper binary installed` with the new `manifestRevision` value.
    - Without a usable desktop session, run the same path headless: `ERFANA_WHISPER_REAL_RELEASE=1 npx vitest --run --config vitest.main.config.ts src/main/services/WhisperModelManager.realRelease.integration.test.ts`. It installs the pinned release into a temp `userData` through the shipped `WhisperModelManager` and transcribes the JFK sample with `ggml-tiny` through `LocalWhisperService` (~80 MB download). It does not cover Gatekeeper's first-launch check of a quarantined download.
 9. **Commit** with a conventional message: `feat(whisper): pin whisper-build-<label>-erfana<N> (upstream <whisper.cpp version>)`.
-10. **PR review** — reviewer should confirm: (a) SHAs match manifest, (b) `MIN_REVISION_INDEX` monotonic, (c) `CHANGELOG.md` mentions the security-relevant upstream changes (see the [diff-review checklist](#diff-review-checklist-every-upstream-bump) above).
+10. **PR review** — reviewer should confirm: (a) SHAs match manifest, (b) `MIN_REVISION_INDEX` monotonic, (c) the pull request text names the security-relevant upstream changes (see the [diff-review checklist](#diff-review-checklist-every-upstream-bump) above).
 
 ### Security pre-check before the PR merge
 

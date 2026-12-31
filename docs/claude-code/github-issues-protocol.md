@@ -133,7 +133,7 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 | `size-medium` | #9F84D6 | Work left: one area, or the cause is not known |
 | `size-small` | #C3B1E8 | Work left: one known fault in one place |
 | `size-xsmall` | #E4DBF6 | Work left: a check, an owner yes, or a change in one file |
-| `release-0.30.0` | #0E8A16 | In scope for the 0.30.0 campaign |
+| `release-0.30.0` | #0E8A16 | In scope for release 0.30.0 |
 | `blocked` | #6E7781 | Waits for another open issue |
 | `tests` | #BFD4F2 | Fault in a test, a check or a developer script, not in the app; used instead of `bug` |
 
@@ -148,7 +148,7 @@ Before you delete a label:
 
 ### Release scope (no milestones)
 
-The repo has no milestones: a release's scope is the set of issues carrying its `release-<version>` label. A new release label follows the same pattern: color `#0E8A16`, description "In scope for the X.Y.Z campaign".
+The repo has no milestones: a release's scope is the set of issues carrying its `release-<version>` label. A new release label follows the same pattern: color `#0E8A16`, description "In scope for release X.Y.Z".
 
 ## Issue templates
 

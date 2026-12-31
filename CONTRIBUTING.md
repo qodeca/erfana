@@ -105,7 +105,7 @@ npm run typecheck       # tsc (node + web projects, their tests, and e2e)
 npm run test:cov        # every unit test once, plus the coverage floors (the Unit tests and Coverage jobs)
 npx electron-vite build # production build
 npm run check:headers   # every source file must carry the SPDX header
-npm run check:links     # relative links, anchors and user-guide wording (local gate only, not yet a CI step)
+npm run check:links     # relative links, anchors and user-guide wording (run it locally, not yet a CI step)
 npm audit signatures    # advisory in CI, but it catches a lockfile written by the wrong npm
 pipx run --spec "reuse[charset-normalizer]" reuse lint   # REUSE compliance
 ```
@@ -150,13 +150,11 @@ required on `develop`, and runs on pull requests, in the merge queue and on ever
 docs-only pull request or queue entry it passes without running the tests. A nightly run also exists. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why macOS is
 disabled](docs/ci.md#e2e-tests-e2eyml-disabled).
 
-### Changelog fragments
+### Changelog
 
-Do not edit `docs/CHANGELOG.md` in a pull request. Every pull request adds one fragment file to
-[`changelog.d/`](changelog.d/README.md) instead ([SDLC.md](SDLC.md)), named for the PR number
-(`212.md`) or the branch (`feature-exclude-list.md`), with bullets under the changelog's own groups
-(`### Added`, `### Changed`, `### Fixed`, `### Internal` and so on). Fragments are folded into the
-changelog at release time, so two pull requests never edit the same lines.
+Do not edit `docs/CHANGELOG.md` in a pull request. Its section for a version is written at release time
+from the Git history, so write commit messages and the pull request text so that they say what changed
+and why.
 
 ### Secret scanning
 
@@ -185,7 +183,7 @@ Never commit a real secret, even to history – rewrite it out and rotate the cr
 - [ ] Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`).
 - [ ] All quality gates pass locally (lint:check, lint:css, design -- --check, check:claims, check:links, typecheck, test:cov, build, check:headers, reuse lint).
 - [ ] No secrets introduced – `gitleaks` and `trufflehog` are clean locally.
-- [ ] A changelog fragment is added in `changelog.d/`, and `docs/CHANGELOG.md` is untouched.
+- [ ] `docs/CHANGELOG.md` is untouched, except in the version-bump commit of a release.
 - [ ] Docs updated if behavior or project shape changed.
 - [ ] You agree to the project [CLA](CLA.md) (opening this PR records your agreement).
 
