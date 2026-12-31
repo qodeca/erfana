@@ -85,6 +85,8 @@ Names of buttons and their places are in the [screen map](./screen-map.md). Keys
 
 **The window.** Use one display of 1920 × 1080 or a scaled size near it, and an Erfana window of 1400 × 900. A scaled screen can give a little less: about 1370 points is enough. When the project panel and the terminal are wide, the middle is narrow and its buttons move into **More actions** (…). If a case does not test that, drag a border until the buttons are back. Small text: zoom into the picture before you read a file name, a tab, a badge or the status bar.
 
+**The tool.** How to look, click and type with `ui-driver`, and which results are false: [Test the screen with ui-driver](../ui-driver.md).
+
 **One step, one look.** After each action take a screenshot, say in one sentence what it shows, and only then go on. If a row has several objects ("in each of these menus"), check after each one. The row passes only when all pass; name the one that failed.
 
 **Front.** Before each group of steps check that the window in front is your Erfana with the test project. A development build has the name **Electron**.
@@ -178,7 +180,7 @@ It also prints the rows that a chosen row needs (**After**), and says which ones
 | `UX` | [Same look and behaviour](./consistency.md) | Compares all parts |
 | `SYS` | [The system, and what can go wrong](./system-and-risks.md) | Install, crash, full disk, sleep, displays, languages, long work |
 
-Two features of the inventory have no case, because they were removed: `TERM-13` and `SET-14`. No list of cases is ever complete; the [free sessions](./system-and-risks.md#free-sessions) look for what the cases miss. The older [test scenarios](../test-scenarios.md) are only for the Circuit Electron MCP.
+Two features of the inventory have no case, because they were removed: `TERM-13` and `SET-14`. No list of cases is ever complete; the [free sessions](./system-and-risks.md#free-sessions) look for what the cases miss. The older [test scenarios](../test-scenarios.md) are ten short checks.
 
 ## Change these pages
 

@@ -1,14 +1,10 @@
 {
   "enableAllProjectMcpServers": true,
   "enabledMcpjsonServers": [
-    "circuit-electron",
     "chrome-erfana",
     "ui-driver"
   ],
   "allowedMcpServers": [
-    {
-      "serverName": "circuit-electron"
-    },
     {
       "serverName": "chrome-erfana"
     },

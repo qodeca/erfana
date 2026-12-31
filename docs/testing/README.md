@@ -1,6 +1,6 @@
 # Erfana Testing Documentation
 
-Complete guide for testing Erfana. This covers both automated tests (Vitest/Playwright) and visual/manual testing using Circuit Electron MCP.
+Complete guide for testing Erfana. This covers both automated tests (Vitest/Playwright) and manual testing on the screen.
 
 > **Note**: bare issue numbers below without a `github.com/qodeca/erfana` link (#104, #137, #157, #159, #168, #211, #237) predate the 2026-06 open-source migration and no longer resolve on `qodeca/erfana`; they are retained as provenance. A pre-migration number at or below #120 now points at an unrelated public issue, so do not follow it.
 
@@ -198,9 +198,9 @@ See `specs/archived/spec-t2-019-visual-regression-ci/` for the full specificatio
 
 ---
 
-### Visual/MCP Test Scenarios
+### Short checks on the screen
 
-**[test-scenarios.md](./test-scenarios.md)** - 10 comprehensive test scenarios
+**[test-scenarios.md](./test-scenarios.md)** - 10 short scenarios for an agent with [ui-driver](./ui-driver.md)
 
 **UI Verification** (1-5):
 - Application launch & UI verification
@@ -216,7 +216,7 @@ See `specs/archived/spec-t2-019-visual-regression-ci/` for the full specificatio
 - Document statistics
 - Panel protection
 
-**Perfect for:** Verifying UI and testing user interactions with Circuit Electron MCP
+**Perfect for:** A quick look at the UI and at user interactions
 
 ---
 
@@ -233,10 +233,6 @@ See `specs/archived/spec-t2-019-visual-regression-ci/` for the full specificatio
 3. Run visual regression tests: `npm run test:e2e:visual`
 4. Run the [manual cases](./manual/README.md#which-cases-to-run) of priority 1 and 2
 
-### Learning Circuit Electron MCP
-1. Start with simple flows from [test-scenarios.md](./test-scenarios.md)
-2. Use screenshots to debug visually
-
 ---
 
 ## 📋 Prerequisites
@@ -245,16 +241,15 @@ For unit/integration: `npm ci` (vitest, Testing Library, and jsdom are already d
 
 Each vitest run uses at most half the cores (at least two) – `vitest.workers.ts`, #171 – so parallel agent runs do not saturate the machine; `VITEST_MAX_WORKERS=8` or `VITEST_MAX_WORKERS=75%` overrides it for one run or one machine.
 
-For MCP visual testing:
-1. Build: `npm run build`
-2. Circuit Electron MCP configured in `.mcp.json`
+For manual testing by an agent: the `ui-driver` MCP server in `.mcp.json`, and [Set up the machine](./manual/machine-setup.md).
 
 ---
 
 ## See Also
 
 - [E2E Testing Guide](./e2e-testing.md) - Playwright E2E testing documentation
-- [Test Scenarios](./test-scenarios.md) - Visual/MCP test scenarios
+- [Test Scenarios](./test-scenarios.md) - Ten short checks on the screen
+- [Test the screen with ui-driver](./ui-driver.md) - How an agent looks, clicks, types and checks
 - [Engine switch A0 results](./engine-switch/probes/README.md) - Early `<webview>` measurements on the own Electron build, per OS
 - [Engine switch A9 results](./engine-switch/a9/linux-x64.md) - Behaviour checks for `<webview>` pages (dialogs, zoom, full screen G-18, downloads, permissions, drag types G-27) on the own build, Linux
 - [Engine switch A9 results, Windows](./engine-switch/a9/windows-x64.md) - The same checks on the own build, Windows (the Hyper-V e2e VM)
@@ -274,5 +269,5 @@ For MCP visual testing:
 - Prompt system tests: `src/renderer/src/prompts/*.test.ts` and `src/renderer/src/prompts/*.test.tsx`
 - Test utilities: `src/renderer/src/prompts/__test-utils__/` (fixtures, mocks)
 
-### Visual/MCP Tests
+### Visual checks
 - Follow flows in [test-scenarios.md](./test-scenarios.md)
