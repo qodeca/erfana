@@ -26,14 +26,14 @@ npm run check
 ```
 
 It runs lint, CSS lint, the design sync check, doc claims, SPDX headers, links, all typechecks and the build side by
-side with every unit test (main, preload and renderer projects), then the timing-budget suites (main-perf) with
-nothing beside them, and checks every coverage floor (`scripts/check-all.mjs`). On Windows the main suite, then the
+side with every unit test (main, preload and renderer projects), then the timing-budget suites (main-perf) that cover
+a changed file, with nothing beside them (`scripts/check-all.mjs`). Add `-- --coverage` for the coverage floors. On Windows the main suite, then the
 other two suites, start only when the rest has ended, because they ran out of time beside it (#700). There is no separate `npm run test:ci` step (#170). CI still runs
 `test:ci` as the required `Unit tests` check.
 
 The GitHub checks that gate a pull request are `Lint`, `Typecheck`, `Unit tests`, `Build`,
 `Coverage`, `License compliance` (`.github/workflows/checks.yml`) and `Secret scan`
-(`.github/workflows/secret-scan.yml`). CI also runs `reuse lint` and gitleaks over every ref, which the
+(`.github/workflows/secret-scan.yml`). CI also runs `reuse lint` and the secret scan, which the
 local checks do not. CI runs e2e as the `E2E (Linux, xvfb)` job, required on `develop` (owner decision 58), Linux only: for Electron-specific
 changes run `npm run test:e2e` locally – headless by default (Docker on Linux, the Tart VM on Apple Silicon macOS, the Hyper-V VM on Windows;
 on the screen on Intel Macs); add `-- --show` to run on the screen; on macOS also run the timing gate on the

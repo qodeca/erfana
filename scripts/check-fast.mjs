@@ -17,8 +17,8 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { npm, runAll, vitestFiles } from './lib/check-steps.mjs'
-import { changedFiles, projectFiles, readersOf, selectTests } from './lib/test-selection.mjs'
+import { npm, report, run, vitestFiles } from './lib/check-steps.mjs'
+import { PERF_FILE, changedFiles, projectFiles, readersOf, selectTests } from './lib/test-selection.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCRIPT = /\.(?:[cm]?[jt]s|[jt]sx)$/
@@ -28,7 +28,9 @@ const STYLED = /^(?:src\/.*\.css|docs\/designs?(?:-system)?\/.*\.(?:css|html))$/
 export const typechecksFor = (file) => {
   if (/^src\/shared\//.test(file)) return ['node', 'web']
   if (/^src\/preload\/.*\.d\.ts$/.test(file)) return ['node', 'web', 'e2e']
-  if (/^src\/(?:main|preload)\//.test(file) || /^(?:electron\.vite|vitest)\..*ts$/.test(file)) return ['node']
+  // The preload bridge gives the window its API types.
+  if (/^src\/preload\//.test(file)) return ['node', 'web']
+  if (/^src\/main\//.test(file) || /^(?:electron\.vite|vitest)\..*ts$/.test(file)) return ['node']
   if (/^src\/renderer\//.test(file)) return ['web']
   if (/^(?:e2e\/|playwright\.config\.ts$)/.test(file)) return ['e2e']
   if (/^(?:tests\/setup\/|tsconfig|package(?:-lock)?\.json$)/.test(file)) return ['node', 'web', 'e2e']
@@ -38,7 +40,7 @@ const TSCONFIG = { node: 'tsconfig.node.test.json', web: 'tsconfig.web.test.json
 
 const node = (...args) => ({ command: process.execPath, args })
 
-/** What to run for these changed files: name -> step. `tests` comes from the test selection. */
+/** What to run for these changed files, side by side: name -> step. `tests` comes from the test selection. */
 export function planSteps(changed, tests, exists = (file) => fs.existsSync(path.join(root, file))) {
   const present = changed.filter(exists)
   const steps = { 'check:headers': npm('check:headers'), 'check:claims': npm('check:claims'), 'check:links': npm('check:links') }
@@ -54,11 +56,16 @@ export function planSteps(changed, tests, exists = (file) => fs.existsSync(path.
   for (const name of new Set(changed.flatMap(typechecksFor))) {
     steps[`typecheck ${name}`] = node('node_modules/typescript/bin/tsc', '--noEmit', '-p', TSCONFIG[name], '--incremental', '--tsBuildInfoFile', `node_modules/.cache/check-fast/${name}.tsbuildinfo`)
   }
-  if (tests.length > 0) steps[`tests (${tests.length} files)`] = vitestFiles(tests)
+  const unit = tests.filter((file) => !PERF_FILE.test(file))
+  if (unit.length > 0) steps[`tests (${unit.length} files)`] = vitestFiles(unit)
   return steps
 }
 
+/** The speed budgets among the picked tests. They run last, alone: they fail when anything runs beside them. */
+export const budgetsOf = (tests) => tests.filter((file) => PERF_FILE.test(file))
+
 async function main() {
+  const started = Date.now()
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { base: { type: 'string', default: 'origin/develop' }, list: { type: 'boolean', default: false } } })
   const changed = positionals.length > 0 ? positionals : changedFiles(root, values.base)
   if (changed.length === 0) return console.log(`Nothing differs from ${values.base}.`)
@@ -67,7 +74,10 @@ async function main() {
   console.log(`${changed.length} changed file(s), ${tests.length} test file(s) picked${left > 0 ? `, ${left} further away left for npm run check` : ''}`)
   const steps = planSteps(changed, tests)
   if (values.list) return console.log([...Object.keys(steps), ...tests.map((file) => `  ${file}`)].join('\n'))
-  const failed = await runAll(steps, root)
+  const results = await Promise.all(Object.entries(steps).map(([name, step]) => run(name, step, root)))
+  const budgets = budgetsOf(tests)
+  if (budgets.length > 0) results.push(await run(`speed budgets (${budgets.length} files)`, vitestFiles(budgets), root))
+  const failed = report(results, started)
   if (failed.length > 0) process.exitCode = 1
   else console.log('Before you push: npm run check')
 }

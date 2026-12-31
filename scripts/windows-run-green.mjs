@@ -12,9 +12,13 @@ import { fileURLToPath } from 'node:url'
 export const WORKFLOW = 'e2e-nightly.yml'
 export const JOB = 'Windows checks'
 
-/** The first run that holds a green Windows job, or null. `jobsOf(runId)` gives a run's jobs. */
-export function greenWindowsRun(runs, jobsOf) {
-  return runs.find((run) => jobsOf(run.id).some((job) => job.name === JOB && job.conclusion === 'success')) ?? null
+/**
+ * The first run that holds a green Windows job, or null. `jobsOf(runId)` gives a run's jobs. Only a night run or one
+ * started by hand counts: those take the workflow file from this very commit, a pull request run does not.
+ */
+export function greenWindowsRun(runs, commit, jobsOf) {
+  const own = runs.filter((run) => run.head_sha === commit && ['schedule', 'workflow_dispatch'].includes(run.event))
+  return own.find((run) => jobsOf(run.id).some((job) => job.name === JOB && job.conclusion === 'success')) ?? null
 }
 
 /** One GitHub API read; stops the script when GitHub does not answer. */
@@ -35,7 +39,7 @@ function main() {
   }
   const actions = `/repos/${process.env.GITHUB_REPOSITORY || 'qodeca/erfana'}/actions`
   const { workflow_runs: runs } = api(`${actions}/workflows/${WORKFLOW}/runs?head_sha=${commit}&per_page=100`)
-  const green = greenWindowsRun(runs, (id) => api(`${actions}/runs/${id}/jobs?per_page=100`).jobs)
+  const green = greenWindowsRun(runs, commit, (id) => api(`${actions}/runs/${id}/jobs?per_page=100`).jobs)
   if (green === null) {
     console.error(`::error::No green "${JOB}" job for ${commit}. Start one: gh workflow run ${WORKFLOW} --ref <branch at this commit> -f part=windows`)
     process.exit(1)

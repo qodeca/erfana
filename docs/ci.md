@@ -24,9 +24,9 @@ On 31 December 2026 eleven more were removed ([the plan](claude-code/faster-sdlc
 | Removed file | Where the check is now |
 |---|---|
 | `e2e.yml` (macOS, disabled since 25 April 2026) | `E2E (Linux, xvfb)` on CI; `npm run test:e2e` on a Mac |
-| `browser-isolation.yml` | the same tests run in `E2E (Linux, xvfb)`; alone: `npm run test:e2e:browser-isolation` |
+| `browser-isolation.yml` | the same tests run in `E2E (Linux, xvfb)`, now required. They cannot be parked. What is less: they do not run for a change of documents only, on tags, on `main` or on a branch without a pull request; alone: `npm run test:e2e:browser-isolation` |
 | `advisory-checks.yml` | the text checks are in `Lint`; the web links are in the [night run](#night-run-e2e-nightlyyml) |
-| `gate-hygiene.yml` | the workflow file check is in `Lint`; the import check went away with the scripts it guarded |
+| `gate-hygiene.yml` | the workflow file check is in `Lint`. It now runs the copy on the branch, not the one on the base, so a pull request could change its own judge: look at such a change in the review; the import check went away with the scripts it guarded |
 | `test-integrity.yml` | the `reviewer` agent looks for weakened tests (`.claude/agents/`) |
 | `wip-cap.yml`, `safety-claim.yml`, `safety-card.yml`, `redteam-nightly.yml` | nowhere: they guarded a process with many parallel agents that this project no longer uses |
 | `whisper-binaries-canary.yml` | nowhere: a bad Apple or Azure login now shows at the next release, or at the next `whisper-binaries.yml` run by hand (Apple only) |

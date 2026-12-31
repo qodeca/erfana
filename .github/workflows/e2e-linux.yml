@@ -31,10 +31,12 @@ on:
   pull_request:
     branches:
       - develop
+      - graph
       - main
   push:
     branches:
       - develop
+      - graph
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
@@ -63,6 +65,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.decide.outputs.run }}
+      day: ${{ steps.day.outputs.day }}
       image-key: ${{ steps.key.outputs.key }}
       image-cached: ${{ steps.lookup.outputs.cache-hit }}
     steps:
@@ -72,6 +75,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      # The shards deal out one list of tests, so all of them must agree on which tests are parked today.
+      - name: Fix the day for the parked tests
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Decide whether the change needs the e2e suite
         id: decide
         env:
@@ -221,6 +228,7 @@ jobs:
           CI: '1'
           # job-total is the length of the matrix, so a shard cannot be left out by a wrong total.
           ERFANA_E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          ERFANA_PARKED_DAY: ${{ needs.changes.outputs.day }}
           # Loaded instead of built when present; missing, the script builds.
           ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
         run: bash scripts/e2e-linux.sh --project=electron

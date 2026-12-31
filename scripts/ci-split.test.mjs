@@ -72,15 +72,24 @@ describe('the CI split', () => {
 
 describe('the Windows run a release asks for', () => {
   const job = (name, conclusion) => ({ name, conclusion })
+  const COMMIT = 'a'.repeat(40)
+  const night = (id, over = {}) => ({ id, head_sha: COMMIT, event: 'schedule', ...over })
 
   it('is a run whose Windows job passed, also when a speed test of that run failed', () => {
     const jobs = { 1: [job(JOB, 'failure')], 2: [job('E2E Nightly (Linux, timing and perf)', 'failure'), job(JOB, 'success')] }
-    expect(greenWindowsRun([{ id: 1 }, { id: 2 }], (id) => jobs[id])).toEqual({ id: 2 })
+    expect(greenWindowsRun([night(1), night(2)], COMMIT, (id) => jobs[id])).toEqual(night(2))
   })
 
   it('is not a skipped, a red or a missing one', () => {
-    expect(greenWindowsRun([{ id: 1 }], () => [job(JOB, 'skipped')])).toBeNull()
-    expect(greenWindowsRun([{ id: 1 }], () => [job('Windows checks (tests 1/4)', 'success')])).toBeNull()
-    expect(greenWindowsRun([], () => [])).toBeNull()
+    expect(greenWindowsRun([night(1)], COMMIT, () => [job(JOB, 'skipped')])).toBeNull()
+    expect(greenWindowsRun([night(1)], COMMIT, () => [job('Windows checks (tests 1/4)', 'success')])).toBeNull()
+    expect(greenWindowsRun([], COMMIT, () => [])).toBeNull()
+  })
+
+  it('is not a run of another commit, or of a pull request, whose workflow file comes from elsewhere', () => {
+    const green = () => [job(JOB, 'success')]
+    expect(greenWindowsRun([night(1, { event: 'workflow_dispatch' })], COMMIT, green)).not.toBeNull()
+    expect(greenWindowsRun([night(1, { event: 'pull_request' })], COMMIT, green)).toBeNull()
+    expect(greenWindowsRun([night(1, { head_sha: 'b'.repeat(40) })], COMMIT, green)).toBeNull()
   })
 })

@@ -10682,7 +10682,7 @@
       "quote": "the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:309",
+      "source": ".github/workflows/e2e-linux.yml:317",
       "match": "    name: E2E (Linux, xvfb)"
     },
     {
@@ -11350,7 +11350,7 @@
       "quote": "**no paths filter** – a docs-only change skips the shards but the check still reports",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:116",
+      "source": ".github/workflows/e2e-linux.yml:123",
       "match": "docs/* | *.md) ;;"
     },
     {
@@ -11370,7 +11370,7 @@
       "quote": "uploads its `.local/e2e-linux/` as `e2e-linux-report-shard-N`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:235",
+      "source": ".github/workflows/e2e-linux.yml:243",
       "match": "            .local/e2e-linux/"
     },
     {
@@ -13664,7 +13664,7 @@
       "quote": "The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:309",
+      "source": ".github/workflows/e2e-linux.yml:317",
       "match": "    name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
@@ -48791,7 +48791,7 @@
       "quote": "(there is no macOS workflow)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:309",
+      "source": ".github/workflows/e2e-linux.yml:317",
       "match": "    name: E2E (Linux, xvfb)",
       "note": "Proven by the e2e.yml header recording the manual disable"
     },
@@ -48802,7 +48802,7 @@
       "quote": "No e2e run on CI uses macOS.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:309",
+      "source": ".github/workflows/e2e-linux.yml:317",
       "match": "    name: E2E (Linux, xvfb)",
       "note": "Proven by the e2e.yml header recording the manual disable"
     },
@@ -52764,7 +52764,7 @@
       "quote": "run on CI in the `E2E (Linux, xvfb)` job, which since owner decision 58 (2026-12-14) is required on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:226",
+      "source": ".github/workflows/e2e-linux.yml:234",
       "match": "run: bash scripts/e2e-linux.sh --project=electron",
       "note": "Said the two preview-refresh e2e files only run locally; both are in the electron project, which the advisory Linux job runs on pull requests"
     },

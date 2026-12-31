@@ -13,7 +13,7 @@
  *   npm run check -- --coverage   also the coverage floors and every speed budget, as CI does
  *   npm run check -- --force      run again although this exact code has passed before
  *
- * A branch that changes only documents gets the document checks. Code that passed is remembered by its
+ * A branch that changes only documents gets the document checks, lint and the tests that read documents. Code that passed is remembered by its
  * content (scripts/lib/check-record.mjs), so a second run on the same code answers at once.
  */
 import console from 'node:console'
@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { contentHash, hasPassed, recordPass } from './lib/check-record.mjs'
 import { npm, report, run, vitest, vitestFiles } from './lib/check-steps.mjs'
-import { changedFiles, perfTestsFor, projectFiles, readersOf } from './lib/test-selection.mjs'
+import { changedFiles, documentTests, perfTestsFor, projectFiles, readersOf } from './lib/test-selection.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = 'origin/develop'
@@ -65,11 +65,14 @@ const suites = (coverage) => ({
 const WINDOWS_SUITES = [['tests main'], ['tests preload', 'tests renderer']]
 
 /**
- * What to run. `perf` is 'all' or the speed-budget files that cover the change.
+ * What to run. `readingTests` are the tests under `src/` that read documents; `perf` is 'all' or the speed-budget files that cover the change.
  * @returns {{ groups: Record<string, object>[], alone: Record<string, object> }} groups run one after the other, the checks of a group together
  */
-export function plan({ documentsOnly = false, coverage = false, perf = 'all', platform = process.platform } = {}) {
-  if (documentsOnly && !coverage) return { groups: [{ ...DOCUMENTS, ...SCRIPT_TESTS }], alone: {} }
+export function plan({ documentsOnly = false, readingTests = [], coverage = false, perf = 'all', platform = process.platform } = {}) {
+  if (documentsOnly && !coverage) {
+    const reading = readingTests.length > 0 ? { 'tests that read documents': vitestFiles(readingTests) } : {}
+    return { groups: [{ 'lint:check': SIDE_BY_SIDE['lint:check'], ...DOCUMENTS, ...SCRIPT_TESTS, ...reading }], alone: {} }
+  }
   const tests = suites(coverage)
   const pick = (names) => Object.fromEntries(names.map((name) => [name, tests[name]]))
   const groups = platform === 'win32' ? [SIDE_BY_SIDE, ...WINDOWS_SUITES.map(pick)] : [{ ...SIDE_BY_SIDE, ...tests }]
@@ -101,9 +104,12 @@ async function main() {
   if (!values.force && !values.coverage && hasPassed(root, content)) return console.log('This exact code has passed npm run check before. Run it again with -- --force.')
   const changed = readChange()
   const documentsOnly = changed !== null && changed.length > 0 && changed.every(isDocument)
-  const perf = values.coverage || changed === null ? 'all' : perfTestsFor(changed, readersOf(root, projectFiles(root)))
-  const { groups, alone } = plan({ documentsOnly, coverage: values.coverage, perf })
-  if (documentsOnly) console.log('Only documents changed: the document checks run.')
+  const files = projectFiles(root)
+  const readers = readersOf(root, files)
+  const perf = values.coverage || changed === null ? 'all' : perfTestsFor(changed, readers)
+  const readingTests = documentsOnly ? documentTests(root, files, readers) : []
+  const { groups, alone } = plan({ documentsOnly, readingTests, coverage: values.coverage, perf })
+  if (documentsOnly) console.log('Only documents changed: the document checks, lint and the tests that read documents run.')
   else if (Object.keys(alone).length === 0) console.log('No speed budget covers this change: those tests run on GitHub.')
 
   if (values.coverage) fs.rmSync(path.join(root, 'coverage'), { recursive: true, force: true })

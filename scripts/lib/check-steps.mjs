@@ -44,9 +44,3 @@ export function report(results, started) {
   if (failed.length > 0) console.error(`FAILED: ${failed.map((result) => result.name).join(', ')}`)
   return failed
 }
-
-/** Run every step at the same time and report. Returns the failed results. */
-export async function runAll(steps, cwd) {
-  const started = Date.now()
-  return report(await Promise.all(Object.entries(steps).map(([name, step]) => run(name, step, cwd))), started)
-}

@@ -183,7 +183,7 @@ jobs:
   report:
     name: Report a red night
     needs: [e2e-nightly, windows-checks, secrets, links]
-    if: always() && github.event_name == 'schedule' && github.repository == 'qodeca/erfana' && contains(needs.*.result, 'failure')
+    if: always() && github.event_name == 'schedule' && github.repository == 'qodeca/erfana' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -198,10 +198,11 @@ jobs:
           TITLE: '[Bug]: the night run is red'
         run: |
           set -euo pipefail
-          RED=$(jq -r 'to_entries[] | select(.value.result == "failure") | "- `\(.key)`"' <<< "$RESULTS")
+          RED=$(jq -r 'to_entries[] | select(.value.result | IN("failure", "cancelled")) | "- `\(.key)` (\(.value.result))"' <<< "$RESULTS")
           BODY=$(printf 'The night run of %s failed in:\n\n%s\n\nRun: %s\n\nRepair it before the next merge in that area. Close this issue when a night is green again.' "$(date -u +%F)" "$RED" "$RUN_URL")
           # The list, not the search: the search index is minutes behind and a second issue would be opened.
-          OPEN=$(gh issue list --state open --limit 500 --json number,title | jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty')
+          # --app: only an issue that this job opened, not one with the same title from someone else.
+          OPEN=$(gh issue list --app github-actions --state open --limit 500 --json number,title | jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty')
           if [ -n "$OPEN" ]; then
             gh issue comment "$OPEN" --body "$BODY"
           else

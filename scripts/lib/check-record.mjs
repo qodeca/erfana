@@ -6,7 +6,6 @@
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -16,7 +15,8 @@ const KEEP = 20
 
 /** The Git tree of every file that is tracked or would be added, without touching the real index. */
 export function contentHash(root) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'erfana-check-'))
+  fs.mkdirSync(path.join(root, '.local'), { recursive: true })
+  const folder = fs.mkdtempSync(path.join(root, '.local', 'check-index-'))
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', env: { ...process.env, GIT_INDEX_FILE: path.join(folder, 'index') }, stdio: ['ignore', 'pipe', 'ignore'] }).trim()
   try {
     // Starting from the real index keeps its cached file states, which makes `add` fast.

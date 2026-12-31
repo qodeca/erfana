@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DOCUMENTS, SIDE_BY_SIDE, isDocument, plan } from './check-all.mjs'
+import { contentHash, recordPass } from './lib/check-record.mjs'
 import { projects } from './lib/test-cov-projects.mjs'
+import { documentTests, projectFiles, readersOf } from './lib/test-selection.mjs'
 
 const { scripts } = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 const line = ({ command, args }) => [command, ...args].join(' ')
@@ -88,9 +93,24 @@ describe('npm run check -- --coverage', () => {
 })
 
 describe('a change of documents only', () => {
-  it('runs the document checks and the tests that read documents', () => {
-    const names = Object.keys(steps({ documentsOnly: true }))
-    expect(names).toEqual([...Object.keys(DOCUMENTS), 'tests of scripts'])
+  it('runs the document checks, lint and the tests that read documents', () => {
+    const all = steps({ documentsOnly: true, readingTests: ['src/a.test.ts'] })
+    expect(Object.keys(all)).toEqual(['lint:check', ...Object.keys(DOCUMENTS), 'tests of scripts', 'tests that read documents'])
+    expect(line(all['tests that read documents'])).toMatch(/src\/a\.test\.ts$/)
+  })
+
+  it('finds the tests of the app that take their expected values from a document, also through a helper', () => {
+    const root = process.cwd()
+    const files = projectFiles(root)
+    expect(documentTests(root, files, readersOf(root, files))).toEqual(
+      expect.arrayContaining([
+        'src/shared/comments/formatDoc.test.ts',
+        'src/shared/comments/agentNotes.test.ts',
+        'src/shared/errors.comments.test.ts',
+        'src/shared/ipc/preview-comment-schema.test.ts',
+        'src/main/services/claudeStatus/modelId.test.ts'
+      ])
+    )
   })
 
   it.each(['docs/ci.md', 'README.md', 'specs/registry.json', 'docs/design-system/tokens.css'])('counts %s as a document', (file) => {
@@ -101,4 +121,31 @@ describe('a change of documents only', () => {
     'does not count %s: the app bundles it, a test reads it or an agent follows it',
     (file) => expect(isDocument(file)).toBe(false)
   )
+})
+
+describe('a second run on the same code', () => {
+  // The script finds its folder from its own place, so the copy gets the script and what it imports.
+  const copy = () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-all-'))
+    fs.cpSync('scripts/lib', path.join(root, 'scripts/lib'), { recursive: true })
+    fs.copyFileSync('scripts/check-all.mjs', path.join(root, 'scripts/check-all.mjs'))
+    fs.writeFileSync(path.join(root, '.gitignore'), '.local/\n')
+    for (const args of [['init', '-q'], ['add', '.']]) spawnSync('git', ['-C', root, ...args])
+    return root
+  }
+
+  it('answers at once when this code has passed, and runs again after a change or with --force', () => {
+    const root = copy()
+    const check = (...args) => spawnSync(process.execPath, ['scripts/check-all.mjs', ...args], { cwd: root, encoding: 'utf8' })
+    try {
+      recordPass(root, contentHash(root))
+      expect(check()).toMatchObject({ status: 0, stdout: expect.stringContaining('has passed npm run check before') })
+      // The copy has no package.json, so a run that starts the checks fails.
+      expect(check('--force').status).toBe(1)
+      fs.writeFileSync(path.join(root, 'new.txt'), 'x')
+      expect(check().status).toBe(1)
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
 })

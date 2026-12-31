@@ -22,6 +22,12 @@ describe('the parked-test list', () => {
     expect(parkedFaults([entry({ until: 'soon' })])).toHaveLength(1)
   })
 
+  it('refuses a test with hostile pages', () => {
+    for (const file of ['browser-hostile-pages.e2e.ts:9', 'browser-tab-isolation.e2e.ts:9', 'browser-hostile-terminal.e2e.ts:9', 'browser-local-files.e2e.ts:9']) {
+      expect(parkedFaults([entry({ file })])[0]).toContain('never parked')
+    }
+  })
+
   it('lets a test block again on its end date', () => {
     expect(parkedOn([entry()], new Date('2027-01-14T23:59:00Z'))).toHaveLength(1)
     expect(parkedOn([entry()], new Date('2027-01-15T00:00:00Z'))).toHaveLength(0)
@@ -33,5 +39,7 @@ describe('the parked-test list', () => {
     expect(pattern.test('electron tree.e2e.ts Tree (#1) opens')).toBe(true)
     expect(pattern.test('electron tree.e2e.ts Tree (#1) opens @os-focus')).toBe(true)
     expect(pattern.test('electron tree.e2e.ts Tree (#1) opens twice')).toBe(false)
+    expect(pattern.test('electron other.e2e.ts Tree (#1) opens')).toBe(false)
+    expect(patternOf([entry({ title: 'opens' })]).test('electron tree.e2e.ts Tree (#1) opens')).toBe(false)
   })
 })

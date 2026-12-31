@@ -179,6 +179,7 @@ docker run --rm \
   --user "$(id -u):$(id -g)" \
   -e HOME="$CONTAINER_HOME" \
   -e ERFANA_E2E_LINUX_CONTAINER=1 \
+  -e ERFANA_PARKED_DAY \
   -e CI="${CI:-}" \
   -e ERFANA_E2E_BENCH="${ERFANA_E2E_BENCH:-}" \
   -e ERFANA_BENCH_LABEL="${ERFANA_BENCH_LABEL:-}" \

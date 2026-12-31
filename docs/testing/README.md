@@ -296,4 +296,4 @@ A test that fails at random can be parked for at most 14 days. Only the owner de
 [{ "title": "Project tree opens a file", "file": "tree.e2e.ts:12", "issue": "#1234", "since": "2027-01-01", "until": "2027-01-15" }]
 ```
 
-`title` holds the titles of the `describe` blocks and of the test, with one space between them. A parked test does not run on pull requests. It runs each night, in the `parked` project, and does not make the night red. On its `until` day it blocks again by itself.
+`title` holds the titles of all `describe` blocks and of the test, with one space between them. The file must be right too: both are part of the match. A test with hostile pages (the files of `browser-isolation` in `playwright.config.ts`) is never parked. A parked test does not run on pull requests. It runs each night, in the `parked` project, and does not make the night red. On its `until` day it blocks again by itself.

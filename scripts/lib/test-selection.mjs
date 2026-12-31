@@ -58,6 +58,18 @@ export function readersOf(root, files) {
   return readers
 }
 
+/** A quoted path into the documents, or the bare folder name that `path.join` gets. */
+const NAMES_DOCUMENTS = /['"`](?:\.{1,2}\/)*(?:docs|specs)(?:['"`]|\/)/
+
+/** The tests under `src/` that read documents, also through a helper: a change of documents only can break them. */
+export function documentTests(root, files, readers) {
+  const reading = files.filter((file) => file.startsWith('src/') && CODE.test(file) && fs.existsSync(path.join(root, file))).filter((file) => {
+    const text = fs.readFileSync(path.join(root, file), 'utf8')
+    return NAMES_DOCUMENTS.test(text) && /readFile|\?raw/.test(text)
+  })
+  return [...testDistances(reading, readers)].filter(([file, distance]) => distance <= 1 && !PERF_FILE.test(file)).map(([file]) => file).sort()
+}
+
 /** test file -> how many imports it is away from the nearest changed file (0: the test itself changed). */
 export function testDistances(changed, readers) {
   const distance = new Map(changed.map((file) => [file, 0]))
@@ -104,6 +116,6 @@ export function selectTests(changed, readers, limit = MAX_TESTS) {
 
 /** The speed-budget suites that cover a change. A changed tool or dependency can slow down all of them. */
 export function perfTestsFor(changed, readers) {
-  if (changed.some((file) => /^(?:package(?:-lock)?\.json|electron-engine\.lock\.json|vitest\.|patches\/|tests\/setup\/)/.test(file))) return 'all'
+  if (changed.some((file) => /^(?:package(?:-lock)?\.json|electron-engine\.lock\.json|\.npmrc|tsconfig|electron\.vite|vitest\.|patches\/|tests\/setup\/)/.test(file))) return 'all'
   return [...testDistances(changed, readers)].filter(([file, distance]) => PERF_FILE.test(file) && distance <= NEAR + 1).map(([file]) => file).sort()
 }

@@ -54,10 +54,11 @@ Run from the repository root, in the foreground, before you push:
 npm run check
 ```
 
-- `check` runs lint, CSS lint, the design sync check, doc claims, SPDX headers, links, all typechecks, the build, every unit test and the coverage floors, side by side (on Windows the big test suites start when the rest has ended); the timing-budget suites run last, with nothing beside them (`scripts/check-all.mjs`). `test:ci` as well only repeats the suite (#170).
+- `check` runs lint, CSS lint, the design sync check, doc claims, SPDX headers, links, all typechecks, the build and every unit test, side by side (on Windows the big test suites start when the rest has ended); the timing-budget suites that cover a changed file run last, with nothing beside them (`scripts/check-all.mjs`). `npm run check -- --coverage` adds the coverage floors and every timing budget, which CI always checks. A change of documents only gets the document checks, lint and the tests that read documents. Code that passed once is not checked again. `test:ci` as well only repeats the suite (#170).
 - On the Windows host `check` takes 9 to 10 minutes: give it a limit of 15 minutes, or run it in the background and wait for the result.
 - A check that could not run counts as failed. A quick partial check is not a check result.
-- CI also runs `reuse lint` and gitleaks over every ref, so a green local run is not a green pull request.
+- While you work, `npm run check:fast` checks only what the changed files can break. It does not replace `npm run check`.
+- CI also runs `reuse lint` and a secret scan, so a green local run is not a green pull request.
 - Electron-specific changes also need `npm run test:e2e` locally, with the result in the pull request.
 - To change a check, change the script, the CI workflow and every document that names it together.
 - **Flaky tests:** a test that passes only on a rerun has not passed. A random failure gets one rerun; then propose an issue to the owner. Only the owner quarantines a test. Do not add retries, skips or longer timeouts.

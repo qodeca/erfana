@@ -335,7 +335,12 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
       budgetMs: F001_BUDGET_MS,
       gated: F001_GATED
     })
-    if (F001_GATED) expect(p95, 'F-001 P95').toBeLessThan(F001_BUDGET_MS)
+    if (F001_GATED) {
+      expect(p95, 'F-001 P95').toBeLessThan(F001_BUDGET_MS)
+      // The picture is not timed above, so a pin drawn while it was taken would count as drawn before. This wider
+      // limit holds the whole time, picture included.
+      expect(percentile(withPicture, 0.95), 'F-001 P95 with the picture').toBeLessThan(2 * F001_BUDGET_MS)
+    }
   })
 
   test('F-002 shared parse + instrumentation per load: 0.5 / 1 / 4 / 25 MB pages and a 10-frame page, main-thread cost recorded', async ({

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 import { expect, it } from 'vitest'
-import { planSteps } from './check-fast.mjs'
+import { budgetsOf, planSteps } from './check-fast.mjs'
 
 const names = (changed, tests = []) => Object.keys(planSteps(changed, tests, () => true))
 
 it.each([
   ['src/shared/a.ts', ['typecheck node', 'typecheck web']],
   ['src/main/a.ts', ['typecheck node']],
-  ['src/preload/a.ts', ['typecheck node']],
+  ['src/preload/a.ts', ['typecheck node', 'typecheck web']],
   ['src/renderer/src/a.tsx', ['typecheck web']],
   ['e2e/a.e2e.ts', ['typecheck e2e']],
   ['docs/a.md', []],
@@ -30,4 +30,12 @@ it('checks styles and the design pages for a changed style sheet', () => {
 it('runs the picked tests, and no test step when there is none', () => {
   expect(planSteps(['src/main/a.ts'], ['src/main/a.test.ts'], () => true)['tests (1 files)'].args).toContain('src/main/a.test.ts')
   expect(names(['docs/a.md']).some((name) => name.startsWith('tests'))).toBe(false)
+})
+
+it('keeps a speed budget out of the steps that run side by side, and runs it alone', () => {
+  const tests = ['src/main/a.test.ts', 'src/main/a.perf.test.ts']
+  const together = Object.values(planSteps(['src/main/a.ts'], tests, () => true)).flatMap(({ args }) => args)
+  expect(together).toContain('src/main/a.test.ts')
+  expect(together).not.toContain('src/main/a.perf.test.ts')
+  expect(budgetsOf(tests)).toEqual(['src/main/a.perf.test.ts'])
 })
