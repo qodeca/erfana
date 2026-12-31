@@ -45,7 +45,7 @@ import { CLIPBOARD_TAG } from './fixtures/clipboardLock'
 import { EXEC_ACTION_CAP_MS, installBoundedExec, type BoundedExecGlobal } from './utils/bounded-exec'
 import { E2E_TEMP_DIR, removeDirWithRetry } from './fixtures/isolation'
 import { DownloadsDriver } from './pages/browser-downloads.page'
-import { BrowserPanelUi } from './pages/browser-tab-ui.page'
+import { BrowserPanelUi, BrowserTabUiPage } from './pages/browser-tab-ui.page'
 import { testHook, type BrowserPagePage } from './pages/browser-page.page'
 import { mainHook } from './pages/browser-pick.page'
 import type { BrowserTabPage } from './pages/browser-tab.page'
@@ -225,6 +225,29 @@ test.describe('A9 <webview> page behaviour', () => {
     expect(prompted).toMatch(/^(threw .*not .*supported|returned null)/)
     await expect(row).toHaveCount(0)
     expect((await dialogFacts(app)).boxes, 'native boxes').toBe(0)
+  })
+
+  test('dialogs: a tab closed while its alert or confirm waits leaves nothing on screen, and the next page can ask again', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+    await needWebviewEngine(window)
+    keepPageDialogsOpen(app)
+    await countMessageBoxes(app)
+    const guests = (): Promise<number> => app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((w) => w.getType() === 'webview').length)
+    const url = browserServers.sites.static.url('/blank.html')
+    for (const code of [`alert('left open')`, `String(confirm('left open'))`]) {
+      const { panel } = await openPage(window, browserTabs, url)
+      await startInPage(app, code)
+      await expect(panel.stripRow('pageDialog')).toContainText('left open', { timeout: WAIT_MS })
+      await new BrowserTabUiPage(app, window).closeAll()
+      await expect.poll(guests, { timeout: WAIT_MS, message: `${code}: the page is gone` }).toBe(0)
+      await expect(window.getByText('left open'), `${code}: its row is gone`).toHaveCount(0)
+      expect((await dialogFacts(app)).boxes, `${code}: native boxes`).toBe(0)
+    }
+    // Erfana is not locked: a new page asks and gets its answer.
+    const { panel } = await openPage(window, browserTabs, url)
+    await startInPage(app, `String(confirm('asked again'))`)
+    await expect(panel.stripRow('pageDialog')).toContainText('asked again', { timeout: WAIT_MS })
+    await panel.answerRow('pageDialog', 'Confirm')
+    await expect.poll(async () => (await dialogFacts(app)).result, { timeout: WAIT_MS }).toBe('true')
   })
 
   test('zoom: the View menu zooms Erfana, never the page; a load after it keeps the site level', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
