@@ -14,7 +14,7 @@
  * - `occluded` – no layer: the stack registers a `toast` occluder with its
  *   rect, so only the view under it shows its still picture (slice 3). Never
  *   moved, never left under a live page – the consent-prompt fail-safe
- *   (`HtmlPreviewPanel/CLAUDE.md` § Toasts stay put) is "occluded, never
+ *   (docs/html-preview/panel-internals.md § Toasts stay put) is "occluded, never
  *   under a page".
  * - `dom` – it crosses no page: drawn in the DOM as always.
  *

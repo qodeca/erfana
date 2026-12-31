@@ -124,7 +124,7 @@ async function handleExecute(id: number, projectPath: string, strategy: GitStatu
  * Error strings are kept generic: the underlying `nativeError.message` from
  * execFile typically embeds the absolute git binary path and the project path,
  * which would leak into the renderer UI and bypass the LoggingService
- * redaction policy (see CLAUDE.md). The error CODE is logged here for
+ * redaction policy (see .claude/rules/ipc-and-security.md). The error CODE is logged here for
  * diagnostics; the path-bearing message is not interpolated into the response.
  */
 async function handleNativeFailure(nativeError: unknown, projectPath: string): Promise<GitStatusResponse> {

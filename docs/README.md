@@ -27,10 +27,11 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 - [Technical Debt](./technical-debt.md) - Technical debt tracking and priorities
 
 ### Feature Documentation
-- [Core features](./features/README.md) - Catalogue of the shipped features (editor, project tree, terminal, prompt templates, export, import, transcription, Claude Code status bar). Referenced from the root `CLAUDE.md` rather than inlined there
+- [Core features](./features/README.md) - Catalogue of the shipped features (editor, project tree, terminal, prompt templates, export, import, transcription, Claude Code status bar)
 - [Editor](./editor/README.md) - Monaco editor, source code tabs, Markdown preview, Mermaid diagrams (full-screen viewer), PDF/DOCX export
   - [Export](./editor/export.md) - PDF and DOCX export pipeline
   - [Mermaid Viewer](./editor/mermaid-viewer.md) - Full-screen diagram viewer with zoom and pan
+- [HTML preview panel: how it works inside](./html-preview/panel-internals.md) - The design of the panel's code, for whoever changes it
 - [HTML Preview](./html-preview/README.md) - Live `.html` preview running real CSS + JS in a sealed process, with a per-project host allowlist, auto-refresh, find-in-page and PDF export (issue #74), plus same-project frames, same-tab links with Back and Forward, Open in default browser, and keyboard entry into the page (issue #124), plus comments on page elements stored in the `.html` file (v0.23.0). Threat model in [Security § HTML preview](./security.md#html-preview)
 - [Erfana comments – format v1](./html-comments/format-v1.md) - Public spec, final for v1, of the `erfana:comment v1` block that HTML and Markdown Preview comments store in the `.html` or `.md` file: grammar, `@data` schema, escaping, placement, damaged blocks and rules for coding agents
 - [Image Viewer](./ui-components.md#image-viewer-panel) - Image preview panel with zoom, pan, and fullscreen
@@ -113,7 +114,6 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [Flake ledger](./testing/flake-ledger.md) - E2E and unit tests that fail at random, with evidence and status (no retries)
   - [M0 check-first results](./testing/m0-check-first.md) - Measured answers to the operating model's M0 check-first steps (F13, G59, G79, G100, G102)
   - [M1 check-first results](./testing/m1-check-first.md) - Answers to the operating model's M1 check-first steps (F5, F8, F30, G61, G66)
-  - [Agent supervisor](./testing/agent-supervisor.md) - Starts, watches and restarts agent sessions; the lead lease (operating model M0, G9/G10)
 - [EPIPE Error Handling](./epipe-error-handling.md) - Console output error prevention
 
 ### Troubleshooting
@@ -123,7 +123,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 
 ### Claude Code Integration
 - [GitHub Issues Protocol](./claude-code/github-issues-protocol.md) - When/how Claude Code uses `gh` CLI for issues
-- [Agent guard](./claude-code/agent-guard.md) - Claude Code hook that refuses safety-system commands (pushes to protected branches, secrets, settings, release and approval tags) inside Erfana clones; owner installs it machine-wide
+- [Agent guard](./claude-code/agent-guard.md) - Which rules a machine enforces for agents: the hook that refuses or asks about a few shell commands, and what only the text protects
 - [Plan for faster development](./claude-code/faster-sdlc-plan.md) - Temporary plan, not in use yet: fewer GitHub workflows, faster checks and shorter rules. Until it is done, [SDLC.md](../SDLC.md) holds the rules in force
 
 ### Technical Details
@@ -186,7 +186,7 @@ Archived documentation was removed from the tree on 2026-10-25. It stays in git 
 
 ## Process documents and folders
 
-The process documents sit at the repository root: [SDLC.md](../SDLC.md) (how work moves; special cases in [sdlc-details.md](./claude-code/sdlc-details.md)), [AGENTS.md](../AGENTS.md) (what every agent runs), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
+The process documents sit at the repository root: [AGENTS.md](../AGENTS.md) (the rules for all work), [SDLC.md](../SDLC.md) (how a change is checked, reviewed and merged), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
 
 | Path | What lands there | Who it is for |
 |---|---|---|

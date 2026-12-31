@@ -3,39 +3,29 @@ SPDX-License-Identifier: GPL-3.0-only
 SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 -->
 
-## Summary
+## What and why
 
-<!-- What does this PR change, and why? Link any related issue (e.g. "Closes #123"). -->
+<!-- What changes for the user or the developer, and why. Link the issue: "Closes #123". -->
 
-## Changes
+## How it was verified
 
-<!-- Bullet the notable changes. -->
+<!-- The commands and what they showed. For a bug fix: the test that failed before the fix. For a feature: each acceptance criterion by ID, with its evidence. -->
 
--
-
-## Design
-
-<!-- UI in scope = the renderer's screens, panels, dialogs and the preview, the words users read in them, the design system in docs/design-system/, or anything under docs/designs/. -->
-- [ ] Not UI in scope
-- [ ] UI changed: follows every card it touches; each departure has a `/* deviates: docs/design-system/<card>.html – why */` marker and a row in the card's Exceptions; a part no card covers has a new `proposed` card in this PR; no card was promoted to `decided`, changed in what it requires, or superseded (those are the owner's).
+- [ ] `npm run check` passes on the final code.
+- Review: reviewed commit `<id>`; bugs and smells found; what was fixed (commits) and what was not. Write "docs only" if none was needed.
 
 ## Risk
 
-<!-- CODE_REVIEW.md § Trust boundaries has the list. A change to one gets a security review. Say which one, or "ordinary". -->
+<!-- Docs, normal or risky (SDLC.md § Risk levels). Name the trust boundary if the change touches one (CODE_REVIEW.md § Trust boundaries). -->
 
-- [ ] This change touches a trust boundary: <which>
+## Only when it applies
 
-## Checklist
+<!-- Delete the lines you do not need. -->
 
-- [ ] Work is on a `feature/...` branch cut from the right integration branch, and this PR targets that same branch, not `main` — `develop` for general work, `graph` for graph-engine work.
-- [ ] Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`).
-- [ ] `npm run lint:check`, `npm run lint:css`, `npm run check:claims`, `npm run check:links` and `npm run typecheck` pass.
-- [ ] `npm run design -- --check` passes (stale values: run `npm run design` and commit; a guard failure – JavaScript, a broken link, a `deviates:` marker its card does not list – needs a fix).
-- [ ] `npm run test:cov` passes – it runs every unit test once and checks the coverage floors the required `Unit tests` and `Coverage` checks enforce (added/updated tests where it makes sense).
-- [ ] `npx electron-vite build` succeeds.
-- [ ] `npm run check:headers` and `reuse lint` pass (SPDX headers / REUSE compliance).
-- [ ] No secrets introduced — `Secret scan` is a required check and gitleaks scans every ref in the repo, not just this branch.
-- [ ] Ran `npm run test:e2e` locally if this touches Electron-specific paths (CI runs e2e only on Linux, in the `E2E (Linux, xvfb)` job, required on `develop`).
-- [ ] Documentation updated if behavior or APIs changed.
+- **Tests removed or weakened:** which assertion, and why.
+- **Design:** the cards this follows, and each departure from one.
+- **Smells left:** file, line and why it is not fixed here.
+- **Rollback:** the steps, when one `git revert` is not enough.
 
-> By opening this PR you agree to the project [Contributor License Agreement](../CLA.md); your Git author identity is your signature of record. (Automatic signature recording via a CLA-assistant bot may be added in the future.)
+> This pull request targets `develop`, or `graph` for graph-engine work, never `main`.
+> By opening it you agree to the [Contributor License Agreement](../CLA.md); your Git author identity is your signature of record.

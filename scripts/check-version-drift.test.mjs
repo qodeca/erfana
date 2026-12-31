@@ -8,11 +8,6 @@ import { CLAIMS, checkClaims, main, readManifestVersions } from './check-version
 
 // One line per CLAIMS entry, worded as the real docs word it today.
 const DOCS = {
-  'CLAUDE.md': [
-    '- **Node Version**: 24+ (development), Electron 44 bundles Node.js 24.22.0',
-    '- **Current version**: v0.21.0 (see [docs/CHANGELOG.md](docs/CHANGELOG.md); bump this line at release)',
-  ].join('\n'),
-  'docs/claude-code/sdlc-details.md': '| Product | Erfana |\n| Stack | Electron 44, TypeScript strict, React and Zustand |\n',
   'CONTRIBUTING.md': '- **Node.js 24+** (Electron 44 bundles Node.js 24.22.0; the build toolchain needs 24+).\n',
   'docs/getting-started.md': '- **Node.js**: 24+ — pinned in `.nvmrc` (Electron 44.9.0 bundles Node.js 24.22.0)\n',
   'docs/security.md': [
@@ -25,6 +20,10 @@ const DOCS = {
   'docs/ui-style-guide.md': 'Erfana ships on Chromium 152 via Electron 44.x and unprefixed `user-select` works.\n',
   'docs/terminal/flickering-prevention.md': '> Written against Electron 39. The app now runs Electron 44 (Chromium 152).\n',
 }
+
+// No document states the app version today; the comparison must still work for the day one does.
+const BANNER = [{ file: 'banner.md', source: 'app', pattern: /^- \*\*Current version\*\*: v(\d+\.\d+\.\d+(?:-beta\.\d+)?)\b/m }]
+const banner = (version) => put('banner.md', `# Erfana\n- **Current version**: v${version} (see docs/CHANGELOG.md)\n`)
 
 const quiet = { log: () => {}, error: () => {} }
 
@@ -111,8 +110,8 @@ describe('CLAIMS', () => {
     manifests()
     const results = checkClaims(CLAIMS, readManifestVersions(dir), (rel) => DOCS[rel] ?? null)
     expect(results.filter((r) => !r.ok)).toEqual([])
-    const banner = results.find((r) => r.claim.source === 'app')
-    expect(banner).toMatchObject({ found: '0.21.0', line: 2 })
+    const range = results.find((r) => r.claim.source === 'range')
+    expect(range).toMatchObject({ found: '^44.9.0', line: 5 })
   })
 })
 
@@ -126,25 +125,26 @@ describe('check-version-drift main', () => {
 
   it('fails on a stale app version and names the file and line', () => {
     manifests({ version: '0.22.0' })
+    banner('0.21.0')
     const { lines, log } = capture()
-    expect(main(dir, CLAIMS, log)).toBe(1)
+    expect(main(dir, BANNER, log)).toBe(1)
     const out = lines.join('\n')
     expect(out).toContain('Version drift in 1 of')
-    expect(out).toContain('CLAUDE.md:2 says 0.21.0; expected 0.22.0 (app)')
+    expect(out).toContain('banner.md:2 says 0.21.0; expected 0.22.0 (app)')
   })
 
   it('reads the whole beta version from the banner', () => {
     manifests({ version: '0.30.0-beta.1' })
-    put('CLAUDE.md', DOCS['CLAUDE.md'].replace('v0.21.0', 'v0.30.0-beta.1'))
-    expect(main(dir, CLAIMS, quiet)).toBe(0)
+    banner('0.30.0-beta.1')
+    expect(main(dir, BANNER, quiet)).toBe(0)
   })
 
   it('fails when the banner names the final version of a beta', () => {
     manifests({ version: '0.30.0-beta.1' })
-    put('CLAUDE.md', DOCS['CLAUDE.md'].replace('v0.21.0', 'v0.30.0'))
+    banner('0.30.0')
     const { lines, log } = capture()
-    expect(main(dir, CLAIMS, log)).toBe(1)
-    expect(lines.join('\n')).toContain('CLAUDE.md:2 says 0.30.0; expected 0.30.0-beta.1 (app)')
+    expect(main(dir, BANNER, log)).toBe(1)
+    expect(lines.join('\n')).toContain('banner.md:2 says 0.30.0; expected 0.30.0-beta.1 (app)')
   })
 
   it('fails every Electron claim after an Electron upgrade the docs missed', () => {
@@ -152,8 +152,8 @@ describe('check-version-drift main', () => {
     const { lines, log } = capture()
     expect(main(dir, CLAIMS, log)).toBe(1)
     const out = lines.join('\n')
-    expect(out).toContain(`Version drift in ${CLAIMS.length - 1} of ${CLAIMS.length}`)
-    expect(out).toContain('docs/claude-code/sdlc-details.md:2 says 44; expected 45 (electron)')
+    expect(out).toContain(`Version drift in ${CLAIMS.length} of ${CLAIMS.length}`)
+    expect(out).toContain('CONTRIBUTING.md:1 says 44; expected 45 (electron)')
     expect(out).toContain('docs/security.md:5 says ^44.9.0; expected ^45.0.0 (range)')
     expect(out).toContain('docs/getting-started.md:1 says 44.9.0; expected 45.0.1 (locked)')
   })
@@ -171,27 +171,27 @@ describe('check-version-drift main', () => {
 
   it('fails when a claimed phrase was reworded away', () => {
     manifests()
-    put('docs/claude-code/sdlc-details.md', '| Stack | TypeScript strict, React |\n')
+    put('CONTRIBUTING.md', '- **Node.js 24+**\n')
     const { lines, log } = capture()
     expect(main(dir, CLAIMS, log)).toBe(1)
-    expect(lines.join('\n')).toMatch(/sdlc-details\.md: phrase matched 0 times/)
+    expect(lines.join('\n')).toMatch(/CONTRIBUTING\.md: phrase matched 0 times/)
   })
 
   it('fails when a claimed phrase matches more than once, even if the first copy is right', () => {
     manifests()
     put(
-      'CLAUDE.md',
+      'banner.md',
       [
         '- **Current version**: v0.21.0 (see docs/CHANGELOG.md)',
-        '- **Node Version**: 24+ (development), Electron 44 bundles Node.js 24.22.0',
+        'Another line.',
         '- **Current version**: v0.20.1 (a stale second copy)',
       ].join('\n'),
     )
     const { lines, log } = capture()
-    expect(main(dir, CLAIMS, log)).toBe(1)
+    expect(main(dir, BANNER, log)).toBe(1)
     const out = lines.join('\n')
     expect(out).toContain('Version drift in 1 of')
-    expect(out).toMatch(/CLAUDE\.md:1: phrase matched 2 times/)
+    expect(out).toMatch(/banner\.md:1: phrase matched 2 times/)
   })
 
   it('fails when a claimed file is missing', () => {

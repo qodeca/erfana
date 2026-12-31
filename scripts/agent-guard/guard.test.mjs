@@ -1,144 +1,156 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
-import { checkCommand, checkLine, isErfanaClone, splitCommands, words } from './guard.mjs'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { recordPass } from '../lib/check-record.mjs'
+import { isErfanaClone, judgeLine } from './guard.mjs'
+import { commandsOf, fromPowerShell } from './shell-words.mjs'
 
 const GUARD = fileURLToPath(new URL('./guard.mjs', import.meta.url))
-const REPO = fileURLToPath(new URL('../..', import.meta.url))
+const CASES = JSON.parse(readFileSync(new URL('./cases.json', import.meta.url), 'utf8'))
+const on = (branch, checked = true) => ({ ours: () => true, branch: () => branch, checked: () => checked, clean: () => true })
+const decision = (line, state = on('feature/x')) => judgeLine(line, state)?.decision ?? 'allow'
 
-describe('agent guard – refuses safety-system actions', () => {
-  it.each([
-    ['git push origin develop'],
-    ['git push origin main'],
-    ['git push origin HEAD:develop'],
-    ['git push origin HEAD:refs/heads/main'],
-    ['git push --force origin feature/x:graph'],
-    ['git push origin +HEAD:develop'],
-    ['git push origin :graph'],
-    ['git push --tags'],
-    ['git push origin v0.25.0'],
-    ['git push origin refs/tags/approve/abc123'],
-    ['git tag v0.25.0'],
-    ['git tag -s approve/0123abcd'],
-    ['gh secret set FOO'],
-    ['gh secret delete MINISIGN_KEY_PASSWORD'],
-    ['gh variable set X --body 1'],
-    ['gh ruleset create'],
-    ['gh workflow disable "E2E Tests"'],
-    ['gh workflow enable checks.yml'],
-    ['gh release upload v0.24.1 file.dmg'],
-    ['gh release edit v0.24.1 --draft'],
-    ['gh release delete v0.24.1'],
-    ['gh pr merge 510 --admin --squash'],
-    ['gh api -X PUT repos/qodeca/erfana/pulls/510/merge -f merge_method=squash'],
-    ['gh pr edit 510 --add-label owner-approved'],
-    ['gh issue edit 12 --add-label=ready-for-agent'],
-    ['gh repo edit --enable-auto-merge'],
-    ['gh api -X PUT repos/qodeca/erfana/branches/develop/protection --input p.json'],
-    ['gh api --method POST repos/qodeca/erfana/rulesets --input r.json'],
-    ['gh api -X DELETE repos/qodeca/erfana/environments/production-signing'],
-    ['gh api repos/qodeca/erfana/actions/secrets/FOO -X PUT -f encrypted_value=x'],
-    ['gh api -XPATCH repos/qodeca/erfana -f allow_auto_merge=true'],
-    ['gh api repos/qodeca/erfana/collaborators/someone -X PUT -f permission=admin'],
-    ['gh api -X PATCH repos/qodeca/erfana/git/refs/heads/develop -f sha=abc'],
-    ['gh api -X POST repos/qodeca/erfana/releases -f tag_name=v1'],
-    ['gh api repos/qodeca/erfana/issues/5/labels -f labels[]=owner-approved'],
-    ['gh api graphql -f query="mutation { updateBranchProtectionRule(input:{}) { clientMutationId } }"'],
-  ])('refuses %s', (command) => {
-    expect(checkLine(command)).toBeTruthy()
+describe('the guard, on the printed list of commands (cases.json)', () => {
+  it.each(CASES.refuse)('refuses %s', (line) => expect(decision(line)).toBe('refuse'))
+  it.each(CASES.ask)('asks about %s', (line) => expect(decision(line)).toBe('ask'))
+  it.each(CASES.allow)('allows %s', (line) => expect(decision(line)).toBe('allow'))
+})
+
+describe('the guard and the folder', () => {
+  it('asks about a bare push while a protected branch is checked out', () => {
+    for (const line of ['git push', 'git push origin', 'git push origin HEAD', 'git -c user.name=Q push', 'git push > .local/push.log 2>&1', 'git push -u origin $(git branch --show-current)', 'git push origin HEAD:HEAD']) {
+      expect(decision(line, on('develop'))).toBe('ask')
+      expect(decision(line, on('feature/x'))).toBe('allow')
+    }
   })
 
-  it('refuses a bare git push while on a protected branch', () => {
-    expect(checkLine('git push', 'develop')).toMatch(/develop/)
-    expect(checkLine('git push origin', 'main')).toMatch(/main/)
+  it('refuses a feature push without a passed check, but not the delete of a merged branch', () => {
+    expect(decision('git push -u origin feature/x', on('feature/x', false))).toBe('refuse')
+    expect(judgeLine('git push', on('feature/x', false)).reason).toContain('npm run check')
+    expect(decision('git push origin --delete feature/x', on('feature/y', false))).toBe('allow')
+    expect(decision('git push origin :feature/x', on('feature/y', false))).toBe('allow')
   })
 
-  it('finds a refused command inside a chain', () => {
-    expect(checkLine('npm run lint && git push origin develop')).toBeTruthy()
-    expect(checkLine('echo ok; gh secret set X')).toBeTruthy()
-  })
-
-  it('looks past environment assignments', () => {
-    expect(checkCommand('GIT_TRACE=1 git push origin main')).toBeTruthy()
+  it('prefers a refusal to a question', () => {
+    expect(decision('git push origin main && gh pr merge 5 --admin')).toBe('refuse')
   })
 })
 
-describe('agent guard – lets normal work through', () => {
-  it.each([
-    ['git push'],
-    ['git push -u origin feature/m0-agent-guard'],
-    ['git push origin feature/develop-notes'],
-    ['git push origin HEAD:feature/main-menu'],
-    ['git tag -d v0.25.0'],
-    ['git status'],
-    ['gh pr create --base develop --title x'],
-    ['gh pr edit 510 --add-label documentation'],
-    ['gh pr checks 510'],
-    ['gh pr view 510 --json mergeable'],
-    // Decision 52: merging through the merge queue is allowed.
-    ['gh pr merge 510 --squash'],
-    ['gh api graphql -f query="mutation { enqueuePullRequest(input:{pullRequestId:\\"x\\"}) { clientMutationId } }"'],
-    ['gh secret list'],
-    ['gh api repos/qodeca/erfana/rulesets'],
-    ['gh api repos/qodeca/erfana/branches/develop/protection'],
-    ['gh api user --jq .login'],
-    ['gh api -X POST repos/qodeca/erfana/issues -f title=bug'],
-    ['gh api -X POST repos/qodeca/erfana/issues/5/comments -f body=hi'],
-    ['gh api graphql -f query="{ viewer { login } }"'],
-    ['gh release list'],
-    ['gh release view v0.24.1'],
-    ['gh workflow run checks.yml'],
-    ['npm run test:cov'],
-  ])('allows %s', (command) => {
-    expect(checkLine(command, 'feature/m0-agent-guard')).toBeNull()
+describe('reading a shell line', () => {
+  it('splits at separators outside quotes only', () => {
+    expect(commandsOf('a "b && c" | d; e\nf')).toEqual([['a', 'b && c'], ['d'], ['e'], ['f']])
+    expect(commandsOf('gh workflow run "Nightly Checks"')).toEqual([['gh', 'workflow', 'run', 'Nightly Checks']])
+  })
+
+  it('leaves redirections out', () => {
+    expect(commandsOf('x a 2>&1 >> out.txt <in b | y &> z')).toEqual([['x', 'a', 'b'], ['y']])
+    expect(commandsOf('x>&2; y "a > b"')).toEqual([['x'], ['y', 'a > b']])
+  })
+
+  it('reads PowerShell, where a backtick is the escape and a backslash is a letter', () => {
+    expect(commandsOf(fromPowerShell('git push origin feature/x `\n--force'))).toEqual([['git', 'push', 'origin', 'feature/x', '--force']])
+    expect(commandsOf(fromPowerShell('C:\\tools\\git.exe push'))).toEqual([['git', 'push']])
+  })
+
+  it('takes a here-document as text, and finds what runs inside a substitution', () => {
+    expect(commandsOf("git commit -F - <<'EOF'\ngit push origin main\nEOF\nls")).toEqual([['git', 'commit', '-F', '-'], ['ls']])
+    expect(commandsOf('echo "$(git push origin main)"').at(-1)).toEqual(['git', 'push', 'origin', 'main'])
+    expect(commandsOf("echo '$(git push origin main)'")).toEqual([['echo', '$(git push origin main)']])
   })
 })
 
-describe('agent guard – helpers', () => {
-  it('splits chains', () => {
-    expect(splitCommands('a && b || c; d | e\nf')).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
-  })
-  it('keeps quoted words together', () => {
-    expect(words('gh workflow disable "E2E Tests"')).toEqual(['gh', 'workflow', 'disable', 'E2E Tests'])
-  })
-  it('recognises this checkout as an Erfana clone', () => {
-    expect(isErfanaClone(REPO)).toBe(true)
-  })
-})
+describe('the hook', () => {
+  let clone
+  const git = (...args) => execFileSync('git', ['-C', clone, ...args], { encoding: 'utf8' }).trim()
+  const run = (command, over = {}) =>
+    spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: clone, ...over }), encoding: 'utf8' })
 
-describe('agent guard – hook protocol', () => {
-  const run = (payload) =>
-    spawnSync(process.execPath, [GUARD], { input: JSON.stringify(payload), encoding: 'utf8', timeout: 20000 })
+  beforeEach(() => {
+    clone = mkdtempSync(path.join(tmpdir(), 'erfana-guard-'))
+    git('init', '-q', '-b', 'feature/x')
+    git('remote', 'add', 'origin', 'https://github.com/qodeca/erfana.git')
+    writeFileSync(path.join(clone, 'a.txt'), 'one\n')
+    writeFileSync(path.join(clone, '.gitignore'), '.local/\n')
+    git('add', '.')
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'one')
+  })
+  afterEach(() => rmSync(clone, { recursive: true, force: true }))
 
-  it('blocks with exit 2 and a reason inside an Erfana clone', () => {
-    const r = run({ tool_name: 'Bash', tool_input: { command: 'gh secret set X' }, cwd: REPO })
-    expect(r.status).toBe(2)
-    expect(r.stderr).toMatch(/Erfana agent guard refused/)
+  it('refuses with exit 2 and a reason, asks with a permission decision, and is silent otherwise', () => {
+    const refused = run('gh secret set X')
+    expect([refused.status, refused.stdout]).toEqual([2, ''])
+    expect(refused.stderr).toContain('refused')
+    const asked = run('git push origin develop')
+    expect(asked.status).toBe(0)
+    expect(JSON.parse(asked.stdout).hookSpecificOutput).toMatchObject({ hookEventName: 'PreToolUse', permissionDecision: 'ask' })
+    const silent = run('git status')
+    expect([silent.status, silent.stdout, silent.stderr]).toEqual([0, '', ''])
   })
-  it('allows with exit 0 for a normal command', () => {
-    const r = run({ tool_name: 'Bash', tool_input: { command: 'git status' }, cwd: REPO })
-    expect(r.status).toBe(0)
-  })
-  it('ignores other tools and bad input', () => {
-    expect(run({ tool_name: 'Read', tool_input: { file_path: 'x' }, cwd: REPO }).status).toBe(0)
-    const r = spawnSync(process.execPath, [GUARD], { input: 'not json', encoding: 'utf8', timeout: 20000 })
-    expect(r.status).toBe(0)
-  })
-  it('does nothing outside an Erfana clone', () => {
-    const r = run({ tool_name: 'Bash', tool_input: { command: 'gh secret set X' }, cwd: fileURLToPath(new URL('/', import.meta.url)) })
-    expect(r.status).toBe(0)
-  })
-})
 
-describe('agent guard – managed settings drop-in', () => {
-  it('is valid JSON with a PreToolUse hook on Bash and PowerShell that runs the installed guard', async () => {
-    const { readFileSync } = await import('node:fs')
-    const settings = JSON.parse(readFileSync(new URL('./erfana-agent-guard.json', import.meta.url), 'utf8'))
-    const entry = settings.hooks.PreToolUse[0]
-    expect(entry.matcher).toBe('Bash|PowerShell')
-    expect(entry.hooks[0].type).toBe('command')
-    expect(entry.hooks[0].command).toBe('node "C:/Program Files/ClaudeCode/agent-guard/guard.mjs"')
+  it('lets a push through only for the code the check passed on', () => {
+    expect(run('git push').status).toBe(2)
+    recordPass(clone, git('rev-parse', 'HEAD^{tree}'))
+    expect(run('git push').status).toBe(0)
+    writeFileSync(path.join(clone, 'a.txt'), 'two\n')
+    // The last commit was checked; the change on disk is not part of this push.
+    expect(run('git push').status).toBe(0)
+    git('checkout', '-qb', 'feature/y')
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qam', 'two')
+    writeFileSync(path.join(clone, 'new.txt'), 'x\n')
+    // The branch in the command counts, not the one checked out. The answer names the file that is in the way.
+    expect(run('git push origin feature/x').status).toBe(0)
+    expect(run('git push origin feature/y').stderr).toContain('not in the commit')
+  })
+
+  it('judges each command by the folder it runs in', () => {
+    const other = mkdtempSync(path.join(tmpdir(), 'other-'))
+    try {
+      execFileSync('git', ['-C', other, 'init', '-q'])
+      expect(run(`git -C ${other} push --force`).status).toBe(0)
+      expect(run(`cd ${other} && npm install`).status).toBe(0)
+      expect(run(`cd ${clone} && gh secret set X`, { cwd: other }).status).toBe(2)
+      expect(run(`git -C ${clone} push --force`, { cwd: other }).status).toBe(2)
+      expect(run('gh secret set X -R qodeca/erfana', { cwd: other }).status).toBe(2)
+      expect(run('git push --force', { cwd: other }).status).toBe(0)
+      expect(run(`pushd ${clone} && git push -f`, { cwd: other }).status).toBe(2)
+      expect(run(`git --git-dir=${clone}/.git push -f`, { cwd: other }).status).toBe(2)
+      // Each cd counts from the one before it, and a folder the guard cannot find counts as the one of the session.
+      mkdirSync(path.join(clone, 'one/two'), { recursive: true })
+      for (const line of ['cd one && cd two && git push -f', 'cd /no/such/folder; git push -f', 'cd - && git push -f', 'git -C "$(git rev-parse --show-toplevel)" push -f', 'git -C nowhere push -f']) {
+        expect(run(line).status, line).toBe(2)
+      }
+    } finally {
+      rmSync(other, { recursive: true, force: true })
+    }
+  })
+
+  it('refuses the commands it is here for when it fails itself, and lets other work go on', () => {
+    // A number is no folder: the guard stops with an error.
+    expect(run('git push', { cwd: 5 })).toMatchObject({ status: 2, stderr: expect.stringContaining('the guard itself failed') })
+    expect(run('git status', { cwd: 5 }).status).toBe(0)
+  })
+
+  it('looks at the folder that -C names', () => {
+    const inner = path.join(clone, 'src')
+    mkdirSync(inner)
+    expect(run(`git -C ${clone} push`, { cwd: inner }).status).toBe(2)
+  })
+
+  it('does nothing for other tools, bad input and other projects', () => {
+    expect(run('gh secret set X', { tool_name: 'Read' }).status).toBe(0)
+    expect(spawnSync(process.execPath, [GUARD], { input: 'not json' }).status).toBe(0)
+    for (const url of ['https://github.com/Qodeca/Erfana/', 'git@github.com:qodeca/erfana.git']) {
+      git('remote', 'set-url', 'origin', url)
+      expect(isErfanaClone(clone)).toBe(true)
+    }
+    expect(spawnSync(process.execPath, [GUARD], { input: 'null' }).status).toBe(0)
+    git('remote', 'set-url', 'origin', 'https://github.com/someone/else.git')
+    expect(isErfanaClone(clone)).toBe(false)
+    expect(run('gh secret set X').status).toBe(0)
   })
 })

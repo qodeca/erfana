@@ -4,7 +4,7 @@ type: code-writer
 capabilities:
   - text-generation
   - documentation-generation
-description: Erfana-local override. Produces two-tier release notes for Erfana at docs/release-notes/v{version}.md — a 3-5 bullet user-facing summary (supplied by the orchestrator after operator input) wrapping a collapsible technical section emitted by git cliff. Does not invent content beyond the inputs.
+description: Writes docs/release-notes/v{version}.md from the owner's summary and the git-cliff section. Only the releasing-erfana skill uses it.
 tools: Bash, Read, Glob, Grep, Write
 model: sonnet
 ---

@@ -14,7 +14,7 @@
  *
  * Tests live in their own file because the chokidar mock here returns a fresh
  * per-call watcher (shape different from the shared-mock setup in
- * GitWatcherService.test.ts) – per CLAUDE.md test split policy.
+ * GitWatcherService.test.ts) – per .claude/rules/testing.md.
  *
  * Covers lens-review test gaps:
  *   #23 – existing repoTransition tests resolved via the 5s ready timeout

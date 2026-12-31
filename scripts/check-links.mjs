@@ -55,7 +55,10 @@ export const SCOPE_FILES = [
   'docs/settings.md',
   // Pages that link into the guide or name its pages.
   'docs/README.md',
+  'AGENTS.md',
   'CLAUDE.md',
+  'CODE_REVIEW.md',
+  'SDLC.md',
   'BACKWARD_COMPATIBILITY.md',
   'docs/features/README.md'
 ]
@@ -64,7 +67,7 @@ const DESIGN_DIR = 'docs/designs/user-guide/'
 
 /**
  * Phrases that claim Erfana itself is, or contains, an AI. Erfana hosts CLI
- * agents in its terminal; it has no built-in AI (CLAUDE.md, AC7). A phrase is
+ * agents in its terminal; it has no built-in AI (AC7). A phrase is
  * allowed when negated (see isNegated). Lower case, split into words the same
  * way the scanner splits prose.
  */
