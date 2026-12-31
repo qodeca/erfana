@@ -119,8 +119,7 @@ export default defineConfig({
       workers: 1,
     },
     {
-      // The built-in browser's hostile-page suite: what the `Browser isolation`
-      // CI job runs (browser-isolation.yml). A subset of the `electron` project,
+      // The built-in browser's hostile-page suite, to run alone. A subset of the `electron` project,
       // so a bare `playwright test` runs these twice – every script names its
       // project. The `@hostile-page` tag picks the suite, never a title, so a
       // reworded title cannot drop a test: it sits on every describe of the first

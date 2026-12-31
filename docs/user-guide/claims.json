@@ -5690,10 +5690,9 @@
       "audience": "developer",
       "doc": "docs/adrs/0001-self-host-whisper-binaries.md",
       "quote": "Monthly credential-health canary (`.github/workflows/whisper-binaries-canary.yml`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:22",
-      "match": "cron: '0 9 1 * *'"
+      "note": "The ADR keeps the sentence as a record, with a note that the workflow was removed on 31 December 2026"
     },
     {
       "id": "docs-adrs-0001-self-host-whisper-binaries/08",
@@ -10680,7 +10679,7 @@
       "id": "docs-README/04",
       "audience": "developer",
       "doc": "docs/README.md",
-      "quote": "with the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
+      "quote": "the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/e2e-linux.yml:309",
@@ -10691,10 +10690,9 @@
       "audience": "developer",
       "doc": "docs/README.md",
       "quote": "the macOS `e2e.yml` **disabled** since 2026-04-25",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-README/06",
@@ -11369,11 +11367,11 @@
       "id": "docs-ci/08",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "uploads `.local/e2e-linux/` (7 days)",
+      "quote": "uploads its `.local/e2e-linux/` as `e2e-linux-report-shard-N`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:246",
-      "match": "path: .local/e2e-linux/"
+      "source": ".github/workflows/e2e-linux.yml:235",
+      "match": "            .local/e2e-linux/"
     },
     {
       "id": "docs-ci/09",
@@ -11390,21 +11388,18 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "monthly schedule (`0 9 1 * *`), plus `workflow_dispatch`",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:22",
-      "match": "- cron: '0 9 1 * *'",
-      "note": "workflow_dispatch trigger was missing"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/11",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "`workflow_dispatch` only (inputs `ref`, `skip_rebuild`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:30",
-      "match": "skip_rebuild:"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/12",
@@ -11742,61 +11737,54 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "sparse – only [`scripts/native-smoke.cjs`]",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:57",
-      "match": "sparse-checkout: scripts/native-smoke.cjs"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/46",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "checks its size and SHA-256 before it unpacks anything",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:93",
-      "match": "run: node scripts/install-engine.mjs",
-      "note": "The step installs Erfana's own engine since 2026-12-24"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/47",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "**`patch-package --error-on-fail`** – the postinstall's first half",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:99",
-      "match": "run: npx --no-install patch-package --error-on-fail"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/48",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "no cache read or write (`package-manager-cache: false`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:75",
-      "match": "package-manager-cache: false"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/49",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "`build/Release/.forge-meta`, written by `@electron/rebuild`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "scripts/native-smoke.cjs:57",
-      "match": "const metaPath = path.join(releaseDir, '.forge-meta')"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/50",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "(30-day retention when the ref is `develop` or `main`, 14 days otherwise)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:103",
-      "match": "&& 30 || 14 }}"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/51",
@@ -12711,11 +12699,11 @@
       "id": "docs-build-release/17",
       "audience": "developer",
       "doc": "docs/build/release.md",
-      "quote": "For `e2e.yml` the check run is named after the job id — `e2e`",
+      "quote": "For `checks.yml` the check runs have the names of its jobs",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:60",
-      "match": "  e2e:"
+      "source": ".github/workflows/checks.yml:79",
+      "match": "    name: Typecheck"
     },
     {
       "id": "docs-build-release/18",
@@ -12895,31 +12883,27 @@
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
       "quote": "(`cron: '0 9 1 * *'`). Three jobs:",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:22",
-      "match": "- cron: '0 9 1 * *'",
-      "note": "said two jobs but lists three"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-build-whisper-binaries/10",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
       "quote": "it looks for `signtool.exe` in the newest Windows 10 SDK `bin` folder",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:70",
-      "match": "signtool is not on PATH on GitHub runners"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-build-whisper-binaries/11",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
       "quote": "creates (or comments on) a GitHub issue",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:122",
-      "match": "--label canary"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-build-whisper-binaries/12",
@@ -13689,10 +13673,9 @@
       "audience": "developer",
       "doc": "docs/testing/README.md",
       "quote": "**The macOS E2E workflow is currently disabled on CI** (2026-04-25",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "testing-README/18",
@@ -13751,7 +13734,7 @@
       "quote": "Without it the project is `grepInvert`-ed to nothing",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:153",
+      "source": "playwright.config.ts:152",
       "match": "grepInvert: process.env.ERFANA_E2E_TRANSCRIPTION === '1' ? undefined : /./,"
     },
     {
@@ -13852,7 +13835,7 @@
       "quote": "- `maxDiffPixelRatio: 0.01`, `retries: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:188",
+      "source": "playwright.config.ts:187",
       "match": "maxDiffPixelRatio: 0.01,"
     },
     {
@@ -13912,21 +13895,18 @@
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
       "quote": "runs on `push` to `develop` and `main` and on all PRs",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:53",
-      "match": "branches: [develop, main]",
-      "note": "Said push to develop only; the trigger lists develop and main."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "testing-e2e-debugging/04",
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
       "quote": "30-day retention on `develop` or `main`, 14-day on PRs",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:103",
-      "match": "&& 30 || 14 }}"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "testing-e2e-debugging/05",
@@ -13953,10 +13933,9 @@
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
       "quote": "Timeout budget: 30 min for the full job (set in `e2e.yml`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:62",
-      "match": "timeout-minutes: 30"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "testing-e2e-debugging/08",
@@ -14763,7 +14742,7 @@
       "quote": "`playwright.config.ts` in the project root configures eight Playwright projects:",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:181",
+      "source": "playwright.config.ts:180",
       "match": "name: 'visual',",
       "note": "Told the reader to create playwright.config.ts, which already exists."
     },
@@ -14804,7 +14783,7 @@
       "quote": "`snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:185",
+      "source": "playwright.config.ts:184",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}',"
     },
     {
@@ -14814,7 +14793,7 @@
       "quote": "`animations: 'disabled'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:189",
+      "source": "playwright.config.ts:188",
       "match": "animations: 'disabled',"
     },
     {
@@ -14916,7 +14895,7 @@
       "quote": "| `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:165",
+      "source": "playwright.config.ts:164",
       "match": "grepInvert: process.env.ERFANA_E2E_BENCH === '1' ? undefined : /./,",
       "note": "Variable missing from the table."
     },
@@ -15018,7 +14997,7 @@
       "quote": "| `transcription` | `**/audio-transcription*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:152",
+      "source": "playwright.config.ts:151",
       "match": "testMatch: '**/audio-transcription*.e2e.ts',"
     },
     {
@@ -15117,10 +15096,9 @@
       "audience": "developer",
       "doc": "docs/claude-code/github-issues-protocol.md",
       "quote": "| `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:122",
-      "match": "--label canary"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-terminal-README/01",
@@ -21212,10 +21190,9 @@
       "audience": "developer",
       "doc": "docs/known-issues.md",
       "quote": "Re-enable with `gh workflow enable \"E2E Tests\"`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:1",
-      "match": "name: E2E Tests"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-known-issues/40",
@@ -21422,7 +21399,7 @@
       "id": "docs-technical-debt/01",
       "audience": "developer",
       "doc": "docs/technical-debt.md",
-      "quote": "Neither the functional `electron` suite nor the 6 visual screenshot tests (`e2e/visual-regression.e2e.ts`) run on CI",
+      "quote": "The 6 visual screenshot tests (`e2e/visual-regression.e2e.ts`)",
       "status": "fixed",
       "evidence": "source",
       "source": "e2e/visual-regression.e2e.ts:257",
@@ -22460,11 +22437,11 @@
       "id": "docs-windows-README/02",
       "audience": "developer",
       "doc": "docs/windows/README.md",
-      "quote": "a manual, advisory `windows-native-smoke.yml` workflow proves `scripts/install-app-deps.mjs` rebuilds node-pty",
+      "quote": "one part of the nightly `windows-checks` job compiles the patched node-pty and runs the terminal tests on it",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:116",
-      "match": "run: node scripts/install-app-deps.mjs"
+      "source": ".github/workflows/e2e-nightly.yml:97",
+      "match": "Compiling the patched node-pty takes about 2.5 minutes, so only the `terminal` part does it"
     },
     {
       "id": "docs-windows-README/03",
@@ -24006,60 +23983,55 @@
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "The monthly canary (`.github/workflows/whisper-binaries-canary.yml`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:22",
-      "match": "cron: '0 9 1 * *'"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/13",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "### Healthy `macos-notarization-canary` output looks like",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:29",
-      "match": "macos-notarization-canary:"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/14",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "notarytool history probe succeeded.",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:55",
-      "match": "notarytool history probe succeeded."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/15",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
-      "quote": "update `APPLE_APP_SPECIFIC_PASSWORD` secret in `production-signing` environment",
+      "quote": "update the `APPLE_APP_SPECIFIC_PASSWORD` secret in the `production-signing` environment",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:39",
-      "match": "APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}"
+      "source": ".github/workflows/whisper-binaries.yml:270",
+      "match": "APPLE_APP_SPECIFIC_PASSWORD: ${{"
     },
     {
       "id": "docs-windows-whisper-support-runbook/16",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "**`signtool.exe not found`** → Windows runner image regressed",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:75",
-      "match": "signtool.exe not found under"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/17",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "titled `[canary] whisper-binaries credential health failure <date>`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:96",
-      "match": "[canary] whisper-binaries credential health failure"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/18",
@@ -24597,8 +24569,8 @@
       "quote": "a C++ build toolchain for the `node-pty` rebuild",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:6",
-      "match": "driving node-gyp over node-pty",
+      "source": "scripts/doctor.mjs:117",
+      "match": "Visual Studio C++ build tools not found",
       "note": "node-gyp compiles node-pty native sources, so a C++ toolchain is needed (inferred from node-gyp)."
     },
     {
@@ -48396,11 +48368,9 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "| E2E Tests | `.github/workflows/e2e.yml` | **disabled** (2026-04-25)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "app",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): gh workflow list --all shows E2E Tests disabled_manually",
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
     {
@@ -48542,22 +48512,18 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "**Disabled 2026-04-25** via `gh workflow disable \"E2E Tests\"`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`.",
-      "note": "the workflow file records the dated disable; live state re-read with gh workflow list --all on 2026-10-29: E2E Tests disabled_manually"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/t17",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "This macOS job was never a required check",
-      "status": "verified",
+      "status": "removed",
       "evidence": "app",
-      "source": ".github/workflows/e2e.yml:60",
-      "match": "  e2e:",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): no e2e context among the required checks of main or develop"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/t18",
@@ -48761,11 +48727,9 @@
       "audience": "developer",
       "doc": "docs/build/release.md",
       "quote": "The macOS workflow is currently `disabled_manually`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`",
-      "note": "Proven by the workflow file header recording the manual disable (gh workflow disable sets disabled_manually); live state was also read with gh on 2026-10-29"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-build-release/t19",
@@ -48824,22 +48788,22 @@
       "id": "claude/t05",
       "audience": "developer",
       "doc": "CLAUDE.md",
-      "quote": "the macOS workflow is disabled",
+      "quote": "(there is no macOS workflow)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`",
+      "source": ".github/workflows/e2e-linux.yml:309",
+      "match": "    name: E2E (Linux, xvfb)",
       "note": "Proven by the e2e.yml header recording the manual disable"
     },
     {
       "id": "contributing/t01",
       "audience": "developer",
       "doc": "CONTRIBUTING.md",
-      "quote": "The macOS e2e workflow is disabled.",
+      "quote": "No e2e run on CI uses macOS.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`",
+      "source": ".github/workflows/e2e-linux.yml:309",
+      "match": "    name: E2E (Linux, xvfb)",
       "note": "Proven by the e2e.yml header recording the manual disable"
     },
     {
@@ -54863,7 +54827,7 @@
       "quote": "All six baselines are generated and committed",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:185",
+      "source": "playwright.config.ts:184",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'"
     },
     {
@@ -54881,10 +54845,9 @@
       "audience": "developer",
       "doc": "docs/windows/implementation-plan.md",
       "quote": "queued behind re-enabling the E2E workflow (`e2e.yml` is disabled)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-implementation-plan/s05",

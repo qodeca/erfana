@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { readFileSync } from 'node:fs'
-import yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
-import { parseContractYaml } from './protected-paths.mjs'
 import {
-  SETTINGS_FILE,
   checksBySource,
   createReader,
   diffSettings,
   flatten,
   loadExpected,
-  parseSettingsScalar,
   readLive,
   run,
   validateExpected,
@@ -131,29 +126,8 @@ const expected = loadExpected()
 const drift = (state) => diffSettings(expected, readLive(createReader(REPO, fakeGh(state)), expected))
 
 describe('expected-settings file', () => {
-  it('reads exactly as js-yaml reads it', () => {
-    const text = readFileSync(SETTINGS_FILE, 'utf8')
-    expect(parseContractYaml(text, { scalar: parseSettingsScalar })).toEqual(yaml.load(text))
-  })
-
   it('names the five rulesets by id', () => {
     expect(Object.values(expected.rulesets).map((r) => r.id).sort()).toEqual([17762300, 17762301, 29620190, 29620191, 29620201])
-  })
-})
-
-describe('parseSettingsScalar', () => {
-  it.each([
-    ['true', true],
-    ['false', false],
-    ['[]', []],
-    ['{}', {}],
-    ['none', 'none'],
-    ["'E2E (Linux, xvfb)'", 'E2E (Linux, xvfb)'],
-    ['3600', 3600],
-  ])('%s', (raw, want) => expect(parseSettingsScalar(raw, 1)).toEqual(want))
-
-  it.each(['yes', 'off', 'null', '[a]'])('rejects %s with the line number', (raw) => {
-    expect(() => parseSettingsScalar(raw, 9)).toThrow(/line 9/)
   })
 })
 

@@ -13,20 +13,19 @@
  *
  * Every call is a GET, or a GraphQL query (the merge queue); nothing is
  * written. Classic branch protection needs a login with admin rights on the
- * repository ("Administration: read" for an App token). The planned nightly
- * job waits for the erfana-gate App (docs/testing/m1-build-map.md, item 11);
- * until then it runs by hand:
+ * repository ("Administration: read" for an App token). It runs by
+ * hand:
  *
- *   node scripts/safety/settings-drift.mjs [--file <expected-settings.yml>]
+ *   node scripts/settings-drift.mjs [--file <expected-settings.yml>]
  *
  * Exit 0 = no drift; 1 = drift, listed; 2 = the check could not run.
  */
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { URL, fileURLToPath, pathToFileURL } from 'node:url'
-import { parseContractYaml, parseScalar } from './protected-paths.mjs'
+import yaml from 'js-yaml'
 
-export const SETTINGS_FILE = fileURLToPath(new URL('../../contract/expected-settings.yml', import.meta.url))
+export const SETTINGS_FILE = fileURLToPath(new URL('../contract/expected-settings.yml', import.meta.url))
 
 /** The sections compared; `version`, `repository` and `apps` only describe the file. */
 export const SECTIONS = ['rulesets', 'branch_protection', 'merge_queue', 'environments', 'actions', 'immutable_releases']
@@ -36,16 +35,6 @@ export const NONE = 'none'
 /** The source name for a required check that any app may post. */
 export const ANY_SOURCE = 'any'
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
-
-/** The contract's scalars plus `true`, `false`, `[]` and `{}`. */
-export function parseSettingsScalar(raw, n) {
-  const s = raw.trim()
-  if (s === 'true') return true
-  if (s === 'false') return false
-  if (s === '[]') return []
-  if (s === '{}') return {}
-  return parseScalar(s, n)
-}
 
 const isMapping = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
@@ -101,7 +90,7 @@ export function validateExpected(doc) {
 
 /** Read and validate an expected-settings file (default: the repo's own). */
 export function loadExpected(file = SETTINGS_FILE) {
-  return validateExpected(parseContractYaml(readFileSync(file, 'utf8'), { scalar: parseSettingsScalar }))
+  return validateExpected(yaml.load(readFileSync(file, 'utf8')))
 }
 
 // ---------------------------------------------------------------------------

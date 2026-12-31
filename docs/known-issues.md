@@ -300,7 +300,7 @@ Then relaunch Erfana and grant the permission again when prompted. A relaunch is
 
 **Root cause**: Not isolated. Electron main process launches, `BrowserWindow` exists, `firstWindow()` returns a Page, but the `domcontentloaded` event never propagates. Candidate causes: GPU/renderer init hang on virtualized runners, `app.evaluate(resize)` → `firstWindow()` timing race, `--force-device-scale-factor=1` interaction. The regular `electron` project succeeds on the same runner, so the issue is specific to the visual fixture setup.
 
-**Workaround**: The entire `e2e.yml` workflow is currently **disabled** (2026-04-25, commit `997ba65`); the full E2E suite — both `electron` and `visual` projects — runs locally only.
+**Workaround**: The macOS e2e workflow was removed on 31 December 2026 (it was disabled since 25 April 2026). On macOS the full E2E suite — both `electron` and `visual` projects — runs locally only.
 
 ```bash
 npm run test:e2e                          # electron, timing and perf; headless by default (Docker on Linux, Tart VM on macOS)
@@ -308,9 +308,7 @@ npm run test:e2e:visual                   # Visual regression suite
 npm run test:e2e:update-screenshots       # Update visual baselines
 ```
 
-Re-enable with `gh workflow enable "E2E Tests"` once the root cause is isolated.
-
-**Tracking**: See [docs/ci.md § E2E Tests (disabled)](./ci.md#e2e-tests-e2eyml-disabled) and [docs/technical-debt.md § E2E workflow disabled on CI](./technical-debt.md). Diagnostic next step is fixture instrumentation to capture `readyState` + GPU info.
+**Tracking**: See [docs/ci.md § Visual regression on CI](./ci.md#visual-regression-on-ci) and [docs/technical-debt.md, item 5](./technical-debt.md). Diagnostic next step is fixture instrumentation to capture `readyState` + GPU info.
 
 ---
 

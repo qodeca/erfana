@@ -1,5 +1,7 @@
 # E2E worker audit – Linux, 6 shards
 
+> **Note, 31 December 2026:** the raw-results tools that this page names were removed on 31 December 2026 (see [the plan](../claude-code/faster-sdlc-plan.md)).
+
 Operating model v4, M1 item 6 ([M1 build map](m1-build-map.md), finding F47): which e2e tests cannot share a machine with another test, and how many Playwright workers each of the 6 Linux shards should run. Owner decision 61 fixes the shard count at 6, so this audit answers "workers per shard", not "how many shards". Data checked on 15 Dec 2026.
 
 **Update, 25 Dec 2026:** the run now has 20 shards (decision 61, revised), still at 2 workers each, so the figures below describe the 6-shard run. One CI run with 6 shards at 3 workers (run 51749811743) passed all 1,086 tests that ran; the tests took 95 test-minutes instead of 81, and the shard step 373–511 s instead of a median of 498–608 s. The gain is smaller than the model says, because the tests slow each other down.
@@ -93,4 +95,4 @@ PLAYWRIGHT_JSON_OUTPUT_FILE=json/<run-id>/shard-N.json \
   npx playwright merge-reports --reporter=json blobs/<run-id>/e2e-linux-blob-shard-N
 ```
 
-Every test result in the JSON carries `startTime`, `duration` and `parallelIndex` (the worker lane), which is all the replay needs. From M1 item 5 on, the `proof-raw-e2e-linux` artifact holds exactly these JSON files ([raw-results bundles](proof-raw-results.md)), so the download-and-merge step is no longer needed.
+Every test result in the JSON carries `startTime`, `duration` and `parallelIndex` (the worker lane), which is all the replay needs. From M1 item 5 on, the `proof-raw-e2e-linux` artifact holds exactly these JSON files (raw-results bundles), so the download-and-merge step is no longer needed.

@@ -10,7 +10,7 @@
  *   `install-app-deps` would build for the wrong Electron on two counts. It takes the version from
  *   `node_modules/electron/package.json` – the stock package, which stays as it is – and @electron/rebuild maps a
  *   version to its ABI through `node-abi`, whose table lags new Electron majors (4.38.0 says 150 for 46.0.0-beta.6,
- *   whose real ABI is 154). Either way `scripts/native-smoke.cjs` then fails on the own build. So this runs
+ *   whose real ABI is 154). Either way node-pty is then built for the wrong ABI. So this runs
  *   electron-builder's own rebuild step – the options `install-app-deps` gives it, from the project's
  *   electron-builder config – with the own build's version (`dist/version`) and its ABI as the build itself reports
  *   it (`process.versions.modules`, run as Node), passed as `forceABI`.

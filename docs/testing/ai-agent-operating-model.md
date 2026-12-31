@@ -1,5 +1,7 @@
 # Operating model v4: a team of AI agents that proves its work
 
+> **Note, 31 December 2026:** the tools that this page describes were removed on 31 December 2026 (see [the plan](../claude-code/faster-sdlc-plan.md)).
+
 > **Changed by the owner on 22 Dec 2026:** the owner coordinates; there is no lead or coordinator agent. Each agent works independently in its own clone ([SDLC.md](../../SDLC.md) § One folder, one branch, one pull request). Where this page describes a lead session, that rule wins.
 >
 > **Changed by the owner on 29 Dec 2026:** specs are only start plans, and no test or gate depends on them. Where this page says that a spec holds the acceptance criteria, read "the issue" ([SDLC.md](../../SDLC.md) § Steps of a change).

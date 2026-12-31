@@ -146,10 +146,10 @@ npm run test:e2e:linux  # the same suite headless in Docker under xvfb, as CI ru
 npm run test:e2e:macos-vm  # the same as test:e2e on an Apple Silicon Mac: the suite in a Tart VM
 ```
 
-The macOS e2e workflow is disabled. The e2e check on CI is `E2E (Linux, xvfb)` (`e2e-linux.yml`). It is
+No e2e run on CI uses macOS. The e2e check on CI is `E2E (Linux, xvfb)` (`e2e-linux.yml`). It is
 required on `develop`, and runs on pull requests, in the merge queue and on every push to `develop`; for a
-docs-only pull request or queue entry it passes without running the tests. A nightly run also exists. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why macOS is
-disabled](docs/ci.md#e2e-tests-e2eyml-disabled).
+docs-only pull request or queue entry it passes without running the tests. A nightly run also exists. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why there is no
+macOS run](docs/ci.md#visual-regression-on-ci).
 
 ### Changelog
 

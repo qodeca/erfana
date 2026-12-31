@@ -1,5 +1,7 @@
 # M1 check-first results
 
+> **Note, 31 December 2026:** the tools that this page describes were removed on 31 December 2026 (see [the plan](../claude-code/faster-sdlc-plan.md)).
+
 Results of five of the six check-first steps that the operating model plans for milestone M1 ([ai-agent-operating-model.md](ai-agent-operating-model.md) § Check-first steps, decision 35; [M1 build map](m1-build-map.md), item 7). Each was checked against the plan's design, the workflows on `develop` and read-only GitHub API calls. Nothing on GitHub was changed. Checked 15 Dec 2026.
 
 F37 is not here: it needs a spike on the `qodeca` organisation's runner groups, which is an owner setting.

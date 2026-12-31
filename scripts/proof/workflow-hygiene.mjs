@@ -3,9 +3,9 @@
 /**
  * Workflow hygiene (operating model v4, appendix A1, finding F81).
  *
- * Agents edit workflow files directly (decision 45), so the rules that keep a
- * workflow from handing PR code a key are checked on every PR instead of
- * being trusted. Errors fail the check:
+ * Agents edit workflow files directly, so a step of the required `Lint` job
+ * (checks.yml) checks on every push the rules that keep a workflow from handing
+ * PR code a key. Errors fail the check:
  *
  *   - `unpinned`: every `uses:` of an outside action or reusable workflow names
  *     a full 40-character commit SHA (a tag can be moved to other code). Local
@@ -22,7 +22,7 @@
  * Warnings never fail it: `top-level-write` – a write permission granted to
  * every job instead of to the one job that needs it.
  *
- * It reads YAML line by line – no `npm ci` in the trusted zone – so it only
+ * It reads YAML line by line – no package to install – so it only
  * understands the block style the repo uses; workflow-hygiene.test.mjs proves
  * it finds the same `uses:` values as a full YAML parse of the real files.
  *

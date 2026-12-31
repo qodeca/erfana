@@ -87,7 +87,7 @@ For the version-by-version test-addition history, see [`docs/CHANGELOG.md`](../C
 - Test helper utilities documentation
 - [Troubleshooting guide](./e2e-troubleshooting.md)
 
-**The macOS E2E workflow is currently disabled on CI** (2026-04-25, pre-migration commit `997ba65`, which does not resolve on `qodeca/erfana`) — the `macos-latest` functional `electron` and `visual` suites run locally only until the instability is root-caused. See [docs/ci.md § E2E Tests (disabled)](../ci.md#e2e-tests-e2eyml-disabled) for the disable rationale and re-enable command. The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`), required on `develop` (owner decision 58), which runs the `electron` project headless on pull requests, in the merge queue and on every push to `develop`; `npm run test:e2e:linux` is the same run locally ([on an Apple Silicon Mac](e2e-testing.md#on-an-apple-silicon-mac) it needs an amd64 machine).
+The macOS e2e workflow was removed on 31 December 2026 (it was disabled since 25 April 2026). The `electron` and `visual` suites for macOS run locally only ([docs/ci.md § Visual regression on CI](../ci.md#visual-regression-on-ci)). The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`), required on `develop` (owner decision 58), which runs the `electron` project headless on pull requests, in the merge queue and on every push to `develop`; `npm run test:e2e:linux` is the same run locally ([on an Apple Silicon Mac](e2e-testing.md#on-an-apple-silicon-mac) it needs an amd64 machine).
 
 **Commands**:
 ```bash

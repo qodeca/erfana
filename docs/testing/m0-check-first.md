@@ -1,5 +1,7 @@
 # M0 check-first results
 
+> **Note, 31 December 2026:** the tools that this page describes were removed on 31 December 2026 (see [the plan](../claude-code/faster-sdlc-plan.md)).
+
 Results of the check-first steps that the operating model plans for milestone M0 ([ai-agent-operating-model.md](ai-agent-operating-model.md) § Check-first steps, decision 35). Each row was either measured from GitHub data or answered by an owner decision. Measured 15 Dec 2026, read-only GitHub API calls; nothing on GitHub was changed.
 
 | # | Concern | Result | Risk real? | What follows |

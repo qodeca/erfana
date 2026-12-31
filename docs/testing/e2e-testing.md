@@ -64,7 +64,7 @@ npm run test:e2e:visual
 # Update visual baselines
 npm run test:e2e:update-screenshots
 
-# The built-in browser's hostile-page suite – what the `Browser isolation` CI job runs
+# The built-in browser's hostile-page suite alone (the electron project runs it too)
 npm run test:e2e:browser-isolation
 ```
 
@@ -295,7 +295,7 @@ Variables: `ERFANA_E2E_VM` (VM name, default `erfana-e2e`), `ERFANA_E2E_VM_LOCK`
 |---------|-----------|---------|---------|
 | `electron` | `**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`) | 0, also on CI | Functional E2E tests |
 | `transcription` | `**/audio-transcription*.e2e.ts` | 0, also on CI | Env-gated: runs only with `ERFANA_E2E_TRANSCRIPTION=1` (real, paid OpenAI calls) |
-| `browser-isolation` | `**/browser-tab-isolation.e2e.ts`, `**/browser-hostile-pages.e2e.ts`, `**/browser-hostile-terminal.e2e.ts` and `**/browser-local-files.e2e.ts`, tests tagged `@hostile-page` | 0, also on CI | The built-in browser's hostile-page suite – a subset of `electron`, run alone by the `Browser isolation` CI job ([ci.md](../ci.md#browser-isolation-browser-isolationyml)). No retries: a hostile page that gets through once is an attack that worked |
+| `browser-isolation` | `**/browser-tab-isolation.e2e.ts`, `**/browser-hostile-pages.e2e.ts`, `**/browser-hostile-terminal.e2e.ts` and `**/browser-local-files.e2e.ts`, tests tagged `@hostile-page` | 0, also on CI | The built-in browser's hostile-page suite – a subset of `electron`, to run alone with `npm run test:e2e:browser-isolation`. No retries: a hostile page that gets through once is an attack that worked |
 | `visual` | `**/visual-regression*.e2e.ts` | 0 | Screenshot comparison (diffs must be investigated) |
 | `guide` | `**/guide-tasks/*.guide.ts` | 0 | Guide task runs: each spec follows one `docs/user-guide` how-to page step by step |
 | `bench` | `**/*.bench.ts` | 0 | Env-gated: runs only with `ERFANA_E2E_BENCH=1`. Records performance numbers rather than asserting behaviour – see [docs/performance/](../performance/) (e.g. the [preview typing benchmark](../performance/2026-10-21-deferred-preview.md)) |

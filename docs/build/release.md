@@ -252,7 +252,7 @@ Inspect the rule anytime:
 gh api repos/qodeca/erfana/environments/production-signing --jq '.protection_rules'
 ```
 
-`marcinobel` is the sole required reviewer, `prevent_self_review` is `false`, and `can_admins_bypass` is `true` — the gate is an anti-mistake control, not a defence against a compromised admin account. The same environment gates `whisper-binaries.yml` and its monthly check, `whisper-binaries-canary.yml`, and the commands above work for any waiting run; see [whisper-binaries.md §4](./whisper-binaries.md) for the credential-scoping rationale.
+`marcinobel` is the sole required reviewer, `prevent_self_review` is `false`, and `can_admins_bypass` is `true` — the gate is an anti-mistake control, not a defence against a compromised admin account. The same environment gates `whisper-binaries.yml`, and the commands above work for any waiting run; see [whisper-binaries.md §4](./whisper-binaries.md) for the credential-scoping rationale.
 
 **Consequences for tooling.** Any watcher over `release.yml` must treat `waiting` as a normal state that can last up to 30 days:
 
@@ -736,7 +736,7 @@ Both rulesets were created on 2026-06-16, the day the repository was made public
 
 ### Deliberate exclusion: the macOS `e2e` job
 
-The macOS `e2e` job (`e2e.yml`) is **not** in the required-checks list; the Linux job is a separate check. The macOS workflow is currently `disabled_manually` (local-only until the `macos-latest` hang at `waitForLoadState('domcontentloaded')` is root-caused — see [docs/ci.md](../ci.md)), so requiring it would green-lock the repo.
+No macOS e2e run is in the required-checks list, because none runs on CI: that workflow was removed on 31 December 2026 ([docs/ci.md § Visual regression on CI](../ci.md#visual-regression-on-ci)). Run the suite on a Mac by hand.
 
 To add it back once stable, use a **read-then-append** PATCH that round-trips the live set. Do not hand-write the list.
 
@@ -753,7 +753,7 @@ Traps this form exists to avoid:
 - **Round-trip `checks`, never `contexts`.** The flat `contexts[]` array is the deprecated representation. PATCHing it resets every entry's `app_id` to `null` — and **two** contexts are app-pinned to `app_id: 15368` (`Secret scan` and `Coverage`), so a `contexts` PATCH would silently un-pin both and let a status from any GitHub App satisfy those gates.
 - **Never send both keys.** `checks` and `contexts` in the same payload is a `422`.
 - **Echo `strict` back explicitly.** A PATCH that omits `strict` does not preserve it; losing it turns off "branch must be up to date before merge".
-- **The context string is the check-run name, not the workflow name.** For `e2e.yml` the check run is named after the job id — `e2e` — while the workflow's display name is `E2E Tests`. Requiring `E2E Tests` would wait forever on a status that is never reported.
+- **The context string is the check-run name, not the workflow name.** For `checks.yml` the check runs have the names of its jobs (`Lint`, `Typecheck`), while the workflow's display name is `Quality Checks`. Requiring `Quality Checks` would wait forever on a status that is never reported.
 - **Hardcoded lists rot.** The snippet this replaced pinned six contexts: two that were never actually required (`npm audit signatures`, `Release readiness guards`) and, by omission, it would have deleted the three that are (`License compliance`, `Secret scan`, `Coverage`).
 
 Rationale (kept for archaeology): flipping branch protection before the new `checks.yml` guards landed green on `develop` would have green-locked the repo. The dry-run gate above served as that validation.
