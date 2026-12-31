@@ -12632,7 +12632,7 @@
       "quote": "i.e. `EXPECTED_ASSETS=4`",
       "status": "verified",
       "evidence": "source",
-      "source": ".claude/skills/releasing-erfana/SKILL.md:193",
+      "source": ".claude/skills/releasing-erfana/SKILL.md:205",
       "match": "EXPECTED_ASSETS=4"
     },
     {
@@ -24651,7 +24651,7 @@
       "quote": "(Electron 46.0.0-beta.8 bundles Node.js 26.15.1; the engine is Erfana's own build of it)",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/check-version-drift.mjs:43",
+      "source": "scripts/check-version-drift.mjs:40",
       "match": "{ file: 'docs/getting-started.md', source: 'locked'",
       "note": "Drift guard ties this page line to the locked Electron version."
     },
@@ -34151,7 +34151,7 @@
       "quote": "The link checker also checks heading anchors",
       "status": "verified",
       "evidence": "source",
-      "source": "scripts/check-links.mjs:808",
+      "source": "scripts/check-links.mjs:811",
       "match": "broken anchor: no heading #"
     },
     {
@@ -48648,7 +48648,7 @@
       "quote": "**No PR review requirement** (`required_pull_request_reviews: null`)",
       "status": "verified",
       "evidence": "app",
-      "source": ".claude/skills/releasing-erfana/SKILL.md:263",
+      "source": ".claude/skills/releasing-erfana/SKILL.md:275",
       "match": "jq -r '.required_pull_request_reviews",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main protection has no required_pull_request_reviews key"
     },
@@ -48743,11 +48743,9 @@
       "audience": "developer",
       "doc": "CLAUDE.md",
       "quote": "Protected (required status checks, `enforce_admins`, signed `v*.*.*` tags)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:8",
-      "match": "required check (Lint, Typecheck, Unit tests, Build, Coverage,",
-      "note": "GitHub-side state, read with gh api on 2026-10-29: main requires 7 checks in strict mode, enforce_admins true; the v*.*.* tag ruleset 17762300 is active. The ledger cannot re-read GitHub; source points at the workflow that defines the checks."
+      "note": "The sentence left CLAUDE.md with the new rules (31 December 2026); docs/ci.md states the fact (docs-ci/t08)"
     },
     {
       "id": "claude/t02",
@@ -48763,33 +48761,27 @@
       "audience": "developer",
       "doc": "CLAUDE.md",
       "quote": "Protected with the same seven required checks plus `E2E (Linux, xvfb)` in strict mode",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:8",
-      "match": "every required job below must also run on the queue's",
-      "note": "GitHub-side state, read with gh api on 2026-10-29: develop requires the same 7 checks in strict mode, without enforce_admins; the checks also run on its merge queue. E2E (Linux, xvfb) added by owner decision 58 (14 Dec 2026), applied GitHub-side after the workflow change merges. The ledger cannot re-read GitHub."
+      "note": "The sentence left CLAUDE.md with the new rules (31 December 2026); docs/ci.md states the fact (docs-ci/t10)"
     },
     {
       "id": "claude/t04",
       "audience": "developer",
       "doc": "CLAUDE.md",
       "quote": "`develop` also requires `E2E (Linux, xvfb)` (owner decision 58). `Windows checks` is advisory.",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:3",
-      "match": "# Required on develop (owner decision 58)",
-      "note": "The e2e-linux.yml header records decision 58; Windows checks stays advisory (checks.yml Windows checks job comment). Branch protection is GitHub-side; re-check with gh api."
+      "note": "The sentence left CLAUDE.md with the new rules (31 December 2026); docs/ci.md states the fact (docs-ci/t04)"
     },
     {
       "id": "claude/t05",
       "audience": "developer",
       "doc": "CLAUDE.md",
       "quote": "(there is no macOS workflow)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:317",
-      "match": "    name: E2E (Linux, xvfb)",
-      "note": "Proven by the e2e.yml header recording the manual disable"
+      "note": "The sentence left CLAUDE.md with the new rules (31 December 2026); docs/ci.md states the fact (docs-ci/t04)"
     },
     {
       "id": "contributing/t01",

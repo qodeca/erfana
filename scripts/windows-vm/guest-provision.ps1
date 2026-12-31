@@ -35,7 +35,7 @@ if (-not $winget) {
 
 $packages = @(
   @{ Id = 'Git.Git'; Extra = @() },
-  # node-pty may fail to build on Python 3.13 (CLAUDE.md); 3.12 is the known-good line.
+  # node-pty may fail to build on Python 3.13 (docs/build/windows.md); 3.12 is the known-good line.
   @{ Id = 'Python.Python.3.12'; Extra = @('--scope', 'machine') },
   @{ Id = 'Microsoft.VisualStudio.2022.BuildTools'; Extra = @('--override', '--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended') }
 )

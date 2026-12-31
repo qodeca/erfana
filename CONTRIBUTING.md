@@ -181,7 +181,7 @@ Never commit a real secret, even to history – rewrite it out and rotate the cr
 
 - [ ] Work is on a `feature/...` branch cut from the right integration branch, and the PR targets that same branch (not `main`) – `develop` for general work, `graph` for graph-engine work.
 - [ ] Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`).
-- [ ] All quality gates pass locally (lint:check, lint:css, design -- --check, check:claims, check:links, typecheck, test:cov, build, check:headers, reuse lint).
+- [ ] `npm run check` passes on the final code; `reuse lint` too, if you added a file.
 - [ ] No secrets introduced – `gitleaks` and `trufflehog` are clean locally.
 - [ ] `docs/CHANGELOG.md` is untouched, except in the version-bump commit of a release.
 - [ ] Docs updated if behavior or project shape changed.

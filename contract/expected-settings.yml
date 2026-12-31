@@ -106,7 +106,7 @@ rulesets:
 
 # Classic branch protection, kept next to the rulesets (decision 68).
 # `develop` has no enforce_admins, so the owner's develop-first push still
-# lands (CLAUDE.md § Branching model); `main` enforces it. Five of `main`'s
+# lands (docs/build/release.md § Branch protection); `main` enforces it. Five of `main`'s
 # checks accept any source (F68); its ruleset above pins all seven to GitHub
 # Actions. Neither branch requires a pull request or review.
 branch_protection:

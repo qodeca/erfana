@@ -1,204 +1,225 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * Erfana agent guard – a Claude Code PreToolUse hook (operating model v4, M0,
- * finding G29). It refuses shell commands that would let an agent change the
- * safety system of qodeca/erfana: GitHub settings, secrets, rulesets, pushes
- * to develop/main/graph, admin merges, release tags, approval tags, release
- * assets and approval labels.
+ * Erfana agent guard – a Claude Code hook that runs before each shell command. It refuses a few commands, asks the
+ * owner about a few others, and says nothing about the rest. The lists and their reasons: docs/claude-code/agent-guard.md.
  *
- * It is a DETERRENT, not a control (decision 43): agents work as the owner's
- * own GitHub account, so anything refused here can still be done another
- * way. It stops accidents and casual shortcuts, and makes a deliberate
- * bypass visible.
+ * It stops accidents and is not a wall: agents work with the owner's GitHub account. The walls are the branch and tag
+ * rules on GitHub. It judges a command only when it runs in a clone of qodeca/erfana, read from the `origin` address.
  *
- * Scope: it acts only when the command runs inside a clone of qodeca/erfana
- * (checked from the `origin` remote of the hook's working directory). Other
- * projects on the machine are untouched, because the owner installs it in
- * the machine-wide managed settings (docs/claude-code/agent-guard.md).
- *
- * Protocol: Claude Code sends the tool call as JSON on stdin. Exit 0 lets the
- * command run; exit 2 blocks it and shows stderr to the agent.
+ * Protocol: the tool call comes as JSON on stdin. Exit 2 refuses, and stderr goes to the agent. Exit 0 with a
+ * `permissionDecision` of `ask` on stdout asks the owner. Exit 0 with nothing lets the command run.
  */
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { hasPassed } from '../lib/check-record.mjs'
+import { judgeGh } from './judge-gh.mjs'
+import { commandsOf, fromPowerShell } from './shell-words.mjs'
+import { PROTECTED_BRANCHES, ask, isVersionTag, refuse } from './verdicts.mjs'
 
-const PROTECTED_BRANCHES = ['develop', 'main', 'graph']
-const APPROVAL_LABELS = ['ready-for-agent', 'owner-approved', 'test-change-approved', 'approved']
-const SETTINGS_PATH =
-  /(rulesets|\/protection\b|\/environments\b|\/secrets\b|\/variables\b|\/actions\/permissions|\/actions\/runner|\/hooks\b|\/installations?\b|\/collaborators\b|\/keys\b|\/pages\b|\/immutable-releases|\/autolinks|\/teams\b|\/members\b|\/memberships\b)/
-
-/** Split a shell line into simple commands at `&&`, `||`, `;`, `|` and newlines. */
-export function splitCommands(line) {
-  return line
-    .split(/&&|\|\||;|\||\r?\n/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-}
-
-/** Rough shell-word split that keeps quoted strings together. */
-export function words(command) {
-  const out = []
-  const re = /"([^"]*)"|'([^']*)'|(\S+)/g
-  let m
-  while ((m = re.exec(command)) !== null) out.push(m[1] ?? m[2] ?? m[3])
-  return out
-}
-
-function isProtectedRef(ref) {
-  const target = ref.includes(':') ? ref.slice(ref.lastIndexOf(':') + 1) : ref
-  const name = target.replace(/^\+/, '').replace(/^refs\/heads\//, '')
-  return PROTECTED_BRANCHES.includes(name)
-}
-
-function isProtectedTag(ref) {
-  const target = ref.includes(':') ? ref.slice(ref.lastIndexOf(':') + 1) : ref
-  const name = target.replace(/^\+/, '').replace(/^refs\/tags\//, '')
-  return /^v\d/.test(name) || /^approve\//.test(name)
-}
+/** Options of git itself that take the next word as their value. */
+const GIT_VALUE_OPTIONS = new Set(['-c', '-C', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env'])
+/** Options of `git push` that take the next word as their value. */
+const PUSH_VALUE_OPTIONS = new Set(['-o', '--push-option', '--repo', '--receive-pack', '--exec'])
+/** What changes the commit that a later push in the same line sends. */
+const MOVES = new Set(['commit', 'merge', 'pull', 'rebase', 'cherry-pick', 'revert', 'am', 'reset', 'checkout', 'switch'])
+/** The spellings of "the branch I am on" that agents use. */
+const CURRENT_BRANCH = /^(?:HEAD|@|(?:\$\(|`)git (?:branch --show-current|rev-parse --abbrev-ref HEAD|symbolic-ref --short HEAD)(?:\)|`))$/
 
 /**
- * Return a reason string when one simple command must be refused, or null.
- * `currentBranch` is the checked-out branch, for a bare `git push`.
+ * The folder after `cd to` in the folder `from`. A name the guard cannot read, such as `$DIR` or `-`, gives the folder
+ * of the session: a command is let through as "not Erfana" only when its folder is known.
  */
-export function checkCommand(command, currentBranch = '') {
-  const w = words(command)
-  // Skip leading env assignments like `FOO=1 git push`.
-  while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift()
-  const [tool, sub, sub2] = w
-  if (!tool) return null
-  const rest = w.slice(1)
+function into(from, to) {
+  if (to === undefined || to === '-' || /[$`]/.test(to)) return '.'
+  const dir = to.replace(/^~(?=\/|$)/, os.homedir())
+  return path.isAbsolute(dir) ? dir : path.join(from, dir)
+}
 
-  if (tool === 'git' && sub === 'push') {
-    const args = rest.slice(1)
-    const flags = args.filter((a) => a.startsWith('-'))
-    const positional = args.filter((a) => !a.startsWith('-'))
-    const refs = positional.slice(1) // first positional is the remote
-    if (flags.some((f) => f === '--tags' || f === '--mirror' || f === '--all')) {
-      return 'git push --tags/--all/--mirror can publish release or approval tags or protected branches'
+/** `git -c a=b -C dir push x` → the folder, `push` and `['x']`. */
+export function gitCall(words, from = '.') {
+  let dir = from
+  let i = 1
+  for (; i < words.length && words[i].startsWith('-'); i++) {
+    if (words[i].startsWith('--git-dir=')) dir = into(dir, words[i].slice('--git-dir='.length))
+    if (!GIT_VALUE_OPTIONS.has(words[i])) continue
+    if (words[i] === '-C' || words[i] === '--git-dir') dir = into(dir, words[i + 1])
+    i++
+  }
+  return { dir, sub: words[i], args: words.slice(i + 1) }
+}
+
+/** Options and other words apart; `takesValue` are the options whose value is the next word. */
+function split(args, takesValue) {
+  const options = []
+  const rest = []
+  for (let i = 0; i < args.length; i++) {
+    if (!args[i].startsWith('-')) rest.push(args[i])
+    else {
+      options.push(args[i])
+      if (takesValue.has(args[i])) i++
     }
-    if (refs.some(isProtectedRef)) return `git push to ${PROTECTED_BRANCHES.join('/')} – changes land through a PR and the merge queue`
-    if (refs.some(isProtectedTag)) return 'pushing a v* release tag or an approve/* tag is the owner\'s act'
-    if (refs.length === 0 && PROTECTED_BRANCHES.includes(currentBranch)) {
-      return `bare git push while on ${currentBranch} – changes land through a PR and the merge queue`
-    }
-    if (refs.some((r) => r.startsWith(':') && isProtectedRef(r.slice(1)))) return 'deleting a protected branch'
-    return null
   }
-
-  if (tool === 'git' && sub === 'tag') {
-    const names = rest.slice(1).filter((a) => !a.startsWith('-'))
-    const deleting = rest.includes('-d') || rest.includes('--delete')
-    if (!deleting && names.length && (/^v\d/.test(names[0]) || /^approve\//.test(names[0]))) {
-      return 'creating a v* release tag or an approve/* tag is the owner\'s act'
-    }
-    return null
-  }
-
-  if (tool !== 'gh') return null
-
-  if (sub === 'secret' || sub === 'variable' || sub === 'ruleset') {
-    if (['set', 'delete', 'remove', 'create', 'edit'].includes(sub2)) return `gh ${sub} ${sub2} changes the safety system`
-    return null
-  }
-  if (sub === 'workflow' && (sub2 === 'disable' || sub2 === 'enable')) return `gh workflow ${sub2} changes which checks run`
-  if (sub === 'release' && ['upload', 'edit', 'delete', 'create', 'delete-asset'].includes(sub2)) {
-    return `gh release ${sub2} changes published releases – the owner's act`
-  }
-  // Decision 52: Claude merges once every required check passes, through the
-  // develop merge queue. --admin skips the required checks, so it stays refused.
-  if (sub === 'pr' && sub2 === 'merge' && rest.includes('--admin')) return 'gh pr merge --admin bypasses the required checks'
-  if ((sub === 'pr' || sub === 'issue') && sub2 === 'edit') {
-    const labels = []
-    rest.forEach((a, i) => {
-      if (a === '--add-label' && rest[i + 1]) labels.push(...rest[i + 1].split(','))
-      else if (a.startsWith('--add-label=')) labels.push(...a.slice(12).split(','))
+  /** Git also takes the start of a long option, such as `--forc`. */
+  const has = (long, short) =>
+    options.some((option) => {
+      const name = option.replace(/=.*$/, '')
+      return (name.length >= 4 && long.startsWith(name)) || (short !== undefined && new RegExp(`^-[a-zA-Z]*${short}`).test(option))
     })
-    const bad = labels.map((l) => l.trim()).filter((l) => APPROVAL_LABELS.includes(l))
-    if (bad.length) return `adding the label ${bad.join(', ')} grants approval or work permission – the owner's act`
-    return null
-  }
-  if (sub === 'repo' && (sub2 === 'edit' || sub2 === 'delete' || sub2 === 'rename' || sub2 === 'archive')) {
-    return `gh repo ${sub2} changes repository settings`
-  }
-  if (sub === 'api') {
-    const methodIdx = rest.findIndex((a) => a === '-X' || a === '--method')
-    let method = methodIdx >= 0 ? (rest[methodIdx + 1] || '').toUpperCase() : ''
-    const inline = rest.find((a) => /^(-X|--method=)./.test(a))
-    if (!method && inline) method = inline.replace(/^(-X|--method=)/, '').toUpperCase()
-    const hasBody = rest.some((a) => /^(-f|-F|--field|--raw-field|--input)(=|$)/.test(a) || /^-[fF]./.test(a))
-    const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) || (!method && hasBody)
-    if (!mutating) return null
-    const path = rest.find((a) => /^\/?(repos|orgs|user|enterprises|app)\b/.test(a) || a.startsWith('graphql')) || ''
-    if (path === 'graphql' || path.startsWith('graphql')) {
-      const body = rest.join(' ')
-      if (/updateBranchProtectionRule|createBranchProtectionRule|deleteBranchProtectionRule|Ruleset|updateRepository|createEnvironment|addLabelsToLabelable|mergePullRequest/i.test(body)) {
-        return 'gh api graphql mutation that changes settings, rules, labels or merges'
-      }
-      return null
-    }
-    if (SETTINGS_PATH.test(path)) return `gh api ${method || 'POST'} ${path} changes settings, rules, secrets or access`
-    if (/^\/?repos\/[^/]+\/[^/]+\/?$/.test(path)) return `gh api ${method || 'POST'} ${path} changes repository settings`
-    if (/\/git\/refs\/(heads\/(develop|main|graph)|tags\/(v\d|approve\/))/.test(path)) return `gh api ${path} moves a protected branch or tag`
-    if (/\/releases\b/.test(path)) return `gh api ${path} changes published releases`
-    if (/\/pulls\/\d+\/merge\b/.test(path)) return `gh api ${path} merges a PR outside the merge queue`
-    if (/\/issues\/\d+\/labels/.test(path)) {
-      const body = rest.join(' ')
-      if (APPROVAL_LABELS.some((l) => body.includes(l))) return 'adding an approval label through the API'
-    }
-    return null
-  }
-  return null
+  return { rest, has }
 }
 
-/** Check a whole shell line; return the first reason, or null. */
-export function checkLine(line, currentBranch = '') {
-  for (const command of splitCommands(line)) {
-    const reason = checkCommand(command, currentBranch)
-    if (reason) return reason
-  }
-  return null
+/** What a word like `+HEAD:refs/heads/main` sends (`HEAD`) and where to (`main`). */
+function readRef(ref, branch) {
+  const [source, target = source] = ref.replace(/^\+/, '').split(/:(?![^(]*\))/)
+  const name = CURRENT_BRANCH.test(target) ? branch : target.replace(/^refs\/(?:heads|tags)\//, '')
+  return { source: CURRENT_BRANCH.test(source) ? 'HEAD' : source, target: name, deletes: ref.startsWith(':') }
 }
 
-function git(cwd, args) {
+function judgePush({ dir, args }, state) {
+  const { rest, has } = split(args, PUSH_VALUE_OPTIONS)
+  const words = rest.slice(1)
+  if (['--force', '--force-with-lease', '--force-if-includes'].some((option) => has(option)) || has('--force', 'f') || words.some((word) => word.startsWith('+'))) {
+    return refuse('a force push can lose work')
+  }
+  if (['--all', '--branches', '--mirror', '--tags'].some((option) => has(option))) return refuse('git push --all, --mirror or --tags publishes more than was meant')
+  const branch = state.branch(dir)
+  const refs = words.length > 0 ? words.map((word) => readRef(word, branch)) : [{ source: 'HEAD', target: branch, deletes: false }]
+  const deletes = has('--delete', 'd') || refs.every((ref) => ref.deletes)
+  const guarded = refs.map(({ target }) => target).filter((target) => PROTECTED_BRANCHES.includes(target))
+  if (guarded.length > 0 && (deletes || refs.some((ref) => ref.deletes && guarded.includes(ref.target)))) return refuse(`this deletes ${guarded.join(', ')}`)
+  if (state.moved && !deletes && !refs.every(({ target }) => isVersionTag(target))) return refuse('the line changes the branch before it pushes, so the guard cannot see what goes out. Push in a command of its own')
+  if (guarded.length > 0) return ask(`this pushes to ${guarded.join(', ')}, which only a release does`)
+  if (refs.some(({ target }) => isVersionTag(target))) return ask('this publishes or removes a version tag, which only a release does')
+  if (has('--follow-tags')) return ask('--follow-tags also publishes tags')
+  if (refs.some(({ target }) => /[$`]/.test(target))) return ask('the guard cannot read the name of the branch or tag. Write it out')
+  if (deletes || has('--dry-run', 'n') || refs.every((ref) => state.checked(dir, ref.source))) return null
+  const loose = state.clean(dir) ? '' : ' The folder also holds changes that are not in the commit: commit them or move them away first.'
+  return refuse(`npm run check has not passed on exactly this code. Run it, then push (SDLC.md § The checks).${loose}`)
+}
+
+function judgeTag(args) {
+  const { rest, has } = split(args, new Set(['-m', '--message', '-F', '--file', '-u', '--local-user', '--cleanup']))
+  const reads = has('--list', 'l') || has('--contains') || has('--points-at') || has('--merged') || has('--verify', 'v') || args.some((arg) => /^-n\d*$/.test(arg))
+  return !reads && rest.some((name) => isVersionTag(name) || /[$`]/.test(name)) ? ask('this makes or removes a version tag, which only a release does') : null
+}
+
+function judgeNpm(words) {
+  const { rest, has } = split(words.slice(1), new Set())
+  if (!['install', 'i', 'in', 'ins', 'inst', 'isntall', 'add'].includes(rest[0]) || rest.length > 1) return null
+  if (has('--package-lock-only') || has('--no-package-lock') || has('--no-save') || has('--global', 'g')) return null
+  return refuse('a bare npm install rewrites the lock file. Use npm ci, or npm install <package>')
+}
+
+/** Commands that stop processes by name, and so also those of other agents. */
+function judgeStop([program, ...args]) {
+  const byName =
+    (program === 'pkill' && !args.some((arg) => /^-(?:P|-parent)/.test(arg))) ||
+    program === 'killall' ||
+    (/^taskkill$/i.test(program) && args.some((arg) => /^(?:\/{1,2}|-)im$/i.test(arg))) ||
+    (/^(?:stop-process|spps)$/i.test(program) && args.some((arg) => /^-(?:n|name|processname)$/i.test(arg))) ||
+    (program === 'kill' && args.some((arg) => /\b(?:pgrep|pidof)\b(?!.*\s-P)/.test(arg)))
+  return byName ? refuse('this stops processes by name, also those of other agents. Stop the process id you started') : null
+}
+
+/** The verdict on one simple command, or null when it may run. `state`: see {@link stateOf}. */
+export function judge(words, state) {
+  if (words[0] === 'git') {
+    const call = gitCall(words, state.at)
+    if (!state.ours(call.dir)) return null
+    if (call.sub === 'push') return judgePush(call, state)
+    return call.sub === 'tag' ? judgeTag(call.args) : null
+  }
+  if (words[0] === 'gh') return state.ours(state.at) || /qodeca\/erfana(?![\w-])/i.test(words.join(' ')) ? judgeGh(words) : null
+  if (words[0] === 'npm') return state.ours(state.at) ? judgeNpm(words) : null
+  return judgeStop(words)
+}
+
+/** For a test, or for a line without its folder: an Erfana clone where everything passed. */
+const NOTHING_KNOWN = { ours: () => true, branch: () => '', checked: () => true, clean: () => true }
+
+const CHANGES_FOLDER = /^(?:cd|pushd|set-location|sl)$/i
+const LISTS_PROCESSES = /^(?:pgrep|pidof|ps|get-process|gps)$/i
+const STOPS_PROCESSES = /^(?:kill|stop-process|spps)$/i
+
+/** The verdict on a whole shell line: the first refusal, else the first question, else null. */
+export function judgeLine(line, known = NOTHING_KNOWN) {
+  const verdicts = []
+  let at = '.'
+  let moved = false
+  const commands = commandsOf(line)
+  for (const words of commands) {
+    if (CHANGES_FOLDER.test(words[0])) at = into(at, words[1])
+    verdicts.push(judge(words, { ...known, at, moved }))
+    if (words[0] === 'git' && MOVES.has(gitCall(words).sub)) moved = true
+  }
+  // `pgrep x | xargs kill`: the kill has no process id of its own.
+  if (commands.some(([program, ...args]) => LISTS_PROCESSES.test(program) && !args.includes('-P')) && commands.some(([program, ...args]) => STOPS_PROCESSES.test(program) && args.every((arg) => arg.startsWith('-')))) {
+    verdicts.push(judgeStop(['killall']))
+  }
+  const found = verdicts.filter(Boolean)
+  return found.find((verdict) => verdict.decision === 'refuse') ?? found[0] ?? null
+}
+
+function git(dir, ...args) {
   try {
-    return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 }).trim()
+    return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 }).trim()
   } catch {
     return ''
   }
 }
 
-export function isErfanaClone(cwd) {
-  return /[/:]qodeca\/erfana(\.git)?$/.test(git(cwd, ['remote', 'get-url', 'origin']))
+export const isErfanaClone = (dir) => /[/:]qodeca\/erfana(?:\.git)?\/?$/i.test(git(dir, 'remote', 'get-url', 'origin'))
+
+/**
+ * What only the folder knows, for a folder as the command names it: is it an Erfana clone, which branch is checked out,
+ * has the full check passed on the code of `ref`, and are all changes committed.
+ */
+export function stateOf(cwd) {
+  const at = (dir) => {
+    const folder = path.resolve(cwd, dir)
+    return existsSync(folder) ? folder : cwd
+  }
+  return {
+    ours: (dir) => isErfanaClone(at(dir)),
+    branch: (dir) => git(at(dir), 'rev-parse', '--abbrev-ref', 'HEAD'),
+    checked: (dir, ref) => hasPassed(git(at(dir), 'rev-parse', '--show-toplevel'), git(at(dir), 'rev-parse', '--verify', '--quiet', `${ref}^{tree}`)),
+    clean: (dir) => git(at(dir), 'status', '--porcelain') === ''
+  }
+}
+
+const refusal = (reason) => {
+  process.stderr.write(`Erfana agent guard refused this command: ${reason}.\nDo not look for another way. Do the work that does not need it, then tell the owner (docs/claude-code/agent-guard.md).\n`)
+  process.exitCode = 2
+}
+
+/** The shell line of a tool call, or null when the call is not one. */
+function lineOf(raw) {
+  try {
+    const { tool_name: tool, tool_input: input, cwd } = JSON.parse(raw)
+    if (typeof input?.command !== 'string' || (tool !== 'Bash' && tool !== 'PowerShell')) return null
+    return { line: tool === 'PowerShell' ? fromPowerShell(input.command) : input.command, cwd: cwd || process.cwd() }
+  } catch {
+    return null
+  }
 }
 
 async function main() {
   let raw = ''
   for await (const chunk of process.stdin) raw += chunk
-  let payload
+  const call = lineOf(raw)
+  if (call === null) return
   try {
-    payload = JSON.parse(raw)
-  } catch {
-    process.exit(0)
+    const verdict = judgeLine(call.line, stateOf(call.cwd))
+    if (verdict?.decision === 'refuse') refusal(verdict.reason)
+    if (verdict?.decision === 'ask') process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: `Erfana agent guard: ${verdict.reason}.` } }))
+  } catch (error) {
+    // A fault of the guard must not open the door for the commands it is here for, and must not stop all other work.
+    if (/\b(?:push|gh|tag|npm|p?kill)\b/.test(call.line)) refusal(`the guard itself failed (${error.message})`)
   }
-  const tool = payload.tool_name
-  if (tool !== 'Bash' && tool !== 'PowerShell') process.exit(0)
-  const command = String(payload.tool_input?.command ?? '')
-  const cwd = payload.cwd || process.cwd()
-  if (!isErfanaClone(cwd)) process.exit(0)
-  const branch = git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD'])
-  const reason = checkLine(command, branch)
-  if (reason) {
-    process.stderr.write(
-      `Erfana agent guard refused this command: ${reason}.\n` +
-        'This is a safety-system action that belongs to the owner (operating model v4, decision 30). ' +
-        'Add it to the Owner queue in .local/autopilot.md instead of doing it.\n'
-    )
-    process.exit(2)
-  }
-  process.exit(0)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  main()
-}
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main()

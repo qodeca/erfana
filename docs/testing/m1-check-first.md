@@ -29,7 +29,7 @@ That holds only while:
 - A required check belongs to one commit. When `develop` moves, a PR's head commit keeps its green checks, and a label can be removed. So a label alone would be weak, as F30 says.
 - But a PR cannot reach `develop` on its PR-commit checks alone: the merge queue builds the PR on top of the latest `develop` and waits for every required check on that new commit (`ALLGREEN`, 60-minute timeout). Measured: `checks.yml`, `e2e-linux.yml` and `secret-scan.yml` all run on `merge_group`. All 13 `develop` pushes in the last 100 `E2E (Linux, xvfb)` runs had a queue run on the same commit. Commit `17cfa35c` (PR #556) carried `Lint`, `Secret scan` and `E2E (Linux, xvfb)` from app 15368, made on the queue branch `gh-readonly-queue/develop/pr-556-…`.
 - So freshness is decided in the queue. It holds for proof only when `proof-verdict` is posted on the queue's commit (G16, M1 item 17), which the plan already requires.
-- **Gap outside F30:** classic protection on `develop` has no `enforce_admins`, so the owner's login, which the agents use, can push to `develop` without the queue. That gap is wider than stale proof and is known (CLAUDE.md § Branching model). Today only the agent guard's local deny rules stand in its way (a deterrent), and the drift check reports `enforce_admins` changes, not pushes.
+- **Gap outside F30:** classic protection on `develop` has no `enforce_admins`, so the owner's login, which the agents use, can push to `develop` without the queue. That gap is wider than stale proof and is known ([ci.md](../ci.md)). Today only the agent guard's local deny rules stand in its way (a deterrent), and the drift check reports `enforce_admins` changes, not pushes.
 
 ## G61 – where proof screenshots live
 

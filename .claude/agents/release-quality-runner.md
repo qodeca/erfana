@@ -5,7 +5,7 @@ capabilities:
   - pre-release-checklist
   - environment-validation
   - ci-config-integrity
-description: "MUST BE USED in Phase 0 of the releasing-erfana skill to enforce the pre-flight checklist before any release tag is pushed. Erfana-local override. Validates: branch gate, clean working tree, required tools, green checks.yml for HEAD, GitHub Secrets completeness, workflow YAML lint, electron-builder config integrity, Windows status-snapshot freshness (docs/windows/implementation-plan.md re-anchored on the version about to ship), documented versions matching package.json (scripts/check-version-drift.mjs). Heavyweight quality gates (lint, typecheck, tests) are already enforced as required status checks on main, so this agent does NOT re-run them."
+description: Runs the read-only Phase 0 pre-flight checklist of the releasing-erfana skill. Only that skill uses it.
 tools: Bash, Read, Glob, Grep
 model: sonnet
 ---
@@ -138,8 +138,7 @@ Run the Phase 0 release-readiness checklist and return structured results.
     so skipping this gate means the check does not happen at all.
 
 12. Documented versions match package.json
-    The root CLAUDE.md "Current version" banner and the Electron version that docs/claude-code/sdlc-details.md,
-    CONTRIBUTING.md and the docs state as current must equal package.json (and the
+    The Electron version that CONTRIBUTING.md and the docs state as current must equal package.json (and the
     lockfile's resolved Electron). The claim list is `CLAIMS` in
     `scripts/check-version-drift.mjs`; semantics and remediation:
     `.claude/skills/releasing-erfana/guides/pre-flight-checks.md` § 0.4.7.

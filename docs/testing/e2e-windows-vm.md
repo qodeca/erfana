@@ -126,7 +126,7 @@ If a VM build or run fails, find the message below. Each row was seen on 2026-12
 
 ## More than one clone
 
-Work in parallel happens in separate clones ([SDLC.md](../../SDLC.md#one-folder-one-branch-one-pull-request) § One folder, one branch, one pull request). The scripts keep the guest credential and the run lock in the `.local\windows-vm\` folder of the clone they run from (`scripts/windows-vm/vm-common.ps1`), but Hyper-V finds the VM by its name, `erfana-e2e`, on the whole machine. So:
+Work in parallel happens in separate clones ([AGENTS.md](../../AGENTS.md#one-folder-one-branch-one-pull-request) § One folder, one branch, one pull request). The scripts keep the guest credential and the run lock in the `.local\windows-vm\` folder of the clone they run from (`scripts/windows-vm/vm-common.ps1`), but Hyper-V finds the VM by its name, `erfana-e2e`, on the whole machine. So:
 
 - **Run VM e2e only from the clone that created the VM.** Another clone finds the VM but stops with `No guest credential at …`.
 - **Before you delete that clone**, remove the VM: `Stop-VM erfana-e2e`, then `Remove-VM erfana-e2e`. The credential is always inside the clone, and the disk too unless you used `-VmRoot`. If the clone or its `.local\windows-vm` is already gone, run the same two commands, then step 3 from another clone.
