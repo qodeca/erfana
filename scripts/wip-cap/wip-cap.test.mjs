@@ -13,26 +13,24 @@ const agent = (number, day, extra = {}) => ({
   number,
   createdAt: `2026-12-${String(day).padStart(2, '0')}T10:00:00Z`,
   body: `text\n\nhttps://claude.ai/code/session_abc${number}`,
-  labels: [],
   isDraft: false,
   ...extra,
 })
-const human = (number, day) => ({ number, createdAt: `2026-12-${day}T10:00:00Z`, body: 'by hand', labels: [] })
+const human = (number, day) => ({ number, createdAt: `2026-12-${day}T10:00:00Z`, body: 'by hand' })
 
 describe('WIP cap', () => {
   it('is 8 open agent PRs (decision 74, raising decisions 9 and 48 from 3)', () => {
     expect(CAP).toBe(8)
   })
 
-  it('recognises agent PRs by session link, Claude-Session line or agent label', () => {
+  it('recognises agent PRs by session link or Claude-Session line, never by a label', () => {
     expect(isAgentPr(agent(1, 1))).toBe(true)
     expect(isAgentPr({ body: 'x\nClaude-Session: https://example' })).toBe(true)
-    expect(isAgentPr({ body: 'x', labels: [{ name: 'agent' }] })).toBe(true)
-    expect(isAgentPr({ body: 'x', labels: [{ name: 'bug' }] })).toBe(false)
+    expect(isAgentPr({ body: 'x', labels: [{ name: 'agent' }] })).toBe(false)
     expect(isAgentPr({ body: null })).toBe(false)
   })
 
-  it('counts every non-bot PR from an agent account, with no session line or label (decision 67)', () => {
+  it('counts every non-bot PR from an agent account, with no session line (decision 67)', () => {
     const owner = { login: 'marcinobel', is_bot: false }
     expect(isAgentPr({ body: 'by hand', author: owner })).toBe(true)
     expect(isAgentPr({ body: 'x', author: { login: 'MarcinObel', is_bot: false } })).toBe(true)
@@ -42,8 +40,8 @@ describe('WIP cap', () => {
     expect(isAgentPr({ body: 'bump', user: { login: 'dependabot[bot]', type: 'Bot' } })).toBe(false)
     expect(isAgentPr({ body: 'by hand', author: { login: 'someone-else', is_bot: false } })).toBe(false)
     expect(isAgentPr({ body: 'x', author: null })).toBe(false)
-    // … but still does through a session line or the label.
-    expect(isAgentPr({ body: 'x', author: { login: 'someone-else' }, labels: ['agent'] })).toBe(true)
+    // … but still does through a session line.
+    expect(isAgentPr({ body: 'x', author: { login: 'someone-else' }, commits: ['Claude-Session: 1'] })).toBe(true)
     // The account list is a parameter, so the constant is the only place it is set.
     expect(isAgentPr({ body: 'x', author: owner }, [])).toBe(false)
     expect(isAgentPr({ body: 'x', author: { login: 'other' } }, ['other'])).toBe(true)

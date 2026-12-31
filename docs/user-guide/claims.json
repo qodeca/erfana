@@ -11289,7 +11289,7 @@
       "id": "docs-ci/01",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "weekly npm, GitHub Actions and Docker (the `e2e/docker` base images) updates",
+      "quote": "daily npm updates, and weekly GitHub Actions and Docker (the `e2e/docker` base images) updates",
       "status": "fixed",
       "evidence": "source",
       "source": ".github/dependabot.yml:104",
@@ -15088,7 +15088,7 @@
       "id": "docs-claude-code-github-issues-protocol/07",
       "audience": "developer",
       "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| Operating system | dropdown — `macOS` or `Windows` | **yes** |",
+      "quote": "| Operating system | dropdown — `macOS`, `Windows` or `Linux` | **yes** |",
       "status": "verified",
       "evidence": "source",
       "source": ".github/ISSUE_TEMPLATE/bug_report.yml:41",
@@ -15113,36 +15113,6 @@
       "evidence": "source",
       "source": ".github/ISSUE_TEMPLATE/feature_request.yml:29",
       "match": "label: Alternatives considered"
-    },
-    {
-      "id": "docs-claude-code-github-issues-protocol/10",
-      "audience": "developer",
-      "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| `github_actions` | #000000 | GitHub Actions updates (applied by Dependabot) |",
-      "status": "verified",
-      "evidence": "source",
-      "source": ".github/dependabot.yml:90",
-      "match": "labels: [\"github_actions\"]"
-    },
-    {
-      "id": "docs-claude-code-github-issues-protocol/11",
-      "audience": "developer",
-      "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| `docker` | #21ceff | Docker image updates (applied by Dependabot) |",
-      "status": "verified",
-      "evidence": "source",
-      "source": ".github/dependabot.yml:108",
-      "match": "labels: [\"docker\"]"
-    },
-    {
-      "id": "docs-claude-code-github-issues-protocol/12",
-      "audience": "developer",
-      "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| `javascript` | #168700 | JavaScript code changes (applied by Dependabot) |",
-      "status": "verified",
-      "evidence": "source",
-      "source": ".github/dependabot.yml:29",
-      "match": "labels: [\"javascript\"]"
     },
     {
       "id": "docs-claude-code-github-issues-protocol/13",
@@ -20869,7 +20839,7 @@
       "id": "docs-known-issues/02",
       "audience": "developer",
       "doc": "docs/known-issues.md",
-      "quote": "its `.panel-content` area sets `outline: none` (`AppDockLayout.css`",
+      "quote": "the welcome panel (`AppDockLayout.css`)",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/components/DockLayout/AppDockLayout.css:138",
@@ -21439,6 +21409,16 @@
       "evidence": "source",
       "source": "src/renderer/src/prompts/schema.ts:39",
       "match": "id: z.string().min(1).optional(),"
+    },
+    {
+      "id": "docs-known-issues/59",
+      "audience": "developer",
+      "doc": "docs/known-issues.md",
+      "quote": "source panels (`fileTabPanel.css`)",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/components/Panels/fileTabPanel.css:8",
+      "match": "outline: none; /* Remove focus outline */"
     },
     {
       "id": "docs-technical-debt/01",

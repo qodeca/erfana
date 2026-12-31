@@ -679,18 +679,21 @@ The HTML preview's diagnostic signals follow the same rule: length-bounded and c
 
 Run `npm audit` to check. **Policy**: zero high/critical production advisories at release. Pre-release: `npm audit --omit=dev --json` and diff against the previous release's table of accepted exceptions (the `### Accepted exceptions for v<version>` heading below). A release with no such table shipped with no accepted exceptions, so every advisory the audit reports is new.
 
-**Current state** (audited 2026-12-25, `develop` at `3d31076a`): `npm audit --omit=dev` reports **8** production advisories – **6 high** and **2 moderate**. Under the policy above the 6 high ones block the next release, unless they are fixed or recorded as accepted exceptions. The highest-rated advisories per package:
+**Current state** (audited 2026-12-31, `develop` at `2eff0a72`): **8 high** production advisories block v0.30.0, unless they are fixed or recorded as accepted exceptions ([#61](https://github.com/qodeca/erfana/issues/61)). `npm audit --omit=dev` reports **11** in total: 8 high, 2 moderate and 1 low. Seven of the high ones are accepted for v0.30.0-beta.1 only ([table below](#accepted-exceptions-for-v0300-beta1-owner-decision-2026-12-30)). The eighth, `js-yaml`, is new since the audit of 2026-12-30 and is not accepted. The highest-rated advisories per package:
 
 | Package | Severity | Advisory | Fixed in | How it gets in |
 |---|---|---|---|---|
 | `parse5` | high | GHSA-wp8c-jm64-5g84 | 8.1.1 | Direct |
-| `domutils` | high | GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr | after 4.0.2 | Through `htmlparser2` |
-| `htmlparser2` | high | Through `domutils` | – | Through `@turbodocx/html-to-docx` |
-| `@turbodocx/html-to-docx` | high | Through `htmlparser2` | – | Direct |
-| `axios` | high | GHSA-6746-99mh-37fc | 1.21.0 | Through `@turbodocx/html-to-docx` |
-| `probe-image-size` | high | GHSA-gvwc-5hr5-44p8 | after 7.4.0 | Through `@turbodocx/html-to-docx` |
+| `js-yaml` | high | GHSA-2xrw-5p2q-h55j | 4.3.3 | Direct |
+| `@turbodocx/html-to-docx` | high | Through `htmlparser2` and `html-minifier-terser` | As those two | Direct |
+| `htmlparser2` | high | Through `domutils` | As `domutils` | Through `@turbodocx/html-to-docx` |
+| `domutils` | high | GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr | after 4.0.2 | Through `htmlparser2`; `@turbodocx/html-to-docx` 1.25.0 still pins 3.2.2 |
+| `html-minifier-terser` | high | GHSA-8hjf-fpv2-qp3w, GHSA-fqqw-8w82-9whr | No fixed release; 8.0.0 is the latest | Through `@turbodocx/html-to-docx` |
+| `axios` | high | GHSA-6746-99mh-37fc, and GHSA-26pv-57r2-4g6r (moderate) | 1.22.0 for both | Through `@turbodocx/html-to-docx` |
+| `probe-image-size` | high | GHSA-gvwc-5hr5-44p8 | 7.5.0 | Through `@turbodocx/html-to-docx` |
 | `semver` | moderate | GHSA-rfgr-cjwv-66j6 | 7.8.6 | Through `electron-store` and `electron` |
 | `terser` | moderate | GHSA-6jpm-p5cq-9q44 | 5.51.3 | Through `@turbodocx/html-to-docx` |
+| `tar` | low | GHSA-q375-c72j-q2hj | 8.2.1 | Direct |
 
 Whether an attacker can reach any of these flaws through Erfana has not been analysed.
 
