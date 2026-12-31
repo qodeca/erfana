@@ -124,6 +124,10 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 | `linux` | #1d76db | Linux platform work |
 | `macos` | #1d76db | macOS platform work |
 | `windows` | #1d76db | Windows platform enablement; session-start filter named in `docs/windows/README.md` |
+| `priority-critical` | #B60205 | Do now, before all other work |
+| `priority-high` | #D93F0B | Do next |
+| `priority-medium` | #FBCA04 | Do after the high-priority work |
+| `priority-low` | #C2E0C6 | Do when there is time |
 
 `gh label list` is the authority — this table is a snapshot and can go stale.
 
