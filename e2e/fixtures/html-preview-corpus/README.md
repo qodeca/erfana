@@ -121,4 +121,4 @@ Pages for HTML Preview comments ([design](../../../docs/designs/comments/html-pr
 
 The specs also generate pages at test time and never commit them (`e2e/fixtures/html-preview-comments-pages.ts`): a page with 200 comments (E-013, F-003) and 0.5 / 1 / ~4 MB pages with raw controls (F-002).
 
-Regenerate the agent-review pages with `npm run fixtures:html-comments` ([how](../../../src/shared/htmlComments/__fixtures__/README.md)); `RUBRIC.md` stays hand-written from the line numbers it prints.
+Regenerate the agent-review pages with `npm run fixtures:html-comments` ([how](../../../src/shared/comments/__fixtures__/README.md)); `RUBRIC.md` stays hand-written from the line numbers it prints.

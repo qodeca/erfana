@@ -288,15 +288,13 @@ blanket `describe.skipIf(win32)` on `BrowserLaunchService.integration.test.ts`
 down to the single case that needs it, which restored the missing 18 cases and
 the floor with them. It passes on Windows now.
 
-Two caveats on the tooling itself, both tracked in
-[#133](https://github.com/qodeca/erfana/issues/133): `scripts/test-cov.mjs` runs
-each config without `--project`, so `vitest.workspace.ts` auto-discovery expands
-every pass to all three projects and the suite runs about three times per
-invocation; and its `spawnSync(…, {stdio: 'inherit'})` output never reaches a
-redirected log on Windows, so a failing run shows only
-`Command failed (1): …` with no threshold lines. Run the underlying
-`npx vitest --run --config vitest.<project>.ts --project <project> --coverage`
-directly to see which floor missed.
+Two caveats on the tooling itself, both fixed since
+([#133](https://github.com/qodeca/erfana/issues/133)). `scripts/test-cov.mjs` ran
+each config without `--project`, so `vitest.workspace.ts` auto-discovery expanded
+every pass to all three projects and the suite ran about three times per
+invocation. Its `spawnSync(…, {stdio: 'inherit'})` output also never reached a
+redirected log on Windows, so a failing run showed only `Command failed (1): …`
+with no threshold lines.
 
 `test:cov` is deliberately **not** one of the nine commands the Windows
 release-verification handoff asks for. Run it on Linux or macOS, or read the CI

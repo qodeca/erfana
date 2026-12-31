@@ -194,7 +194,7 @@ LOW → **MEDIUM**. While there were two copies they stayed in sync by symmetry.
 ### 2026-06-05 design-review findings
 
 - **Recommended transport is Option B (return-object), not a message-string prefix.** The 3 filename handlers (`createFile` / `createFolder` / `rename`) should **return** a structured `{ ok, data, error: { code } }` object instead of throwing — `invoke` resolves objects with their props intact, and the renderer reads `result.error.code`. A message-string prefix would just re-introduce a string sentinel (the very thing this item exists to retire). This narrows Option B's original "~50 handlers, breaking change" framing to the 3 filename handlers as the first slice.
-- **`INVALID_FILENAME_MARKER` has a wider consumer list than the H3 fix suggested.** The marker is also used to *build the thrown message* in `validateFilename.ts:56,222` and is asserted by tests in `validateFilename.test.ts`. Full consumer list spans **~8 code files plus docs** (`docs/glossary.md`, `docs/error-codes.md`, `docs/windows/implementation-plan.md`, `docs/archive/phase2-closure-2026-04.md`). Any retirement must update all of these in lockstep.
+- **`INVALID_FILENAME_MARKER` has a wider consumer list than the H3 fix suggested.** The marker is also used to *build the thrown message* in `validateFilename.ts:56,222` and is asserted by tests in `validateFilename.test.ts`. The consumers are code files, documents and the claims ledger (`docs/user-guide/claims.json`): find them with `git grep INVALID_FILENAME_MARKER`. Any retirement must update all of these in lockstep.
 
 ### What
 

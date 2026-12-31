@@ -252,7 +252,7 @@ Not an error: when the default-browser lookup fails, times out or returns an unu
 
 ## HTML Preview comments (18 codes)
 
-18 `COMMENT_*` in `src/shared/errors.ts`, added with HTML Preview comments in v0.23.0 (`COMMENT_RENDER_CHANGED` with file comments, spec 024). The meanings come from `src/main/services/preview/comments/commentRefusals.ts`, which maps each finer refusal reason (logged with a path digest, never a path, a name or comment text) to one of these codes. User guide: [HTML preview § Comments](./html-preview/README.md#comments). `{file}` in the user copy is filled in with the file's name.
+18 `COMMENT_*` in `src/shared/errors.ts`, added with HTML Preview comments in v0.23.0 (`COMMENT_RENDER_CHANGED` with file comments, spec 024). The meanings come from `src/main/services/comments/commentRefusals.ts`, which maps each finer refusal reason (logged with a path digest, never a path, a name or comment text) to one of these codes. User guide: [HTML preview § Comments](./html-preview/README.md#comments). `{file}` in the user copy is filled in with the file's name.
 
 | Code | User copy | Notes |
 |------|-----------|-------|
