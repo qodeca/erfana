@@ -9,7 +9,7 @@ Created: 31 December 2026.
 
 **This is a temporary file.** It will be deleted when the plan is fully done and the owner has confirmed it.
 
-Status: proposal, waiting for the owner. Nothing here is in use yet.
+Status: accepted by the owner on 31 December 2026, with the recommended choice in all 8 decisions. The work has not started. The files for it and the goal text are in [faster-sdlc/](faster-sdlc/README.md).
 
 ## Goal
 
@@ -121,7 +121,7 @@ Also remove the scripts and documents that only the removed workflows use. Three
 - [ ] Remove the last agent-team tool from December: the agent supervisor.
 - [ ] Repair the command guard first. Today it misses `git -c user.name=… push origin main`. Then switch it on for every computer.
 
-The drafts are in `.local/sdlc-research/new-rules/`. That folder is not in Git. `MAPPING.md` there shows where each old rule went.
+The drafts are in `docs/claude-code/faster-sdlc/new-rules/`. `MAPPING.md` there shows where each old rule went.
 
 The drafts now follow this plan: `CLAUDE.md` imports `SDLC.md`, both reviewers use Fable, and the risk level is chosen by hand until wave 3.
 
@@ -136,7 +136,9 @@ Put the new rules in one commit. Go back with one revert when agents break a rul
 - **Big smells:** the author fixes them too, in small steps, each in its own commit. The cost: some pull requests get larger.
 - **One exception:** a fix that changes saved files, settings, shortcuts or messages between app parts needs the owner's yes, because it changes behaviour.
 
-## Wave 3: only if the numbers after four weeks ask for it
+## Wave 3: automatic limits
+
+The owner decided on 31 December to do this right after wave 2, without the wait of four weeks.
 
 - [ ] A script chooses the risk level. It looks at the whole branch, not only the last push.
 - [ ] Lint limits function size, nesting and wrong import directions.

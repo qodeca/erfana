@@ -1,0 +1,48 @@
+{
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "circuit-electron",
+    "chrome-devtools"
+  ],
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "worktree": {
+    "bgIsolation": "none"
+  },
+  "permissions": {
+    "deny": [
+      "EnterWorktree",
+      "Agent(isolation:worktree)",
+      "Bash(git worktree add *)",
+      "Bash(git * worktree add *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-guard/guard.mjs"],
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Git worktrees are banned in this project: see AGENTS.md. Work in this folder, on the open branch.' >&2; exit 1"
+          }
+        ]
+      }
+    ]
+  }
+}
