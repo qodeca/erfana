@@ -2,11 +2,11 @@
 # (commit:file:rule:line) gitleaks should skip. Entries here are reviewed
 # non-secrets — test fixtures that resemble high-entropy tokens.
 #
-# The Secret Scan workflow runs `gitleaks detect --log-opts="--all"`, which
-# scans every ref in the repository, not just this branch. So a finding in a
-# commit that exists only on `graph` still fails the check here, and this file
-# has to carry the fingerprint even though the offending file is not on
-# `develop`.
+# On `develop`, `main`, `graph`, tags, in the merge queue and at night the scan
+# reads every ref in the repository (scripts/secret-scan.mjs --all), not just
+# one branch. So a finding in a commit that exists only on `graph` fails it on
+# `develop` too, and this file has to carry the fingerprint even though the
+# offending file is not on `develop`.
 #
 # graph-mcp-schema.test.ts: a static 64-hex string used as a fake
 # randomBytes(32) MCP bearer token in commit e5ec5f9 (issue #21). The file
@@ -23,8 +23,7 @@ e5ec5f9714543b6e9f71c39212b7349cf19f28f6:src/shared/ipc/graph-mcp-schema.test.ts
 # across three suites (sd-074b). It is a test fixture, never a credential — the
 # real token is minted per view by PreviewRootRegistry and never leaves the main
 # process. The current lines carry an inline `gitleaks:allow`; these entries
-# cover the historical commits, which gitleaks still sees because the workflow
-# scans every ref with `--log-opts="--all"`.
+# cover the historical commits, which a scan of every ref still sees.
 e42a931a80ddd4a8d1185bf3b5ba4c0fb439855c:src/main/services/preview/PreviewNavigationPolicy.test.ts:generic-api-key:13
 e42a931a80ddd4a8d1185bf3b5ba4c0fb439855c:src/main/services/preview/previewLinkNavigation.test.ts:generic-api-key:16
 555a0732576efaa0fdc93f14e5560c81ec923e4e:src/main/services/preview/previewLinkBridge.test.ts:generic-api-key:25

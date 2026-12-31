@@ -19,6 +19,9 @@
  *   label still fails, because the page has to change with it;
  * - an `app` entry names an e2e test that does not exist.
  *
+ * In `package.json` and `package-lock.json` only the text counts, not the line: every added script or
+ * library update moves the lines there, and the text proves the same on any line.
+ *
  * A `source` under `specs/` is refused: a spec is a start plan that goes out
  * of date, so it proves nothing and must not fail a required check.
  *
@@ -44,6 +47,9 @@ export const DIATAXIS = ['tutorial', 'how-to', 'reference', 'explanation', 'inde
 /** Why a reviewed page has no claim entries: a plan for unshipped work, a link index, or a dated record. */
 export const REVIEWED_KINDS = ['proposal', 'index', 'record']
 export const MAX_FILE_BYTES = 4 * 1024 * 1024
+
+/** Files whose lines move with every update, so a claim holds on any line of them. */
+const ANY_LINE = new Set(['package.json', 'package-lock.json'])
 
 /** Split "src/a.ts:12" into its path and 1-based line, or null when malformed. */
 export function parseSource(source) {
@@ -185,7 +191,9 @@ export function checkLedger(ledger, { root, fsApi = nodeFs }) {
       if (typeof lines === 'string') findings.push({ id, message: lines })
       else if (!(lines[line - 1] ?? '').includes(entry.match)) {
         const hits = linesContaining(lines, entry.match)
-        if (hits.length === 1) {
+        if (hits.length > 0 && ANY_LINE.has(file)) {
+          // Proven: only the line moved.
+        } else if (hits.length === 1) {
           moves.push({ index, source: `${file}:${hits[0]}` })
           findings.push({ id, message: `${entry.source} no longer has "${entry.match}"; it moved to line ${hits[0]} (--update fixes this)` })
         } else if (hits.length > 1) {

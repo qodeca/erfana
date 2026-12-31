@@ -3657,7 +3657,7 @@
       "quote": "which runs in the required `Lint` job:",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:64",
+      "source": ".github/workflows/checks.yml:59",
       "match": "run: npm run lint:css"
     },
     {
@@ -5690,10 +5690,9 @@
       "audience": "developer",
       "doc": "docs/adrs/0001-self-host-whisper-binaries.md",
       "quote": "Monthly credential-health canary (`.github/workflows/whisper-binaries-canary.yml`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:22",
-      "match": "cron: '0 9 1 * *'"
+      "note": "The ADR keeps the sentence as a record, with a note that the workflow was removed on 31 December 2026"
     },
     {
       "id": "docs-adrs-0001-self-host-whisper-binaries/08",
@@ -7945,7 +7944,7 @@
       "quote": "added the required `Coverage` CI job)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:288",
+      "source": ".github/workflows/checks.yml:208",
       "match": "name: Coverage"
     },
     {
@@ -8374,7 +8373,7 @@
       "quote": "(`checks.yml` Guard 5 reads `README.md`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:625",
+      "source": ".github/workflows/checks.yml:489",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -8617,7 +8616,7 @@
       "quote": "| **L3 – static CI guard** (awk/grep) | `.github/workflows/checks.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:804",
+      "source": ".github/workflows/checks.yml:668",
       "match": "grep -qE '^[[:space:]]*extraFiles[[:space:]]*:'"
     },
     {
@@ -10422,7 +10421,7 @@
       "quote": "The `Guard - chokidar 5 p",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:136",
+      "source": ".github/workflows/checks.yml:160",
       "match": "Guard - chokidar 5 pinned, no braces in production"
     },
     {
@@ -10562,7 +10561,7 @@
       "quote": "signed with the **same minisign keypair as the whisper-binaries manifests**",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:325",
+      "source": ".github/workflows/release.yml:334",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "Said a dedicated release keypair separate from the whisper-binaries key; release.yml and whisper-binaries.yml use the same MINISIGN_SECRET_KEY_BASE64 secret and the published release keys equal WHISPER_PUBKEYS in src/main/services/whisper-pubkeys.ts"
     },
@@ -10573,7 +10572,7 @@
       "quote": "`.github/workflows/checks.yml` **Guard 5** (release-pubkey drift detector)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:625",
+      "source": ".github/workflows/checks.yml:489",
       "match": "# Guard 5: minisign release-pubkey drift detector."
     },
     {
@@ -10623,7 +10622,7 @@
       "quote": "minisign-signed and notarized release artifacts",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:345",
+      "source": ".github/workflows/release.yml:354",
       "match": "minisign -S -s \"$KEYFILE\" -m SHA256SUMS -x SHA256SUMS.minisig"
     },
     {
@@ -10660,10 +10659,10 @@
       "id": "docs-README/02",
       "audience": "developer",
       "doc": "docs/README.md",
-      "quote": "`checks.yml` on every push, carrying six of the seven required checks",
+      "quote": "`checks.yml` carries six of the seven required checks",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:210",
+      "source": ".github/workflows/checks.yml:94",
       "match": "name: Unit tests"
     },
     {
@@ -10673,28 +10672,27 @@
       "quote": "the seventh, `Secret scan`, is `secret-scan.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/secret-scan.yml:34",
+      "source": ".github/workflows/secret-scan.yml:32",
       "match": "name: Secret scan"
     },
     {
       "id": "docs-README/04",
       "audience": "developer",
       "doc": "docs/README.md",
-      "quote": "with the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
+      "quote": "the `E2E (Linux, xvfb)` job in `e2e-linux.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:361",
-      "match": "name: E2E (Linux, xvfb)"
+      "source": ".github/workflows/e2e-linux.yml:317",
+      "match": "    name: E2E (Linux, xvfb)"
     },
     {
       "id": "docs-README/05",
       "audience": "developer",
       "doc": "docs/README.md",
       "quote": "the macOS `e2e.yml` **disabled** since 2026-04-25",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-README/06",
@@ -11292,7 +11290,7 @@
       "quote": "daily npm updates, and weekly GitHub Actions and Docker (the `e2e/docker` base images) updates",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/dependabot.yml:104",
+      "source": ".github/dependabot.yml:111",
       "match": "package-ecosystem: \"docker\"",
       "note": "Docker ecosystem for e2e/docker was missing"
     },
@@ -11303,7 +11301,7 @@
       "quote": "Pre-1.0 packages (`async-mutex`, the `@xterm/addon-*` packages",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/dependabot.yml:45",
+      "source": ".github/dependabot.yml:51",
       "match": "- \"async-mutex\""
     },
     {
@@ -11313,7 +11311,7 @@
       "quote": "`chokidar` (exact 5.0.0) and the other `overrides` pins",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/dependabot.yml:80",
+      "source": ".github/dependabot.yml:86",
       "match": "- dependency-name: \"chokidar\""
     },
     {
@@ -11330,11 +11328,11 @@
       "id": "docs-ci/05",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "gitleaks (full git history) + trufflehog (verified secrets only)",
+      "quote": "gitleaks + trufflehog (verified secrets only) over the commits a branch adds",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/secret-scan.yml:68",
-      "match": "--results=verified --fail"
+      "source": "scripts/secret-scan.mjs:27",
+      "match": "'--results=verified', '--fail'"
     },
     {
       "id": "docs-ci/06",
@@ -11352,7 +11350,7 @@
       "quote": "**no paths filter** – a docs-only change skips the shards but the check still reports",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:119",
+      "source": ".github/workflows/e2e-linux.yml:123",
       "match": "docs/* | *.md) ;;"
     },
     {
@@ -11362,18 +11360,18 @@
       "quote": "Retries 0, CI included",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
       "id": "docs-ci/08",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "uploads `.local/e2e-linux/` (7 days)",
+      "quote": "uploads its `.local/e2e-linux/` as `e2e-linux-report-shard-N`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:249",
-      "match": "path: .local/e2e-linux/"
+      "source": ".github/workflows/e2e-linux.yml:243",
+      "match": "            .local/e2e-linux/"
     },
     {
       "id": "docs-ci/09",
@@ -11390,21 +11388,18 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "monthly schedule (`0 9 1 * *`), plus `workflow_dispatch`",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:22",
-      "match": "- cron: '0 9 1 * *'",
-      "note": "workflow_dispatch trigger was missing"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/11",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "`workflow_dispatch` only (inputs `ref`, `skip_rebuild`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:30",
-      "match": "skip_rebuild:"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/12",
@@ -11433,27 +11428,27 @@
       "quote": "`release-guards` gets **3** (checkout-only, awk/grep scripts, no install)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:535",
+      "source": ".github/workflows/checks.yml:399",
       "match": "timeout-minutes: 3"
     },
     {
       "id": "docs-ci/15",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "the `test-shard` and `coverage-part` parts get **20**",
+      "quote": "the `coverage-part` parts get **20**",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:115",
+      "source": ".github/workflows/checks.yml:141",
       "match": "timeout-minutes: 20"
     },
     {
       "id": "docs-ci/16",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "Four **steps in one job**, deliberately.",
+      "quote": "Six **steps in one job**, deliberately.",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:74",
+      "source": ".github/workflows/checks.yml:69",
       "match": "run: npm run check:claims",
       "note": "Lint job gained a fourth step, check:claims"
     },
@@ -11503,10 +11498,9 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "`npm run test:ci -- --project !main-perf --shard=N/4` in `Unit tests (shard N/4)`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:108",
-      "match": "label: 'shard 1/4', vitest-args: '--project !main-perf --shard=1/4'"
+      "note": "The unit tests run once, in the coverage parts, since 31 December 2026"
     },
     {
       "id": "docs-ci/22",
@@ -11515,7 +11509,7 @@
       "quote": "`npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage --merge-reports=…/main`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:384",
+      "source": ".github/workflows/checks.yml:304",
       "match": "run: npx vitest --run --config vitest.main.config.ts --project main --project main-perf --coverage --merge-reports=\"$RUNNER_TEMP/coverage-blobs/main\""
     },
     {
@@ -11535,7 +11529,7 @@
       "quote": "| `build` (Build) | `npx electron-vite build` | yes |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:413",
+      "source": ".github/workflows/checks.yml:333",
       "match": "run: npx electron-vite build"
     },
     {
@@ -11545,7 +11539,7 @@
       "quote": "`npm run check:headers` + `pipx run --spec \"reuse[charset-normalizer]\" reuse lint`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:434",
+      "source": ".github/workflows/checks.yml:354",
       "match": "run: pipx run --spec \"reuse[charset-normalizer]\" reuse lint"
     },
     {
@@ -11565,7 +11559,7 @@
       "quote": "| `audit-signatures` (npm audit signatures) | `npm audit signatures` | no |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:511",
+      "source": ".github/workflows/checks.yml:375",
       "match": "run: npm audit signatures"
     },
     {
@@ -11575,17 +11569,17 @@
       "quote": "Its checkout uses `fetch-depth: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:544",
-      "match": "fetch-depth: 0"
+      "source": ".github/workflows/checks.yml:408",
+      "match": "          fetch-depth: 0"
     },
     {
       "id": "docs-ci/29",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "`npm run typecheck` + `npm run design -- --check` + the tests of `npm run test:main`, in 7 parts on `windows-latest`",
+      "quote": "`npm run typecheck`, `npm run design -- --check` and the tests of `npm run test:main`, in seven parts on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:451",
+      "source": ".github/workflows/e2e-nightly.yml:108",
       "match": "npx vitest --run --config vitest.main.config.ts --project main --shard=1/4"
     },
     {
@@ -11665,7 +11659,7 @@
       "quote": "reads the installed `chokidar/package.json` and fails unless it is exactly `5.0.0`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:141",
+      "source": ".github/workflows/checks.yml:165",
       "match": "if [ \"$ACTUAL\" != \"5.0.0\" ]; then"
     },
     {
@@ -11675,17 +11669,17 @@
       "quote": "then fails if `npm ls braces --omit=dev --all --parseable` prints anything",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:145",
+      "source": ".github/workflows/checks.yml:169",
       "match": "BRACES=$(npm ls braces --omit=dev --all --parseable"
     },
     {
       "id": "docs-ci/39",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "tees vitest output and fails the job on any `deprecated` / `DEPnnn` line",
+      "quote": "tees vitest output and fails the part on any `deprecated` / `DEPnnn` line",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:173",
+      "source": ".github/workflows/checks.yml:191",
       "match": "UNTRACKED=$(grep -iE 'deprecated|DEP[0-9]+'"
     },
     {
@@ -11705,7 +11699,7 @@
       "quote": "**Concurrency cancellation** via `concurrency: group: checks-${{ github.ref }} cancel-in-progress: true`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:44",
+      "source": ".github/workflows/checks.yml:39",
       "match": "group: checks-${{ github.ref }}"
     },
     {
@@ -11715,7 +11709,7 @@
       "quote": "The push trigger carries `branches-ignore: ['gh-readonly-queue/**']` and `tags: ['**']`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/secret-scan.yml:19",
+      "source": ".github/workflows/secret-scan.yml:18",
       "match": "- 'gh-readonly-queue/**'"
     },
     {
@@ -11725,79 +11719,72 @@
       "quote": "Every required job carries only the `github.repository == 'qodeca/erfana'` guard",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:52",
+      "source": ".github/workflows/checks.yml:47",
       "match": "if: github.repository == 'qodeca/erfana' || github.event_name == 'pull_request'"
     },
     {
       "id": "docs-ci/44",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "gitleaks runs with `--log-opts=\"--all\"`",
+      "quote": "every commit of every branch (`--all`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/secret-scan.yml:55",
-      "match": "detect --source . --log-opts=\"--all\""
+      "source": "scripts/secret-scan.mjs:26",
+      "match": "--log-opts=${own ? `HEAD --not"
     },
     {
       "id": "docs-ci/45",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "sparse – only [`scripts/native-smoke.cjs`]",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:57",
-      "match": "sparse-checkout: scripts/native-smoke.cjs"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/46",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "checks its size and SHA-256 before it unpacks anything",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:93",
-      "match": "run: node scripts/install-engine.mjs",
-      "note": "The step installs Erfana's own engine since 2026-12-24"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/47",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "**`patch-package --error-on-fail`** – the postinstall's first half",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:99",
-      "match": "run: npx --no-install patch-package --error-on-fail"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/48",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "no cache read or write (`package-manager-cache: false`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:75",
-      "match": "package-manager-cache: false"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/49",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "`build/Release/.forge-meta`, written by `@electron/rebuild`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": "scripts/native-smoke.cjs:57",
-      "match": "const metaPath = path.join(releaseDir, '.forge-meta')"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/50",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "(30-day retention when the ref is `develop` or `main`, 14 days otherwise)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:103",
-      "match": "&& 30 || 14 }}"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/51",
@@ -11806,7 +11793,7 @@
       "quote": "npm run check:claims      # Lint, step 4 – doc claims still match the code",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:74",
+      "source": ".github/workflows/checks.yml:69",
       "match": "run: npm run check:claims",
       "note": "local-reproduction list lacked the new Lint step"
     },
@@ -11837,7 +11824,7 @@
       "quote": "Playwright has no retries, CI included (`retries: 0`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
@@ -12034,7 +12021,7 @@
       "quote": "The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover both, for a 4-asset release.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:347",
+      "source": ".github/workflows/release.yml:356",
       "match": "gh release upload \"$TAG\" SHA256SUMS SHA256SUMS.minisig --clobber"
     },
     {
@@ -12574,7 +12561,7 @@
       "quote": "`cleanup` does **not** fire – its condition watches only `prepare`, `build_mac` and `build_win`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:388",
+      "source": ".github/workflows/release.yml:397",
       "match": "|| needs.build_win.result != 'success')",
       "note": "said cleanup fires when finalize fails"
     },
@@ -12665,7 +12652,7 @@
       "quote": "the step named `Guard - no forbidden entitlements` in the `release-guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:570",
+      "source": ".github/workflows/checks.yml:434",
       "match": "- name: Guard - no forbidden entitlements"
     },
     {
@@ -12675,7 +12662,7 @@
       "quote": "`checks.yml` has a guard that fails the build if any workflow references it or `altool`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:603",
+      "source": ".github/workflows/checks.yml:467",
       "match": "'\\bAZ_CLIENT_SECRET\\b|\\baltool\\b'"
     },
     {
@@ -12685,7 +12672,7 @@
       "quote": "Guard 5 has a third leg for `README.md`, but it is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:651",
+      "source": ".github/workflows/checks.yml:515",
       "match": "if [ -n \"$README\" ] && [ \"$CANONICAL\" != \"$README\" ]; then"
     },
     {
@@ -12712,11 +12699,11 @@
       "id": "docs-build-release/17",
       "audience": "developer",
       "doc": "docs/build/release.md",
-      "quote": "For `e2e.yml` the check run is named after the job id — `e2e`",
+      "quote": "For `checks.yml` the check runs have the names of its jobs",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:60",
-      "match": "  e2e:"
+      "source": ".github/workflows/checks.yml:79",
+      "match": "    name: Typecheck"
     },
     {
       "id": "docs-build-release/18",
@@ -12896,31 +12883,27 @@
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
       "quote": "(`cron: '0 9 1 * *'`). Three jobs:",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:22",
-      "match": "- cron: '0 9 1 * *'",
-      "note": "said two jobs but lists three"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-build-whisper-binaries/10",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
       "quote": "it looks for `signtool.exe` in the newest Windows 10 SDK `bin` folder",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:70",
-      "match": "signtool is not on PATH on GitHub runners"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-build-whisper-binaries/11",
       "audience": "developer",
       "doc": "docs/build/whisper-binaries.md",
       "quote": "creates (or comments on) a GitHub issue",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:122",
-      "match": "--label canary"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-build-whisper-binaries/12",
@@ -13038,10 +13021,9 @@
       "audience": "developer",
       "doc": "docs/build/windows.md",
       "quote": "Windows CI **exists**: `.github/workflows/checks.yml` runs the `windows-checks` job for every push",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:445",
-      "match": "runs-on: windows-latest"
+      "note": "Rewritten: the job runs at night; docs-build-windows/s09 proves its tests"
     },
     {
       "id": "docs-build-windows/05",
@@ -13629,11 +13611,11 @@
       "id": "testing-README/11",
       "audience": "developer",
       "doc": "docs/testing/README.md",
-      "quote": "which runs one pass per config with a 25-minute timeout",
+      "quote": "which merges the nine test parts and checks one pass per config",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:459",
-      "match": "timeout-minutes: 25"
+      "source": ".github/workflows/checks.yml:285",
+      "match": "EXPECTED_BLOBS: 'main=5 preload=1 renderer=3'"
     },
     {
       "id": "testing-README/12",
@@ -13682,8 +13664,8 @@
       "quote": "The one E2E run on CI is the `E2E (Linux, xvfb)` job (`e2e-linux.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:361",
-      "match": "name: E2E (Linux, xvfb)",
+      "source": ".github/workflows/e2e-linux.yml:317",
+      "match": "    name: E2E (Linux, xvfb)",
       "note": "Said E2E runs locally only; the advisory Linux xvfb workflow runs the electron project on pull requests."
     },
     {
@@ -13691,10 +13673,9 @@
       "audience": "developer",
       "doc": "docs/testing/README.md",
       "quote": "**The macOS E2E workflow is currently disabled on CI** (2026-04-25",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "testing-README/18",
@@ -13703,7 +13684,7 @@
       "quote": "**E2E test files** (a selection of the 177 specs in `e2e/`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:80",
+      "source": "playwright.config.ts:81",
       "match": "testMatch: '**/*.e2e.ts',"
     },
     {
@@ -13753,7 +13734,7 @@
       "quote": "Without it the project is `grepInvert`-ed to nothing",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:143",
+      "source": "playwright.config.ts:152",
       "match": "grepInvert: process.env.ERFANA_E2E_TRANSCRIPTION === '1' ? undefined : /./,"
     },
     {
@@ -13844,7 +13825,7 @@
       "quote": "`playwright.config.ts` sets `updateSnapshots: 'none'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:72",
+      "source": "playwright.config.ts:73",
       "match": "updateSnapshots: 'none',"
     },
     {
@@ -13854,7 +13835,7 @@
       "quote": "- `maxDiffPixelRatio: 0.01`, `retries: 0`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:178",
+      "source": "playwright.config.ts:187",
       "match": "maxDiffPixelRatio: 0.01,"
     },
     {
@@ -13914,21 +13895,18 @@
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
       "quote": "runs on `push` to `develop` and `main` and on all PRs",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:53",
-      "match": "branches: [develop, main]",
-      "note": "Said push to develop only; the trigger lists develop and main."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "testing-e2e-debugging/04",
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
       "quote": "30-day retention on `develop` or `main`, 14-day on PRs",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:103",
-      "match": "&& 30 || 14 }}"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "testing-e2e-debugging/05",
@@ -13937,7 +13915,7 @@
       "quote": "Traces kept for every failed test (`trace: 'retain-on-failure'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:74",
+      "source": "playwright.config.ts:75",
       "match": "trace: 'retain-on-failure',"
     },
     {
@@ -13947,7 +13925,7 @@
       "quote": "Playwright `retries: 0` everywhere, CI included",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:37",
+      "source": "playwright.config.ts:38",
       "match": "retries: 0,"
     },
     {
@@ -13955,10 +13933,9 @@
       "audience": "developer",
       "doc": "docs/testing/e2e-debugging.md",
       "quote": "Timeout budget: 30 min for the full job (set in `e2e.yml`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:62",
-      "match": "timeout-minutes: 30"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "testing-e2e-debugging/08",
@@ -14765,7 +14742,7 @@
       "quote": "`playwright.config.ts` in the project root configures eight Playwright projects:",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:171",
+      "source": "playwright.config.ts:180",
       "match": "name: 'visual',",
       "note": "Told the reader to create playwright.config.ts, which already exists."
     },
@@ -14796,7 +14773,7 @@
       "quote": "`**/*.e2e.ts` (ignores `visual-regression*` and `audio-transcription*`)",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:81",
+      "source": "playwright.config.ts:82",
       "match": "testIgnore: ['**/visual-regression*', '**/audio-transcription*', '**/*.timing.e2e.ts', '**/*.perf.e2e.ts'],"
     },
     {
@@ -14806,7 +14783,7 @@
       "quote": "`snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:175",
+      "source": "playwright.config.ts:184",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}',"
     },
     {
@@ -14816,7 +14793,7 @@
       "quote": "`animations: 'disabled'`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:179",
+      "source": "playwright.config.ts:188",
       "match": "animations: 'disabled',"
     },
     {
@@ -14857,7 +14834,7 @@
       "quote": "`OPENAI_API_KEY` is dropped from the runner in `playwright.config.ts` unless `ERFANA_E2E_TRANSCRIPTION=1`",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:16",
+      "source": "playwright.config.ts:17",
       "match": "delete process.env.OPENAI_API_KEY"
     },
     {
@@ -14918,7 +14895,7 @@
       "quote": "| `ERFANA_E2E_BENCH=1` | Enables the `bench` Playwright project",
       "status": "fixed",
       "evidence": "source",
-      "source": "playwright.config.ts:155",
+      "source": "playwright.config.ts:164",
       "match": "grepInvert: process.env.ERFANA_E2E_BENCH === '1' ? undefined : /./,",
       "note": "Variable missing from the table."
     },
@@ -15020,7 +14997,7 @@
       "quote": "| `transcription` | `**/audio-transcription*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:142",
+      "source": "playwright.config.ts:151",
       "match": "testMatch: '**/audio-transcription*.e2e.ts',"
     },
     {
@@ -15119,10 +15096,9 @@
       "audience": "developer",
       "doc": "docs/claude-code/github-issues-protocol.md",
       "quote": "| `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:122",
-      "match": "--label canary"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-terminal-README/01",
@@ -21214,10 +21190,9 @@
       "audience": "developer",
       "doc": "docs/known-issues.md",
       "quote": "Re-enable with `gh workflow enable \"E2E Tests\"`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:1",
-      "match": "name: E2E Tests"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-known-issues/40",
@@ -21424,7 +21399,7 @@
       "id": "docs-technical-debt/01",
       "audience": "developer",
       "doc": "docs/technical-debt.md",
-      "quote": "Neither the functional `electron` suite nor the 6 visual screenshot tests (`e2e/visual-regression.e2e.ts`) run on CI",
+      "quote": "The 6 visual screenshot tests (`e2e/visual-regression.e2e.ts`)",
       "status": "fixed",
       "evidence": "source",
       "source": "e2e/visual-regression.e2e.ts:257",
@@ -21478,7 +21453,7 @@
       "quote": "the `Guard - release pubkey drift across docs` step (Guard 5) of the `Release readiness guards` job",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:633",
+      "source": ".github/workflows/checks.yml:497",
       "match": "- name: Guard - release pubkey drift across docs"
     },
     {
@@ -21488,7 +21463,7 @@
       "quote": "its step name at `:349` (`:418` on 2026-10-29)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:633",
+      "source": ".github/workflows/checks.yml:497",
       "match": "- name: Guard - release pubkey drift across docs",
       "note": "The 'today' line numbers had drifted to :418"
     },
@@ -21590,10 +21565,10 @@
       "id": "docs-technical-debt/17",
       "audience": "developer",
       "doc": "docs/technical-debt.md",
-      "quote": "(the `Windows checks` job runs only typecheck, the design-sync check and `test:main`",
+      "quote": "(the nightly `Windows checks` job runs only typecheck, the design-sync check and `test:main`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:476",
+      "source": ".github/workflows/e2e-nightly.yml:101",
       "match": "name: Windows checks"
     },
     {
@@ -21653,7 +21628,7 @@
       "quote": "`npx vitest --run --config vitest.preload.config.ts --project preload --coverage`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:391",
+      "source": ".github/workflows/checks.yml:311",
       "match": "run: npx vitest --run --config vitest.preload.config.ts --project preload --coverage",
       "note": "Config files were renamed to vitest.*.config.ts"
     },
@@ -22452,21 +22427,21 @@
       "id": "docs-windows-README/01",
       "audience": "developer",
       "doc": "docs/windows/README.md",
-      "quote": "runs an advisory `windows-checks` job (typecheck + design-sync check + `test:main`) on `windows-latest`",
+      "quote": "runs a `windows-checks` job (typecheck + design-sync check + `test:main`) on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:445",
+      "source": ".github/workflows/e2e-nightly.yml:102",
       "match": "runs-on: windows-latest"
     },
     {
       "id": "docs-windows-README/02",
       "audience": "developer",
       "doc": "docs/windows/README.md",
-      "quote": "a manual, advisory `windows-native-smoke.yml` workflow proves `scripts/install-app-deps.mjs` rebuilds node-pty",
+      "quote": "one part of the nightly `windows-checks` job compiles the patched node-pty and runs the terminal tests on it",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:116",
-      "match": "run: node scripts/install-app-deps.mjs"
+      "source": ".github/workflows/e2e-nightly.yml:97",
+      "match": "Compiling the patched node-pty takes about 2.5 minutes, so only the `terminal` part does it"
     },
     {
       "id": "docs-windows-README/03",
@@ -22835,7 +22810,7 @@
       "quote": "runs a `windows-checks` job on `windows-latest` (typecheck + `npm run design -- --check` + `npm run test:main`, `shell: bash`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:451",
+      "source": ".github/workflows/e2e-nightly.yml:108",
       "match": "npx vitest --run --config vitest.main.config.ts --project main --shard=1/4"
     },
     {
@@ -23247,11 +23222,11 @@
       "id": "docs-windows-implementation-plan/18",
       "audience": "developer",
       "doc": "docs/windows/implementation-plan.md",
-      "quote": "Added a `windows-checks` job to `.github/workflows/checks.yml`",
+      "quote": "the job runs each night and by hand in `.github/workflows/e2e-nightly.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:475",
-      "match": "windows-checks:"
+      "source": ".github/workflows/e2e-nightly.yml:133",
+      "match": "  windows-checks:"
     },
     {
       "id": "docs-windows-implementation-plan/19",
@@ -24008,60 +23983,55 @@
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "The monthly canary (`.github/workflows/whisper-binaries-canary.yml`)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:22",
-      "match": "cron: '0 9 1 * *'"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/13",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "### Healthy `macos-notarization-canary` output looks like",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:29",
-      "match": "macos-notarization-canary:"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/14",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "notarytool history probe succeeded.",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:55",
-      "match": "notarytool history probe succeeded."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/15",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
-      "quote": "update `APPLE_APP_SPECIFIC_PASSWORD` secret in `production-signing` environment",
+      "quote": "update the `APPLE_APP_SPECIFIC_PASSWORD` secret in the `production-signing` environment",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:39",
-      "match": "APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}"
+      "source": ".github/workflows/whisper-binaries.yml:270",
+      "match": "APPLE_APP_SPECIFIC_PASSWORD: ${{"
     },
     {
       "id": "docs-windows-whisper-support-runbook/16",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "**`signtool.exe not found`** → Windows runner image regressed",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:75",
-      "match": "signtool.exe not found under"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/17",
       "audience": "developer",
       "doc": "docs/windows/whisper-support-runbook.md",
       "quote": "titled `[canary] whisper-binaries credential health failure <date>`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/whisper-binaries-canary.yml:96",
-      "match": "[canary] whisper-binaries credential health failure"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-whisper-support-runbook/18",
@@ -24077,11 +24047,11 @@
       "id": "docs-windows-known-flakes/01",
       "audience": "developer",
       "doc": "docs/windows/known-flakes.md",
-      "quote": "typecheck + `test:main` + `npm run design -- --check` on every push",
+      "quote": "`npm run design -- --check` each night and by hand",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:70",
-      "match": "run: npm run design -- --check"
+      "source": ".github/workflows/e2e-nightly.yml:107",
+      "match": "npm run design -- --check"
     },
     {
       "id": "docs-windows-known-flakes/02",
@@ -24557,7 +24527,7 @@
       "quote": "`npm run lint:css` enforces the token rules in the CI `Lint` job.",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:64",
+      "source": ".github/workflows/checks.yml:59",
       "match": "run: npm run lint:css",
       "note": "Named the CI job; step lives in the Lint job of checks.yml."
     },
@@ -24599,8 +24569,8 @@
       "quote": "a C++ build toolchain for the `node-pty` rebuild",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/windows-native-smoke.yml:6",
-      "match": "driving node-gyp over node-pty",
+      "source": "scripts/doctor.mjs:117",
+      "match": "Visual Studio C++ build tools not found",
       "note": "node-gyp compiles node-pty native sources, so a C++ toolchain is needed (inferred from node-gyp)."
     },
     {
@@ -25803,7 +25773,7 @@
       "quote": "| E2E test | `e2e/*.e2e.ts` |",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:80",
+      "source": "playwright.config.ts:81",
       "match": "testMatch: '**/*.e2e.ts'"
     },
     {
@@ -25923,7 +25893,7 @@
       "quote": "Machine-enforced by `npm run lint:css` in the required `Lint` job:",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:64",
+      "source": ".github/workflows/checks.yml:59",
       "match": "run: npm run lint:css"
     },
     {
@@ -26362,7 +26332,7 @@
       "quote": "Releases ship signed artifacts: a minisign-signed `SHA256SUMS`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:345",
+      "source": ".github/workflows/release.yml:354",
       "match": "minisign -S -s \"$KEYFILE\" -m SHA256SUMS",
       "note": "Reworded from \"Every release on or after v0.9.5\" – the version cut-off is not traceable; the signing steps are."
     },
@@ -35380,7 +35350,7 @@
       "quote": "Get new releases from [GitHub Releases](https://github.com/qodeca/erfana/releases)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:188",
+      "source": ".github/workflows/release.yml:197",
       "match": "gh release create \"$TAG\""
     },
     {
@@ -46935,7 +46905,7 @@
       "quote": "The `Guard - chokidar 5 pinned, no braces in production` step in `checks.yml` fails CI",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:136",
+      "source": ".github/workflows/checks.yml:160",
       "match": "- name: Guard - chokidar 5 pinned, no braces in production"
     },
     {
@@ -46945,7 +46915,7 @@
       "quote": "Dependabot ignores chokidar, so bump it by hand.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/dependabot.yml:80",
+      "source": ".github/dependabot.yml:86",
       "match": "- dependency-name: \"chokidar\""
     },
     {
@@ -47186,7 +47156,7 @@
       "quote": "The release workflow's `finalize` job also deletes any such file that leaks into the draft.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:311",
+      "source": ".github/workflows/release.yml:320",
       "match": "for f in latest.yml latest-mac.yml; do"
     },
     {
@@ -48372,8 +48342,8 @@
       "quote": "and, for the required checks, on the `develop` merge queue",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:36",
-      "match": "merge_group:",
+      "source": ".github/workflows/checks.yml:31",
+      "match": "  merge_group:",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): GraphQL mergeQueue(branch:\"develop\") returns https://github.com/qodeca/erfana/queue/develop",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
@@ -48384,7 +48354,7 @@
       "quote": "| Secret Scan | `.github/workflows/secret-scan.yml` | active (**required check**)",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/secret-scan.yml:34",
+      "source": ".github/workflows/secret-scan.yml:32",
       "match": "name: Secret scan",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): Secret scan is a required context on main and develop; gh workflow list shows Secret Scan active",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
@@ -48394,11 +48364,9 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "| E2E Tests | `.github/workflows/e2e.yml` | **disabled** (2026-04-25)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "app",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): gh workflow list --all shows E2E Tests disabled_manually",
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it",
       "test": "e2e/guide-tasks/claims-dev-1.guide.ts"
     },
     {
@@ -48432,19 +48400,19 @@
       "quote": "| `lint` (Lint) |",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:49",
-      "match": "name: Lint",
+      "source": ".github/workflows/checks.yml:44",
+      "match": "    name: Lint",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): Lint is a required context on main; main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
     {
       "id": "docs-ci/t07",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "| `windows-checks` (Windows checks) |",
+      "quote": "| `Windows checks` | `npm run typecheck`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:476",
-      "match": "name: Windows checks",
+      "source": ".github/workflows/e2e-nightly.yml:134",
+      "match": "    name: Windows checks",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): Windows checks is not a required context on main or develop"
     },
     {
@@ -48454,7 +48422,7 @@
       "quote": "**Required status checks on `main`** (seven): `Lint`, `Typecheck`, `Unit tests`, `Build`, `License compliance`, `Coverage`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:288",
+      "source": ".github/workflows/checks.yml:208",
       "match": "name: Coverage",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48462,10 +48430,10 @@
       "id": "docs-ci/t09",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "`npm audit signatures`, `Release readiness guards`, and `Windows checks` run on every push but are not required to merge",
+      "quote": "`npm audit signatures` and `Release readiness guards` run on every push but are not required to merge",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:533",
+      "source": ".github/workflows/checks.yml:397",
       "match": "name: Release readiness guards",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48487,8 +48455,8 @@
       "quote": "Queue settings, read with the GraphQL `mergeQueue(branch: \"develop\")` field on 2026-10-25",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:36",
-      "match": "merge_group:",
+      "source": ".github/workflows/checks.yml:31",
+      "match": "  merge_group:",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): mergeQueue configuration still mergeMethod MERGE, maximumEntriesToBuild 5, minimumEntriesToMerge 1, checkResponseTimeout 3600"
     },
     {
@@ -48498,8 +48466,8 @@
       "quote": "Direct pushes to `develop` (the develop-first release step) are not affected: administrators are not enforced on `develop`.",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:36",
-      "match": "merge_group:",
+      "source": ".github/workflows/checks.yml:31",
+      "match": "  merge_group:",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): develop enforce_admins false"
     },
     {
@@ -48509,7 +48477,7 @@
       "quote": "**Require merge queue** is switched on in `develop`'s branch protection",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/secret-scan.yml:23",
+      "source": ".github/workflows/secret-scan.yml:21",
       "match": "merge_group:",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): mergeQueue(branch:\"develop\") present; mergeQueue(branch:\"main\") is null"
     },
@@ -48520,8 +48488,8 @@
       "quote": "`main` is unchanged: no merge queue, the same seven required checks, `enforce_admins` on",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:36",
-      "match": "merge_group:",
+      "source": ".github/workflows/checks.yml:31",
+      "match": "  merge_group:",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): mergeQueue(branch:\"main\") null; main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
     {
@@ -48531,7 +48499,7 @@
       "quote": "`Secret scan` is a branch-protection required check on `main` and `develop`.",
       "status": "fixed",
       "evidence": "app",
-      "source": ".github/workflows/secret-scan.yml:34",
+      "source": ".github/workflows/secret-scan.yml:32",
       "match": "name: Secret scan",
       "note": "said main only; develop requires it too – GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): Secret scan is a required context on both branches"
     },
@@ -48540,22 +48508,18 @@
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "**Disabled 2026-04-25** via `gh workflow disable \"E2E Tests\"`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`.",
-      "note": "the workflow file records the dated disable; live state re-read with gh workflow list --all on 2026-10-29: E2E Tests disabled_manually"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/t17",
       "audience": "developer",
       "doc": "docs/ci.md",
       "quote": "This macOS job was never a required check",
-      "status": "verified",
+      "status": "removed",
       "evidence": "app",
-      "source": ".github/workflows/e2e.yml:60",
-      "match": "  e2e:",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): no e2e context among the required checks of main or develop"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-ci/t18",
@@ -48575,7 +48539,7 @@
       "quote": "Every secret and variable below is a repo-level Actions secret on `qodeca/erfana`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/release.yml:325",
+      "source": ".github/workflows/release.yml:334",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): gh secret list -R qodeca/erfana lists all 14 secret names of the table; gh variable list lists AZURE_PUBLISHER_NAME"
     },
@@ -48651,7 +48615,7 @@
       "quote": "Required status checks (strict mode — branch must be up to date before merge), read live from the API on **2026-08-23**",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:420",
+      "source": ".github/workflows/checks.yml:340",
       "match": "name: License compliance",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48662,7 +48626,7 @@
       "quote": "`Secret scan` and `Coverage` are **app-pinned** (both `app_id: 15368`); the other five accept any app (`app_id: null`)",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/secret-scan.yml:34",
+      "source": ".github/workflows/secret-scan.yml:32",
       "match": "name: Secret scan",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main checks[]: Secret scan and Coverage app_id 15368, others null (on develop all seven are pinned to 15368)"
     },
@@ -48673,7 +48637,7 @@
       "quote": "`npm audit signatures` and `Release readiness guards` are **not** required checks",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:493",
+      "source": ".github/workflows/checks.yml:357",
       "match": "name: npm audit signatures",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
@@ -48695,8 +48659,8 @@
       "quote": "`enforce_admins: true` — administrators included.",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:49",
-      "match": "name: Lint",
+      "source": ".github/workflows/checks.yml:44",
+      "match": "    name: Lint",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main enforce_admins.enabled true"
     },
     {
@@ -48706,8 +48670,8 @@
       "quote": "`allow_force_pushes: false`, `allow_deletions: false`.",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:49",
-      "match": "name: Lint",
+      "source": ".github/workflows/checks.yml:44",
+      "match": "    name: Lint",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main allow_force_pushes and allow_deletions false"
     },
     {
@@ -48717,8 +48681,8 @@
       "quote": "`required_conversation_resolution: false` — **not** enforced.",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:49",
-      "match": "name: Lint",
+      "source": ".github/workflows/checks.yml:44",
+      "match": "    name: Lint",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): main required_conversation_resolution false"
     },
     {
@@ -48750,8 +48714,8 @@
       "quote": "`develop` is also the repository's default branch since then",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/checks.yml:36",
-      "match": "merge_group:",
+      "source": ".github/workflows/checks.yml:31",
+      "match": "  merge_group:",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): repos API default_branch develop; main: strict, contexts Lint/Typecheck/Unit tests/Build/License compliance/Secret scan/Coverage, enforce_admins true, no review rule, force pushes and deletions off, conversation resolution off; develop: same seven, strict, enforce_admins false"
     },
     {
@@ -48759,11 +48723,9 @@
       "audience": "developer",
       "doc": "docs/build/release.md",
       "quote": "The macOS workflow is currently `disabled_manually`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`",
-      "note": "Proven by the workflow file header recording the manual disable (gh workflow disable sets disabled_manually); live state was also read with gh on 2026-10-29"
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-build-release/t19",
@@ -48772,7 +48734,7 @@
       "quote": "`develop` requires a merge queue, so a PR lands by being **added to the queue**",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:12",
+      "source": ".github/workflows/checks.yml:7",
       "match": "merge_group: the develop merge queue (#173)",
       "note": "checks.yml records the develop merge queue (#173) and runs on merge_group"
     },
@@ -48803,7 +48765,7 @@
       "quote": "Protected with the same seven required checks plus `E2E (Linux, xvfb)` in strict mode",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:13",
+      "source": ".github/workflows/checks.yml:8",
       "match": "every required job below must also run on the queue's",
       "note": "GitHub-side state, read with gh api on 2026-10-29: develop requires the same 7 checks in strict mode, without enforce_admins; the checks also run on its merge queue. E2E (Linux, xvfb) added by owner decision 58 (14 Dec 2026), applied GitHub-side after the workflow change merges. The ledger cannot re-read GitHub."
     },
@@ -48822,22 +48784,22 @@
       "id": "claude/t05",
       "audience": "developer",
       "doc": "CLAUDE.md",
-      "quote": "the macOS workflow is disabled",
+      "quote": "(there is no macOS workflow)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`",
+      "source": ".github/workflows/e2e-linux.yml:317",
+      "match": "    name: E2E (Linux, xvfb)",
       "note": "Proven by the e2e.yml header recording the manual disable"
     },
     {
       "id": "contributing/t01",
       "audience": "developer",
       "doc": "CONTRIBUTING.md",
-      "quote": "The macOS e2e workflow is disabled.",
+      "quote": "No e2e run on CI uses macOS.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`",
+      "source": ".github/workflows/e2e-linux.yml:317",
+      "match": "    name: E2E (Linux, xvfb)",
       "note": "Proven by the e2e.yml header recording the manual disable"
     },
     {
@@ -52667,7 +52629,7 @@
       "quote": "the leg is wrapped in `if [ -n \"$README\" ]`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:651",
+      "source": ".github/workflows/checks.yml:515",
       "match": "if [ -n \"$README\" ]"
     },
     {
@@ -52798,7 +52760,7 @@
       "quote": "run on CI in the `E2E (Linux, xvfb)` job, which since owner decision 58 (2026-12-14) is required on `develop`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/e2e-linux.yml:229",
+      "source": ".github/workflows/e2e-linux.yml:234",
       "match": "run: bash scripts/e2e-linux.sh --project=electron",
       "note": "Said the two preview-refresh e2e files only run locally; both are in the electron project, which the advisory Linux job runs on pull requests"
     },
@@ -53213,7 +53175,7 @@
       "quote": "as the secret `MINISIGN_SECRET_KEY_BASE64`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:325",
+      "source": ".github/workflows/release.yml:334",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: gh secret list -R qodeca/erfana lists MINISIGN_SECRET_KEY_BASE64 as a repo secret; --env production-signing lists none. Doc said it was an environment secret. Proof in repo: release.yml finalize job reads it with no environment"
     },
@@ -53354,7 +53316,7 @@
       "quote": "These are the same two secrets `release.yml` signs `SHA256SUMS` with",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:325",
+      "source": ".github/workflows/release.yml:334",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}"
     },
     {
@@ -53384,7 +53346,7 @@
       "quote": "compare the names in the workflow with the repository secrets (`gh secret list -R qodeca/erfana`) first",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:325",
+      "source": ".github/workflows/release.yml:334",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: the names live as repo secrets, not in the environment; advice said compare with the environment. Proof in repo: release.yml reads the names from a job with no environment"
     },
@@ -53417,7 +53379,7 @@
       "quote": "2. Update the `MINISIGN_SECRET_KEY_BASE64` + `MINISIGN_KEY_PASSWORD` repository secrets (shared with `release.yml`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:326",
+      "source": ".github/workflows/release.yml:335",
       "match": "MINISIGN_KEY_PASSWORD: ${{ secrets.MINISIGN_KEY_PASSWORD }}",
       "note": "read with gh on 2026-10-29: both are repo secrets; runbook said update them in production-signing. Proof in repo: release.yml finalize job reads both with no environment"
     },
@@ -53428,7 +53390,7 @@
       "quote": "Primary key lives in the repository secret `MINISIGN_SECRET_KEY_BASE64` (shared with `release.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:325",
+      "source": ".github/workflows/release.yml:334",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: repo secret, not a production-signing environment secret. Proof in repo: release.yml finalize job reads it with no environment"
     },
@@ -54176,7 +54138,7 @@
       "quote": "The CI job runs the same tests, split over five runners.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:451",
+      "source": ".github/workflows/e2e-nightly.yml:108",
       "match": "npx vitest --run --config vitest.main.config.ts --project main --shard=1/4"
     },
     {
@@ -54469,7 +54431,7 @@
       "quote": "silently skips the case on the `ubuntu-latest` runners of the required checks",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:50",
+      "source": ".github/workflows/checks.yml:45",
       "match": "runs-on: ubuntu-latest",
       "note": "Page said macOS CI; the required checks run on ubuntu-latest (Windows job is advisory)."
     },
@@ -54861,7 +54823,7 @@
       "quote": "All six baselines are generated and committed",
       "status": "verified",
       "evidence": "source",
-      "source": "playwright.config.ts:175",
+      "source": "playwright.config.ts:184",
       "match": "snapshotPathTemplate: '{snapshotDir}/{arg}-{platform}{ext}'"
     },
     {
@@ -54871,7 +54833,7 @@
       "quote": "running `typecheck + design-sync check + test:main` on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/checks.yml:451",
+      "source": ".github/workflows/e2e-nightly.yml:108",
       "match": "npx vitest --run --config vitest.main.config.ts --project main --shard=1/4"
     },
     {
@@ -54879,10 +54841,9 @@
       "audience": "developer",
       "doc": "docs/windows/implementation-plan.md",
       "quote": "queued behind re-enabling the E2E workflow (`e2e.yml` is disabled)",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
-      "source": ".github/workflows/e2e.yml:3",
-      "match": "# DISABLED 2026-04-25 via `gh workflow disable \"E2E Tests\"`."
+      "note": "Its workflow was removed on 31 December 2026; the sentence went with it"
     },
     {
       "id": "docs-windows-implementation-plan/s05",

@@ -1,5 +1,7 @@
 # Owner decisions on the AI-agent operating model
 
+> **Note, 31 December 2026:** the tools that this page describes were removed on 31 December 2026 (see [the plan](../claude-code/faster-sdlc-plan.md)).
+
 Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-model.md](ai-agent-operating-model.md), 8–12 Dec 2026. These are fixed input for the next design round; where the plan document disagrees, these win.
 
 | # | Area | Decision |

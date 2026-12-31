@@ -117,7 +117,7 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 | `question` | #d876e3 | Needs an answer or a choice, mostly from the owner |
 | `wontfix` | #ffffff | Will not be worked on |
 | `graph-engine` | #5319e7 | Graph engine (spec 004 / R1) work |
-| `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |
+| `canary` | #fbca04 | Failures of the monthly login check. Not used any more: that workflow was removed on 31 December 2026. The label stays for its old issues |
 | `claimed` | #FBCA04 | Taken by a working session |
 | `regression` | #B60205 | A break that reached develop, a release or the owner |
 | `linux` | #1d76db | Linux platform work |
@@ -144,7 +144,7 @@ Each open issue has one priority and one size. A tracker, which only collects ot
 Before you delete a label:
 
 - Save which issues and pull requests have it, closed ones too, in a file under `.local/`. GitHub removes it from all of them, and there is no undo: `gh issue list --repo qodeca/erfana --label "<name>" --state all --limit 1000 --json number`, then the same with `gh pr list`.
-- Search `.github/`, `scripts/`, `docs/` and `.claude/` for its name, and change what uses it first. Dependabot creates its default labels again unless its config says `labels: []`. A workflow that passes a missing label to `gh issue create` fails: without `canary`, `whisper-binaries-canary.yml` cannot report a failed credential check.
+- Search `.github/`, `scripts/`, `docs/` and `.claude/` for its name, and change what uses it first. Dependabot creates its default labels again unless its config says `labels: []`. A workflow that passes a missing label to `gh issue create` fails.
 
 ### Release scope (no milestones)
 

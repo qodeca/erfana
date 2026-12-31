@@ -9,10 +9,8 @@ name: E2E (Linux, xvfb)
 # License compliance, Secret scan).
 #
 # Runs on pull requests, in the develop merge queue and on every push to
-# develop: the push runs are the "10 green Linux e2e runs in a row on develop"
-# count of the operating model's M0 exit test
-# (docs/testing/ai-agent-operating-model.md). Timing and perf projects run
-# nightly in e2e-nightly.yml, not here (owner decision 26).
+# develop. Timing and perf projects run nightly in e2e-nightly.yml, not here
+# (owner decision 26).
 #
 # The suite runs in 20 shards on 20 runners at once (owner decisions 57, 61): one
 # unsharded run took 30–40 minutes. Each shard is its own VM, so the shards
@@ -33,10 +31,12 @@ on:
   pull_request:
     branches:
       - develop
+      - graph
       - main
   push:
     branches:
       - develop
+      - graph
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
@@ -48,8 +48,7 @@ permissions:
 # Every other run gets a group of its own (the run id), because GitHub also
 # drops a *pending* run when a newer one joins its group, even with
 # cancel-in-progress off: merge-queue runs must never be cancelled (the queue
-# reads a cancelled required check as failed_checks, #173), and develop runs
-# count toward the green-run streak.
+# reads a cancelled required check as failed_checks, #173), and each develop commit keeps its own result.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -66,6 +65,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.decide.outputs.run }}
+      day: ${{ steps.day.outputs.day }}
       image-key: ${{ steps.key.outputs.key }}
       image-cached: ${{ steps.lookup.outputs.cache-hit }}
     steps:
@@ -75,6 +75,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      # The shards deal out one list of tests, so all of them must agree on which tests are parked today.
+      - name: Fix the day for the parked tests
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Decide whether the change needs the e2e suite
         id: decide
         env:
@@ -224,6 +228,7 @@ jobs:
           CI: '1'
           # job-total is the length of the matrix, so a shard cannot be left out by a wrong total.
           ERFANA_E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          ERFANA_PARKED_DAY: ${{ needs.changes.outputs.day }}
           # Loaded instead of built when present; missing, the script builds.
           ERFANA_E2E_LINUX_IMAGE_ARCHIVE: ${{ runner.temp }}/e2e-linux-image/image.tar.zst
         run: bash scripts/e2e-linux.sh --project=electron
@@ -290,71 +295,22 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Operating model M1, trust zones (untrusted half, F2/G3): one raw-results
-  # bundle per shard (docs/testing/proof-raw-results.md) – the shard's
-  # Playwright JSON report, made from its blob report, plus the blob's SHA-256
-  # – uploaded as `proof-raw-e2e-linux` for the trusted verdict job to re-check
-  # later. It records and never judges; like merge-reports it stays out of the
-  # `E2E (Linux, xvfb)` result, so it can never change the required check. A
-  # shard with no blob still gets a bundle, with `results: null`, so a missing
-  # shard is visible rather than absent. Skipped with the shards on a
-  # docs-only change.
-  raw-results:
-    name: E2E (Linux, xvfb, raw results)
-    needs: e2e-linux-shard
-    if: always() && needs.e2e-linux-shard.result != 'skipped'
+  # Only for a pull request from outside the project: secret-scan.yml runs on pushes, and such a pull request has no
+  # push here. The name must equal the required check then, and must differ from it otherwise, because a skipped job
+  # named `Secret scan` would count as a passed one.
+  outside-secret-scan:
+    name: ${{ github.event.pull_request.head.repo.fork && 'Secret scan' || 'Secret scan (outside pull requests only)' }}
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # actions/checkout v6.0.3 – the local setup action below needs the workspace.
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      # npm ci --ignore-scripts: only @playwright/test is needed, at the
-      # version the shards ran, to turn a blob report into JSON.
-      - uses: ./.github/actions/setup-node-with-retry
-      - name: Download the shards' blob reports
-        # actions/download-artifact v8.0.2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: e2e-linux-blob-shard-*
-          # One folder per artifact (e2e-linux-blob-shard-N/), so each shard's
-          # blob is read alone and its shard number comes from the artifact.
-          path: ${{ runner.temp }}/e2e-linux-blob-by-shard/
-      - name: Build one raw-results bundle per shard
-        env:
-          # Must match the e2e-linux-shard matrix above.
-          SHARD_TOTAL: '20'
-          BLOBS: ${{ runner.temp }}/e2e-linux-blob-by-shard
-          JSON_DIR: ${{ runner.temp }}/proof-raw-input
-          OUT: ${{ runner.temp }}/proof-raw
-        run: |
-          set -euo pipefail
-          mkdir -p "$JSON_DIR"
-          for i in $(seq 1 "$SHARD_TOTAL"); do
-            blob_dir="$BLOBS/e2e-linux-blob-shard-$i"
-            json="$JSON_DIR/e2e-linux-shard-$i.json"
-            inputs=()
-            if compgen -G "$blob_dir/*.zip" > /dev/null; then
-              for zip in "$blob_dir"/*.zip; do inputs+=(--input "$zip"); done
-              PLAYWRIGHT_JSON_OUTPUT_FILE="$json" npx playwright merge-reports --reporter=json "$blob_dir" > /dev/null \
-                || echo "::warning::Could not turn shard $i's blob report into JSON"
-            else
-              echo "::warning::Shard $i uploaded no blob report"
-            fi
-            node scripts/proof/raw-results.mjs build --suite e2e-linux --shard "$i/$SHARD_TOTAL" \
-              --results "$json" "${inputs[@]}" --out "$OUT/e2e-linux-shard-$i"
-          done
-          node scripts/proof/raw-results.mjs validate "$OUT" --suite e2e-linux --shards "$SHARD_TOTAL" \
-            || echo "::warning::The raw-results set is incomplete or invalid (see above); the verdict job will count that as a failure"
-      - name: Upload the raw-results bundles
-        # actions/upload-artifact v7.0.2
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: proof-raw-e2e-linux
-          path: ${{ runner.temp }}/proof-raw/
-          if-no-files-found: error
-          retention-days: 7
+      - name: gitleaks and trufflehog over the commits of this pull request
+        run: node scripts/secret-scan.mjs --own
 
   # The required check. Always runs, so it always reports.
   e2e-linux:

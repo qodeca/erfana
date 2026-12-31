@@ -51,9 +51,8 @@ When Phase 5 cert arrives, add these next to the other signing keys ([release.md
 
 Then **add** a signtool step to `build-windows`. There is no signtool step and no
 commented-out placeholder in `whisper-binaries.yml` today — it has to be written from
-scratch. The canary workflow already probes that `signtool.exe` resolves on the
-`windows-latest` image (`windows-signtool-canary`), so the tooling side of the Phase 5
-flip is drop-in.
+scratch. `signtool.exe` is not on `PATH` on GitHub runners: find it in the newest Windows 10
+SDK `bin` folder, as `build_win.yml` does.
 
 ### 3. Minisign manifest-signing keys
 
@@ -198,19 +197,17 @@ This checklist and ["Security pre-check before the PR merge"](#security-pre-chec
 
 No rebuild possible during the outage. Existing `whisper-build-*` releases remain reachable via their published asset URLs. Document the acceptable-outage window in the release-freeze policy; typically not actionable (wait it out).
 
-## Scheduled canary (wired — runs monthly)
+## No scheduled login check
 
-`.github/workflows/whisper-binaries-canary.yml` starts automatically on the 1st of every month at 09:00 UTC, then waits for an approval – see below (`cron: '0 9 1 * *'`). Three jobs:
+Until 31 December 2026 a monthly workflow (`whisper-binaries-canary.yml`) tried the Apple login and looked for `signtool.exe`. It was removed. Nothing checks the logins ahead of time now: **a bad Apple or Azure login shows at the next release, or at the next run of `whisper-binaries.yml` by hand** (which uses the Apple login only).
 
-- **`macos-notarization-canary`** — calls `xcrun notarytool history` with the same Apple ID / app-specific password / team ID the main workflow uses for `notarytool submit`. Non-zero exit = credentials can no longer authenticate. Catches the silent-rotation failure where an Apple app-specific password expires after ~6 months of inactivity.
-- **`windows-signtool-canary`** — currently a **resolvability** probe only: it looks for `signtool.exe` in the newest Windows 10 SDK `bin` folder, as `build_win.yml` does, because signtool is not on `PATH` on GitHub runners. Phase 4 ships unsigned on Windows, so there's no cert chain to verify yet. Phase 5 grows this into a real `signtool verify` once the Windows cert is procured.
-- **`notify-on-failure`** — on any failed or cancelled probe, creates (or comments on) a GitHub issue with the failure date + run URL + link to the cert-revocation runbook. Label: `canary`.
+The usual cause for Apple is an app-specific password that expired after about 6 months without use. To check it before a release, on a Mac:
 
-Manual trigger: `gh workflow run whisper-binaries-canary.yml`.
+```bash
+xcrun notarytool history --apple-id <id> --team-id <team>
+```
 
-**Each run waits for an approval, the monthly one too.** Both probes use the `production-signing` environment, so the run stays in `waiting` until a reviewer approves it; the commands are in [release.md § Approval gate](./release.md#approval-gate-production-signing). When the approval runs out, the run counts as failed and `notify-on-failure` opens an issue that reads like a broken credential; [#500](https://github.com/qodeca/erfana/issues/500) was opened that way. So look first whether the probe ran any step at all: `gh run view <run-id>`.
-
-The macOS probe needs only `notarytool`, so it runs on `macos-latest` and not on a numbered image. It used `macos-14` before, and ended before its first step once GitHub had retired that image. The job then ends as `cancelled`, not as failed, so `notify-on-failure` runs after both (run 46615092381 opened no issue, because it ran only after a failure).
+The tool asks for the password. An answer with a list of past submissions means that the login works.
 
 ## Non-reproducibility caveat
 

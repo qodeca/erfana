@@ -37,6 +37,7 @@
     "corpus:fetch": "node scripts/fetch-corpus.mjs",
     "test:timing": "vitest run --config vitest.corpus.config.ts --project timing",
     "check": "node scripts/check-all.mjs",
+    "check:fast": "node scripts/check-fast.mjs",
     "check:headers": "node scripts/check-spdx-headers.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:claims": "node scripts/check-claims.mjs",

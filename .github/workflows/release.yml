@@ -144,6 +144,15 @@ jobs:
           fi
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
 
+      - name: Assert the Windows checks are green for this commit
+        # The Windows checks run at night and by hand (e2e-nightly.yml), not on every push, so a green checks.yml run
+        # says nothing about Windows. Only the `Windows checks` job counts: a slow speed test does not stop a release.
+        # Skipped in dry-run, like the check above.
+        if: steps.meta.outputs.is_dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/windows-run-green.mjs "$(git rev-parse HEAD)"
+
       - name: Verify package-lock.json byte-equality vs checks.yml digest
         # Lockfile-drift guard, layer 2 (content check): downloads the
         # package-lock-digest artifact recorded by the green checks.yml run

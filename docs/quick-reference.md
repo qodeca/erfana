@@ -23,6 +23,8 @@ npm run lint             # eslint (JS/TS) + shebang check + 500-line file limit
 npm run lint:css         # stylelint: src/ CSS + the docs/design-system/ cards and docs/designs/ screens
 npm run design           # Bake values into the cards and screens; regenerate the indexes, token copy and deviation register
 npm run design -- --check # Fail on stale baked values or a design guard (no JS, links, deviations, anatomy, 13px floor)
+npm run check:fast       # While coding: checks only what the changed files can break
+npm run check            # Before a push: every check and every unit test (-- --coverage adds the coverage floors)
 npm run test             # All tests (vitest projects: main + main-perf + renderer + preload)
 npm run test:main        # vitest.main.config.ts config: src/main + src/shared + scripts (main-perf last)
 npm run test:renderer    # vitest.renderer.config.ts config: src/renderer/src only (jsdom)

@@ -12,8 +12,8 @@
  * the Windows backslash folder-path bug is the unit suite in
  * `src/renderer/src/utils/gitStatus.logic.test.ts`, which exercises both `/`
  * and `\` separators deterministically on any host. This E2E only happens to
- * traverse the backslash branch when run on a Windows host, and `e2e.yml` is
- * CI-disabled — so treat this as a local wiring smoke, not the separator guard.
+ * traverse the backslash branch when run on a Windows host, and CI runs it on
+ * Linux only — so treat this as a local wiring smoke, not the separator guard.
  *
  * Single Electron launch; assertions are split into labelled `test.step()`
  * blocks so a failure pinpoints which facet (file badges / folder dots /
