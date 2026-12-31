@@ -72,8 +72,8 @@ machine and CI run the same build. `npm run tools` downloads all of them at once
 
 | Script | Needs beyond `npm ci` | Where it runs |
 |---|---|---|
-| `lint:docs:prose` | Vale (pinned, downloaded on first use) | macOS, Linux, Windows; CI `Docs lint` (advisory) |
-| `lint:docs:links` | lychee (pinned, downloaded on first use), network | macOS, Linux, Windows; CI `Docs lint` (advisory) |
+| `lint:docs:prose` | Vale (pinned, downloaded on first use) | macOS, Linux, Windows; CI `Lint` |
+| `lint:docs:links` | lychee (pinned, downloaded on first use), network | macOS, Linux, Windows; CI night run |
 | `check:secrets` | gitleaks (pinned, downloaded on first use) | macOS, Linux, Windows; CI `Secret scan` also runs trufflehog |
 | `check:links`, `check:headers`, `check:version-drift` | git | everywhere |
 | `test:e2e` | Headless: Docker (Linux), Tart (Apple Silicon macOS) or a Hyper-V VM (Windows; one-time setup in [e2e-windows-vm.md](docs/testing/e2e-windows-vm.md#one-time-setup)). A desktop session with `-- --show` and on Intel Macs | macOS, Linux, Windows |
@@ -94,7 +94,7 @@ The one exception is the **graph engine** (spec 004 and the [#21](https://github
 
 ## Quality gates
 
-Run the same checks CI runs before opening a PR. `npm run check` runs all of them in one command, except `npm audit signatures` and `reuse lint`:
+While you work, `npm run check:fast` checks only what your changed files can break. Before opening a PR, run `npm run check`. It runs all of the checks below in one command, except the coverage floors (`npm run check -- --coverage` adds them), `npm audit signatures` and `reuse lint`:
 
 ```bash
 npm run lint:check      # eslint without edits, then the shebang, tracked-folder and max-lines checks (`npm run lint` also fixes)
@@ -102,7 +102,7 @@ npm run lint:css        # stylelint over src/ CSS, the docs/design-system/ cards
 npm run design -- --check   # stale generated files or baked values, plus the design guards (no JavaScript, links, deviation markers, card anatomy, 13px text floor)
 npm run check:claims    # statements in the docs against the code they cite
 npm run typecheck       # tsc (node + web projects, their tests, and e2e)
-npm run test:cov        # every unit test once, plus the coverage floors (the Unit tests and Coverage jobs)
+npm run test:cov        # every unit test once, plus the coverage floors (the Unit tests and Coverage jobs on CI)
 npx electron-vite build # production build
 npm run check:headers   # every source file must carry the SPDX header
 npm run check:links     # relative links, anchors and user-guide wording (run it locally, not yet a CI step)
@@ -119,7 +119,7 @@ baseline. That command never raises an allowance; split a file that would grow
 past it ([technical debt #26](docs/technical-debt.md#26-files-over-the-500-line-guideline-after-70-2026-08)).
 
 `npm run test:cov` runs the main, preload and renderer suites once each, with
-coverage, so it covers what the required `Unit tests` job runs (`test:ci`) and
+coverage, so it covers what the required `Unit tests` job runs and
 is the only way to reproduce the `Coverage` job before pushing. Running
 `test:ci` as well repeats the suite for no extra signal
 ([#170](https://github.com/qodeca/erfana/issues/170)); use it, or `npm test`,
@@ -159,14 +159,13 @@ and why.
 
 ### Secret scanning
 
-CI runs `gitleaks` and `trufflehog` on every push and PR (the `Secret Scan` workflow), and the build fails if either finds a secret. Run them locally before pushing:
+CI runs `gitleaks` and `trufflehog` on every push and on pull requests from forks, and the check fails if either finds a secret. Run both locally before pushing; the script downloads the pinned builds:
 
 ```bash
-gitleaks detect --source . --log-opts="--all" --redact -v
-trufflehog git "file://$PWD" --results=verified --fail --no-update
+node scripts/secret-scan.mjs --own
 ```
 
-`--log-opts="--all"` makes gitleaks scan **every ref in the repository, not just your branch**, exactly as CI does – so a finding on any other branch fails the check on yours, and the matching `.gitleaksignore` fingerprint has to exist on every branch, even where the offending file is absent.
+`--own` scans the commits your branch adds, as CI does on a branch. `--all` scans every branch, as CI does on `develop` and at night. A key that you removed in a later commit is still found. A test that needs a made-up key writes it with `madeUpKey` ([docs/testing/README.md § Made-up keys](docs/testing/README.md#made-up-keys)).
 
 Never commit a real secret, even to history – rewrite it out and rotate the credential.
 

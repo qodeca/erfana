@@ -12,11 +12,10 @@ scanning, NTFS contention, or V8 GC interaction. Without a register, every
 new flake gets re-triaged from scratch and historical context is lost. This
 index lets future contributors recognise known patterns and apply proven
 remediations. The `windows-latest` CI job (`windows-checks` in
-`.github/workflows/checks.yml`) is now live but **advisory** – it runs
-typecheck + `test:main` + `npm run design -- --check` on every push and is deliberately excluded from the
-branch-protection required checks until it proves stable, so a flake here
-surfaces as a warning rather than a blocked merge – but it still turns the `checks.yml` run
-red, which blocks `release.yml` `prepare` ([release.md § Lessons from v0.24.1](../build/release.md#lessons-from-v0241)).
+`.github/workflows/e2e-nightly.yml`) runs typecheck + `test:main` +
+`npm run design -- --check` each night and by hand. It is not a branch-protection required
+check, so a flake here does not block a merge – but `release.yml` asks for this job in green,
+so a red one blocks `release.yml` `prepare` ([release.md § Lessons from v0.24.1](../build/release.md#lessons-from-v0241)).
 
 **Scope**: tests that pass on Linux / macOS CI but fail or flake on Windows
 specifically. Cross-platform flakes (e.g. network-dependent tests) go in

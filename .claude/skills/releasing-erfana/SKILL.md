@@ -410,12 +410,13 @@ git commit -S -m "$COMMIT_MSG"
 git push origin main:develop
 TIP_SHA=$(git rev-parse HEAD)
 # Poll until BOTH runs for this SHA read completed/success (≈4 min; 20 s interval).
-# Wait on the runs, not on the seven check contexts: the advisory Windows job
-# keeps the run in_progress for ~3 min after the contexts go green, and `prepare`
-# asserts the *run*. If only an advisory job (`Windows checks`) failed on a flake
-# listed in docs/windows/known-flakes.md, run `gh run rerun <run-id> --failed` and
-# keep polling – same SHA, nothing to push again (release.md § Lessons from
-# v0.24.1). Any other failure: abort, fix, re-enter Phase 0.
+# Wait on the runs, not on the seven check contexts: `prepare` asserts the *run*.
+# Any failure: abort, fix, re-enter Phase 0.
+# `prepare` also needs a green `Windows checks` job for this SHA. It is not in
+# checks.yml: start it here and wait for it too. If it failed on a flake listed in
+# docs/windows/known-flakes.md, run `gh run rerun <run-id> --failed` and keep
+# polling (release.md § Lessons from v0.24.1).
+gh workflow run e2e-nightly.yml --ref develop -f part=windows
 gh run list --branch develop --limit 10 \
   --json name,status,conclusion,headSha \
   --jq "[.[] | select(.headSha==\"$TIP_SHA\")] | .[] | \"\(.name): \(.status) \(.conclusion)\""
