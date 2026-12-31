@@ -11,7 +11,8 @@ import {
   RotateCcw,
   ArrowDownToLine,
   LockKeyhole,
-  LockKeyholeOpen
+  LockKeyholeOpen,
+  RotateCw
 } from 'lucide-react'
 import { executePromptTemplate } from '../../../utils/panelUtils'
 import { useTerminalPortalOptional } from '../../../context/TerminalPortalContext'
@@ -537,7 +538,7 @@ export function ChatBubble({
               >
                 <ArrowDownToLine size={14} />
               </button>
-              <ChatRestartButton disabled={!portalContext?.isTerminalReady} onRestart={handleRestartTerminal} />
+              <ChatRestartButton disabled={!portalContext?.isTerminalReady} onRestart={handleRestartTerminal}><RotateCw size={14} /></ChatRestartButton>
               <button
                 className={`chat-header-btn${scrollLocked ? ' chat-header-btn--active' : ''}`}
                 onClick={handleToggleScrollLock}

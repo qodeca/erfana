@@ -14650,7 +14650,7 @@
       "quote": "| Zoom in/out | Click `chat-btn-zoom-in` / `chat-btn-zoom-out` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:480",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:481",
       "match": "data-testid={TEST_IDS.CHAT_BTN_ZOOM_IN}"
     },
     {
@@ -15442,7 +15442,7 @@
       "quote": "- `TerminalPortalContext.TerminalControls`: `isScrollLocked()`, `toggleScrollLock()`; ChatBubble itself reads and sets `useTerminalStore.scrollLocked` directly",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:130",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:131",
       "match": "const scrollLocked = useTerminalStore((state) => state.scrollLocked)",
       "note": "Said the context controls were for ChatBubble access; ChatBubble reads the store directly."
     },
@@ -16903,7 +16903,7 @@
       "quote": "fit to screen (`handleFitToView`, key `F`) and reset view (`handleReset`, key `0`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:487",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:488",
       "match": "title=\"Fit to screen (F)\""
     },
     {
@@ -16924,7 +16924,7 @@
       "quote": "Diagram modification through the CLI agent you run in an embedded terminal – Erfana itself has no built-in AI",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:246",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:247",
       "match": "executePromptTemplate('diagram-chat', {",
       "note": "Called the feature AI-assisted; it sends a prompt to the CLI agent in an embedded terminal."
     },
@@ -16935,7 +16935,7 @@
       "quote": "A floating action button sits in the bottom-right corner of the viewer",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\""
     },
     {
@@ -16955,7 +16955,7 @@
       "quote": "click outside or Escape collapses the panel and keeps the draft",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:82",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:83",
       "match": "Click outside or Escape to collapse (preserves draft)"
     },
     {
@@ -17007,7 +17007,7 @@
       "quote": "| Chat bubble | `src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:448",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:449",
       "match": "aria-label=\"Chat about diagram\""
     },
     {
@@ -17274,7 +17274,7 @@
       "quote": "zoom indicator in the chat bubble's header",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:471",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:472",
       "match": "className=\"chat-zoom-indicator\"",
       "note": "Screen-reader support removed (owner decision 2026-12-20): the indicator is visible text only, no aria-live."
     },
@@ -25130,7 +25130,7 @@
       "quote": "the dialog and diagram-chat text fields (`onKeyDownCapture`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:574",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:575",
       "match": "onKeyDownCapture={handleTextareaMenuKey}"
     },
     {
@@ -28811,7 +28811,7 @@
       "quote": "Full-screen diagram viewer: zoom, fit, reset, directions",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:487",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:488",
       "match": "title=\"Fit to screen (F)\""
     },
     {
@@ -28821,7 +28821,7 @@
       "quote": "Diagram chat (\"Edit diagram\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\""
     },
     {
@@ -33942,7 +33942,7 @@
       "quote": "select **Edit diagram** in the viewer",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\"",
       "note": "Diagram chat was only shown in a screenshot with no step; added it."
     },
@@ -33953,7 +33953,7 @@
       "quote": "select **Send message** or press",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:633",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:634",
       "match": "aria-label=\"Send message\"",
       "note": "Added send step."
     },
@@ -37940,7 +37940,7 @@
       "quote": "fit, reset and use the **Edit diagram** chat",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:487",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:488",
       "match": "title=\"Fit to screen (F)\""
     },
     {
@@ -37950,7 +37950,7 @@
       "quote": "use the **Edit diagram** chat to ask a terminal agent to change it",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\"",
       "note": "Garbled sentence ('use **Edit diagram** chat with a terminal agent') reworded; label unchanged."
     },
@@ -37981,7 +37981,7 @@
       "quote": "opens the full-screen viewer, where you can zoom",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:460",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:461",
       "match": "aria-label=\"Zoom controls\""
     },
     {
@@ -37991,7 +37991,7 @@
       "quote": "where you can zoom, fit, reset",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:496",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:497",
       "match": "title=\"Reset view (0)\""
     },
     {
@@ -39229,7 +39229,7 @@
       "quote": "the layout direction buttons on the Mermaid diagram toolbar or in the full-screen viewer",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:290",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:291",
       "match": "executePromptTemplate('change-mermaid-direction'",
       "note": "Also sent from the full-screen viewer (DiagramViewer/ChatBubble.tsx); toolbar call site is entry 21"
     },
@@ -39240,7 +39240,7 @@
       "quote": "**How to reach it:** **Edit diagram** in the full-screen viewer",
       "status": "verified",
       "evidence": "source",
-      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:432",
+      "source": "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx:433",
       "match": "title=\"Edit diagram\""
     },
     {
