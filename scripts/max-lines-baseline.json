@@ -24,7 +24,7 @@
     "src/renderer/src/components/Editor/MarkdownPreview.tsx": 1027,
     "src/renderer/src/components/Editor/markdownImageStore.ts": 588,
     "src/renderer/src/components/Panels/ImageViewerPanel/imageViewer.logic.ts": 539,
-    "src/renderer/src/components/Panels/TerminalPanel.tsx": 852,
+    "src/renderer/src/components/Panels/TerminalPanel.tsx": 849,
     "src/renderer/src/components/Panels/TerminalPanel/hooks/useXtermSession.ts": 665,
     "src/renderer/src/components/ProjectTree/ProjectTree.tsx": 1468,
     "src/renderer/src/components/Settings/SettingsOverlay.tsx": 588,

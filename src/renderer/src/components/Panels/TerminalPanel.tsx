@@ -62,7 +62,7 @@ import { TerminalStatusContent } from './TerminalPanel/components/TerminalStatus
 import { ClaudeStatusBar } from './TerminalPanel/components/ClaudeStatusBar'
 import { useOptionalDialog } from '../Dialog/DialogContext'
 import { useRestartRequest } from './TerminalPanel/hooks/useRestartRequest'
-import { hasShellEnded, showShellEnded } from './TerminalPanel/shellEnded'
+import { showShellEnded } from './TerminalPanel/shellEnded'
 import { createOutputAcker } from './TerminalPanel/outputAck'
 import type { TerminalState } from './TerminalPanel/types'
 import { fileGateway } from '../../services/fileGateway'
@@ -576,11 +576,8 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
     }
   }, [isAvailable, teardownTerminal, startSession])
 
-  const getRestartTerminalId = useCallback(() => (hasShellEnded(xtermRef.current) ? null : terminalIdRef.current), [terminalIdRef])
   const isCheckingRestart = useTerminalStore((state) => state.isCheckingRestart)
-  const handleRestartRequest = useRestartRequest({
-    getTerminalId: getRestartTerminalId, showConfirm, restart: handleRestartTerminal
-  })
+  const handleRestartRequest = useRestartRequest({ terminalIdRef, xtermRef, showConfirm, restart: handleRestartTerminal })
 
   const handleScrollToBottom = useCallback(() => {
     if (xtermRef.current) {

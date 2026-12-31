@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-import { useCallback, useEffect, useRef } from 'react'
+import type { Terminal } from '@xterm/xterm'
+import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import type { ConfirmDialogConfig } from '../../../Dialog/types'
 import { useTerminalStore } from '../../../../stores/useTerminalStore'
 import { buildRestartConfirm, getRestartRisk } from '../restartGuard'
+import { hasShellEnded } from '../shellEnded'
 
 interface RestartRequestOptions {
-  /** The terminal to ask about, or null when a restart ends nothing (its shell has ended). */
-  readonly getTerminalId: () => string | null
+  readonly terminalIdRef: RefObject<string | null>
+  /** Tells whether the shell ended by itself: a restart then ends nothing, so there is nothing to ask. */
+  readonly xtermRef: RefObject<Terminal | null>
   /** Absent without a DialogProvider. */
   readonly showConfirm: ((config: Omit<ConfirmDialogConfig, 'id'>) => Promise<boolean>) | undefined
   readonly restart: () => Promise<void>
@@ -24,9 +27,10 @@ interface RestartRequestOptions {
  *
  * The look for a running program takes up to 3 s on Windows (#382). Meanwhile
  * the terminal store's `isCheckingRestart` is true, and both restart buttons
- * show it. A terminal replaced during the look is left alone.
+ * show it. A terminal replaced during the look is left alone; one whose shell
+ * ended during the look is restarted.
  */
-export function useRestartRequest({ getTerminalId, showConfirm, restart }: RestartRequestOptions): () => Promise<void> {
+export function useRestartRequest({ terminalIdRef, xtermRef, showConfirm, restart }: RestartRequestOptions): () => Promise<void> {
   const inProgressRef = useRef(false)
   const setChecking = useTerminalStore((state) => state.setCheckingRestart)
   useEffect(() => () => setChecking(false), [setChecking])
@@ -39,11 +43,11 @@ export function useRestartRequest({ getTerminalId, showConfirm, restart }: Resta
     inProgressRef.current = true
     try {
       setChecking(true)
-      const terminalId = getTerminalId()
-      const risk = terminalId === null ? null : await getRestartRisk(terminalId)
+      const terminalId = terminalIdRef.current
+      const risk = hasShellEnded(xtermRef.current) ? null : await getRestartRisk(terminalId)
       setChecking(false)
-      if (terminalId !== null && getTerminalId() !== terminalId) return
-      if (risk !== null && showConfirm) {
+      if (terminalId !== null && terminalIdRef.current !== terminalId) return
+      if (risk !== null && showConfirm && !hasShellEnded(xtermRef.current)) {
         const confirmed = await showConfirm(buildRestartConfirm(risk))
         if (!confirmed) return
       }
@@ -52,5 +56,5 @@ export function useRestartRequest({ getTerminalId, showConfirm, restart }: Resta
       setChecking(false)
       inProgressRef.current = false
     }
-  }, [getTerminalId, showConfirm, restart, setChecking])
+  }, [terminalIdRef, xtermRef, showConfirm, restart, setChecking])
 }
