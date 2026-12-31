@@ -109,16 +109,18 @@ describe('the hook', () => {
 
   it('judges each command by the folder it runs in', () => {
     const other = mkdtempSync(path.join(tmpdir(), 'other-'))
+    // A shell drops a backslash without quotes, so the lines write the folders with a slash, on Windows too.
+    const [there, here] = [other, clone].map((folder) => folder.replaceAll('\\', '/'))
     try {
       execFileSync('git', ['-C', other, 'init', '-q'])
-      expect(run(`git -C ${other} push --force`).status).toBe(0)
-      expect(run(`cd ${other} && npm install`).status).toBe(0)
-      expect(run(`cd ${clone} && gh secret set X`, { cwd: other }).status).toBe(2)
-      expect(run(`git -C ${clone} push --force`, { cwd: other }).status).toBe(2)
+      expect(run(`git -C ${there} push --force`).status).toBe(0)
+      expect(run(`cd ${there} && npm install`).status).toBe(0)
+      expect(run(`cd ${here} && gh secret set X`, { cwd: other }).status).toBe(2)
+      expect(run(`git -C ${here} push --force`, { cwd: other }).status).toBe(2)
       expect(run('gh secret set X -R qodeca/erfana', { cwd: other }).status).toBe(2)
       expect(run('git push --force', { cwd: other }).status).toBe(0)
-      expect(run(`pushd ${clone} && git push -f`, { cwd: other }).status).toBe(2)
-      expect(run(`git --git-dir=${clone}/.git push -f`, { cwd: other }).status).toBe(2)
+      expect(run(`pushd ${here} && git push -f`, { cwd: other }).status).toBe(2)
+      expect(run(`git --git-dir=${here}/.git push -f`, { cwd: other }).status).toBe(2)
       // Each cd counts from the one before it, and a folder the guard cannot find counts as the one of the session.
       mkdirSync(path.join(clone, 'one/two'), { recursive: true })
       for (const line of ['cd one && cd two && git push -f', 'cd /no/such/folder; git push -f', 'cd - && git push -f', 'git -C "$(git rev-parse --show-toplevel)" push -f', 'git -C nowhere push -f']) {
