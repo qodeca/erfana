@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+#
+# The paths that make a change risky. scripts/ci/change-level.mjs reads this file; SDLC.md § Risk levels explains the
+# levels. A path that matches nothing here is normal, or a document (isDocument in scripts/check-all.mjs).
+#
+# `*` stays inside one folder, `**` spans folders, `{a,b}` means either. A test file alone never makes a change risky.
+version: 1
+
+risky:
+  terminal:
+    specs: e2e/terminal*.e2e.ts
+    paths:
+      - src/main/services/terminal/**
+      - src/main/services/{terminal,Terminal,conpty,nodePty,WindowsTerminal}*
+      - src/main/ipc/{terminal,claude-status}*
+      - src/shared/terminal/**
+      - src/shared/{powershellQuote,shellKind}.ts
+      - src/preload/terminalBridge.ts
+      - src/renderer/src/components/Panels/TerminalPanel/**
+      - src/renderer/src/components/Panels/TerminalPanel.tsx
+      - src/renderer/src/services/terminal/**
+  files:
+    specs: e2e/file-*.e2e.ts and e2e/*comments*.e2e.ts
+    paths:
+      - src/main/services/{file,freshness,watcher,comments,session,project}/**
+      - src/main/services/{File,ExternalFile,ExternalMove,ExternalSource,DirectoryWatcher,Project,Lock,outsideFiles,Settings,GlobalSettings}*
+      - src/main/ipc/{file,directory-watcher,outside-file,external-file,beyond-project,project-lock,validate-path,settings,global-settings,import,markdown-image}-*
+      - src/main/utils/{SymlinkDetector,atomic,projectConfinement,projectPathFilter,path,lockHmac,childPath,fileUtils,systemPathBlock,validateFilename}*
+      - src/renderer/src/services/{editorSave*,freshness/**,comments/**}
+      - src/shared/{comments,freshness,htmlComments,markdownComments}/**
+      - src/renderer/src/components/Panels/{autosave,editorFreshness,useSourceDocument}*
+  messages:
+    specs: e2e/file-ipc-path-checks.e2e.ts and the specs of the feature
+    paths:
+      - src/preload/**
+      - src/shared/ipc/**
+      - src/main/ipc/*
+      - src/main/ipc/confinement/**
+      - src/main/bootstrap/**
+      - src/main/testHooks/**
+      - src/main/services/{claudeStatus,process,screenshot,import,workers}/**
+      - src/main/utils/{hardenedGit,SenderRateCap,webContentsBaseline,safeWorkingDirectory,privateTempDir,terminalFileUrl,redactUserInput}.ts
+      - src/main/index.ts
+  browser:
+    specs: e2e/browser-*.e2e.ts and e2e/html-preview*.e2e.ts – only the files of the changed part
+    paths:
+      - src/main/services/{browser,browserLaunch,preview,menuLayer,windowViews,imageExport,docx}/**
+      - src/main/services/appSchemes.ts
+      - src/main/ipc/{browser,preview,menu-layer,image-export,docx,pdf}*
+      - src/main/ipc/{browserTab,preview,comments}/**
+      - src/shared/{browser,menuLayer,selectMode}/**
+      - src/shared/{linkProtocolPolicy,preview-limits,unsafeTool}.ts
+      - src/renderer/src/components/Panels/{BrowserPanel,HtmlPreviewPanel}/**
+      - src/renderer/src/{browserPopup,menuLayer}/**
+      - src/renderer/src/services/{browser,preview,menuLayer}/**
+      - src/main/utils/{openExternalSafe,externalUrl}.ts
+  keys:
+    specs: e2e/settings*.e2e.ts
+    paths:
+      - src/main/services/{ApiKey,apiKey,Whisper,LocalWhisper,whisper,Transcription}*
+      - src/main/utils/{legacySafeStorage,linuxKeyring,secureDownloader,verifyManifest,zipArchive,tarArchive}.ts
+      - src/shared/whisper-model-pins.ts
+      - src/main/ipc/transcription-handlers.ts
+  packaging:
+    specs: the specs of what changed, on macOS and Windows; the nightly run does the rest
+    paths:
+      - build/**
+      - patches/**
+      - package.json
+      - package-lock.json
+      - electron-builder.yml
+      - electron-engine.lock.json
+      - electron.vite*.ts
+      - src/main/services/engine/**
+      - scripts/{fuses,resign,electron-extract}.js
+      - scripts/{install-engine,install-app-deps,engine-lock,release-supply-chain,windows-run-green}.mjs
+      - scripts/lib/{engine,release}*
+      - scripts/linux-package/**
+  release:
+    specs: none; start a dry run of release.yml
+    paths:
+      - .github/workflows/**
+      - .github/actions/**
+      - scripts/{secret-scan,tools}.mjs
+      - scripts/ci/**
+      - contract/**
+      - .gitleaksignore
+      - docs/release-pubkey.txt
+  guards:
+    specs: none; show that the changed check still finds a planted mistake
+    paths:
+      - scripts/{check-all,check-fast,check-no-test-hooks,check-guest-view-choke,test-cov,e2e}.mjs
+      - scripts/lib/{check-record,check-steps,test-selection,design-static}.mjs
+      - eslint.config.mjs
+      - eslint-suppressions.json
+      - vitest*.ts
+      - scripts/agent-guard/**
+      - e2e/parked-tests.json
+      - playwright.config.ts
+      - .claude/{settings.json,agents/**,skills/releasing-erfana/**}
+      - .mcp.json
+      - .codex/**
+      - .env.example

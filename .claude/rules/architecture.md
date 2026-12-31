@@ -42,3 +42,8 @@ cover, or for an experiment. Throw an experiment away, or test it before the mer
 
 A file on the too-long list may shrink, never grow. Split it by responsibility, so that a typical change
 touches one part, then run `npm run lint:max-lines -- --update`. Never add a lint override or raise a limit.
+
+Lint also refuses a function over 100 lines, code nested deeper than 4 blocks, and an import that points the wrong
+way. Older code that breaks these limits is counted per file in `eslint-suppressions.json`. The list may only
+shrink: after a repair, run `npx eslint . --prune-suppressions` and lower the totals in
+`scripts/eslint-code-limits.test.mjs`.

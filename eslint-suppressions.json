@@ -1,0 +1,1092 @@
+{
+  "src/main/index.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/browser-tab-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/claude-status-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/comments/file-comment-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/confinement/resolveConfinedPath.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/external-file-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/file-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/git-watcher-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/import-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/main/ipc/preview-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/preview/comment-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/preview/emit.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/preview/lifecycle-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/project-lock-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/screenshot-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/terminal-handlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/ipc/transcription-handlers.ts": {
+    "max-depth": {
+      "count": 5
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/main/quitQuestion.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/ExternalFileService.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/main/services/LocalWhisperService.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/main/services/LockHeartbeat.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/ProjectLockService.ts": {
+    "max-depth": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/ProjectService.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/TerminalService.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/WhisperModelManager.ts": {
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/browser/browserAppSetup.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/browser/pick/pickAppSetup.ts": {
+    "erfana/import-direction": {
+      "count": 3
+    }
+  },
+  "src/main/services/browser/pick/pickLabelWindow.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/browser/popups/popupWindowElectron.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/services/browser/webview/webviewMode.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/services/comments/commentSaveFlow.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/conptyHostReaper.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/file/restoreParentDirectory.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/services/freshness/mainFreshnessSource.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/import/ImportService.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/import/conversionToolGuard.ts": {
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "src/main/services/menuLayer/menuLayerWindows.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/PreviewWatchCoordinator.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/comments/commentDraftOpener.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/comments/commentPickHandler.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/comments/commentReloadCoordinator.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewFrameEvents.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewLiveBounds.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewLivePage.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewLivePipeline.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewLiveWiring.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewPageNavigator.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewResizeHold.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewSrcset.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/main/services/preview/previewViewNavigation.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/services/screenshot/ScreenshotOverlayWindow.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/services/session/ProjectSession.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/services/session/defaultSessionPermissions.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/services/session/mainWindowHardening.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/testHooks/browserHook.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/testHooks/browserPickHook.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/testHooks/browserProbeHook.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/main/utils/ProcessLiveness.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/RateLimitedLogger.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/atomicTempSweep.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 3
+    }
+  },
+  "src/main/utils/atomicWrite.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/disposeWithin.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/fileUtils.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/ipcBroadcast.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/linuxKeyring.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/lockHmac.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/logNodePtyBinding.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/openExternalSafe.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/privateTempDir.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/processCrashLogging.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/projectConfinement.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/projectPathFilter.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/main/utils/rendererCrashHandlers.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/spawnNewInstance.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/verifyManifest.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/main/utils/webContentsBaseline.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/CommentDrawer.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/CommentMessage.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/CommentWindow.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/CommentWordsPicker.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/DamagedBlockView.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/NewCommentView.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/ThreadsView.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/overlay/CommentOverlayLayer.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/overlay/useCommentOverlayHost.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Comments/overlay/useHostPointerKeys.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/components/Comments/overlay/useSelectChoice.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/ContextMenu/DomMenuHost.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/ContextMenu/EditorContextMenu.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/ContextMenu/MenuList.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/ContextMenu/PreviewContextMenu.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Dialog/BaseDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Dialog/CameraDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Dialog/DialogContext.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Dialog/FilePickerDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Dialog/FileSystemDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Dialog/PromptDialogBody.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Dialog/ScreenSelectDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Dialog/WindowPickerDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/DockLayout/AppDockLayout.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/DocumentImport/DocumentImportDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Editor/CodeEditor.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/components/Editor/DiagramViewer/ChatBubble.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Editor/DiagramViewer/DiagramViewer.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Editor/MarkdownPreview.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/components/Editor/MermaidDiagram.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Editor/fileTab/hooks/useExportHandlers.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Editor/markdownComments/useMarkdownComments.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/BrowserPanel/AddressBar.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/BrowserPanel/BrowserPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/BrowserPanel/FindRow.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/BrowserPanel/PickRow.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/BrowserPanel/StripRow.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/BrowserPanel/useBrowserKeys.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/BrowserPanel/useBrowserPick.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/HtmlPreviewPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/comments/usePreviewComments.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewBandConfirm.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/components/PreviewChromeBand.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewBounds.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewChromeGate.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewEvents.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewLifecycle.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewNavigation.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/HtmlPreviewPanel/hooks/usePreviewPanelActions.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/ImageViewerPanel/ImageViewerPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/ImageViewerPanel/components/ImageViewerToolbar.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/ImageViewerPanel/hooks/useImageSource.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/ImageViewerPanel/hooks/useImageViewerTransform.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/MarkdownPreviewPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/SourceCodePanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/TerminalPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/TerminalPanel/hooks/useScreenshotCapture.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/TerminalPanel/hooks/useTerminalDragDrop.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/TerminalPanel/hooks/useXtermSession.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/WelcomePanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Panels/useSourceDocument.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/ProjectTree/ProjectTree.tsx": {
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/components/ProjectTree/ProjectTreeNode.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/RootErrorBoundary/RootErrorFallback.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Screenshot/ScreenshotOverlay.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Search/SearchBar.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Settings/SettingsOverlay.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Settings/sections/CommentsSection.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Tabs/BrowserTab.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Tabs/EditorTab.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/ToolbarOverflow/ToolbarOverflow.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Tooltip/useAppTooltip.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/components/Transcription/TranscriptionDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/organizeNotSent.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/projectRefreshFailure.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useActivePanelSearch.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useAutoSave.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useCameraCapture.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useDirectoryWatcher.ts": {
+    "erfana/import-direction": {
+      "count": 3
+    }
+  },
+  "src/renderer/src/hooks/useEditorContextMenu.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useExternalFileDrop.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useGitStatus.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useImport.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/hooks/useProjectManagement.ts": {
+    "erfana/import-direction": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useQuitHandler.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/hooks/useScrollAnomalyRecovery.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useSearchKeyboard.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useTerminalClipboard.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/hooks/useTerminalFileLinks.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/hooks/useTerminalPasteGuard.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/prompts/executionQueue.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/services/browser/browserDownloadNotices.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/services/browser/browserStill.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/services/browser/pageHost/pageHostLayer.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/services/preview/PreviewLinkRouter.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/services/preview/previewDragFreeze.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/services/preview/previewTabMove.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/services/prompts/sendToast.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/stores/useBrowserTabStore.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/stores/useDiagramViewerStore.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/stores/useDocumentImportStore.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/stores/useGlobalSettingsStore.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/stores/usePreviewStore.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/stores/useSearchStore.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/stores/useTerminalStore.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/stores/useTranscriptionStore.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/closeUnsavedTab.ts": {
+    "erfana/import-direction": {
+      "count": 5
+    }
+  },
+  "src/renderer/src/utils/documentFileUtils.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/filePathLinks.logic.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/installGlobalErrorTrail.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/lazyTree.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/logger.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/utils/markdownLinkResolver.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/monacoClipboardCommands.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/openBrowserTab.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/openBrowserTabAt.ts": {
+    "erfana/import-direction": {
+      "count": 3
+    }
+  },
+  "src/renderer/src/utils/openFileInPanel.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/panelManager.factory.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/utils/panelUtils.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/utils/platform.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/utils/previewRenderTiming.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/quitHelpers.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/utils/quitUnsavedTabs.ts": {
+    "erfana/import-direction": {
+      "count": 3
+    }
+  },
+  "src/renderer/src/utils/resolvePanelKind.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/selectionHelpers.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/shellPathEscape.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/tabFileLabels.ts": {
+    "erfana/import-direction": {
+      "count": 2
+    }
+  },
+  "src/renderer/src/utils/terminalFileAccess.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/terminalPasteGuard.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/renderer/src/utils/toastHelpers.ts": {
+    "erfana/import-direction": {
+      "count": 1
+    }
+  },
+  "src/shared/comments/__conformance__/drawerBulk.suite.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/shared/comments/__conformance__/fileKind.suite.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/shared/comments/__conformance__/overlay.suite.ts": {
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "src/shared/comments/__conformance__/pickerKeys.suite.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/shared/comments/__conformance__/selection.suite.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/shared/comments/__conformance__/windowRules.suite.ts": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  }
+}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-// Finds the inline ESLint directives that switch `max-lines` off, for
+// Finds the inline ESLint directives that switch `max-lines` or another code limit (GUARDED) off, for
 // scripts/check-max-lines.mjs (docs/technical-debt.md #26).
 //
 // ESLint reads a directive from a whole comment: a block comment from `/*` to
@@ -40,6 +40,8 @@ const SPACE = /\s/
 // The keyword a directive starts with, and the ` -- ` that ends its rule list
 const DIRECTIVE = /^(eslint-disable(?:-next-line|-line)?|eslint)(?:\s|$)/
 const DESCRIPTION = /\s-{2,}\s/
+/** The limits of eslint.config.mjs that no comment may switch off. */
+const GUARDED = new Set(['max-lines', 'max-lines-per-function', 'max-depth', 'erfana/import-direction'])
 const RULE_SEPARATOR = /[\s,:"'[\]{}]+/
 
 /**
@@ -56,7 +58,7 @@ export function touchesMaxLines(comment) {
   const [ruleText] = body.slice(match[1].length).split(DESCRIPTION)
   const rules = ruleText.split(RULE_SEPARATOR).filter(Boolean)
   if (match[1] !== 'eslint' && rules.length === 0) return true
-  return rules.includes('max-lines')
+  return rules.some((rule) => GUARDED.has(rule))
 }
 
 // Where each line starts and ends (before its line break), by offset

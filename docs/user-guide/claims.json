@@ -586,7 +586,7 @@
       "quote": "ESLint allows exactly those reads in exactly those two files (`RENDERER_TERMINAL_PANEL_FILES`)",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:89",
+      "source": "eslint.config.mjs:90",
       "match": "const RENDERER_TERMINAL_PANEL_FILES = ["
     },
     {
@@ -13051,7 +13051,7 @@
       "quote": "allows it only in `src/main/ipc/registry.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:742",
+      "source": "eslint.config.mjs:743",
       "match": "`src/main/ipc/registry.ts` (exempt below)"
     },
     {
@@ -13131,7 +13131,7 @@
       "quote": "list it in `RENDERER_GATEWAY_FILES` in `eslint.config.mjs`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:120",
+      "source": "eslint.config.mjs:121",
       "match": "const RENDERER_GATEWAY_FILES = ["
     },
     {
@@ -14977,7 +14977,7 @@
       "quote": "a lint error (`no-restricted-syntax` in `eslint.config.mjs`). The rule bans the",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:265",
+      "source": "eslint.config.mjs:266",
       "match": "'MemberExpression[property.name=/^executeJavaScript/]',"
     },
     {
@@ -21701,7 +21701,7 @@
       "quote": "ESLint's `max-lines` rule (`eslint.config.mjs`) holds every non-test",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:272",
+      "source": "eslint.config.mjs:273",
       "match": "// The max-lines ratchet (docs/technical-debt.md #26)"
     },
     {
@@ -22840,7 +22840,7 @@
       "quote": "a renderer-scoped ESLint `no-restricted-syntax` rule enforces this",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:182",
+      "source": "eslint.config.mjs:183",
       "match": "const RENDERER_RESTRICTED_SYNTAX = ["
     },
     {
@@ -51264,7 +51264,7 @@
       "quote": "an ESLint block scoped to `src/renderer/src/imageExport/**`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:677",
+      "source": "eslint.config.mjs:678",
       "match": "files: ['src/renderer/src/imageExport/**/*.{ts,tsx}'],"
     },
     {
@@ -51274,7 +51274,7 @@
       "quote": "(type-only imports are exempt, being erased by the compiler)",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:732",
+      "source": "eslint.config.mjs:733",
       "match": "allowTypeImports: true,"
     },
     {
@@ -51284,7 +51284,7 @@
       "quote": "lives in the renderer-wide `no-restricted-syntax` block instead",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:176",
+      "source": "eslint.config.mjs:177",
       "match": "CallExpression[callee.property.name=/^createElement(NS)?$/]"
     },
     {
@@ -51599,7 +51599,7 @@
       "quote": "keeps `ipcMain` from being imported anywhere else in `src/main/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:768",
+      "source": "eslint.config.mjs:769",
       "match": "ignores: ['src/main/ipc/registry.ts', 'src/main/**/*.test.ts']"
     },
     {
@@ -51728,7 +51728,7 @@
       "quote": "ESLint syntax selectors refuse any other call site",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:303",
+      "source": "eslint.config.mjs:304",
       "match": "MemberExpression[property.name='openExternal'][object.name!='deps']"
     },
     {
@@ -52310,7 +52310,7 @@
       "quote": "ESLint `react/no-danger` is an error under `HtmlPreviewPanel/comments/`",
       "status": "verified",
       "evidence": "source",
-      "source": "eslint.config.mjs:1007",
+      "source": "eslint.config.mjs:1008",
       "match": "'react/no-danger': 'error'"
     },
     {
@@ -53092,7 +53092,7 @@
       "quote": "now lint-block `src/shared/**` from importing `src/main`, `src/renderer`, `src/preload` or `electron`",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:624",
+      "source": "eslint.config.mjs:625",
       "match": "files: ['src/shared/**/*.ts'],",
       "note": "Said nothing lint-blocks src/shared from importing main, renderer or electron; the layer rules now do"
     },
@@ -53125,7 +53125,7 @@
       "quote": "which already carries the `ipcMain` rule and the layer patterns",
       "status": "fixed",
       "evidence": "source",
-      "source": "eslint.config.mjs:775",
+      "source": "eslint.config.mjs:776",
       "match": "patterns: MAIN_LAYER_PATTERNS",
       "note": "Said adding the block meant restructuring the config; the src/main block already holds the ipcMain rule and layer patterns, so the pattern can be added there"
     },

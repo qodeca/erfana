@@ -62,7 +62,7 @@ describe('findMaxLinesDirectives', () => {
 
   it.each([
     '// eslint-disable-next-line no-console',
-    '/* eslint-disable max-lines-per-function */',
+    '/* eslint-disable max-lines-per-file */',
     '// eslint-disable-next-line @typescript-eslint/no-explicit-any -- max-lines',
     '/* eslint-disable no-console --\n   max-lines is only named in the reason */',
     '/* eslint-enable max-lines */',
@@ -107,6 +107,11 @@ describe('findMaxLinesDirectives', () => {
 })
 
 describe('touchesMaxLines', () => {
+  it.each(['max-lines-per-function', 'max-depth', 'erfana/import-direction'])('also guards %s', (rule) => {
+    expect(touchesMaxLines(` eslint-disable-next-line ${rule} -- why`)).toBe(true)
+    expect(touchesMaxLines(` eslint ${rule}: off`)).toBe(true)
+  })
+
   it('reads a comment as one piece: an `eslint` config whose rules start on the next line', () => {
     expect(touchesMaxLines(' eslint\n   max-lines: off ')).toBe(true)
     expect(touchesMaxLines('eslint\r\n  "max-lines": ["error", 9000]')).toBe(true)

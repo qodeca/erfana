@@ -9,14 +9,14 @@ Read this at the start of each session and after each compacting. [AGENTS.md](AG
 
 ## Risk levels
 
-Choose the level by hand from this table and write it in the pull request. The end-to-end specs of each
-area are in [docs/testing/e2e-testing.md](docs/testing/e2e-testing.md).
+`node scripts/ci/change-level.mjs` prints the level of your branch and the end-to-end specs to run. Write the
+level in the pull request. The paths are in `contract/risk-paths.yml`; the table explains them.
 
 | Level | What it covers |
 |---|---|
 | Docs | Only `docs/`, `specs/` and other Markdown files. Never `src/`, `e2e/`, `.claude/`, `docs/claude-code/`, `AGENTS.md`, `CLAUDE.md`, `SDLC.md`, `CODE_REVIEW.md` or `BACKWARD_COMPATIBILITY.md`: those are at least normal |
 | Normal | Everything else, and any path the list does not know |
-| Risky | Terminal; saving, watching and locking files; preload, IPC registry and sender checks; built-in browser, HTML preview and menu layer; Whisper and API keys; packaging, engine and patches; release and build workflows |
+| Risky | Terminal; saving, watching and locking files; preload and all IPC; built-in browser, HTML preview and menu layer; Whisper and API keys; packages, packaging, engine and patches; release and build workflows; the check scripts, lint and test settings, the command guard and agent settings |
 
 The level covers the whole branch, from its merge base with `develop` (or `graph`) to the last commit,
 never only the last push. If the base is unknown, the level is risky. The highest matching level counts. A changed test file alone does not make a change risky. You may raise
