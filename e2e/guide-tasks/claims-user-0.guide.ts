@@ -34,12 +34,12 @@ async function focusedRel(window: Page, projectPath: string): Promise<string | n
 }
 
 test.describe('Claims: user docs (batch 0)', () => {
-  test('getting-started/02 – Electron 46.0.0-beta.7 bundles Node.js 26.15.1', async ({ app }) => {
+  test('getting-started/02 – Electron 46.0.0-beta.8 bundles Node.js 26.15.1', async ({ app }) => {
     const versions = await app.evaluate(() => ({
       node: process.versions.node,
       electron: process.versions.electron
     }))
-    expect(versions).toEqual({ node: '26.15.1', electron: '46.0.0-beta.7' })
+    expect(versions).toEqual({ node: '26.15.1', electron: '46.0.0-beta.8' })
   })
 
   test.describe('packaged build', () => {

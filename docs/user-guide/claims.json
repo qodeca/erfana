@@ -9237,7 +9237,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:133",
-      "match": "\"electron\": \"46.0.0-beta.7\"",
+      "match": "\"electron\": \"46.0.0-beta.8\"",
       "note": "Page said the libuv abort \"is not live in the shipped app\" for Electron 39 and called chokidar 3.6.0 \"today's\"; both are now stale – status line added"
     },
     {
@@ -9743,7 +9743,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:133",
-      "match": "\"electron\": \"46.0.0-beta.7\""
+      "match": "\"electron\": \"46.0.0-beta.8\""
     },
     {
       "id": "docs-security/02",
@@ -10179,11 +10179,11 @@
       "id": "docs-security/45",
       "audience": "developer",
       "doc": "docs/security.md",
-      "quote": "Full support for Electron 46.x (`46.0.0-beta.7` in `package.json`, pinned exactly, 46.0.0-beta.7 in the lockfile)",
+      "quote": "Full support for Electron 46.x (`46.0.0-beta.8` in `package.json`, pinned exactly, 46.0.0-beta.8 in the lockfile)",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:133",
-      "match": "\"electron\": \"46.0.0-beta.7\""
+      "match": "\"electron\": \"46.0.0-beta.8\""
     },
     {
       "id": "docs-security/46",
@@ -12242,11 +12242,11 @@
       "id": "docs-build-electron-builder/02",
       "audience": "developer",
       "doc": "docs/build/electron-builder.md",
-      "quote": "(`electron: 46.0.0-beta.7` in `package.json`",
+      "quote": "(`electron: 46.0.0-beta.8` in `package.json`",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:133",
-      "match": "\"electron\": \"46.0.0-beta.7\","
+      "match": "\"electron\": \"46.0.0-beta.8\","
     },
     {
       "id": "docs-build-electron-builder/03",
@@ -16064,7 +16064,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:133",
-      "match": "\"electron\": \"46.0.0-beta.7\""
+      "match": "\"electron\": \"46.0.0-beta.8\""
     },
     {
       "id": "docs-terminal-flickering-prevention/06",
@@ -24427,11 +24427,11 @@
       "id": "getting-started/02",
       "audience": "user",
       "doc": "docs/getting-started.md",
-      "quote": "(Electron 46.0.0-beta.7 bundles Node.js 26.15.1; the engine is Erfana's own build of it)",
+      "quote": "(Electron 46.0.0-beta.8 bundles Node.js 26.15.1; the engine is Erfana's own build of it)",
       "status": "fixed",
       "evidence": "source",
       "source": "package-lock.json:7448",
-      "match": "\"version\": \"46.0.0-beta.7\"",
+      "match": "\"version\": \"46.0.0-beta.8\"",
       "note": "Versions read from the engine binary's own text on 2026-12-24 (node-v26.15.1); not read from a running app"
     },
     {
@@ -24698,7 +24698,7 @@
       "id": "getting-started/28",
       "audience": "user",
       "doc": "docs/getting-started.md",
-      "quote": "(Electron 46.0.0-beta.7 bundles Node.js 26.15.1; the engine is Erfana's own build of it)",
+      "quote": "(Electron 46.0.0-beta.8 bundles Node.js 26.15.1; the engine is Erfana's own build of it)",
       "status": "verified",
       "evidence": "source",
       "source": "scripts/check-version-drift.mjs:43",
