@@ -155,7 +155,8 @@ const SAVING_TABS_MESSAGE = 'Saving open tabs…'
  *
  * 1. Lock the UI and hold every tab's autosave (and make the editors
  *    read-only), so nothing can be typed or saved from here.
- * 2. Save every dirty tab; a tab in conflict is left alone.
+ * 2. Save every dirty tab under the rules of an autosave: a file that changed or
+ *    was deleted on disk is left alone, also when its tab does not know yet (#718).
  * 3. Re-read what is still unsaved (conflicts, failed or timed-out writes,
  *    tabs dirty again) and, only then, prompt: "N tabs could not be saved".
  *

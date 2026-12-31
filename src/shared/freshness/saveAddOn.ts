@@ -38,6 +38,12 @@ export interface SaveRequest {
   readonly trigger: SaveTrigger
   /** The project generation the tab belongs to (main refuses a write for another project). */
   readonly generation?: number
+  /**
+   * With `autosave`: also hold back a file the tracker knows as deleted. For a
+   * caller that saves only what it shows as present: the deletion may have
+   * arrived after its last look, and the save must not bring the file back (#718).
+   */
+  readonly neverRecreate?: true
   /** Save-to-restore into a folder that is gone. */
   readonly createParentDirs?: true
 }
@@ -59,9 +65,9 @@ export interface SaveAddOnOptions {
 }
 
 /** The stamp an autosave must still find on disk, or `undefined` for an unconditional write (F7). */
-function expectedStampFor(trigger: SaveTrigger, tracker: FreshnessTracker<unknown>): FileStamp | undefined {
-  if (trigger !== 'autosave') return undefined
-  if (tracker.getState().content.kind === 'deleted') return undefined
+function expectedStampFor(request: SaveRequest, tracker: FreshnessTracker<unknown>): FileStamp | undefined {
+  if (request.trigger !== 'autosave') return undefined
+  if (tracker.getState().content.kind === 'deleted' && request.neverRecreate !== true) return undefined
   return tracker.lastStamp
 }
 
@@ -73,7 +79,7 @@ export function createSaveAddOn(options: SaveAddOnOptions): SaveAddOn {
       const watchId = tracker.watchId
       if (watchId !== null) await source.pause(watchId).catch(() => undefined)
       try {
-        const expectedStamp = expectedStampFor(request.trigger, tracker)
+        const expectedStamp = expectedStampFor(request, tracker)
         const reply = await source.writeText({
           filePath,
           content: request.content,
@@ -82,7 +88,7 @@ export function createSaveAddOn(options: SaveAddOnOptions): SaveAddOn {
           ...(expectedStamp !== undefined ? { expectedStamp } : {}),
         })
         if (reply.status === 'written') tracker.adoptStamp(reply.stamp)
-        else tracker.markChangedOnDisk(true)
+        else if (tracker.getState().content.kind !== 'deleted') tracker.markChangedOnDisk(true)
         return reply
       } finally {
         if (watchId !== null) await source.resumeWatch(watchId).catch(() => ({ missed: true }))

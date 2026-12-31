@@ -339,6 +339,38 @@ describe('editorSaveRegistry.flushAll', () => {
     expect(save).toHaveBeenCalledTimes(1)
   })
 
+  it('with skipConflicts never uses the plain save, so a change the tab has not heard of is not overwritten (#718)', async () => {
+    const save = cleaningSave('editor-a')
+    editorSaveRegistry.register('editor-a', { save, saveIfUnchanged: async () => 'blocked', hasConflict: () => false, holdAutosave: noHold })
+    markDirty('editor-a')
+
+    expect(await editorSaveRegistry.flushAll({ skipConflicts: true })).toEqual({ saved: [], failed: [], conflicted: ['editor-a'] })
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('with skipConflicts stays on the careful save when the tab is dirty again after a save and the file then changed (#718)', async () => {
+    const save = cleaningSave('editor-a')
+    const answers = ['saved', 'blocked'] as const
+    let call = 0
+    const saveIfUnchanged = vi.fn(async () => answers[Math.min(call++, 1)])
+    editorSaveRegistry.register('editor-a', { save, saveIfUnchanged, hasConflict: () => false, holdAutosave: noHold })
+    markDirty('editor-a')
+
+    expect(await editorSaveRegistry.flushAll({ skipConflicts: true })).toEqual({ saved: [], failed: [], conflicted: ['editor-a'] })
+    expect(saveIfUnchanged).toHaveBeenCalledTimes(2)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('with skipConflicts saves an unchanged file, and reports a failed write as failed', async () => {
+    const clean = cleaningSave('editor-a')
+    const saveIfUnchanged = async () => ((await clean()) ? ('saved' as const) : ('failed' as const))
+    editorSaveRegistry.register('editor-a', { save: async () => false, saveIfUnchanged, hasConflict: () => false, holdAutosave: noHold })
+    editorSaveRegistry.register('editor-b', { save: async () => true, saveIfUnchanged: async () => 'failed', hasConflict: () => false, holdAutosave: noHold })
+    markDirty('editor-a', 'editor-b')
+
+    expect(await editorSaveRegistry.flushAll({ skipConflicts: true })).toEqual({ saved: ['editor-a'], failed: ['editor-b'], conflicted: [] })
+  })
+
   it('waits for a save in flight and does not write again when it cleaned the tab', async () => {
     let finish: () => void = () => {}
     const inFlight = new Promise<void>((resolve) => {

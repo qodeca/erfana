@@ -28,23 +28,32 @@ vi.mock('../../stores/useTerminalStore', () => ({
 }))
 
 interface FakeTab {
+  plainSave: Mock
   save: Mock
   release: Mock
   hold: Mock
 }
 
-/** Register a dirty tab; a successful save cleans it, as the real panel does. */
-function registerTab(id: string, options: { saves?: boolean; conflict?: boolean } = {}): FakeTab {
-  const { saves = true, conflict = false } = options
+/**
+ * Register a dirty tab; a successful save cleans it, as the real panel does.
+ * `save` is the write the switch asks for (`saveIfUnchanged`); with
+ * `changedOnDisk` it writes nothing. The plain save must never be used (#718).
+ */
+function registerTab(id: string, options: { saves?: boolean; conflict?: boolean; changedOnDisk?: boolean } = {}): FakeTab {
+  const { saves = true, conflict = false, changedOnDisk = false } = options
   const release = vi.fn()
   const hold = vi.fn(() => release)
   const save = vi.fn(async () => {
+    if (changedOnDisk) return 'blocked' as const
     if (saves) useProjectStore.getState().setEditorDirty(id, false)
-    return saves
+    return saves ? ('saved' as const) : ('failed' as const)
   })
-  editorSaveRegistry.register(id, { save, hasConflict: () => conflict, holdAutosave: hold })
+  const plainSave = vi.fn(async (): Promise<boolean> => {
+    throw new Error('a project switch must not use the plain save')
+  })
+  editorSaveRegistry.register(id, { save: plainSave, saveIfUnchanged: save, hasConflict: () => conflict, holdAutosave: hold })
   useProjectStore.getState().setEditorDirty(id, true)
-  return { save, release, hold }
+  return { save, plainSave, release, hold }
 }
 
 describe('prepareProjectTransition', () => {
@@ -71,6 +80,19 @@ describe('prepareProjectTransition', () => {
     expect(tab.save).toHaveBeenCalledTimes(1)
     expect(confirm).not.toHaveBeenCalled()
     expect(transition.proceed).toBe(true)
+  })
+
+  it('asks, and saves nothing, when a file changed or was deleted on disk and the tab does not know yet (#718)', async () => {
+    const { save, plainSave } = registerTab('editor-a', { changedOnDisk: true })
+    vi.mocked(confirm).mockResolvedValue(false)
+
+    const transition = await prepareProjectTransition('switch', confirm)
+
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ message: '1 tab could not be saved. Discard and switch project?' }))
+    expect(transition.proceed).toBe(false)
+    expect(useProjectStore.getState().dirtyPanelIds.has('editor-a')).toBe(true)
+    expect(save).toHaveBeenCalled()
+    expect(plainSave).not.toHaveBeenCalled()
   })
 
   it('keeps the UI locked from the flush to settle when no prompt shows (no flicker)', async () => {
@@ -132,7 +154,7 @@ describe('prepareProjectTransition', () => {
 
   it('counts a tab that is dirty again after its save in the prompt', async () => {
     const tab = registerTab('editor-a')
-    tab.save.mockImplementation(async () => true) // "saved", yet the store still says dirty
+    tab.save.mockImplementation(async () => 'saved') // "saved", yet the store still says dirty
 
     await prepareProjectTransition('switch', confirm)
 
@@ -171,7 +193,7 @@ describe('prepareProjectTransition', () => {
     tab.save.mockImplementation(async () => {
       lockedDuringSave = useProjectStore.getState().isProjectChanging
       useProjectStore.getState().setEditorDirty('editor-b', false)
-      return true
+      return 'saved'
     })
     confirm.mockImplementation(async () => {
       lockedDuringPrompt = useProjectStore.getState().isProjectChanging
