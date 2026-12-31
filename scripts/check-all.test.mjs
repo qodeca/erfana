@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DOCUMENTS, SIDE_BY_SIDE, isDocument, plan } from './check-all.mjs'
 import { contentHash, recordPass } from './lib/check-record.mjs'
 import { projects } from './lib/test-cov-projects.mjs'
@@ -125,27 +125,31 @@ describe('a change of documents only', () => {
 
 describe('a second run on the same code', () => {
   // The script finds its folder from its own place, so the copy gets the script and what it imports.
-  const copy = () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-all-'))
+  let root
+  const check = (...args) => spawnSync(process.execPath, ['scripts/check-all.mjs', ...args], { cwd: root, encoding: 'utf8' })
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-all-'))
     fs.cpSync('scripts/lib', path.join(root, 'scripts/lib'), { recursive: true })
     fs.copyFileSync('scripts/check-all.mjs', path.join(root, 'scripts/check-all.mjs'))
     fs.writeFileSync(path.join(root, '.gitignore'), '.local/\n')
     for (const args of [['init', '-q'], ['add', '.']]) spawnSync('git', ['-C', root, ...args])
-    return root
-  }
+    recordPass(root, contentHash(root))
+  })
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }))
 
-  it('answers at once when this code has passed, and runs again after a change or with --force', () => {
-    const root = copy()
-    const check = (...args) => spawnSync(process.execPath, ['scripts/check-all.mjs', ...args], { cwd: root, encoding: 'utf8' })
-    try {
-      recordPass(root, contentHash(root))
-      expect(check()).toMatchObject({ status: 0, stdout: expect.stringContaining('has passed npm run check before') })
-      // The copy has no package.json, so a run that starts the checks fails.
-      expect(check('--force').status).toBe(1)
-      fs.writeFileSync(path.join(root, 'new.txt'), 'x')
-      expect(check().status).toBe(1)
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true })
-    }
+  it('answers at once when this code has passed', () => {
+    expect(check()).toMatchObject({ status: 0, stdout: expect.stringContaining('has passed npm run check before') })
+  })
+
+  // The copy has no package.json, so a run that starts the checks fails. Each run is a test of its own:
+  // it starts every check, and two of them in one test came past the time limit on GitHub's Windows computer.
+  it('runs again with --force', () => {
+    expect(check('--force').status).toBe(1)
+  })
+
+  it('runs again after a change', () => {
+    fs.writeFileSync(path.join(root, 'new.txt'), 'x')
+    expect(check().status).toBe(1)
   })
 })
