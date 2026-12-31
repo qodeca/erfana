@@ -112,7 +112,6 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 |-------|-------|---------|
 | `bug` | #d73a4a | Something isn't working; applied by the bug form |
 | `enhancement` | #a2eeef | New feature or request |
-| `feature` | #0E8A16 | New feature |
 | `duplicate` | #cfd3d7 | Already exists |
 | `invalid` | #e4e669 | Doesn't seem right |
 | `question` | #d876e3 | Further information requested |
@@ -134,6 +133,7 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 | `size-medium` | #9F84D6 | Work left: one area, or the cause is not known |
 | `size-small` | #C3B1E8 | Work left: one known fault in one place |
 | `size-xsmall` | #E4DBF6 | Work left: a check, an owner yes, or a change in one file |
+| `release-0.30.0` | #0E8A16 | In scope for the 0.30.0 campaign |
 | `blocked` | #6E7781 | Waits for another open issue |
 | `tests` | #BFD4F2 | Fault in a test, a check or a developer script, not in the app; used instead of `bug` |
 
@@ -170,7 +170,7 @@ explains how reports are handled; and questions and open-ended ideas go to
 | What happened? | textarea — description plus what you expected | **yes** |
 | Steps to reproduce | textarea — minimal ordered steps | **yes** |
 | Erfana version | input — shown in the window title as `ERFANA v<version>` (macOS also: Erfana → About Erfana) | **yes** |
-| Operating system | dropdown — `macOS` or `Windows` | **yes** |
+| Operating system | dropdown — `macOS`, `Windows` or `Linux` | **yes** |
 | Logs or screenshots | textarea — redact anything sensitive | no |
 
 ### Feature request — fields

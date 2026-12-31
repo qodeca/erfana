@@ -15088,7 +15088,7 @@
       "id": "docs-claude-code-github-issues-protocol/07",
       "audience": "developer",
       "doc": "docs/claude-code/github-issues-protocol.md",
-      "quote": "| Operating system | dropdown — `macOS` or `Windows` | **yes** |",
+      "quote": "| Operating system | dropdown — `macOS`, `Windows` or `Linux` | **yes** |",
       "status": "verified",
       "evidence": "source",
       "source": ".github/ISSUE_TEMPLATE/bug_report.yml:41",
