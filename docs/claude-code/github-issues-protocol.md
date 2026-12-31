@@ -124,18 +124,22 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 | `linux` | #1d76db | Linux platform work |
 | `macos` | #1d76db | macOS platform work |
 | `windows` | #1d76db | Windows platform enablement; session-start filter named in `docs/windows/README.md` |
-| `priority-critical` | #B60205 | Do now, before all other work |
-| `priority-high` | #D93F0B | Do next |
-| `priority-medium` | #FBCA04 | Do after the high-priority work |
-| `priority-low` | #C2E0C6 | Do when there is time |
-| `size-2xlarge` | #3F1D78 | Task size: 2XL, the largest |
-| `size-xlarge` | #5B2FA0 | Task size: XL |
-| `size-large` | #7E57C2 | Task size: L |
-| `size-medium` | #9F84D6 | Task size: M |
-| `size-small` | #C3B1E8 | Task size: S |
-| `size-xsmall` | #E4DBF6 | Task size: XS, the smallest |
+| `priority-critical` | #B60205 | Users lose work, or a main function of a released version does not start; stop other work |
+| `priority-high` | #D93F0B | Blocks a release, risks lost work, breaks a main function, or the owner chose it |
+| `priority-medium` | #FBCA04 | A real fault or a planned feature, with no release need |
+| `priority-low` | #C2E0C6 | No or small effect for users, or only proof is left |
+| `size-2xlarge` | #3F1D78 | Too big to start: split it first |
+| `size-xlarge` | #5B2FA0 | Work left: several large parts, or proof on several systems |
+| `size-large` | #7E57C2 | Work left: several areas, or a list of 10 or more fixes |
+| `size-medium` | #9F84D6 | Work left: one area, or the cause is not known |
+| `size-small` | #C3B1E8 | Work left: one known fault in one place |
+| `size-xsmall` | #E4DBF6 | Work left: a check, an owner yes, or a change in one file |
+| `blocked` | #6E7781 | Waits for another open issue |
+| `tests` | #BFD4F2 | Fault in a test, a check or a developer script, not in the app; used instead of `bug` |
 
 `gh label list` is the authority — this table is a snapshot and can go stale.
+
+Each open issue has one priority and one size. A tracker, which only collects other issues, has no size.
 
 ### Release scope (no milestones)
 
