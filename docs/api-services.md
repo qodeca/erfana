@@ -10,7 +10,7 @@ Supporting service classes for terminal emulation, file operations, file watchin
 
 Manages PTY processes with node-pty (xterm.js draws them in the renderer). Cross-platform: macOS/Linux (POSIX shells), Windows (Git Bash, PowerShell 7 / pwsh, Windows PowerShell 5.1, cmd.exe). Marker-based bootstrap with three-flag output gating – see [Terminal Bootstrap Pattern](./terminal/bootstrap-pattern.md) for platform-specific shell invocation, cwd validation contract, `WindowsBootstrapBuilder` strategy pattern, `resolveWindowsShell()` fallback chain, and Windows ConPTY resize-reflow mitigation.
 
-**cwd validation contract (Windows)**: cwds containing `" & | ^ < > \r \n` are rejected before bootstrap; `createTerminal` returns `{ error }` (was `null` before v0.19.0) and emits `'error'`. The handler passes `error` through to the renderer verbatim, so the sentence is what the user reads. `(` and `)` are intentionally allowed (unblocks `C:\Program Files (x86)\…`).
+**cwd validation contract (Windows)**: cwds containing `" | ^ < > \r \n` are rejected before bootstrap; `createTerminal` returns `{ error }` (was `null` before v0.19.0) and emits `'error'`. The handler passes `error` through to the renderer verbatim, so the sentence is what the user reads. `(` and `)` are intentionally allowed (unblocks `C:\Program Files (x86)\…`), and so is `&` (`C:\Work\R&D`, #404).
 
 **Resize race safety (Windows)**: `resize()` silently no-ops when the underlying node-pty process has exited between the `resize()` call and the deferred Windows resize execution — the method returns `false` and the stale terminal entry is dropped from the map.
 
@@ -71,7 +71,10 @@ Returns metadata for all live terminals. The `terminal:list` handler filters it 
 The `webContents` id that created the terminal (`-1` for none), or `undefined` for an unknown id. Every per-terminal IPC handler checks it: a window that does not own a terminal gets the same answer as for an unknown id.
 
 #### `getActivity(terminalId: string): { busy: boolean; known: boolean } | null`
-Whether a program other than the shell is in the terminal's foreground (`terminal:getActivity`, used by the terminal's restart prompt, `restartGuard.ts`). `known: false` on Windows, where node-pty cannot tell; `null` for an unknown id.
+Whether a program other than the shell is in the terminal's foreground, answered at once. `known: false` on Windows, where node-pty cannot tell; `null` for an unknown id.
+
+#### `getActivityNow(terminalId: string): Promise<{ busy: boolean; known: boolean } | null>`
+The same question for the terminal's restart prompt (`terminal:getActivity`, `restartGuard.ts`). On Windows it reads the process list and waits at most 3 s; `known: false` when that fails, and the prompt then does not ask about a program (#382). On macOS and Linux it answers like `getActivity`. Never rejects. How Windows finds the program: [Terminal § The running program on Windows](./terminal/README.md#the-running-program-on-windows).
 
 #### `getPid(terminalId: string): number | undefined`
 Main-only: the PTY's OS pid, for the Claude Code status detector. Never sent to or taken from the renderer.

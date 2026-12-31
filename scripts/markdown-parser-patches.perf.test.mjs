@@ -270,7 +270,10 @@ describe('the work grows with the size of the file, not with its square', () => 
     ['vfile-location: many lines and no \\r', 'read', (lines) => 'words\n\n'.repeat(lines)]
   ];
 
-  it.each(CASES)('%s', (_name, kind, make) => {
+  // One test for each copy of the parser: both in one came close to the time limit on a Windows PC
+  const RUNS = ['build', 'dev'].flatMap((copy) => CASES.map((testCase) => [copy, ...testCase]));
+
+  it.each(RUNS)('%s: %s', (parser, _name, kind, make) => {
     const inParts = kind === 'copied' ? SMALL_IN_PARTS : SMALL;
     const growth = (copy, from) => {
       const small = countWork(() => chains[copy].tree(make(from)))[kind];
@@ -279,9 +282,7 @@ describe('the work grows with the size of the file, not with its square', () => 
     };
     // The count sees the slow step in the original, so a small number below means something
     // (the small size will do for it: the original is slow, and its growth shows at any size)
-    expect(growth('build-original', SMALL)).toBeGreaterThan(SQUARE);
-    expect(growth('dev-original', SMALL)).toBeGreaterThan(SQUARE);
-    expect(growth('build-patched', inParts)).toBeLessThan(LINEAR);
-    expect(growth('dev-patched', inParts)).toBeLessThan(LINEAR);
+    expect(growth(`${parser}-original`, SMALL)).toBeGreaterThan(SQUARE);
+    expect(growth(`${parser}-patched`, inParts)).toBeLessThan(LINEAR);
   });
 });

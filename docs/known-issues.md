@@ -40,11 +40,11 @@ Still shipping:
 
 Phases 0–2 of Windows enablement shipped in **v0.9.3** (2026-04-22); Phase 4 (local Whisper trust chain + Windows x64 binary) shipped in **v0.9.4** (merge `110f1b9` – pre-migration; no longer resolvable, that history was rewritten at the 2026-06 migration; 2026-04-23); Phase 3 (screenshots) shipped in **v0.12.0**. The following gaps remain user-visible until Phases 5 and 6 ship. See [`docs/windows/implementation-plan.md`](./windows/implementation-plan.md) for the canonical roadmap.
 
-### Terminal: Windows has two narrower safeguards
+### Terminal: a program that floods the output is not held back on Windows
 
-**Issue**: Two v0.22.0 terminal safeguards rely on knowing which program runs in the terminal, which Erfana cannot tell on Windows. **Restart terminal** asks first while Claude Code runs or the terminal is still producing output after you typed in it, but a silent program that has printed nothing for a while is ended without a question (on macOS any running program triggers the prompt). And when a program floods the terminal, output is batched on Windows but the program is never held back while the window catches up.
+**Issue**: When a program floods the terminal, output is batched on Windows but the program is never held back while the window catches up. On macOS and Linux Erfana pauses the program.
 
-**Workaround**: Stop the program in the terminal yourself (Ctrl+C) before restarting it.
+**Workaround**: Stop the program in the terminal yourself (Ctrl+C).
 
 **Tracking**: Platform limitation; see the [changelog](./CHANGELOG.md#0220).
 

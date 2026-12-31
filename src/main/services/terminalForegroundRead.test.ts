@@ -7,9 +7,9 @@ import {
   SEND_LOOKUP_TIMEOUT_MS,
   START_UP_WINDOW_MS,
   TerminalForegroundReader,
-  windowsForeground,
   type ForegroundTerminal
 } from './terminalForegroundRead'
+import { windowsForeground } from './terminalProcessTree'
 
 vi.mock('./LoggingService', () => ({
   logger: { trace: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), fatal: vi.fn() }

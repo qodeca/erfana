@@ -189,6 +189,7 @@ export function useSourceDocument(options: SourceDocumentOptions): SourceDocumen
       const reply = await watch.save({
         content: byteOrderMarkRef.current + contentToSave,
         trigger: saveTriggerFor(trigger, isFileDeleted, onlyIfUnchanged),
+        ...(isAutoSave || onlyIfUnchanged ? { neverRecreate: true as const } : {}),
         generation,
         ...(shouldRecreateParentDirs(trigger, isFileDeleted) ? { createParentDirs: true as const } : {})
       })

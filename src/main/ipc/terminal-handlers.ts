@@ -298,7 +298,7 @@ export function registerTerminalHandlers(session: ProjectSession): void {
     if (!ownsTerminal(event.sender?.id, parsed.data)) return { success: false, error: NOT_FOUND }
 
     try {
-      const activity = terminalService.getActivity(parsed.data)
+      const activity = await terminalService.getActivityNow(parsed.data)
       if (!activity) return { success: false, error: NOT_FOUND }
       return { success: true, busy: activity.busy, known: activity.known }
     } catch (error) {

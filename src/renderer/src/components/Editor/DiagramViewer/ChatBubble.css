@@ -146,6 +146,30 @@
   outline-offset: var(--space-1);
 }
 
+/* Restart looks for a running program first: same look as the terminal header's button. */
+.chat-header-btn--loading {
+  position: relative;
+  pointer-events: none;
+}
+
+.chat-header-btn--loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid transparent;
+  border-top-color: var(--color-accent-primary);
+  border-radius: var(--border-radius-circle);
+  animation: spin 0.8s linear infinite;
+}
+
+.chat-header-btn--loading > svg {
+  opacity: 0.3;
+}
+
 /* Active state for toggle buttons (scroll lock) - issue #60 */
 .chat-header-btn--active {
   background: var(--color-bg-active);

@@ -440,7 +440,16 @@ describe('validateWindowsCwd', () => {
     expect(validateWindowsCwd('C:\\Users\\a.b\\my-project_1')).toEqual({ ok: true })
   })
 
-  it.each(['"', '&', '|', '^', '<', '>', '\r', '\n'])(
+  it('accepts "&", and only ever hands it to a shell as literal text (#404)', () => {
+    const cwd = "C:\\Work\\R&D & echo it's"
+    expect(validateWindowsCwd(cwd)).toEqual({ ok: true })
+    const argsFor = (shell: string): string => [buildWindowsBootstrap({ shell, cwd, marker: 'M' }).shellArgs].flat().join(' ')
+    expect(argsFor('powershell.exe')).toContain("-LiteralPath 'C:\\Work\\R&D & echo it''s'")
+    expect(argsFor('C:\\Git\\bin\\bash.exe')).toContain("cd 'C:\\Work\\R&D & echo it'\\''s'")
+    expect(argsFor('cmd.exe')).not.toContain('R&D')
+  })
+
+  it.each(['"', '|', '^', '<', '>', '\r', '\n'])(
     'rejects cwd containing %j',
     (ch) => {
       const result = validateWindowsCwd(`C:\\foo${ch}bar`)

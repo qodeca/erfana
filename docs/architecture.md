@@ -102,6 +102,7 @@ src/
 │   │   ├── terminalOutputFlow.ts, terminalForeground.ts, terminalTreeKill.ts, conptyHostReaper.ts,
 │   │   │   nodePtyWindowsShim.ts  # Output batching + flow control, foreground-process check, process-tree kill,
 │   │   │                          #   Windows quit cleanup (#305)
+│   │   ├── terminalForegroundRead.ts, terminalProcessTree.ts  # What runs in a terminal: send guard, restart check
 │   │   ├── ProjectSettingsService.ts   # Per-project settings (.erfana/settings.json)
 │   │   ├── ExternalFileService.ts      # Files dropped or picked from outside the project (copy, move, batch move)
 │   │   ├── ExternalMoveConfirmer.ts, ExternalSourceGrants.ts  # Native "Move?" box before an original is removed;
@@ -117,7 +118,9 @@ src/
 │   │   ├── claudeStatus/        # ClaudeStatusService, ClaudeTranscriptWatcher/Parser/Locator,
 │   │   │                        #   ClaudeWindowDetector, encodeCwd, modelId, friendlyModelName, thresholds,
 │   │   │                        #   process/ (Mac/Win/Linux detectors + createProcessDetector)
-│   │   ├── process/             # processSnapshot (Windows and `ps` process table, shared cache),
+│   │   ├── process/             # processSnapshot (PowerShell and `ps` process table, shared cache),
+│   │   │                        #   nativeProcessList (Windows, through node-pty's addon: send guard, restart check),
+│   │   │                        #   consoleProcessList + console-list.process (child; programs Git Bash started),
 │   │   │                        #   procfs (Linux /proc: Claude status, LibreOffice stop)
 │   │   ├── browserLaunch/       # BrowserLaunchService (7 ordered checks), browserLauncher (per-platform launch,
 │   │   │                        #   shell.openPath fallback only when the browser lookup fails) – #124

@@ -61,8 +61,8 @@ import './TerminalPanel.css'
 import { TerminalStatusContent } from './TerminalPanel/components/TerminalStatusContent'
 import { ClaudeStatusBar } from './TerminalPanel/components/ClaudeStatusBar'
 import { useOptionalDialog } from '../Dialog/DialogContext'
-import { getRestartRisk, buildRestartConfirm } from './TerminalPanel/restartGuard'
-import { hasShellEnded, showShellEnded } from './TerminalPanel/shellEnded'
+import { useRestartRequest } from './TerminalPanel/hooks/useRestartRequest'
+import { showShellEnded } from './TerminalPanel/shellEnded'
 import { createOutputAcker } from './TerminalPanel/outputAck'
 import type { TerminalState } from './TerminalPanel/types'
 import { fileGateway } from '../../services/fileGateway'
@@ -161,8 +161,6 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
   // depending on the object would re-register the portal terminal controls
   // each time any dialog opens or closes.
   const showConfirm = useOptionalDialog()?.showConfirm
-  // Latch for handleRestartRequest – see there.
-  const restartInProgressRef = useRef(false)
   const portalTarget = portalContext?.portalTarget ?? 'main'
   const mainContainerRef = useRef<HTMLDivElement>(null)
   const terminalPanelRef = useRef<HTMLDivElement>(null)
@@ -578,33 +576,8 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
     }
   }, [isAvailable, teardownTerminal, startSession])
 
-  /**
-   * User-facing restart: asks first when the terminal looks busy, because a
-   * restart kills whatever runs in it – including a coding agent mid-task
-   * (lens review [25]). Every user entry point (toolbar button, ChatBubble via
-   * the portal controls) goes through here, never straight to
-   * `handleRestartTerminal`.
-   *
-   * Without a DialogProvider (isolated component renders only – the app always
-   * mounts one) there is no way to ask, and the restart proceeds as before.
-   */
-  const handleRestartRequest = useCallback(async () => {
-    // One restart at a time. A second request while the first is still asking
-    // or tearing down (a double click, the ChatBubble button) would otherwise
-    // stack a second prompt or kill the freshly created session.
-    if (restartInProgressRef.current) return
-    restartInProgressRef.current = true
-    try {
-      const risk = hasShellEnded(xtermRef.current) ? null : await getRestartRisk(terminalIdRef.current)
-      if (risk !== null && showConfirm) {
-        const confirmed = await showConfirm(buildRestartConfirm(risk))
-        if (!confirmed) return
-      }
-      await handleRestartTerminal()
-    } finally {
-      restartInProgressRef.current = false
-    }
-  }, [showConfirm, handleRestartTerminal, terminalIdRef])
+  const isCheckingRestart = useTerminalStore((state) => state.isCheckingRestart)
+  const handleRestartRequest = useRestartRequest({ terminalIdRef, xtermRef, showConfirm, restart: handleRestartTerminal })
 
   const handleScrollToBottom = useCallback(() => {
     if (xtermRef.current) {
@@ -761,6 +734,10 @@ export function TerminalPanel(_props: ISplitviewPanelProps) {
           icon: <RotateCw size={14} />,
           label: 'Restart terminal',
           title: 'Restart terminal',
+          ariaLabel: isCheckingRestart ? 'Checking terminal, please wait' : 'Restart terminal',
+          busy: isCheckingRestart,
+          busyLabel: 'Checking terminal…',
+          className: `icon-btn${isCheckingRestart ? ' icon-btn--loading' : ''}`,
           onSelect: () => void handleRestartRequest(),
           testId: TEST_IDS.TERMINAL_BTN_RESTART
         },

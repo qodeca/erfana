@@ -20,7 +20,7 @@
 # does not ignore (so signing-secrets.local, .env and other ignored files never reach
 # it) as one tar through PowerShell Direct, and copies the reports back into
 # .local\e2e-windows-vm\ (git-ignored). node_modules and out\ stay in the VM between
-# runs; npm ci runs again only when package-lock.json changes.
+# runs; npm ci runs again only when package-lock.json, electron-engine.lock.json or patches\ changes.
 #
 # Needs: the one-time setup in docs/testing/e2e-windows-vm.md (an admin step, then
 # scripts\windows-vm\new-e2e-vm.ps1). Windows PowerShell 5.1 compatible.

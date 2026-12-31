@@ -27,12 +27,18 @@ import { escapePowerShellSingleQuotes } from '../../shared/powershellQuote'
 
 /**
  * Characters forbidden in Windows cwds. `"` is the only character that can
- * break out of `cd /d "<cwd>"` in cmd.exe; `&|^<>` are cmd.exe metacharacters
+ * break out of a double-quoted argument; `|^<>` are cmd.exe metacharacters
  * that only take effect *outside* double-quotes, but we reject them as
  * defense-in-depth in case a future bootstrap pathway passes the cwd outside
  * a quoted argument. `\r\n` would terminate the PowerShell / bash
  * single-quoted string used by `Set-Location -LiteralPath '<cwd>'` and
  * `cd '<cwd>'`.
+ *
+ * `&` is *not* rejected (#404): `C:\Work\R&D` is an ordinary folder name, and
+ * no shell parses it. PowerShell and bash get the cwd inside a single-quoted
+ * literal, and cmd.exe gets it from `pty.spawn`, never on its command line. A
+ * new builder must keep it that way; e2e/terminal-running-program-windows.e2e.ts
+ * opens such a folder in all three.
  *
  * `(` and `)` are *not* rejected – they are cmd command-grouping
  * metacharacters only outside quotes, they are literal inside `"…"`, and
@@ -41,7 +47,7 @@ import { escapePowerShellSingleQuotes } from '../../shared/powershellQuote'
  *
  * @internal Issue #154 (cmd.exe metachar deny-list)
  */
-export const UNSAFE_WINDOWS_CWD_CHARS = /["&|^<>\r\n]/
+export const UNSAFE_WINDOWS_CWD_CHARS = /["|^<>\r\n]/
 
 export type CwdValidationResult =
   | { ok: true }

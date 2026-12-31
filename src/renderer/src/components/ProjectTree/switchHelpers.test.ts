@@ -222,22 +222,22 @@ describe('switchHelpers', () => {
     })
 
     it('names a single tab that could not be saved', async () => {
-      await confirmProjectSwitch(true, false, 'switch', mockConfirm, 1)
+      await confirmProjectSwitch(true, false, 'switch', mockConfirm, ['notes.md'])
 
       expect(mockConfirm).toHaveBeenCalledWith({
         title: 'Unsaved changes',
-        message: '1 tab could not be saved. Discard and switch project?',
+        message: 'notes.md could not be saved. Discard and switch project?',
         confirmLabel: 'Switch anyway',
         danger: true
       })
     })
 
-    it('names the count when several tabs could not be saved, for a close', async () => {
-      await confirmProjectSwitch(true, false, 'close', mockConfirm, 3)
+    it('names every file when several tabs could not be saved, for a close', async () => {
+      await confirmProjectSwitch(true, false, 'close', mockConfirm, ['a.md', 'docs/b.md', 'c.md'])
 
       expect(mockConfirm).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: '3 tabs could not be saved. Discard and close project?',
+          message: 'a.md, docs/b.md, c.md could not be saved. Discard and close project?',
           confirmLabel: 'Close anyway'
         })
       )

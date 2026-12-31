@@ -30,10 +30,11 @@
  * `app.asar`, so development and tests are unaffected.
  *
  * electron.vite.config.ts inlines this file as the `intro` of every main-
- * process bundle (index, the git-status worker, the DOCX utility process), so
+ * process bundle (index, the git-status worker, the DOCX and console-list utility
+ * processes), so
  * it runs before the bundle's first `require()` of a dependency. Each of those
  * is its own module system (a worker thread and a utility process do not
- * share the main thread's `Module`), which is why it runs in all three.
+ * share the main thread's `Module`), which is why it runs in all of them.
  *
  * Plain CommonJS on purpose: it is read as text by the build config and must
  * not depend on anything but the modules it is handed.
