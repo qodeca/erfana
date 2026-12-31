@@ -284,6 +284,8 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
     await expect.poll(() => preview.eval('document.body.dataset.slide', target), { timeout: PREVIEW_BUDGET_MS }).toBe('3')
 
     const samples: number[] = []
+    /** The same saves with the time of the picture itself in it: what this test measured until 31 December 2026. */
+    const withPicture: number[] = []
     for (let i = 1; i <= 20; i += 1) {
       const id = `s3-p${i}`
       await expect
@@ -305,8 +307,14 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
             const loaded = await preview.eval('performance.timeOrigin', target).catch(() => before)
             if (loaded === before) return false
             const box = await elementBox(app, id, target)
+            // The picture copies the last frame drawn, so a pin in it was on screen when the picture was asked for. Taking
+            // it is the test's own work, slow on a computer without a graphics card, and not a part of the save.
+            const asked = Date.now()
             const coverage = box === null ? null : await pinCoverage(app, box, target)
-            if (coverage !== null && coverage >= PIN_DRAWN_COVERAGE) elapsed = Date.now() - started
+            if (coverage !== null && coverage >= PIN_DRAWN_COVERAGE) {
+              elapsed = asked - started
+              withPicture.push(Date.now() - started)
+            }
             return elapsed >= 0
           },
           { timeout: PREVIEW_BUDGET_MS, intervals: [0], message: `no pin at #${id}` }
@@ -320,6 +328,7 @@ test.describe('HTML Preview comments – performance records (P7)', () => {
     // Recorded first, so a P95 over budget still leaves its numbers behind.
     record(testInfo, 'F-001', {
       samples,
+      withPicture,
       p50: median(samples),
       p95,
       max: Math.max(...samples),
