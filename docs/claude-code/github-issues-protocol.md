@@ -112,6 +112,7 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 |-------|-------|---------|
 | `bug` | #d73a4a | Something isn't working; applied by the bug form |
 | `enhancement` | #a2eeef | New feature or request |
+| `feature` | #0E8A16 | New feature |
 | `duplicate` | #cfd3d7 | Already exists |
 | `invalid` | #e4e669 | Doesn't seem right |
 | `question` | #d876e3 | Further information requested |
@@ -120,6 +121,8 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 | `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |
 | `claimed` | #FBCA04 | Taken by a working session |
 | `regression` | #B60205 | A break that reached develop, a release or the owner |
+| `linux` | #1d76db | Linux platform work |
+| `macos` | #1d76db | macOS platform work |
 | `windows` | #1d76db | Windows platform enablement; session-start filter named in `docs/windows/README.md` |
 
 `gh label list` is the authority — this table is a snapshot and can go stale.
