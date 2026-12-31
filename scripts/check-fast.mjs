@@ -68,6 +68,13 @@ async function main() {
   const started = Date.now()
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { base: { type: 'string', default: 'origin/develop' }, list: { type: 'boolean', default: false } } })
   const changed = positionals.length > 0 ? positionals : changedFiles(root, values.base)
+  const known = new Set([...projectFiles(root), ...changedFiles(root, values.base)])
+  const unknown = positionals.filter((file) => !known.has(file))
+  if (unknown.length > 0) {
+    console.error(`Not a file of this project: ${unknown.join(', ')}`)
+    process.exitCode = 1
+    return
+  }
   if (changed.length === 0) return console.log(`Nothing differs from ${values.base}.`)
   const { selected, left } = selectTests(changed, readersOf(root, projectFiles(root)))
   const tests = selected.filter((file) => fs.existsSync(path.join(root, file)))

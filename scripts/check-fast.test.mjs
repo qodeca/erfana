@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
+import { spawnSync } from 'node:child_process'
 import { expect, it } from 'vitest'
 import { budgetsOf, planSteps } from './check-fast.mjs'
 
@@ -38,4 +39,11 @@ it('keeps a speed budget out of the steps that run side by side, and runs it alo
   expect(together).toContain('src/main/a.test.ts')
   expect(together).not.toContain('src/main/a.perf.test.ts')
   expect(budgetsOf(tests)).toEqual(['src/main/a.perf.test.ts'])
+})
+
+it('refuses a file name with a typing mistake, which would check nothing and pass', () => {
+  const run = spawnSync(process.execPath, ['scripts/check-fast.mjs', '--base', 'HEAD', '--list', 'src/main/no-such-file.ts'], { encoding: 'utf8' })
+  expect(run.status).toBe(1)
+  expect(run.stderr).toContain('src/main/no-such-file.ts')
+  expect(spawnSync(process.execPath, ['scripts/check-fast.mjs', '--base', 'HEAD', '--list', 'src/main/index.ts'], { encoding: 'utf8' }).status).toBe(0)
 })
