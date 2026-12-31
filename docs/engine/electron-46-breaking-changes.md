@@ -1,6 +1,6 @@
 # Electron 45 and 46 breaking changes – what they mean for Erfana
 
-Checklist for engine plan task A1 ("Electron 46 app changes"): every entry in Electron's breaking-changes list for 45.0 and 46.0, whether it affects Erfana, and the evidence. Written 2026-12-20 against `develop` at `4018e6bb` on Electron 44.9.3. Since 2026-12-24 `develop` runs on 46.0.0-beta.7 (PR #675); that step changed rows 45-9, 46-7 and 46-11.
+Checklist for engine plan task A1 ("Electron 46 app changes"): every entry in Electron's breaking-changes list for 45.0 and 46.0, whether it affects Erfana, and the evidence. Written 2026-12-20 against `develop` at `4018e6bb` on Electron 44.9.3. Since 2026-12-24 `develop` ran on 46.0.0-beta.7 (PR #675); that step changed rows 45-9, 46-7 and 46-11. Since 2026-12-31 it runs on 46.0.0-beta.8 (#703), which adds no breaking change.
 
 **Result:** 6 of 20 entries affect Erfana. One of them, 46-7 (a permission name and `enableWebSQL`), was fixed with the move to 46. The code changes for 3 others (the sync `safeStorage` deprecation and removal, and the `utilityProcess` `kill()` change) ship with this checklist and also work on Electron 44. The other 2 (`capturePage` sizes and the inspector's busy-thread wait) need a measurement on stock 46 – engine plan task T0.5. Node 26 / ABI 154 needs no node-pty upgrade (see [Node 26 and native modules](#node-26-and-native-modules)).
 

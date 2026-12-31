@@ -1,7 +1,7 @@
 {
   "provenance": {
     "source": "Chrome DevTools' own device mode in plain Electron, no Erfana code (scripts/device-parity)",
-    "electron": "46.0.0-beta.7",
+    "electron": "46.0.0-beta.8",
     "chromium": "160.0.8195.45",
     "os": "darwin",
     "arch": "arm64",

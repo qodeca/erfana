@@ -12,7 +12,7 @@ Erfana's built-in browser (spec 025) opens any web site, so the Chromium inside 
 - **Supported major**: Erfana stays on an Electron major version that Electron still supports.
 - **Review**: the log is reviewed at each Erfana release (025-AC-047, checked after the first release that ships the browser).
 - **Cadence decision (2026-11-03)**: the owner kept the daily schedule for the whole npm block. Dependabot allows one block per ecosystem, directory and target branch, so Electron cannot have a daily block of its own; it stays out of both groups, and the grouped minor and patch pull requests are refreshed daily too. `scripts/dependabot-electron.test.mjs` (025-AC-041) fails if `electron` joins a group or the block leaves `daily`.
-- **Baseline**: since 2026-12-24 `develop` work runs on Erfana's own build of Electron 46.0.0-beta.7 (Chromium 160.0.8195.45, `v46.0.0-beta.7-erfana.1`); releases up to v0.24.1 carry stock Electron 44. The first log row is the first Electron security release after the browser ships.
+- **Baseline**: since 2026-12-31 `develop` work runs on Erfana's own build of Electron 46.0.0-beta.8 (Chromium 160.0.8195.45, `v46.0.0-beta.8-erfana.1`); from 2026-12-24 it ran on 46.0.0-beta.7, with the same Chromium; releases up to v0.24.1 carry stock Electron 44. The first log row is the first Electron security release after the browser ships.
 
 ## How to add a row
 
