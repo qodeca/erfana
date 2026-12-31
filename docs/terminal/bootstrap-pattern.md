@@ -60,7 +60,7 @@ When the main process sees `process.env.ERFANA_E2E_FAST_SHELL === '1'`, the POSI
 - `/D`: Disable AutoRun from registry (prevents `HKLM\...\AutoRun` commands from polluting the bootstrap)
 - `/S`: With `/S`, cmd strips exactly the first and last quote of the `/K` argument and runs the rest verbatim, so the inner quotes survive.
 - `/K`: Keep cmd.exe interactive after the command runs
-- **Passed as one command-line string, not an argv array.** node-pty's `argsToCommandLine` wraps an array argument in quotes and rewrites each inner `"` as `\"` (the MSVCRT rule). cmd.exe does not understand that: a quoted `cd /d` fails, `&&` skips the marker, and the terminal stays blank because output is suppressed until the marker arrives. node-pty passes a `string` through as the ready-made command line. The cwd is **not** part of the string: `pty.spawn` starts the shell in the validated, normalized cwd, so there is no path quoting and no `%VAR%` / `!VAR!` expansion of the cwd. The deny-list (`"&|^<>`) stays as defense in depth.
+- **Passed as one command-line string, not an argv array.** node-pty's `argsToCommandLine` wraps an array argument in quotes and rewrites each inner `"` as `\"` (the MSVCRT rule). cmd.exe does not understand that: a quoted `cd /d` fails, `&&` skips the marker, and the terminal stays blank because output is suppressed until the marker arrives. node-pty passes a `string` through as the ready-made command line. The cwd is **not** part of the string: `pty.spawn` starts the shell in the validated, normalized cwd, so there is no path quoting and no `%VAR%` / `!VAR!` expansion of the cwd. The deny-list (`"|^<>`) stays as defense in depth; `&` is allowed (see [cwd validation](#2-cwd-validation-windows-and-normalization)).
 - **UNC cwds**: cmd.exe refuses a UNC current folder, prints its own warning (before the marker, so it is dropped) and starts in the Windows directory. `cd` then reports that directory and the handshake completes, so the terminal opens, but not in the UNC path.
 - `& echo on` (unconditional, not `&&`): restores the prompt even if an earlier step failed, so a failure never leaves echo off with no prompt.
 - `echo on` (last): `@echo off` would otherwise stay on and hide the prompt.
@@ -99,8 +99,9 @@ When the main process sees `process.env.ERFANA_E2E_FAST_SHELL === '1'`, the POSI
 Before any Windows bootstrap is constructed, the cwd is validated and normalized.
 
 **Validation** — `validateWindowsCwd(cwd)` in `WindowsTerminalBootstrap.ts`:
-- Rejects any cwd containing characters from the deny-list: `" & | ^ < > \r \n`
-- Reason: `"` can break out of `cd /d "<cwd>"`. `\r` / `\n` terminate PowerShell and bash single-quoted strings. `& | ^ < >` are cmd.exe metacharacters only active *outside* quotes, but are retained as defense-in-depth in case a future bootstrap pathway passes the cwd outside a quoted argument.
+- Rejects any cwd containing characters from the deny-list: `" | ^ < > \r \n`
+- Reason: `"` can break out of a double-quoted argument. `\r` / `\n` terminate PowerShell and bash single-quoted strings. `| ^ < >` are cmd.exe metacharacters only active *outside* quotes, but are retained as defense-in-depth in case a future bootstrap pathway passes the cwd outside a quoted argument.
+- `&` is **not** rejected, because `C:\Work\R&D` is an ordinary folder name (#404). It is safe because no shell parses it: PowerShell and bash get the cwd only inside single quotes, and cmd.exe gets it only as the spawn working folder, never as command text. **A new builder must keep this rule.**
 - `(` and `)` are **not** rejected — they are cmd command-grouping metacharacters only outside quotes and are literal inside `cd /d "…"`. Earlier versions rejected parens defensively; that locked out every path under `C:\Program Files (x86)\…` and was relaxed during Phase-2 UAT hardening.
 - On rejection: `TerminalService.createTerminal` returns `{ error }` (was `null` before v0.19.0), logs an error, and emits an `'error'` event. **Hard contract**: callers must surface this to the user, not swallow it.
 - **Long-path refusal (v0.19.0)**: before the deny-list runs, `isWindowsLongPath(cwd)` rejects a cwd over Win32 `MAX_PATH` with `TERMINAL_CWD_TOO_LONG_MESSAGE` ("This folder's path is longer than Windows allows for a terminal (260 characters). Move the project to a shorter path."), through the same `{ error }` + `'error'`-event path. Win32 `CreateProcess` hard-fails on such a cwd and node-pty reports only a bare `ENOENT`; the length is logged, never the path.
@@ -280,7 +281,7 @@ cmd.exe /D /S /K "@echo off && cd && echo MARKER && pause >nul && cls & echo on"
 - `/K`: keep cmd.exe interactive after the bootstrap completes
 - `@echo off`: critical — without it, cmd.exe echoes bootstrap commands back into PTY, and `markerDetector` mis-parses the echoed `echo MARKER` line as the cwd
 - `pause >nul && cls`: see the cmd.exe section above; the [cmd.exe caveat](../known-issues.md#cmdexe-terminals-can-leak-pre-bootstrap-text-into-scrollback-after-aggressive-resizing) covers the ConPTY buffer
-- cwd rejected if it contains any of `"&|^<>\r\n` (parens are allowed — unblocks `C:\Program Files (x86)\…`)
+- cwd rejected if it contains any of `"|^<>\r\n` (parens are allowed — unblocks `C:\Program Files (x86)\…` – and so is `&`)
 
 ### Shell kind classification regex (code)
 
@@ -298,7 +299,7 @@ Handles: `C:\tools\pwsh\pwsh.exe`, `/c/Program Files/PowerShell/7/pwsh.exe` (Git
 
 **Key test scenarios**:
 - ECHO-ON realism: simulate cmd.exe emitting the echoed script line + cwd + marker, assert `terminal.cwd` parses as the actual cwd (catches the Phase-1 blocker regression)
-- cwd validation deny-list: `it.each` over `["&|^<>\r\n]` rejected; apostrophe, `$`, space, `(`, `)` allowed
+- cwd validation deny-list: `it.each` over `["|^<>\r\n]` rejected; apostrophe, `$`, space, `(`, `)`, `&` allowed
 - `C:\Program Files (x86)\…` accepted (Phase-2 UAT regression guard)
 - Shell-kind classification: 10+ cases covering forward/back slashes, `pwsh-preview`, `.exe` optional, Git Bash paths
 - `resolveWindowsShell` fallback chain: each step independently verified via DI'd `fsExists`
