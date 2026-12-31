@@ -227,7 +227,10 @@ test.describe('A9 <webview> page behaviour', () => {
     expect((await dialogFacts(app)).boxes, 'native boxes').toBe(0)
   })
 
-  test('dialogs: a tab closed while its alert or confirm waits leaves nothing on screen, and the next page can ask again', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
+  // A guard: it fails when Erfana no longer takes the box over from the engine, when a tab cannot close while its
+  // page waits, or when the next page cannot ask. It does not see whether the closed tab's request was answered
+  // (`pageDialogQueue.test.ts` does), and it never shows the engine's own box.
+  test('dialogs: a tab closes while its alert or confirm waits, with no native box, and the next page can ask again', async ({ appWithTestProject: app, windowWithTestProject: window, browserTabs, browserServers }) => {
     await needWebviewEngine(window)
     keepPageDialogsOpen(app)
     await countMessageBoxes(app)

@@ -24432,7 +24432,7 @@
       "evidence": "source",
       "source": "package-lock.json:7448",
       "match": "\"version\": \"46.0.0-beta.8\"",
-      "note": "Versions read from the engine binary's own text on 2026-12-24 (node-v26.15.1); not read from a running app"
+      "note": "Versions read from process.versions of the installed engine on 2026-12-31 (Electron 46.0.0-beta.8, Node.js 26.15.1)"
     },
     {
       "id": "getting-started/03",
