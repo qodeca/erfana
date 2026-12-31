@@ -15,13 +15,10 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 ## Design
 
-<!-- UI in scope = the renderer's screens, panels, dialogs and the preview, the words users read in them, the design system in docs/design-system/, or anything under docs/designs/. SDLC.md § The design gate. -->
+<!-- UI in scope = the renderer's screens, panels, dialogs and the preview, the words users read in them, the design system in docs/design-system/, or anything under docs/designs/. -->
 - [ ] Not UI in scope
-- [ ] UI in scope. Design: `docs/designs/<functionality>/` or "fix-sized"
 - [ ] UI in scope, rendered output unchanged, because: <say why>
 - [ ] UI changed: follows every card it touches; each departure has a `/* deviates: docs/design-system/<card>.html – why */` marker and a row in the card's Exceptions; a part no card covers has a new `proposed` card in this PR; no card was promoted to `decided`, changed in what it requires, or superseded (those are the owner's).
-
-Design review evidence: <link to the "## Design review" comment or the design README section>
 
 ## Risk
 

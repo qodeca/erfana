@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 - **This design task could not browse.** On 2026-09-25 the session's permission mode refused
   WebSearch and WebFetch, for the design agent and for its helpers. They were not worked around.
-- **External claims come from an independent research task.** The leader commissioned it (task
+- **External claims come from an independent research task.** It was commissioned separately (task
   `9cabe946`, another model). Its report lists 68 sources, all read on **2026-09-24**. The claims
   below that rest on the web are **relayed** from that report: the URL and read date are its own.
   This task did not re-read those pages. The report is advisory. Where this design disagrees, the
@@ -97,7 +97,7 @@ What the design takes from these:
   and `libaom-av1`. So every encoding step here uses a binary the repo already installs, with no
   Homebrew needed.
 - **Animated WebP for #139's loop.** Not in GitHub's documented list above, so the guide's stills
-  stay PNG. The loop emits it anyway (owner's pick "GIF or WebP", leader decision 2026-09-25);
+  stay PNG. The loop emits it anyway (owner's pick "GIF or WebP", project decision 2026-09-25);
   whether it plays on github.com is checked by #139's own spike, not assumed here.
 - **Playwright `recordVideo`** (*local*, 2026-09-25). `playwright-core` 1.59.1,
   `lib/server/videoRecorder.js`: `fps = 25`, and the ffmpeg arguments `-c:v mjpeg -i pipe:0 … -r 25

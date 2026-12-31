@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 Status: **implemented** – the guide is in `docs/user-guide/` and the capture script ships as
 `npm run docs:screenshots` (`scripts/capture/run.mjs`). The text below is the design record as
 reviewed (the owner waived owner approval for this issue; the record was in the release 0.21.0
-campaign decisions, which left the repository with the agent pipeline).
+decisions, which are no longer in the repository).
 
 Companion documents:
 
@@ -597,7 +597,7 @@ States of the capture script itself (what an operator sees):
 ## Decisions
 
 All four were open in the first draft; the design review agreed with each recommendation and the
-leader decided them that way (2026-09-25).
+project decided them that way (2026-09-25).
 
 1. **Edit `BACKWARD_COMPATIBILITY.md`** to name `docs/user-guide/reference/keyboard-shortcuts.md` as
    the documented shortcut list. **Decided: yes.** The guarantee stays the same; only the pointer
@@ -638,7 +638,7 @@ Implementation order, file list, per-step verification and risks are in the
   1. (major) Demo-loop format conflicted with #139's spec – **fixed**: WebP is emitted beside GIF
      and MP4, `docs/assets/readme/` is on the output allow-list, the privacy pass covers the demo's
      frames, the recorder and a legibility check are stated, and #139's requirements are taken in
-     as R138-1…11 (same leader decisions as #140).
+     as R138-1…11 (same project decisions as #140).
   2. (minor) The wording checker rejected correct negations such as "does not have built-in AI" –
      **fixed**: a negation window in the same sentence ([spec § 3.4](../../features/138-user-guide.md#34-link-and-wording-checker-scriptscheck-linksmjs)).
 

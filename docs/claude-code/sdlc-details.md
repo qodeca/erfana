@@ -44,8 +44,6 @@ feature, and a design there cites cards – it never decides a system rule.
   both run in the required `Lint` job. After a code change to tokens, synced component CSS, icons or
   a `deviates` marker, regenerate with `npm run design` and commit the result. Ignore the
   `check-design.mjs` of the `erfana:design` plugin skill: it does not fit this project's page format.
-- **Review.** The design review checks that the change follows every card its design cites, and that
-  each deviation is recorded. A screenshot of the changed screen is part of the evidence.
 
 ## Security and CI workflows
 
@@ -87,7 +85,7 @@ project has promised and nothing more. CI workflows follow these rules:
 The release runs through the `releasing-erfana` skill (`.claude/skills/releasing-erfana/`):
 preflight, release notes, signed `v*.*.*` tag on `main`, watch `release.yml`, verify the minisign
 signature and sha256, then the operator's publish approval in the `production-signing` environment.
-Release notes go to `docs/CHANGELOG.md`, folded from `changelog.d/`. Bump the version line in
+Release notes go to `docs/CHANGELOG.md`, written from the Git history. Bump the version line in
 `CLAUDE.md`. Failure recovery: `docs/build/release.md`.
 
 ## Changing this process
@@ -112,9 +110,6 @@ Release notes go to `docs/CHANGELOG.md`, folded from `changelog.d/`. Bump the ve
 |---|---|---|
 | Owner | The person who owns the project | The owner-only decisions below, every release and every promotion between long-lived branches |
 | Author | A person or an agent | The change, from the issue to a merge-ready pull request |
-| Reviewer | Someone other than the author; for agent work, a different model | An approve or request-changes verdict on a named head |
-| QA | Independent of the author | Exercising a user-visible change and the QA verdict |
-| Designer | A person or a design step | The flow and its states before code, and the design verdict |
 | Maintainer | The owner, unless this file names someone else | Branch protection, labels, config and this file; arbitrates when checks conflict |
 
 ## Project facts

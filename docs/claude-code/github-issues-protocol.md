@@ -106,7 +106,7 @@ When user asks for help organizing issues:
 
 ## Available labels
 
-The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-11-03, plus `bug`, re-created on 2026-12-20; `documentation`, `dependencies` and `security` were removed with the agent pipeline's label set). Do not create new ones without user approval — and check this list before assuming a label is missing.
+The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-11-03, plus `bug`, re-created on 2026-12-20; `documentation`, `dependencies` and `security` were removed). Do not create new ones without user approval — and check this list before assuming a label is missing.
 
 | Label | Color | Purpose |
 |-------|-------|---------|

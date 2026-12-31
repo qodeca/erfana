@@ -49,7 +49,7 @@ _Released: {YYYY-MM-DD}_
 
 The [`releasing-erfana`](../../.claude/skills/releasing-erfana/SKILL.md) skill drives release notes generation during its Phase 1:
 
-1. Skill runs `git cliff --tag v{VERSION} --unreleased` → produces the technical section content.
+1. Skill runs `git cliff` with an explicit commit range (`SKILL.md` § 1.1) → produces the technical section content.
 2. Skill invokes `AskUserQuestion` to collect the 3–5 bullet operator summary (subagents cannot call `AskUserQuestion`; this must happen at the skill level).
 3. Skill invokes the `release-notes-drafter` agent with both inputs.
 4. Agent composes the final markdown and writes it to `docs/release-notes/v{VERSION}.md`.

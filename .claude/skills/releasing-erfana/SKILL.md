@@ -146,7 +146,7 @@ git status --porcelain
 
 ### 0.3 Version + CHANGELOG gate
 
-**Pre-skill checklist**, in the version-bump commit before the skill is invoked: fold the `changelog.d/` fragments below `## [Unreleased]`, compare the folded section with `git log --oneline <last-app-tag>..HEAD` and add any user-relevant change that had no fragment, such as a dependency security fix under `### Security` ([release.md § Lessons from v0.24.1](../../../docs/build/release.md#lessons-from-v0241)), bump the CLAUDE.md banner, run `npm run check:version-drift`, run `npm run check:claims` (a claim that pins the old version fails – [release.md § Lessons from v0.24.0](../../../docs/build/release.md#lessons-from-v0240)).
+**Pre-skill checklist**, in the version-bump commit before the skill is invoked: write the `## {version}` section of `docs/CHANGELOG.md` directly below `## [Unreleased]` from the Git history (`git log --oneline <last-app-tag>..HEAD`), with every user-relevant change in it; open the pull request of each dependency commit, look for a GHSA or CVE id, put a security fix under `### Security`, and for a final release also merge the sections of its betas ([release.md § Beta releases](../../../docs/build/release.md#beta-releases)) ([release.md § Lessons from v0.24.1](../../../docs/build/release.md#lessons-from-v0241)), bump the CLAUDE.md banner, run `npm run check:version-drift`, run `npm run check:claims` (a claim that pins the old version fails – [release.md § Lessons from v0.24.0](../../../docs/build/release.md#lessons-from-v0240)).
 
 Then run two checks that no required status check covers. Stop and ask the owner if either fails – a pushed tag cannot be deleted:
 

@@ -230,7 +230,7 @@ args, the same `recordVideo` on CI, the same 1280×800 size). Verified by runnin
 #139's README demo is recorded by this script, not by a second one. Its spec
 ([`docs/designs/readme/README.md`](../designs/readme/README.md), first drafted in PR #140 and
 implemented in #139) hands these requirements to #138; the numbering is #140's, so both specs name the same
-row. Leader decisions of 2026-09-25 apply to both: one 1280×800 content size, WebP from this
+row. Project decisions of 2026-09-25 apply to both: one 1280×800 content size, WebP from this
 script's `encode.mjs`, and the privacy pass over the demo's frames. #139 ticks each row against
 #138's merged code before it builds on it.
 
@@ -300,7 +300,7 @@ the versions (Claude Code, Electron, Playwright, macOS).
 **Verify:** each question is answered with an observation, not an inference.
 
 **Stop rule:** if no login path works without showing the account email, stop. The capture is not
-faked; the finding goes to the leader. This is the owner's rule.
+faked; the finding is reported. This is the owner's rule.
 
 ### Step 2 – Fixture
 

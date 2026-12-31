@@ -522,9 +522,9 @@ Some entries in `docs/user-guide/claims.json` prove a page's version text agains
 
 v0.24.1 (2026-11-07) shipped the November 4–5 batch and the `follow-redirects` security bump. The dry-run and the tag run were green on the first try. Two earlier steps are worth knowing on every release: one at the version bump, one before the push to `main`.
 
-### 1. A pull request without a changelog fragment leaves no entry
+### 1. A dependency pull request is easy to miss in the changelog
 
-A dependency pull request, such as #468 (`follow-redirects` 1.16.1 → 1.16.2, GHSA-mrwp-f3q8-3g9p), often adds no `changelog.d/` fragment, so folding the fragments leaves it out. At the version bump, compare the folded section with `git log --oneline <last-app-tag>..HEAD` and add any missing user-relevant entry by hand – a security fix goes under `### Security`.
+The changelog section is written from the Git history at the version bump. A dependency pull request, such as #468 (`follow-redirects` 1.16.1 → 1.16.2, GHSA-mrwp-f3q8-3g9p), can carry a security fix behind a plain `chore(deps)` title. In `git log --oneline <last-app-tag>..HEAD`, open the pull request of each dependency commit, look for a GHSA or CVE id, and put a security fix under `### Security`.
 
 ### 2. An advisory job's failure still blocks the release
 
@@ -730,7 +730,7 @@ Phase I configuration was applied after dry-run `24925269258` validated all 5 jo
 
 Both rulesets were created on 2026-06-16, the day the repository was made public. The single ruleset id cited by earlier revisions of this document predates that and no longer resolves — always read ids from `gh api repos/qodeca/erfana/rulesets` rather than trusting a pasted one.
 
-**`develop` branch protection** (added with the agent pipeline setup, PR #136): the same seven required checks in strict mode, plus `E2E (Linux, xvfb)` since owner decision 58, `enforce_admins: false`, no review requirement. `develop` is also the repository's default branch since then. Because administrators are not enforced, the develop-first push above is not blocked by it; read it with `gh api repos/qodeca/erfana/branches/develop/protection`.
+**`develop` branch protection** (added in PR #136): the same seven required checks in strict mode, plus `E2E (Linux, xvfb)` since owner decision 58, `enforce_admins: false`, no review requirement. `develop` is also the repository's default branch since then. Because administrators are not enforced, the develop-first push above is not blocked by it; read it with `gh api repos/qodeca/erfana/branches/develop/protection`.
 
 ### Deliberate exclusion: the macOS `e2e` job
 

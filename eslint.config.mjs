@@ -474,9 +474,8 @@ export default [
       // then fail `no-undef` on `document`/`window` and break `npm run lint`
       // for reasons unrelated to any change.
       '.e2e-temp/**',
-      // Agent configuration (.agents/, .claude/) and local working state
+      // Agent configuration (.claude/) and local working state
       // (.local/). None of it is app source.
-      '.agents/**',
       '.claude/**',
       '.local/**',
       // Static browser test-input fixtures for the HTML-preview feature (#74):
