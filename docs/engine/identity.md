@@ -27,7 +27,7 @@ The macOS About box (**Erfana > About Erfana**) shows the same fact for people, 
 
 ## The e2e run's check (plan T2)
 
-Every Playwright run starts with `e2e/global-setup.ts`, which calls `scripts/lib/engine-setup.mjs`. It prints one line, for example `ENGINE: own v46.0.0-beta.7-erfana.1 (sha256 …), expected own`, and stops the run before the first test when the set-up differs from what the lock pins for this platform:
+Every Playwright run starts with `e2e/global-setup.ts`, which calls `scripts/lib/engine-setup.mjs`. It prints one line, for example `ENGINE: own v46.0.0-beta.8-erfana.1 (sha256 …), expected own`, and stops the run before the first test when the set-up differs from what the lock pins for this platform:
 
 | This platform's lock entry | Stops when |
 |---|---|

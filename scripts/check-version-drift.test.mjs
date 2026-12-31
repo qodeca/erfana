@@ -74,8 +74,8 @@ describe('readManifestVersions', () => {
   })
 
   it('accepts an Electron beta, the base of Erfana\'s own engine', () => {
-    manifests({ electron: '46.0.0-beta.7', locked: '46.0.0-beta.7' })
-    expect(readManifestVersions(dir)).toEqual({ app: '0.21.0', electron: '46', range: '46.0.0-beta.7', locked: '46.0.0-beta.7' })
+    manifests({ electron: '46.0.0-beta.8', locked: '46.0.0-beta.8' })
+    expect(readManifestVersions(dir)).toEqual({ app: '0.21.0', electron: '46', range: '46.0.0-beta.8', locked: '46.0.0-beta.8' })
   })
 
   it('accepts a beta version of Erfana', () => {

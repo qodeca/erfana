@@ -2820,7 +2820,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 
 The following npm package may be included in this product:
 
- - electron@46.0.0-beta.7
+ - electron@46.0.0-beta.8
 
 This package contains the following license:
 
