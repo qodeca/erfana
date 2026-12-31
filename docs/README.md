@@ -110,7 +110,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [Operating model decisions](./testing/ai-agent-operating-model-decisions.md) - Owner decisions that the plan must follow
   - [M1 build map](./testing/m1-build-map.md) - Every M1 ("Lock the gate, Linux") item: what it waits for, size and build order
   - [E2E worker audit](./testing/e2e-worker-audit.md) - Which e2e tests cannot share a machine, and how many workers each Linux shard should run
-  - [Flake ledger](./testing/flake-ledger.md) - E2E tests that fail at random, with evidence and status (no retries)
+  - [Flake ledger](./testing/flake-ledger.md) - E2E and unit tests that fail at random, with evidence and status (no retries)
   - [M0 check-first results](./testing/m0-check-first.md) - Measured answers to the operating model's M0 check-first steps (F13, G59, G79, G100, G102)
   - [M1 check-first results](./testing/m1-check-first.md) - Answers to the operating model's M1 check-first steps (F5, F8, F30, G61, G66)
   - [Agent supervisor](./testing/agent-supervisor.md) - Starts, watches and restarts agent sessions; the lead lease (operating model M0, G9/G10)
@@ -124,6 +124,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 ### Claude Code Integration
 - [GitHub Issues Protocol](./claude-code/github-issues-protocol.md) - When/how Claude Code uses `gh` CLI for issues
 - [Agent guard](./claude-code/agent-guard.md) - Claude Code hook that refuses safety-system commands (pushes to protected branches, secrets, settings, release and approval tags) inside Erfana clones; owner installs it machine-wide
+- [Plan for faster development](./claude-code/faster-sdlc-plan.md) - Temporary plan, not in use yet: fewer GitHub workflows, faster checks and shorter rules. Until it is done, [SDLC.md](../SDLC.md) holds the rules in force
 
 ### Technical Details
 - [HTML Rendering](./rendering/README.md) - Markdown to HTML conversion architecture

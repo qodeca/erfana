@@ -189,7 +189,9 @@ describe('buildLauncherScript', () => {
       uptimeSeconds: () => 86_400,
       shells,
       tracePath: 'C:\\Users\\someone-with-a-long-name\\.erfana\\logs\\quit-cleanup.log',
-      spawnFn: spawnFn as unknown as typeof spawn
+      spawnFn: spawnFn as unknown as typeof spawn,
+      // without a fake writer, macOS and Linux write a file with this name into the current folder (#543)
+      writeFileFn: vi.fn() as never
     })
     const [file, args, opts] = spawnFn.mock.calls[0] as unknown as [string, string[], { env: Record<string, string> }]
     const helperLength = commandLineLength(file, ['-NoProfile', '-NonInteractive', '-NoLogo', '-Command', HELPER_COMMAND])
