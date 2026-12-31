@@ -140,8 +140,8 @@ Put the new rules in one commit. Go back with one revert when agents break a rul
 
 The owner decided on 31 December to do this right after wave 2, without the wait of four weeks.
 
-- [ ] A script chooses the risk level. It looks at the whole branch, not only the last push.
-- [ ] Lint limits function size, nesting and wrong import directions.
+- [x] A script chooses the risk level. It looks at the whole branch, not only the last push.
+- [x] Lint limits function size, nesting and wrong import directions.
 
 ## What stays
 

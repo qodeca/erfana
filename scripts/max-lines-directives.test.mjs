@@ -9,12 +9,12 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  findMaxLinesDirectives,
+  findLimitDirectives,
   MAX_DIRECTIVE_CHARS,
-  touchesMaxLines
+  touchesLimit
 } from './lib/max-lines-directives.mjs'
 
-describe('findMaxLinesDirectives', () => {
+describe('findLimitDirectives', () => {
   it.each([
     '/* eslint-disable max-lines */',
     '/*eslint-disable max-lines*/',
@@ -37,7 +37,7 @@ describe('findMaxLinesDirectives', () => {
     '/* eslint "max\\u002dlines": "off" */',
     '/* eslint "\\u006dax-lines": 0 */'
   ])('flags %j at the line the comment starts on', (comment) => {
-    expect(findMaxLinesDirectives(`ok\n${comment}\nexport {}\n`)).toEqual([2])
+    expect(findLimitDirectives(`ok\n${comment}\nexport {}\n`)).toEqual([2])
   })
 
   // Padding pushes `max-lines` past any length the scan reads, so a directive
@@ -49,7 +49,7 @@ describe('findMaxLinesDirectives', () => {
     ['a padded line comment', `// eslint-disable-line no-console,${' '.repeat(MAX_DIRECTIVE_CHARS)} max-lines`],
     ['padding and no max-lines', `/* eslint-disable no-console${' '.repeat(MAX_DIRECTIVE_CHARS)} */`]
   ])('fails closed on a directive padded with %s', (_label, comment) => {
-    expect(findMaxLinesDirectives(`ok\n${comment}\nexport {}\n`)).toEqual([2])
+    expect(findLimitDirectives(`ok\n${comment}\nexport {}\n`)).toEqual([2])
   })
 
   it.each([
@@ -57,12 +57,12 @@ describe('findMaxLinesDirectives', () => {
     ['eslint-env', `/* eslint-env node${' '.repeat(MAX_DIRECTIVE_CHARS)} */`],
     ['eslintrc', `/* eslintrc${' '.repeat(MAX_DIRECTIVE_CHARS)} */`]
   ])('leaves a long comment that is not a directive alone: %s', (_label, comment) => {
-    expect(findMaxLinesDirectives(`${comment}\n`)).toEqual([])
+    expect(findLimitDirectives(`${comment}\n`)).toEqual([])
   })
 
   it.each([
     '// eslint-disable-next-line no-console',
-    '/* eslint-disable max-lines-per-function */',
+    '/* eslint-disable max-lines-per-file */',
     '// eslint-disable-next-line @typescript-eslint/no-explicit-any -- max-lines',
     '/* eslint-disable no-console --\n   max-lines is only named in the reason */',
     '/* eslint-enable max-lines */',
@@ -77,7 +77,7 @@ describe('findMaxLinesDirectives', () => {
     // A backslash only matters in a config: a disable's rule list is not unescaped
     '/* eslint-disable no-console -- see C:\\temp */'
   ])('leaves %j alone', (text) => {
-    expect(findMaxLinesDirectives(`${text}\n`)).toEqual([])
+    expect(findLimitDirectives(`${text}\n`)).toEqual([])
   })
 
   it('reports each comment once, in line order', () => {
@@ -88,34 +88,39 @@ describe('findMaxLinesDirectives', () => {
       '   max-lines: off */',
       '// eslint-disable-next-line'
     ].join('\n')
-    expect(findMaxLinesDirectives(text)).toEqual([1, 3, 5])
+    expect(findLimitDirectives(text)).toEqual([1, 3, 5])
   })
 
   it('stays linear on a file full of unclosed comment openers', () => {
     const plain = "export const s = '/* not a directive'\n"
-    expect(findMaxLinesDirectives(`// eslint\n${plain.repeat(50_000)}`)).toEqual([])
+    expect(findLimitDirectives(`// eslint\n${plain.repeat(50_000)}`)).toEqual([])
     // An unclosed `/* eslint-disable` in a string runs to the end of the file,
     // past the cap, so it fails closed: every line is reported except the last
     // few dozen, whose rest of the file fits in the cap and is read
     const directive = "export const s = '/* eslint-disable no-console'\n"
     const lines = 50_000
-    const found = findMaxLinesDirectives(directive.repeat(lines))
+    const found = findLimitDirectives(directive.repeat(lines))
     expect(found.length).toBeGreaterThan(lines - 100)
     expect(found.length).toBeLessThan(lines)
-    expect(findMaxLinesDirectives('// eslint-disable no-console '.repeat(lines))).toEqual([1])
+    expect(findLimitDirectives('// eslint-disable no-console '.repeat(lines))).toEqual([1])
   })
 })
 
-describe('touchesMaxLines', () => {
+describe('touchesLimit', () => {
+  it.each(['max-lines-per-function', 'max-depth', 'erfana/import-direction'])('also guards %s', (rule) => {
+    expect(touchesLimit(` eslint-disable-next-line ${rule} -- why`)).toBe(true)
+    expect(touchesLimit(` eslint ${rule}: off`)).toBe(true)
+  })
+
   it('reads a comment as one piece: an `eslint` config whose rules start on the next line', () => {
-    expect(touchesMaxLines(' eslint\n   max-lines: off ')).toBe(true)
-    expect(touchesMaxLines('eslint\r\n  "max-lines": ["error", 9000]')).toBe(true)
-    expect(touchesMaxLines('eslint\n  no-console: off')).toBe(false)
+    expect(touchesLimit(' eslint\n   max-lines: off ')).toBe(true)
+    expect(touchesLimit('eslint\r\n  "max-lines": ["error", 9000]')).toBe(true)
+    expect(touchesLimit('eslint\n  no-console: off')).toBe(false)
   })
 
   it('matches the directive keyword, not a longer word', () => {
-    expect(touchesMaxLines('eslint max-lines: 2')).toBe(true)
-    expect(touchesMaxLines('eslintx max-lines')).toBe(false)
-    expect(touchesMaxLines('eslint-disablex max-lines')).toBe(false)
+    expect(touchesLimit('eslint max-lines: 2')).toBe(true)
+    expect(touchesLimit('eslintx max-lines')).toBe(false)
+    expect(touchesLimit('eslint-disablex max-lines')).toBe(false)
   })
 })

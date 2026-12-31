@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
-// Finds the inline ESLint directives that switch `max-lines` off, for
+// Finds the inline ESLint directives that switch `max-lines` or another code limit (GUARDED) off, for
 // scripts/check-max-lines.mjs (docs/technical-debt.md #26).
 //
 // ESLint reads a directive from a whole comment: a block comment from `/*` to
@@ -40,6 +40,8 @@ const SPACE = /\s/
 // The keyword a directive starts with, and the ` -- ` that ends its rule list
 const DIRECTIVE = /^(eslint-disable(?:-next-line|-line)?|eslint)(?:\s|$)/
 const DESCRIPTION = /\s-{2,}\s/
+/** The limits of eslint.config.mjs that no comment may switch off. */
+const GUARDED = new Set(['max-lines', 'max-lines-per-function', 'max-depth', 'erfana/import-direction'])
 const RULE_SEPARATOR = /[\s,:"'[\]{}]+/
 
 /**
@@ -48,7 +50,7 @@ const RULE_SEPARATOR = /[\s,:"'[\]{}]+/
  * (which switches every rule off), or an inline `eslint` config naming it or
  * holding a backslash escape.
  */
-export function touchesMaxLines(comment) {
+export function touchesLimit(comment) {
   const body = comment.trimStart()
   const match = DIRECTIVE.exec(body)
   if (!match) return false
@@ -56,7 +58,7 @@ export function touchesMaxLines(comment) {
   const [ruleText] = body.slice(match[1].length).split(DESCRIPTION)
   const rules = ruleText.split(RULE_SEPARATOR).filter(Boolean)
   if (match[1] !== 'eslint' && rules.length === 0) return true
-  return rules.includes('max-lines')
+  return rules.some((rule) => GUARDED.has(rule))
 }
 
 // Where each line starts and ends (before its line break), by offset
@@ -86,7 +88,7 @@ function lineIndex(starts, offset) {
 // True when the comment text from `from` to `to` is a max-lines directive, or a
 // directive too long to read. Leading space is skipped first, so only text
 // starting `eslint` is sliced, and never more than MAX_DIRECTIVE_CHARS of it.
-function isMaxLinesDirective(text, from, to) {
+function isLimitDirective(text, from, to) {
   let at = from
   while (at < to && SPACE.test(text[at])) at++
   if (!text.startsWith('eslint', at)) return false
@@ -95,11 +97,11 @@ function isMaxLinesDirective(text, from, to) {
     const keyword = text.slice(at, Math.min(to, at + KEYWORD_PROBE_CHARS))
     return DIRECTIVE.test(keyword)
   }
-  return touchesMaxLines(text.slice(at, to))
+  return touchesLimit(text.slice(at, to))
 }
 
 /** 1-based start lines of every comment in `text` that switches max-lines off. */
-export function findMaxLinesDirectives(text) {
+export function findLimitDirectives(text) {
   if (!text.includes('eslint')) return []
   const { starts, ends } = lineTable(text)
   const found = new Set()
@@ -109,11 +111,11 @@ export function findMaxLinesDirectives(text) {
       const next = text.indexOf('*/', at + 2)
       close = next === -1 ? text.length : next
     }
-    if (isMaxLinesDirective(text, at + 2, close)) found.add(lineIndex(starts, at) + 1)
+    if (isLimitDirective(text, at + 2, close)) found.add(lineIndex(starts, at) + 1)
   }
   for (let at = text.indexOf('//'); at !== -1; at = text.indexOf('//', at + 2)) {
     const line = lineIndex(starts, at)
-    if (isMaxLinesDirective(text, at + 2, ends[line])) found.add(line + 1)
+    if (isLimitDirective(text, at + 2, ends[line])) found.add(line + 1)
   }
   return [...found].sort((a, b) => a - b)
 }
