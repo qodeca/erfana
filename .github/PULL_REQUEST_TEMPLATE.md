@@ -17,12 +17,11 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 <!-- UI in scope = the renderer's screens, panels, dialogs and the preview, the words users read in them, the design system in docs/design-system/, or anything under docs/designs/. -->
 - [ ] Not UI in scope
-- [ ] UI in scope, rendered output unchanged, because: <say why>
 - [ ] UI changed: follows every card it touches; each departure has a `/* deviates: docs/design-system/<card>.html – why */` marker and a row in the card's Exceptions; a part no card covers has a new `proposed` card in this PR; no card was promoted to `decided`, changed in what it requires, or superseded (those are the owner's).
 
 ## Risk
 
-<!-- Say whether the change touches a trust boundary (CODE_REVIEW.md § Trust boundaries): the preload bridge or IPC sender/schema validation, the HTML preview sandbox, the terminal/PTY, the Whisper or release trust chains, CI and release workflows, agent settings, a contract in BACKWARD_COMPATIBILITY.md, or broad edits across the tree. Say which, or "ordinary". A trust-boundary change gets a security review. -->
+<!-- CODE_REVIEW.md § Trust boundaries has the list. A change to one gets a security review. Say which one, or "ordinary". -->
 
 - [ ] This change touches a trust boundary: <which>
 

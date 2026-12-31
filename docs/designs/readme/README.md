@@ -6,8 +6,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 # README and GitHub presentation redesign (#139)
 
 > Status: **Implemented** – built by the #139 build PR; see [§ Implementation notes](#implementation-notes).
-> Issue: [#139](https://github.com/qodeca/erfana/issues/139) · depends on [#138](https://github.com/qodeca/erfana/issues/138) (user guide, demo fixture, capture script) · campaign `release-0.21.0`.
-> Approval: by a reviewer agent on a different model, not by the owner (owner decision, 2026-09-25).
+> Issue: [#139](https://github.com/qodeca/erfana/issues/139) · depends on [#138](https://github.com/qodeca/erfana/issues/138) (user guide, demo fixture, capture script).
 
 ## Purpose
 
@@ -20,7 +19,7 @@ This document covers, in order: the research it rests on, the fact audit, the pa
 ### Binding inputs
 
 - Issue #139 body: owner decisions and acceptance criteria (AC-1 … AC-9 below).
-- The release 0.21.0 campaign decisions (no longer in the repository): the owner's interview picks.
+- The owner's interview picks for release 0.21.0 (no longer in the repository).
 - `CLAUDE.md`: never claim built-in AI (Erfana hosts CLI agents); the context meter is Claude Code-specific; REUSE annotations on new files; the design system (`docs/design-system/`) is the rule of record for anything visual.
 - `TRADEMARKS.md`: "Erfana" and the Erfana logo are Qodeca trademarks; third-party names are used nominatively only.
 - `BACKWARD_COMPATIBILITY.md`: release verification must keep working – the README must not publish key values that drift from `docs/release-pubkey.txt` (`checks.yml` Guard 5 reads `README.md`).
@@ -457,7 +456,7 @@ Written to the UX design skill's authoring questions.
 
 ## Open decisions
 
-Only decisions that are genuinely the owner's, or that this design cannot settle alone. Design choices themselves (pitch, layout, banner, storyboard) are for the reviewer agent to approve, per the owner.
+Only decisions that are genuinely the owner's, or that this design cannot settle alone. Design choices themselves (pitch, layout, banner, storyboard) are settled in the page design above.
 
 1. **Apply the repository metadata** (description, topics, social preview) – **decided** by the owner (2026-09-25): applied only after the README merges, with the values shown to the owner first (see [Repository metadata](#repository-metadata-applied-after-merge)).
 2. **Extend `TRADEMARKS.md` § Logos and brand assets** – **decided** by the owner (2026-09-25): `TRADEMARKS.md` will be extended to name the new banner, wordmark and social image (`docs/assets/readme/banner-*.png`, `social-preview.png`) as Erfana marks that a renamed fork must replace. Done in the build PR (plan step 7).
@@ -517,7 +516,7 @@ Ordered; each step lists its files and its verification. Evidence (screenshots, 
 
 **Step 9 – Rendered QA on github.com.** Push the branch; open the README on github.com with the Chrome DevTools tools at 1440×900, emulating `prefers-color-scheme: light` and `dark` (logged-out GitHub follows the system theme), and additionally at 1280×800, at 375 px, with `prefers-reduced-motion: reduce`, and in the dark-dimmed theme if a logged-in session is available. Measure the [first-screen rule](#first-screen-budget-ac-1) with `getBoundingClientRect()`: the pass measurement on the unscrolled README file view (banner, pitch and Download fully visible; demo top ≤ 700 px from the viewport top), and the recorded one on the home page scrolled to the article top; also read the height of GitHub's chrome above the article and of the `<h1>` rule. The PR states that the unscrolled home page shows the file list first. *Verify*: screenshots of light and dark at 1440×900 (AC-1, AC-2) downscaled and committed under `docs/designs/readme/qa/` so the design review can see them (they contain only public GitHub content); the rest in the evidence directory. Update this document's "Design review" section with the reviewer's verdict link.
 
-**Step 10 – Gates and handoff.** The workflow's gate step runs the local checks (SDLC.md § The checks); CI's seven required checks (AC-9). The PR description carries: the measured sizes and duration, the fact-audit checklist, the proposed repository metadata marked **applied after merge, values shown to the owner first**, the open decisions, and the statement that design approval is by a reviewer agent on a different model, not the owner. Labels: `needs-design`, `needs-qa`.
+**Step 10 – Checks and pull request.** Run the local checks (SDLC.md § The checks); CI's seven required checks (AC-9). The PR description carries: the measured sizes and duration, the fact-audit checklist, the proposed repository metadata marked **applied after merge, values shown to the owner first** and the open decisions.
 
 ### Files
 
@@ -563,13 +562,6 @@ Not touched: `SECURITY.md` (its anchor is preserved), `.github/workflows/` (no n
 | Anchor or link breakage | Broken links from `SECURITY.md` and outside | Kept headings; `npm run check:links` and the external fetch in step 8 |
 | Guard 5 trips | Required check fails | No key values in the README |
 | An overclaim slips into copy | Violates `CLAUDE.md` | Banned-phrase check in step 8; reviewer reads every sentence against AC-7 |
-
-## Design review
-
-Pending. Approval is by a reviewer agent on a different model from the author, not by the owner (owner decision, campaign `release-0.21.0`, 2026-09-25).
-
-- Round 1: REQUEST CHANGES at `68d292ae` ([PR #140](https://github.com/qodeca/erfana/pull/140)), eleven findings; all eleven addressed in the following commit, with the cross-spec decisions shared with #141 (one 1280×800 size, WebP from #138's `encode.mjs`, R138-1…11).
-- Build review: FAIL at `56ba01bb` ([PR #159](https://github.com/qodeca/erfana/pull/159)) – B-1 account name in the QA screenshots (masked), NB-1 demo unreadable at 375 px (accepted limit, see Risks), NB-2 `gp-` class naming (documented deviation in the card).
 
 ## Implementation notes
 

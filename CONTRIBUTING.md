@@ -105,7 +105,7 @@ npm run typecheck       # tsc (node + web projects, their tests, and e2e)
 npm run test:cov        # every unit test once, plus the coverage floors (the Unit tests and Coverage jobs)
 npx electron-vite build # production build
 npm run check:headers   # every source file must carry the SPDX header
-npm run check:links     # relative links, anchors and user-guide wording (local gate only, not yet a CI step)
+npm run check:links     # relative links, anchors and user-guide wording (run it locally, not yet a CI step)
 npm audit signatures    # advisory in CI, but it catches a lockfile written by the wrong npm
 pipx run --spec "reuse[charset-normalizer]" reuse lint   # REUSE compliance
 ```

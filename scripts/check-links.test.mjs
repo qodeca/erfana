@@ -527,7 +527,7 @@ describe('run', () => {
     return { code, out, err }
   }
 
-  it('exits 1 on a finding in the default scope – exiting 0 would let the gate pass a broken link', () => {
+  it('exits 1 on a finding in the default scope – exiting 0 would let `npm run check` pass a broken link', () => {
     write({ 'CLAUDE.md': '[x](missing.md)\n' })
     const r = capture([], ['CLAUDE.md'])
     expect(r.code).toBe(1)
@@ -546,7 +546,7 @@ describe('run', () => {
     })
   })
 
-  it('warns and exits 0 with --all – failing would break the gate on existing debt elsewhere', () => {
+  it('warns and exits 0 with --all – failing would break `npm run check` on existing debt elsewhere', () => {
     write({ 'docs/old.md': '[x](missing.md)\n' })
     const r = capture(['--all'], ['docs/old.md'])
     expect(r.code).toBe(0)

@@ -7,9 +7,6 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 - **Issue:** [#138](https://github.com/qodeca/erfana/issues/138). Consumer of the shared tooling:
   [#139](https://github.com/qodeca/erfana/issues/139).
-- **Campaign:** `release-0.21.0`.
-- **Status:** proposed – design review by a reviewer agent on a different model, not the owner
-  (owner's decision, 2026-09-25).
 - **Implementation:** shipped – `docs/user-guide/`, `scripts/capture/`, `scripts/check-links.mjs` and the
   `docs:screenshots` and `check:links` npm scripts exist in the repository. The rest of this page is the plan as written.
 - **Design:** [docs/designs/user-guide/](../designs/user-guide/README.md), with the
@@ -40,7 +37,7 @@ follow the page without asking.
 
 ## 1. Accepted criteria
 
-From the issue body, accepted by the owner (campaign `release-0.21.0`, decisions dated 2026-09-25).
+From the issue body, accepted by the owner (decisions dated 2026-09-25).
 The IDs are used in the rest of this page.
 
 | ID | Criterion | Proven by |
@@ -53,7 +50,7 @@ The IDs are used in the rest of this page.
 | AC6 | New files carry SPDX/REUSE headers or annotations | `npm run check:headers` and `reuse lint` (the `License compliance` check) |
 | AC7 | Wording never claims built-in AI | A wording check in `check-links.mjs` (§ 3.4) plus review |
 | AC8 | Images sized for the repo; total size stated in the PR | Post-process budget check (≤ 400 KB full window, ≤ 200 KB crop, ≤ 12 MB total); the run report is pasted into the PR |
-| AC9 | All required checks green; `npm run test:e2e` run locally, because e2e fixtures change | The gate run; the e2e result is recorded in the PR |
+| AC9 | All required checks green; `npm run test:e2e` run locally, because e2e fixtures change | The `npm run check` output; the e2e result is recorded in the PR |
 
 ## 2. Scope
 
@@ -168,7 +165,7 @@ The exact Claude Code variable honoured for the token is fixed in step 1 (spike)
 - every tracked `.md` file that links into `docs/user-guide/`.
 
 `--all` reports on every tracked `.md` file but only warns, so existing debt elsewhere is measured
-without breaking the gate.
+without breaking `npm run check`.
 
 **Checks:**
 
@@ -269,8 +266,8 @@ The guarantee does not change.
 
 ## 5. Implementation plan
 
-Each step ends with a focused commit. The quality gate runs once, in the workflow's `gates` step,
-after the final commit.
+Each step ends with a focused commit. Run `npm run check` once, after the
+final commit.
 
 ### Step 1 – Spike: confirm what the design assumes (no committed code)
 
@@ -382,7 +379,7 @@ Unit tests (`scripts/capture/*.test.mjs`):
 **Verify:**
 
 - `npm run lint`, `npm run test:ci`;
-- `npx tsc --noEmit -p scripts/capture/tsconfig.json` (not in the gate, like e2e);
+- `npx tsc --noEmit -p scripts/capture/tsconfig.json` (not in `npm run check`, like e2e);
 - `npm run docs:screenshots -- --only open-a-project/welcome` produces one image within budget,
   and a planted deny-list string in the fixture makes the run exit 5 (then the plant is removed).
 
@@ -455,7 +452,6 @@ The PR body carries:
 - the e2e result;
 - links to the mismatch issues #142, #143 and #144 (not a list carried here);
 - the follow-up issue for the CI link-check step (design, decision 2);
-- the statement that the design is approved by a reviewer agent, not the owner.
 
 ## 6. Files
 
@@ -500,7 +496,7 @@ Every stage has an exit, and a failed run leaves the committed tree as it was:
 - **Electron is closed in a `finally`** through `forceCloseApp` (destroys the windows, skips the
   quit prompt). Closing the app kills the PTY, and with it `claude`.
 - **The script kills only child PIDs it started itself.** It never matches processes by
-  command-line pattern (`CLAUDE.md` § Process).
+  command-line pattern (`SDLC.md` § Never).
 - **Agent scenes have a 5-minute timeout each.** A timeout is a scene failure (exit 1), never a
   screenshot of a half-finished state.
 - **Nothing is retried silently.** `--only` exists so a failed row can be re-run on purpose.

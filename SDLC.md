@@ -59,7 +59,7 @@ npm run check
 - CI also runs `reuse lint` and gitleaks over every ref, so a green local run is not a green pull request.
 - Electron-specific changes also need `npm run test:e2e` locally, with the result in the pull request.
 - To change a check, change the script, the CI workflow and every document that names it together.
-- **Flaky tests:** a test that passes only on a rerun has not passed. A random failure gets one rerun, then an issue. Only the maintainer quarantines a test. Do not add retries, skips or longer timeouts.
+- **Flaky tests:** a test that passes only on a rerun has not passed. A random failure gets one rerun; then propose an issue to the owner. Only the owner quarantines a test. Do not add retries, skips or longer timeouts.
 
 ## Steps of a change
 
@@ -70,7 +70,7 @@ npm run check
 | Build | The change, its tests and the self-review are done; the checks are green |
 | Pull request | It says what changed, why, how it was verified and how risky it is |
 | Merge | Every required check passed on the head commit |
-| Acceptance | Each criterion is confirmed on `develop`, never against a spec. A bug found here and not fixed becomes an issue |
+| Acceptance | Each criterion is confirmed on `develop`, never against a spec. For a bug found here and not fixed, propose an issue to the owner |
 
 While you build:
 
@@ -96,7 +96,6 @@ Each line needs named evidence: the command and its output, the run, the screens
 ## Reviews
 
 - **Self-review** every change before you push: checks green, pull request text complete, nothing outside the scope moved. `CODE_REVIEW.md` lists what to look for.
-- After a review starts, add commits.
 
 ### Security review
 
@@ -133,4 +132,4 @@ Read the named section of [sdlc-details.md](docs/claude-code/sdlc-details.md) be
 | Run without a person on a branch from outside the project, or edit agent config | Agent configuration |
 | Prepare a release, a hotfix or a promotion between long-lived branches | Release and hotfix |
 | Change this process or a guard, or after a near-miss | Changing this process |
-| Need to know who owns a role, or which guards exist | Roles; Guards; Known gaps |
+| Need to know which guards exist | Guards; Known gaps |

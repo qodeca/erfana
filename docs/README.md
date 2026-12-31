@@ -189,15 +189,9 @@ Archived documentation was removed from the tree on 2026-10-25. It stays in git 
 
 The process documents sit at the repository root: [SDLC.md](../SDLC.md) (how work moves; special cases in [sdlc-details.md](./claude-code/sdlc-details.md)), [AGENTS.md](../AGENTS.md) (what every agent runs), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
 
-A folder appears when its first document does, so some of these do not exist yet.
-
 | Path | What lands there | Who it is for |
 |---|---|---|
 | `designs/` | one folder per functionality, each with a `README.md` (a dated trial folder holds one file instead); the [folder rules](designs/README.md) and the generated [index](designs/index.html) | whoever builds or reviews a screen |
-| `plans/` | one dated file per plan, `YYYY-MM-DD-<name>.md` | whoever does the planned work |
 | `adrs/` | decision records and architecture pages (shared with the records above) | anyone about to reverse a choice |
 | `spikes/` | the findings page of a spike, never its prototype code | whoever decides after the spike |
-| `runbooks/` | what to do when an alert fires, how a release is rolled back | whoever is on call |
-| `deprecations/` | what goes, its replacement, the dates | callers of what goes |
 | `performance/` | how a number was measured, and the baselines | whoever changes a hot path |
-| `migrations/` | one page per schema, data or format move, with a `reversibility:` line | whoever runs or reviews the move |

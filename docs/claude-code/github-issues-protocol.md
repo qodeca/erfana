@@ -132,7 +132,7 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 
 ### Release scope (no milestones)
 
-The repo has no milestones: a release's scope is the set of issues carrying its `release-<version>` label. A new release label follows the same pattern: color `#0E8A16`, description "In scope for the X.Y.Z campaign".
+The repo has no milestones: a release's scope is the set of issues carrying its `release-<version>` label. A new release label follows the same pattern: color `#0E8A16`, description "In scope for release X.Y.Z".
 
 ## Issue templates
 

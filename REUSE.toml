@@ -16,16 +16,6 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2025-2026 Qodeca sp. z o.o."
 SPDX-License-Identifier = "GPL-3.0-only"
 
-# The Codex MCP configuration was copied in from an MIT-licensed agent kit. It
-# keeps that kit's licence, not the project's.
-[[annotations]]
-path = [
-  ".codex/config.toml",
-]
-precedence = "override"
-SPDX-FileCopyrightText = ["2026 Qodeca", "2026 Open Mercato"]
-SPDX-License-Identifier = "MIT"
-
 # README and GitHub presentation assets (#139): the banner, the wordmark, the
 # social preview and the demo loop. Copyright is GPL-3.0-only like the rest of the
 # repository, but the Erfana name, icon and wordmark in them are trademarks of
