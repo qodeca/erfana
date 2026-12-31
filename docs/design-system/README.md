@@ -314,14 +314,12 @@ copies drift.
 
 ## Defects the cards name
 
-A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub and `src/`.
+A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub and `src/`; #88, #89 and #431 checked again on 2026-12-31.
 
 ### Open
 
 | Where | What still ships | Decided by |
 |---|---|---|
-| [#88](https://github.com/qodeca/erfana/issues/88) | File tree keyboard navigation – the issue is still open; the Rows card records the roving-tabindex work against it | [Rows and lists](system/components/row/index.html) |
-| [#89](https://github.com/qodeca/erfana/issues/89) | `role="treeitem"` wrapping its child group – still open on GitHub | [Rows and lists](system/components/row/index.html) |
 | [#92](https://github.com/qodeca/erfana/issues/92) | The app's root document has no `lang`. Closed as not planned, **still shipping** | – |
 | [#93](https://github.com/qodeca/erfana/issues/93) | Places with `outline: none` and no visible focus replacement. Closed as not planned, **still shipping** | [Focus and keyboard](system/foundations/focus.html) |
 | [#94](https://github.com/qodeca/erfana/issues/94) | Unnamed fields; no error linked to its field | [Form controls](system/components/form/index.html) |
@@ -337,7 +335,6 @@ A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub an
 | Info | There are no `--color-info-*` tokens beyond `--color-info`: no info background or border, so an info banner borrows the accent (`CommentWindow.css:441`, a recorded exception) | [Feedback](system/components/feedback/index.html) |
 | Elevation | `--color-bg-elevated` resolves to the same colour as `--color-bg-secondary`, so a floating surface has no fill step from a panel (`design-tokens.css:84`) | [Surfaces and elevation](system/foundations/surfaces.html) |
 | Control heights | The button heights and the field heights do not pair, so a button beside a field never lines up. Both scales are baked on their cards: [Buttons § heights](system/components/button/index.html#heights), [Form controls § sizes](system/components/form/index.html#sizes) | [Buttons](system/components/button/index.html), [Form controls](system/components/form/index.html) |
-| [#431](https://github.com/qodeca/erfana/issues/431) | Deleting a file or folder is permanent (`rm`), with no way back. The owner chose the system trash on 2026-10-28; the Dialog card keeps "deleted permanently" until the app changes | Dialog |
 | [#432](https://github.com/qodeca/erfana/issues/432) | Success and warning banners share an olive tint, because `--color-success` is the brand lime. The owner chose a distinct green on 2026-10-28; it needs a `design-tokens.css` change | Feedback |
 | Comment field against the Form card | The comment dialog's own copy of the field rules was replaced by the shared `styles/form.css` in #530, so the hover now brightens and read-only fields no longer react; the too-long message still types "4,000" instead of reading `COMMENT_MAX_CHARS` (`commentCopy.ts:278`) | [Form controls](system/components/form/index.html) |
 | Confirm inside the list clamp | `.erf-band__confirm` renders inside `.erf-band__scroll`, whose height is clamped (`PreviewChromeBand.css:215`). With one row and the question, the content is taller than the clamp, and at a narrower band Cancel and Confirm are cut and must be scrolled to – against "one question, on screen in full". The card's frames draw what ships and give the measurements | [Permission band](system/components/permission-band/index.html) |
@@ -372,8 +369,11 @@ A card decides; the app has to catch up. Checked on 2026-10-28 against GitHub an
 
 | Where | What was fixed |
 |---|---|
+| [#88](https://github.com/qodeca/erfana/issues/88) | The file tree works with the keyboard since v0.22.0 (the issue is open for a check by hand) |
+| [#89](https://github.com/qodeca/erfana/issues/89) | A tree row no longer wraps its child group, since v0.22.0 (closed as not planned) |
 | [#90](https://github.com/qodeca/erfana/issues/90) | The context menu now implements the menu keyboard contract (closed, completed) |
 | [#91](https://github.com/qodeca/erfana/issues/91) | Dialogs claiming `aria-modal` now trap focus through `BaseDialog` (closed, completed) |
+| [#431](https://github.com/qodeca/erfana/issues/431) | Deleting from the project tree moves the item to the system trash (the issue is open for a check by hand) |
 | Menu item reason line | `ContextMenuItem` carries an optional `reason`, drawn as the Menu card's reason line with `aria-labelledby` and `aria-describedby` (`ContextMenu/ContextMenu.tsx`); the comment menus keep each item's action name (spec 024 menu matrix); since #530 the Select menu's **Add comment** that cannot be saved is greyed out with no reason line, by the owner's rule of 2026-12-14 (a recorded exception on the Menu card, `Comments/overlay/selectMenuItems.ts`) |
 
 **Say this plainly rather than letting the folder imply otherwise:** every open row still ships. A complete

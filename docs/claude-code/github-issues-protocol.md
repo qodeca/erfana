@@ -70,7 +70,7 @@ Claude: I found a potential bug: the file watcher doesn't handle symlinks
 
         Suggested:
         - Title: "File watcher fails to detect changes in symlinked directories"
-        - Labels: bug
+        - Labels: bug, priority-medium, size-small
 
 User:   Yes, create it.
 
@@ -106,29 +106,45 @@ When user asks for help organizing issues:
 
 ## Available labels
 
-The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-11-03, plus `bug`, re-created on 2026-12-20; `documentation`, `dependencies` and `security` were removed). Do not create new ones without user approval — and check this list before assuming a label is missing.
+The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-12-31, after the owner removed the Dependabot, `agent`, newcomer and old release labels). Do not create or delete one without user approval — and check this list before assuming a label is missing.
 
 | Label | Color | Purpose |
 |-------|-------|---------|
 | `bug` | #d73a4a | Something isn't working; applied by the bug form |
 | `enhancement` | #a2eeef | New feature or request |
 | `duplicate` | #cfd3d7 | Already exists |
-| `good first issue` | #7057ff | Good for newcomers |
-| `help wanted` | #008672 | Extra attention needed |
 | `invalid` | #e4e669 | Doesn't seem right |
-| `question` | #d876e3 | Further information requested |
+| `question` | #d876e3 | Needs an answer or a choice, mostly from the owner |
 | `wontfix` | #ffffff | Will not be worked on |
-| `github_actions` | #000000 | GitHub Actions updates (applied by Dependabot) |
-| `docker` | #21ceff | Docker image updates (applied by Dependabot) |
-| `javascript` | #168700 | JavaScript code changes (applied by Dependabot) |
 | `graph-engine` | #5319e7 | Graph engine (spec 004 / R1) work |
 | `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |
+| `claimed` | #FBCA04 | Taken by a working session |
+| `regression` | #B60205 | A break that reached develop, a release or the owner |
+| `linux` | #1d76db | Linux platform work |
+| `macos` | #1d76db | macOS platform work |
 | `windows` | #1d76db | Windows platform enablement; session-start filter named in `docs/windows/README.md` |
-| `release-0.21.0` | #0E8A16 | In scope for the 0.21.0 campaign |
-| `release-0.22.0` | #0E8A16 | In scope for the 0.22.0 campaign |
-| `release-0.24.1` | #0E8A16 | In scope for the 0.24.1 campaign |
+| `priority-critical` | #B60205 | Users lose work, or a main function of a released version does not start; stop other work |
+| `priority-high` | #D93F0B | Blocks a release, risks lost work, breaks a main function, or the owner chose it |
+| `priority-medium` | #FBCA04 | A real fault or a planned feature, with no release need |
+| `priority-low` | #C2E0C6 | No or small effect for users, or only proof is left |
+| `size-2xlarge` | #3F1D78 | Too big to start: split it first |
+| `size-xlarge` | #5B2FA0 | Work left: several large parts, or proof on several systems |
+| `size-large` | #7E57C2 | Work left: several areas, or a list of 10 or more fixes |
+| `size-medium` | #9F84D6 | Work left: one area, or the cause is not known |
+| `size-small` | #C3B1E8 | Work left: one known fault in one place |
+| `size-xsmall` | #E4DBF6 | Work left: a check, an owner yes, or a change in one file |
+| `release-0.30.0` | #0E8A16 | In scope for release 0.30.0 |
+| `blocked` | #6E7781 | Waits for another open issue |
+| `tests` | #BFD4F2 | Fault in a test, a check or a developer script, not in the app; used instead of `bug` |
 
 `gh label list` is the authority — this table is a snapshot and can go stale.
+
+Each open issue has one priority and one size. A tracker, which only collects other issues, has no size.
+
+Before you delete a label:
+
+- Save which issues and pull requests have it, closed ones too, in a file under `.local/`. GitHub removes it from all of them, and there is no undo: `gh issue list --repo qodeca/erfana --label "<name>" --state all --limit 1000 --json number`, then the same with `gh pr list`.
+- Search `.github/`, `scripts/`, `docs/` and `.claude/` for its name, and change what uses it first. Dependabot creates its default labels again unless its config says `labels: []`. A workflow that passes a missing label to `gh issue create` fails: without `canary`, `whisper-binaries-canary.yml` cannot report a failed credential check.
 
 ### Release scope (no milestones)
 
@@ -159,7 +175,7 @@ explains how reports are handled; and questions and open-ended ideas go to
 | What happened? | textarea — description plus what you expected | **yes** |
 | Steps to reproduce | textarea — minimal ordered steps | **yes** |
 | Erfana version | input — shown in the window title as `ERFANA v<version>` (macOS also: Erfana → About Erfana) | **yes** |
-| Operating system | dropdown — `macOS` or `Windows` | **yes** |
+| Operating system | dropdown — `macOS`, `Windows` or `Linux` | **yes** |
 | Logs or screenshots | textarea — redact anything sensitive | no |
 
 ### Feature request — fields
@@ -174,12 +190,13 @@ explains how reports are handled; and questions and open-ended ideas go to
 
 `gh issue create` does **not** apply issue forms, so the title prefix and label the form
 would have added must be supplied by hand, and every required field must be present as a
-heading in the body:
+heading in the body. The forms set no priority and no size, so add both. A fault only in a test, a check or a
+developer script gets `tests` instead of `bug`:
 
 ```bash
 gh issue create \
   --title "[Bug]: file watcher misses changes in symlinked directories" \
-  --label bug \
+  --label bug --label priority-medium --label size-small \
   --body "## What happened?
 …
 

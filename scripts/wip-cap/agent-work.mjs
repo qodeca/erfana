@@ -8,16 +8,12 @@
  *   - it was opened by an account in AGENT_ACCOUNTS and not by a bot – the
  *     owner writes no code himself, so every PR from his account is agent work;
  *   - its description or one of its commits carries a Claude Code session link
- *     or a `Claude-Session:` line;
- *   - it has the `agent` label.
+ *     or a `Claude-Session:` line.
  *
- * All three are labels for counting, never proof: anyone with the owner's
+ * Both are marks for counting, never proof: anyone with the owner's
  * account can open a PR, add the line or leave it out (plan section 5). They
- * feed the WIP cap (wip-cap.mjs) and the `agent` label (agent-label.mjs).
+ * feed the WIP cap (wip-cap.mjs). No GitHub label counts (decision 75).
  */
-
-/** The label the Agent Label workflow puts on agent PRs. */
-export const AGENT_LABEL = 'agent'
 
 /**
  * GitHub logins whose non-bot PRs all count as agent work (decision 67).
@@ -38,10 +34,6 @@ function commitMessage(commit) {
   if (typeof commit === 'string') return commit
   // `gh pr view --json commits` shape.
   return `${commit?.messageHeadline ?? ''}\n\n${commit?.messageBody ?? ''}`
-}
-
-function labelName(label) {
-  return typeof label === 'string' ? label : label?.name
 }
 
 /**
@@ -71,14 +63,13 @@ export function isAgentAccountPr(pr, accounts = AGENT_ACCOUNTS) {
 }
 
 /**
- * True when a non-bot agent account opened the PR, its description or one of
- * its commits carries a session line, or it has the `agent` label.
- * @param {{ body?: string | null, commits?: Array<string | object>, labels?: Array<string | { name: string }>, author?: object | null, user?: object | null }} pr
+ * True when a non-bot agent account opened the PR, or its description or one
+ * of its commits carries a session line.
+ * @param {{ body?: string | null, commits?: Array<string | object>, author?: object | null, user?: object | null }} pr
  * @param {readonly string[]} [accounts]
  */
 export function isAgentPr(pr, accounts = AGENT_ACCOUNTS) {
   if (isAgentAccountPr(pr, accounts)) return true
   if (hasSessionLine(pr.body)) return true
-  if ((pr.commits ?? []).some((c) => hasSessionLine(commitMessage(c)))) return true
-  return (pr.labels ?? []).some((l) => labelName(l) === AGENT_LABEL)
+  return (pr.commits ?? []).some((c) => hasSessionLine(commitMessage(c)))
 }
