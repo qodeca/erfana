@@ -17,8 +17,8 @@
  *
  * Where the foreground comes from: {@link TargetTerminals.getForeground}
  * (`TerminalService`, `terminalForegroundRead.ts`) – the terminal's own shell,
- * another program by name, or unknown; on Windows read from the shared process
- * snapshot, up to 10 s old for display, refreshed at send within 3 s
+ * another program by name, or unknown; on Windows read from the native process
+ * list and, for Git Bash, its console's list, up to 10 s old for display, refreshed at send within 3 s
  * ({@link targetStatusAtSend}; design Q8). A display read with no current
  * snapshot answers `unknown` with `fresh: false`. Without that method, or when
  * it throws, the guard falls back to `getActivity` – whether a program other

@@ -85,6 +85,35 @@ describe('TerminalService owner and activity', () => {
     expect(service.getOwner(await createTerminal(service))).toBe(-1)
   })
 
+  describe('getActivityNow', () => {
+    it('answers from node-pty off Windows', async () => {
+      const service = await loadService()
+      const id = await createTerminal(service, 1)
+      await expect(service.getActivityNow(id)).resolves.toEqual({ busy: false, known: true })
+      spawned[0].process = 'node'
+      await expect(service.getActivityNow(id)).resolves.toEqual({ busy: true, known: true })
+    })
+
+    it('finds a program below the shell in the process list on Windows', async () => {
+      const rows = [{ pid: 5000, ppid: 1, name: 'pwsh.exe', commandLine: '' }, { pid: 6000, ppid: 5000, name: 'node.exe', commandLine: '' }]
+      vi.doMock('./process/nativeProcessList', () => ({ sharedNativeProcessSnapshot: () => ({ readFresh: async () => ({ rows, takenAtMs: 0 }) }) }))
+      process.env.SHELL = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
+      try {
+        const service = await loadService('win32')
+        const id = await createTerminal(service, 1)
+        service.write(id, 'node\r')
+        await expect(service.getActivityNow(id)).resolves.toEqual({ busy: true, known: true })
+      } finally {
+        vi.doUnmock('./process/nativeProcessList')
+      }
+    })
+
+    it('answers null for an unknown terminal', async () => {
+      const service = await loadService()
+      await expect(service.getActivityNow('terminal-999')).resolves.toBeNull()
+    })
+  })
+
   describe('getActivity', () => {
     it('is not busy while the shell is in the foreground', async () => {
       const service = await loadService()
@@ -154,9 +183,8 @@ describe('TerminalService owner and activity', () => {
     })
   })
 
-  // The Windows read goes through the shared process snapshot, covered with an
-  // injected snapshot in terminalForegroundRead.test.ts; it is not driven from
-  // here, where it would start a real PowerShell on a Windows runner.
+  // The Windows read goes through a process snapshot, covered with an injected
+  // one in terminalForegroundRead.test.ts and terminalForegroundRead.console.test.ts.
   describe('getForeground', () => {
     it('reads null for an unknown terminal', async () => {
       const service = await loadService()

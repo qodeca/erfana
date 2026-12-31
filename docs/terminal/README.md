@@ -325,9 +325,25 @@ Restart ends everything running in the terminal, so `getRestartRisk()` (`Termina
 |---|---|---|
 | Claude Code is running | the Claude status store holds a snapshot for this terminal | "Claude Code is running in this terminal. …" |
 | Used moments ago | the user (or the app, through `sendToTerminal`) gave it input and it was active within `TERMINAL.RECENT_ACTIVITY_WINDOW` – the same window the quit prompt uses | "This terminal was in use moments ago. …" |
-| A program is running | `terminal:getActivity` reports a foreground process other than the shell (node-pty `IPty.process`) | "A program is running in this terminal. …" |
+| A program is running | `terminal:getActivity` reports a program other than the shell (node-pty `IPty.process` on macOS and Linux, [the process list](#the-running-program-on-windows) on Windows) | "A program is running in this terminal. …" |
 
-The prompt is a danger `ConfirmDialog` ("Restart terminal?", Restart / Cancel) that opens with focus on Cancel. The third signal works on macOS and Linux only: on Windows node-pty reports the shell's own name for the life of the terminal, so `getActivity` answers `{ busy: false, known: false }` and only the first two signals apply. A failed lookup counts as "not busy", so a broken call never blocks a restart. A terminal with none of the three signals restarts straight away.
+The prompt is a danger `ConfirmDialog` ("Restart terminal?", Restart / Cancel) that opens with focus on Cancel. On Windows the third signal waits up to 3 s for the process list (`TerminalService.getActivityNow`, #382), and both restart buttons (terminal header, diagram view) show a waiting state meanwhile. A background program counts too, because a restart ends it. A failed lookup counts as "not busy", so a broken call never blocks a restart. A terminal with none of the three signals restarts straight away.
+
+### The running program on Windows
+
+Windows has no foreground process group, and node-pty reports the shell's own name for the life of the terminal. So the send guard and the restart check (`src/main/services/terminalForegroundRead.ts`) look for programs that the terminal's shell started, also through nested shells (`terminalProcessTree.ts`):
+
+- **Process list.** Pid, parent pid and image name of every process, from `listProcesses`, which Erfana's patch adds to the node-pty addon (`process/nativeProcessList.ts`, #698). PowerShell is used only when the addon lacks that function or its read fails. The Claude Code status detector stays on PowerShell, because it needs command lines and start times.
+- **Console process list, for Git Bash.** Git Bash starts a program from a short-lived copy of itself, so the program's Windows parent has already ended and the process list alone does not link it to the shell (#723). When such a shell runs in the terminal and the process list shows no program in it, Erfana also asks the console which processes share it: node-pty's `conpty_console_list` in a short-lived `utilityProcess` child (`process/consoleProcessList.ts`, `process/console-list.process.ts`), ended after 2 s at the latest. An agent can show several programs there, its own tools; the program last found alone then stays the one in front while it runs. Why it is built this way: [ADR 0016](../adrs/0016-windows-running-program-from-node-ptys-addon.md).
+
+Both reads together take at most 3 s. When one fails:
+
+| Failed read | Sending a prompt | Restart terminal |
+|---|---|---|
+| Process list | Sent: the foreground is unknown | Does not ask about a program |
+| Console process list | Refused when the process list shows only the shell | Asks only when the process list shows a program |
+
+Erfana cannot tell a program in front from a background job on Windows. What that means for a prompt is an owner-accepted risk: [Security § Prompts to the terminal](../security.md#prompts-to-the-terminal-530).
 
 ### Scroll Lock Toggle (v0.6.0)
 
@@ -467,6 +483,7 @@ class TerminalService extends EventEmitter {
   getTerminalInfo(terminalId: string): {...} | null
   listTerminals(): Array<{id: string; title: string}>
   getActivity(terminalId: string): { busy: boolean; known: boolean } | null  // known: false on Windows
+  getActivityNow(terminalId: string): Promise<{ busy: boolean; known: boolean } | null>  // terminal:getActivity; on Windows reads the process list, up to 3 s
   getOwner(terminalId: string): number | undefined  // owning webContents id
 
   // Flow control and start-up handshake

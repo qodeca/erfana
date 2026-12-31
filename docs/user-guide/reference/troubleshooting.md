@@ -40,9 +40,7 @@ Erfana shows a recovery screen or a local panel message when a part of the inter
 
 ## Terminal not available
 
-**What it does:** The terminal status panel reports that the terminal backend is unavailable. **How to reach it:** Open Terminal with the right activity bar or <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>. Select **Recheck** after addressing the displayed cause; **Copy fix command** copies `npm rebuild node-pty --build-from-source`, which helps only when you run Erfana from source. If the terminal still cannot start, include its message and log in a report. A **Terminal error** panel shows why the shell could not start in this project, for example a project path longer than Windows allows (260 characters); move the project to a shorter path, as the message says. On Windows the terminal also refuses a project path that contains `"`, `&`, `|`, `^`, `<` or `>`, such as `R&D`. The panel then shows a message such as `cwd contains unsupported character "&"`. Rename the folder, or move the project to a path without these characters.
-
-Related issues: [#404](https://github.com/qodeca/erfana/issues/404).
+**What it does:** The terminal status panel reports that the terminal backend is unavailable. **How to reach it:** Open Terminal with the right activity bar or <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>. Select **Recheck** after addressing the displayed cause; **Copy fix command** copies `npm rebuild node-pty --build-from-source`, which helps only when you run Erfana from source. If the terminal still cannot start, include its message and log in a report. A **Terminal error** panel shows why the shell could not start in this project, for example a project path longer than Windows allows (260 characters); move the project to a shorter path, as the message says. On Windows the terminal also refuses a project path that contains `"`, `|`, `^`, `<` or `>`, such as `A^B`. The panel then shows a message such as `cwd contains unsupported character "^"`. Rename the folder, or move the project to a path without these characters.
 
 ## HTML preview stopped or reports issues
 

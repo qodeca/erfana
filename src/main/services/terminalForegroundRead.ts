@@ -8,11 +8,16 @@
  * - macOS and Linux: node-pty's `IPty.process`, the foreground process
  *   group's name.
  * - Windows: node-pty only ever names the shell there, so the read walks the
- *   shell's child processes in the shared process snapshot
- *   (`process/processSnapshot.ts`) – see {@link windowsForeground}. Display
+ *   shell's child processes in a process snapshot of its own, read without
+ *   PowerShell (`process/nativeProcessList.ts`, #698) – see
+ *   `windowsForeground` in `terminalProcessTree.ts`. Display
  *   accepts a snapshot up to {@link DISPLAY_MAX_AGE_MS} old and, when there is
  *   none, answers `unknown` (`fresh: false`) and starts one; a send waits up to
  *   {@link SEND_LOOKUP_TIMEOUT_MS} for a new one, else `unknown`.
+ * - Windows with Git Bash: a program it starts has a parent that has already
+ *   ended, so the walk stops at `bash`. When it stops at such a shell, the
+ *   console's own process list (`process/consoleProcessList.ts`) names what the
+ *   walk missed – see `consoleForeground` in `terminalProcessTree.ts` (#723).
  * - The terminal's own shell in front reads as `shell`; any other program as
  *   `program`, by name; an unreadable foreground as `unknown`; an unknown id
  *   as null.
@@ -22,7 +27,7 @@
  * foreground process group, so node-pty names that shell (`bash` on macOS,
  * `sh` on Linux) while the agent runs. On macOS and Linux a shell-named
  * foreground is therefore checked against a `ps` snapshot
- * ({@link launchedProgram}): when the foreground group is not the terminal's
+ * (`launchedProgram`): when the foreground group is not the terminal's
  * own shell and holds a program that is not a shell, the read is that
  * program. A bare nested shell the user typed (nothing running in it) still
  * reads as a shell, and so does anything inside the start-up window. Display
@@ -41,8 +46,10 @@
  */
 import { platform as osPlatform } from 'os'
 import { isForegroundBusy, normaliseProcessName } from './terminalForeground'
-import { sharedPosixProcessSnapshot, sharedProcessSnapshot, type ProcessSnapshot, type WinProcRow } from './process/processSnapshot'
-import { SHELL_NAMES } from './terminal/promptGuard'
+import { sharedNativeProcessSnapshot } from './process/nativeProcessList'
+import { sharedPosixProcessSnapshot, type ProcessSnapshot, type WinProcRow } from './process/processSnapshot'
+import { readConsoleProcessList, type ConsoleProcessList } from './process/consoleProcessList'
+import { consoleForeground, isShellName, launchedProgram, ORPHANING_SHELLS, shellTree, windowsForeground, windowsShells } from './terminalProcessTree'
 import { withTimeout } from '../utils/withTimeout'
 import { logger } from './LoggingService'
 
@@ -52,21 +59,11 @@ export const DISPLAY_MAX_AGE_MS = 10_000
 /** Longest a send waits for a new Windows snapshot before reading `unknown` (design Q8). */
 export const SEND_LOOKUP_TIMEOUT_MS = 3_000
 
+/** Less time than this left of a look, and the console is not read: the answer would come too late. */
+const MIN_CONSOLE_READ_MS = 100
+
 /** How long after spawn, without input, a program in front still reads as the shell starting up. */
 export const START_UP_WINDOW_MS = 10_000
-
-/** Deepest chain of nested shells the Windows walk follows (a cycle guard). */
-const MAX_WALK_DEPTH = 32
-
-/** Console hosts that sit below a Windows shell without being what runs in it. */
-const CONSOLE_HOSTS: ReadonlySet<string> = new Set(['conhost', 'openconsole'])
-
-/**
- * Shells the Windows walk descends through to reach what runs inside them, on
- * top of the terminal's own shell names (`cmd` started from `pwsh`, Git Bash).
- * `wsl` is not here: what runs inside it is not in the Windows process table.
- */
-const NESTED_SHELLS: ReadonlySet<string> = new Set(['cmd', 'powershell', 'pwsh', 'bash', 'sh', 'zsh', 'fish', 'nu'])
 
 /** A terminal's foreground as read main side. */
 export type ForegroundRead =
@@ -90,7 +87,15 @@ export interface ForegroundReaderOptions {
   readonly snapshot?: () => ProcessSnapshot
   /** The `ps` snapshot of macOS and Linux, for the launcher check. */
   readonly posixSnapshot?: () => ProcessSnapshot
+  /** The Windows console's process list, for programs Git Bash started. */
+  readonly consoleList?: ConsoleProcessList
   readonly now?: () => number
+}
+
+/** One console read kept for the display, by the shell's pid. */
+interface ConsoleReading {
+  readonly pids: ReadonlySet<number>
+  readonly takenAtMs: number
 }
 
 const UNKNOWN: ForegroundRead = { kind: 'unknown', fresh: true }
@@ -101,20 +106,29 @@ export class TerminalForegroundReader {
   private readonly snapshot: () => ProcessSnapshot
   private readonly posixSnapshot: () => ProcessSnapshot
   private readonly now: () => number
+  private readonly consoleList: ConsoleProcessList
+  /** The last console read per shell pid, for {@link read}; entries older than the display limit are dropped. */
+  private readonly consoles = new Map<number, ConsoleReading>()
+  private readonly consoleReads = new Set<number>()
+  /** The program last found alone, by shell pid; a send that finds the shell ends it: an agent's tools on the same console must not hide it. */
+  private readonly programs = new Map<number, number>()
+  private readonly consoleFailures = new Set<string>()
 
   constructor(
     private readonly lookup: (terminalId: string) => ForegroundTerminal | undefined,
     options: ForegroundReaderOptions = {}
   ) {
     this.platform = options.platform ?? osPlatform
-    this.snapshot = options.snapshot ?? sharedProcessSnapshot
+    this.snapshot = options.snapshot ?? sharedNativeProcessSnapshot
     this.posixSnapshot = options.posixSnapshot ?? sharedPosixProcessSnapshot
     this.now = options.now ?? Date.now
+    this.consoleList = options.consoleList ?? readConsoleProcessList
   }
 
   /**
    * Whether a program other than the shell is in front (`TerminalService.getActivity`).
-   * On Windows node-pty names only the shell, so the answer is `known: false`.
+   * On Windows node-pty names only the shell, so the answer is `known: false`;
+   * the restart prompt asks {@link activityNow}.
    *
    * @returns null for an unknown id
    */
@@ -127,14 +141,43 @@ export class TerminalForegroundReader {
     return { busy: isForegroundBusy(foreground, terminal.shellNames), known: true }
   }
 
-  /** The foreground for display: never waits; on Windows a missing or old snapshot reads `unknown` and starts a new one. */
+  /**
+   * {@link activity} for the restart prompt (#382). On Windows it looks in a new
+   * process snapshot for a program that runs in the terminal's shell, or in a
+   * shell inside it, waiting at most {@link SEND_LOOKUP_TIMEOUT_MS}; a slow or
+   * failed look answers `known: false`, so a restart is never held up. Several
+   * programs count too: a background job is work a restart would end. Never rejects.
+   */
+  async activityNow(terminalId: string): Promise<{ busy: boolean; known: boolean } | null> {
+    if (this.platform() !== 'win32') return this.activity(terminalId)
+    const before = this.lookup(terminalId)
+    if (before === undefined) return null
+    try {
+      const { rows, members, consoleFailed } = await this.lookNow(before)
+      const terminal = this.lookup(terminalId)
+      if (terminal === undefined) return null
+      const tree = usablePid(terminal) ? shellTree(rows, terminal.pid, windowsShells(terminal.shellNames), members) : null
+      if (tree === null) return { busy: false, known: false }
+      const found = tree.programs.length > 0
+      return { busy: found && !this.startingUp(terminal), known: found || !consoleFailed }
+    } catch (error) {
+      logger.debug('Terminal activity: no process snapshot', { error: error instanceof Error ? error.name : 'other' })
+      return this.lookup(terminalId) === undefined ? null : { busy: false, known: false }
+    }
+  }
+
+  /** The foreground for display: waits for no other process; on Windows a missing or old snapshot reads `unknown` and starts a new one. */
   read(terminalId: string): ForegroundRead | null {
     const terminal = this.lookup(terminalId)
     if (!terminal) return null
     if (this.platform() !== 'win32') return this.fromPty(terminal, this.displayPosixRows(terminal))
     const snapshot = this.snapshot()
     const reading = snapshot.latest(DISPLAY_MAX_AGE_MS)
-    if (reading !== null) return this.fromRows(terminal, reading.rows)
+    if (reading !== null) {
+      if (!needsConsole(terminal, reading.rows)) return this.fromRows(terminal, reading.rows)
+      const members = this.displayConsole(terminal.pid)
+      return members === null ? UNKNOWN_STALE : this.fromRows(terminal, reading.rows, members)
+    }
     snapshot.read(DISPLAY_MAX_AGE_MS).catch((error: unknown) => {
       logger.debug('Terminal foreground: process snapshot failed', { error: error instanceof Error ? error.name : 'other' })
     })
@@ -149,17 +192,73 @@ export class TerminalForegroundReader {
    * typed into the shell). Never rejects.
    */
   async readAtSend(terminalId: string): Promise<ForegroundRead | null> {
-    if (this.lookup(terminalId) === undefined) return null
+    const before = this.lookup(terminalId)
+    if (before === undefined) return null
     if (this.platform() !== 'win32') return this.readPosixAtSend(terminalId)
     try {
-      const reading = await withTimeout(this.snapshot().readFresh(), SEND_LOOKUP_TIMEOUT_MS, 'Process snapshot')
+      const { rows, members } = await this.lookNow(before)
       // The terminal may have closed while the snapshot ran.
       const terminal = this.lookup(terminalId)
-      return terminal === undefined ? null : this.fromRows(terminal, reading.rows)
+      return terminal === undefined ? null : this.fromRows(terminal, rows, members, true)
     } catch (error) {
       logger.debug('Terminal foreground: no process snapshot for the send', { error: error instanceof Error ? error.name : 'other' })
       return this.lookup(terminalId) === undefined ? null : UNKNOWN
     }
+  }
+
+  /**
+   * A new Windows snapshot and, when the walk through it stops at a shell that
+   * orphans its programs, the console's list, read after it. Both together wait
+   * at most {@link SEND_LOOKUP_TIMEOUT_MS}: the console gets what the snapshot
+   * left. A failed or late console read leaves the plain walk: normally the
+   * shell, so a prompt is refused as before and does not pass as `unknown`.
+   */
+  private async lookNow(
+    terminal: ForegroundTerminal
+  ): Promise<{ rows: readonly WinProcRow[]; members?: ReadonlySet<number>; consoleFailed: boolean }> {
+    const startedAtMs = this.now()
+    const { rows } = await withTimeout(this.snapshot().readFresh(), SEND_LOOKUP_TIMEOUT_MS, 'Process snapshot')
+    if (!needsConsole(terminal, rows)) return { rows, consoleFailed: false }
+    const leftMs = Math.min(SEND_LOOKUP_TIMEOUT_MS, SEND_LOOKUP_TIMEOUT_MS - (this.now() - startedAtMs))
+    if (leftMs < MIN_CONSOLE_READ_MS) return { rows, consoleFailed: true }
+    try {
+      return { rows, members: new Set(await withTimeout(this.consoleList(terminal.pid), leftMs, 'Console process list')), consoleFailed: false }
+    } catch (error) {
+      this.noteConsoleFailure(error)
+      return { rows, consoleFailed: true }
+    }
+  }
+
+  /** One warning per reason; it says why Git Bash prompts are refused, and holds nothing the user typed. */
+  private noteConsoleFailure(error: unknown): void {
+    const reason = error instanceof Error ? error.message : 'other'
+    if (this.consoleFailures.has(reason)) return
+    this.consoleFailures.add(reason)
+    logger.warn('Terminal foreground: the console process list could not be read', { reason })
+  }
+
+  /** The display's console read: one up to {@link DISPLAY_MAX_AGE_MS} old, else null (and a new one is started). */
+  private displayConsole(shellPid: number): ReadonlySet<number> | null {
+    for (const [pid, reading] of this.consoles) {
+      if (this.now() - reading.takenAtMs >= DISPLAY_MAX_AGE_MS) this.consoles.delete(pid)
+    }
+    const young = this.consoles.get(shellPid)
+    if (young !== undefined) return young.pids
+    if (this.consoleReads.has(shellPid)) return null
+    this.consoleReads.add(shellPid)
+    const takenAtMs = this.now()
+    this.consoleList(shellPid)
+      .then((pids) => new Set(pids))
+      // The plain walk stands when the console cannot be read.
+      .catch((error: unknown) => {
+        this.noteConsoleFailure(error)
+        return new Set<number>()
+      })
+      .then((pids) => {
+        this.consoles.set(shellPid, { pids, takenAtMs })
+        this.consoleReads.delete(shellPid)
+      })
+    return null
   }
 
   /** Whether `terminalId` is still inside its start-up window (logged with a refusal); false for an unknown id. */
@@ -170,7 +269,7 @@ export class TerminalForegroundReader {
 
   /**
    * The read of macOS and Linux. `rows`, a `ps` snapshot, is consulted only
-   * for a shell-named foreground ({@link launchedProgram}); null keeps the
+   * for a shell-named foreground (`launchedProgram`); null keeps the
    * plain read.
    */
   private fromPty(terminal: ForegroundTerminal, rows: readonly WinProcRow[] | null = null): ForegroundRead {
@@ -215,11 +314,18 @@ export class TerminalForegroundReader {
     return current === undefined ? null : this.fromPty(current, rows)
   }
 
-  private fromRows(terminal: ForegroundTerminal, rows: readonly WinProcRow[]): ForegroundRead {
-    const pid = terminal.pid
-    if (pid === undefined || !Number.isSafeInteger(pid) || pid <= 0) return UNKNOWN
-    const name = windowsForeground(rows, pid, terminal.shellNames)
-    return name === null ? UNKNOWN : this.classify(terminal, name)
+  private fromRows(terminal: ForegroundTerminal, rows: readonly WinProcRow[], members?: ReadonlySet<number>, atSend = false): ForegroundRead {
+    if (!usablePid(terminal)) return UNKNOWN
+    if (members === undefined) {
+      const name = windowsForeground(rows, terminal.pid, terminal.shellNames)
+      return name === null ? UNKNOWN : this.classify(terminal, name)
+    }
+    const found = consoleForeground(rows, terminal.pid, terminal.shellNames, members, this.programs.get(terminal.pid))
+    if (found === null) return UNKNOWN
+    const read = this.classify(terminal, found.name)
+    if (read.kind === 'program') this.programs.set(terminal.pid, found.pid)
+    else if (atSend) this.programs.delete(terminal.pid)
+    return read
   }
 
   private classify(terminal: ForegroundTerminal, foreground: string): ForegroundRead {
@@ -249,85 +355,13 @@ function shellLabel(terminal: ForegroundTerminal): string | undefined {
   return [...terminal.shellNames].at(-1)
 }
 
-/**
- * The image name of what runs in the Windows terminal whose shell is
- * `rootPid`, or null when the snapshot cannot say.
- *
- * Windows has no foreground process group, so the walk starts at the shell
- * and follows its one child (console hosts ignored) while that child is
- * itself a shell; the first child that is not a shell is the program in
- * front, and a shell with no child is itself in front. Null when the shell is
- * not in the snapshot (it started after it) or a shell has several children
- * (a background job makes "in front" ambiguous). Programs below the first
- * non-shell – an agent's own tool shells – are never looked at, so an agent
- * running `bash` for a tool still reads as the agent.
- */
-export function windowsForeground(rows: readonly WinProcRow[], rootPid: number, shellNames: ReadonlySet<string>): string | null {
-  return walkToProgram(rows, rootPid, (name) => shellNames.has(name) || NESTED_SHELLS.has(name))?.name ?? null
+function usablePid(terminal: ForegroundTerminal): terminal is ForegroundTerminal & { readonly pid: number } {
+  return terminal.pid !== undefined && Number.isSafeInteger(terminal.pid) && terminal.pid > 0
 }
 
-/** Whether `name` (normalised) is a shell: the terminal's own, or one of 025-FR-061's. */
-function isShellName(name: string, shellNames: ReadonlySet<string>): boolean {
-  return shellNames.has(name) || SHELL_NAMES.has(name)
-}
-
-/**
- * The program a launcher script runs while its shell leads the terminal's
- * foreground process group (macOS and Linux; #530 N2, SEC-4), or null when
- * the snapshot shows none.
- *
- * Null – the plain read stands – when the terminal's shell is not in the
- * snapshot, has no foreground group, or is itself the foreground group (the
- * bare prompt, or an rc helper); when the group's walk from its leader is
- * ambiguous (a shell with several children); when it ends at a shell (a
- * bare nested shell the user typed); and when it ends at the leader itself
- * (no child). The last one fails closed (#530 QG-7 S2): node-pty already
- * named the leader a shell, and `ps args` on Linux cuts an argv[0] path at
- * its first space (`/opt/my shells/bash` reads `/opt/my`), so the snapshot's
- * name for a childless leader must not override that read. Otherwise the
- * first program below the leader's chain of shells: the agent, never a tool
- * shell the agent runs.
- */
-export function launchedProgram(rows: readonly WinProcRow[], terminal: Pick<ForegroundTerminal, 'pid' | 'shellNames'>): string | null {
-  const shellPid = terminal.pid
-  if (shellPid === undefined) return null
-  const group = rows.find((row) => row.pid === shellPid)?.tpgid
-  if (group === undefined || group <= 0 || group === shellPid) return null
-  const members = rows.filter((row) => row.pgid === group)
-  const isShell = (name: string): boolean => isShellName(name, terminal.shellNames) || NESTED_SHELLS.has(name)
-  const found = walkToProgram(members, group, isShell)
-  if (found === null || found.pid === group || isShell(normaliseProcessName(found.name))) return null
-  return found.name
-}
-
-/**
- * From `rootPid`, follow the one child (console hosts ignored) while it is a
- * shell; the first child that is not a shell is the program, and a shell with
- * no child is itself in front. Returns that process's row; null when the
- * root is not in `rows`, a shell has several children, or the chain is
- * deeper than the cycle guard.
- */
-function walkToProgram(rows: readonly WinProcRow[], rootPid: number, isShellNamed: (normalised: string) => boolean): WinProcRow | null {
-  const children = new Map<number, WinProcRow[]>()
-  let root: WinProcRow | undefined
-  for (const row of rows) {
-    if (row.pid === rootPid) root = row
-    if (row.pid === row.ppid || CONSOLE_HOSTS.has(normaliseProcessName(row.name))) continue
-    const siblings = children.get(row.ppid)
-    if (siblings) siblings.push(row)
-    else children.set(row.ppid, [row])
-  }
-  if (root === undefined) return null
-  const visited = new Set<number>([rootPid])
-  let current: WinProcRow = root
-  for (let depth = 0; depth < MAX_WALK_DEPTH; depth++) {
-    const kids = (children.get(current.pid) ?? []).filter((row) => !visited.has(row.pid))
-    if (kids.length === 0) return current
-    if (kids.length > 1) return null
-    const kid = kids[0]
-    if (!isShellNamed(normaliseProcessName(kid.name))) return kid
-    visited.add(kid.pid)
-    current = kid
-  }
-  return null
+/** Whether the tree shows no program but a shell of {@link ORPHANING_SHELLS}, whose programs it may miss. */
+function needsConsole(terminal: ForegroundTerminal, rows: readonly WinProcRow[]): terminal is ForegroundTerminal & { readonly pid: number } {
+  if (!usablePid(terminal)) return false
+  const tree = shellTree(rows, terminal.pid, windowsShells(terminal.shellNames))
+  return tree !== null && tree.programs.length === 0 && tree.shells.some((row) => ORPHANING_SHELLS.has(normaliseProcessName(row.name)))
 }

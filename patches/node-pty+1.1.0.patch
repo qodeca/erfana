@@ -81,19 +81,20 @@ index 17f1d98..16d1ec6 100644
  console.log('\x1b[32m> Checking prebuilds...\x1b[0m');
  if (!fs.existsSync(PREBUILD_DIR)) {
 diff --git a/node_modules/node-pty/src/win/conpty.cc b/node_modules/node-pty/src/win/conpty.cc
-index 7b286d3..031b038 100644
+index 7b286d3..dd3415e 100644
 --- a/node_modules/node-pty/src/win/conpty.cc
 +++ b/node_modules/node-pty/src/win/conpty.cc
-@@ -14,6 +14,8 @@
+@@ -14,6 +14,9 @@
  #include <node_api.h>
  #include <assert.h>
  #include <Shlwapi.h> // PathCombine, PathIsRelative
++#include <TlHelp32.h>
 +#include <atomic>
 +#include <mutex>
  #include <sstream>
  #include <iostream>
  #include <string>
-@@ -44,15 +46,18 @@ struct pty_baton {
+@@ -44,15 +47,18 @@ struct pty_baton {
    HANDLE hOut;
    HPCON hpc;
  
@@ -115,7 +116,7 @@ index 7b286d3..031b038 100644
    auto it = std::find_if(ptyHandles.begin(), ptyHandles.end(), [id](const auto& ptyHandle) {
      return ptyHandle->id == id;
    });
-@@ -62,22 +67,11 @@ static pty_baton* get_pty_baton(int id) {
+@@ -62,22 +68,11 @@ static pty_baton* get_pty_baton(int id) {
    return nullptr;
  }
  
@@ -139,7 +140,7 @@ index 7b286d3..031b038 100644
    std::thread *th = new std::thread;
    // Don't use Napi::AsyncWorker which is limited by UV_THREADPOOL_SIZE.
    auto tsfn = Napi::ThreadSafeFunction::New(
-@@ -90,7 +84,7 @@ void SetupExitCallback(Napi::Env env, Napi::Function cb, pty_baton* baton) {
+@@ -90,7 +85,7 @@ void SetupExitCallback(Napi::Env env, Napi::Function cb, pty_baton* baton) {
          th->join();
          delete th;
        });
@@ -148,7 +149,7 @@ index 7b286d3..031b038 100644
      auto callback = [](Napi::Env env, Napi::Function cb, ExitEvent *exit_event) {
        cb.Call({Napi::Number::New(env, exit_event->exit_code)});
        delete exit_event;
-@@ -99,13 +93,35 @@ void SetupExitCallback(Napi::Env env, Napi::Function cb, pty_baton* baton) {
+@@ -99,13 +94,35 @@ void SetupExitCallback(Napi::Env env, Napi::Function cb, pty_baton* baton) {
      ExitEvent *exit_event = new ExitEvent;
      // Wait for process to complete.
      WaitForSingleObject(baton->hShell, INFINITE);
@@ -189,7 +190,7 @@ index 7b286d3..031b038 100644
      switch (status) {
        case napi_closing:
          break;
-@@ -299,10 +315,13 @@ static Napi::Value PtyStartProcess(const Napi::CallbackInfo& info) {
+@@ -299,10 +316,13 @@ static Napi::Value PtyStartProcess(const Napi::CallbackInfo& info) {
  
    if (SUCCEEDED(hr)) {
      // We were able to instantiate a conpty
@@ -206,7 +207,7 @@ index 7b286d3..031b038 100644
    } else {
      throw Napi::Error::New(env, "Cannot launch conpty");
    }
-@@ -350,10 +369,13 @@ static Napi::Value PtyConnect(const Napi::CallbackInfo& info) {
+@@ -350,10 +370,13 @@ static Napi::Value PtyConnect(const Napi::CallbackInfo& info) {
    const bool useConptyDll = info[4].As<Napi::Boolean>().Value();
    Napi::Function exitCallback = info[5].As<Napi::Function>();
  
@@ -224,7 +225,7 @@ index 7b286d3..031b038 100644
    }
  
    // Prepare command line
-@@ -438,6 +460,15 @@ static Napi::Value PtyConnect(const Napi::CallbackInfo& info) {
+@@ -438,6 +461,15 @@ static Napi::Value PtyConnect(const Napi::CallbackInfo& info) {
      }
    }
  
@@ -240,7 +241,7 @@ index 7b286d3..031b038 100644
    // Update handle
    handle->hShell = piClient.hProcess;
  
-@@ -447,7 +478,7 @@ static Napi::Value PtyConnect(const Napi::CallbackInfo& info) {
+@@ -447,7 +479,7 @@ static Napi::Value PtyConnect(const Napi::CallbackInfo& info) {
    CloseHandle(handle->hIn);
    CloseHandle(handle->hOut);
  
@@ -249,7 +250,7 @@ index 7b286d3..031b038 100644
  
    // Return
    auto marshal = Napi::Object::New(env);
-@@ -472,7 +503,8 @@ static Napi::Value PtyResize(const Napi::CallbackInfo& info) {
+@@ -472,7 +504,8 @@ static Napi::Value PtyResize(const Napi::CallbackInfo& info) {
    SHORT rows = static_cast<SHORT>(info[2].As<Napi::Number>().Uint32Value());
    const bool useConptyDll = info[3].As<Napi::Boolean>().Value();
  
@@ -259,7 +260,7 @@ index 7b286d3..031b038 100644
  
    if (handle != nullptr) {
      HANDLE hLibrary = LoadConptyDll(info, useConptyDll);
-@@ -482,7 +514,7 @@ static Napi::Value PtyResize(const Napi::CallbackInfo& info) {
+@@ -482,7 +515,7 @@ static Napi::Value PtyResize(const Napi::CallbackInfo& info) {
        PFNRESIZEPSEUDOCONSOLE const pfnResizePseudoConsole = (PFNRESIZEPSEUDOCONSOLE)GetProcAddress(
          (HMODULE)hLibrary,
          useConptyDll ? "ConptyResizePseudoConsole" : "ResizePseudoConsole");
@@ -268,7 +269,7 @@ index 7b286d3..031b038 100644
        {
          COORD size = {cols, rows};
          pfnResizePseudoConsole(handle->hpc, size);
-@@ -513,7 +545,8 @@ static Napi::Value PtyClear(const Napi::CallbackInfo& info) {
+@@ -513,7 +546,8 @@ static Napi::Value PtyClear(const Napi::CallbackInfo& info) {
      return env.Undefined();
    }
  
@@ -278,7 +279,7 @@ index 7b286d3..031b038 100644
  
    if (handle != nullptr) {
      HANDLE hLibrary = LoadConptyDll(info, useConptyDll);
-@@ -521,7 +554,7 @@ static Napi::Value PtyClear(const Napi::CallbackInfo& info) {
+@@ -521,7 +555,7 @@ static Napi::Value PtyClear(const Napi::CallbackInfo& info) {
      if (fLoadedDll)
      {
        PFNCLEARPSEUDOCONSOLE const pfnClearPseudoConsole = (PFNCLEARPSEUDOCONSOLE)GetProcAddress((HMODULE)hLibrary, "ConptyClearPseudoConsole");
@@ -287,7 +288,7 @@ index 7b286d3..031b038 100644
        {
          pfnClearPseudoConsole(handle->hpc);
        }
-@@ -544,7 +577,8 @@ static Napi::Value PtyKill(const Napi::CallbackInfo& info) {
+@@ -544,7 +578,8 @@ static Napi::Value PtyKill(const Napi::CallbackInfo& info) {
    int id = info[0].As<Napi::Number>().Int32Value();
    const bool useConptyDll = info[1].As<Napi::Boolean>().Value();
  
@@ -297,7 +298,7 @@ index 7b286d3..031b038 100644
  
    if (handle != nullptr) {
      HANDLE hLibrary = LoadConptyDll(info, useConptyDll);
-@@ -554,12 +588,15 @@ static Napi::Value PtyKill(const Napi::CallbackInfo& info) {
+@@ -554,12 +589,15 @@ static Napi::Value PtyKill(const Napi::CallbackInfo& info) {
        PFNCLOSEPSEUDOCONSOLE const pfnClosePseudoConsole = (PFNCLOSEPSEUDOCONSOLE)GetProcAddress(
          (HMODULE)hLibrary,
          useConptyDll ? "ConptyClosePseudoConsole" : "ClosePseudoConsole");
@@ -315,3 +316,54 @@ index 7b286d3..031b038 100644
        TerminateProcess(handle->hShell, 1);
      }
    }
+@@ -567,6 +605,42 @@ static Napi::Value PtyKill(const Napi::CallbackInfo& info) {
+   return env.Undefined();
+ }
+ 
++// Erfana (#698): every process as { pid, ppid, name }, read in this process, so a
++// terminal can be checked for a running program without starting PowerShell.
++static Napi::Value ListProcesses(const Napi::CallbackInfo& info) {
++  Napi::Env env(info.Env());
++  Napi::HandleScope scope(env);
++
++  // Read everything before touching N-API, which can throw: the handle must be closed.
++  std::vector<PROCESSENTRY32W> entries;
++  HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
++  if (snapshot == INVALID_HANDLE_VALUE) {
++    throw errorWithCode(info, "Cannot list processes");
++  }
++  PROCESSENTRY32W entry = {};
++  entry.dwSize = sizeof(entry);
++  for (BOOL more = Process32FirstW(snapshot, &entry); more; more = Process32NextW(snapshot, &entry)) {
++    entries.push_back(entry);
++  }
++  const DWORD lastError = GetLastError();
++  CloseHandle(snapshot);
++  // A list that ended early would read as "no program runs".
++  if (lastError != ERROR_NO_MORE_FILES) {
++    SetLastError(lastError);
++    throw errorWithCode(info, "Cannot list processes");
++  }
++
++  Napi::Array result = Napi::Array::New(env, entries.size());
++  for (uint32_t i = 0; i < entries.size(); i++) {
++    Napi::Object row = Napi::Object::New(env);
++    row.Set("pid", Napi::Number::New(env, entries[i].th32ProcessID));
++    row.Set("ppid", Napi::Number::New(env, entries[i].th32ParentProcessID));
++    row.Set("name", Napi::String::New(env, reinterpret_cast<const char16_t*>(entries[i].szExeFile)));
++    result.Set(i, row);
++  }
++  return result;
++}
++
+ /**
+ * Init
+ */
+@@ -577,6 +651,7 @@ Napi::Object init(Napi::Env env, Napi::Object exports) {
+   exports.Set("resize", Napi::Function::New(env, PtyResize));
+   exports.Set("clear", Napi::Function::New(env, PtyClear));
+   exports.Set("kill", Napi::Function::New(env, PtyKill));
++  exports.Set("listProcesses", Napi::Function::New(env, ListProcesses));
+   return exports;
+ };
+ 

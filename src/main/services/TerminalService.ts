@@ -1037,21 +1037,10 @@ export class TerminalService extends EventEmitter {
     }
   }
 
-  /**
-   * Get terminal info
-   */
+  /** Terminal info, or `null` for an unknown id. */
   getTerminalInfo(terminalId: string): { id: string; cwd: string; title: string } | null {
     const terminal = this.terminals.get(terminalId)
-
-    if (!terminal) {
-      return null
-    }
-
-    return {
-      id: terminal.id,
-      cwd: terminal.cwd,
-      title: terminal.title
-    }
+    return terminal ? { id: terminal.id, cwd: terminal.cwd, title: terminal.title } : null
   }
 
   /**
@@ -1065,6 +1054,11 @@ export class TerminalService extends EventEmitter {
   /** Whether a program other than the shell is in front; `known: false` on Windows. `null` for an unknown id. */
   getActivity(terminalId: string): { busy: boolean; known: boolean } | null {
     return this.foreground.activity(terminalId)
+  }
+
+  /** {@link getActivity} for the restart prompt: on Windows it looks at the process list, waiting at most 3 s (#382). Never rejects. */
+  getActivityNow(terminalId: string): Promise<{ busy: boolean; known: boolean } | null> {
+    return this.foreground.activityNow(terminalId)
   }
 
   /** The terminal's foreground for display (025-FR-061); never waits. `null` for an unknown id. */

@@ -10,7 +10,6 @@ import {
   Maximize,
   RotateCcw,
   ArrowDownToLine,
-  RotateCw,
   LockKeyhole,
   LockKeyholeOpen
 } from 'lucide-react'
@@ -18,6 +17,7 @@ import { executePromptTemplate } from '../../../utils/panelUtils'
 import { useTerminalPortalOptional } from '../../../context/TerminalPortalContext'
 import { useDiagramViewerStore } from '../../../stores/useDiagramViewerStore'
 import { useTerminalStore } from '../../../stores/useTerminalStore'
+import { ChatRestartButton } from './ChatRestartButton'
 import { formatLineRange } from '../../../prompts/helpers'
 import {
   detectChartType,
@@ -537,16 +537,7 @@ export function ChatBubble({
               >
                 <ArrowDownToLine size={14} />
               </button>
-              <button
-                className="chat-header-btn"
-                onClick={handleRestartTerminal}
-                disabled={!portalContext?.isTerminalReady}
-                title="Restart Terminal"
-                aria-label="Restart terminal"
-                data-testid={TEST_IDS.CHAT_BTN_RESTART}
-              >
-                <RotateCw size={14} />
-              </button>
+              <ChatRestartButton disabled={!portalContext?.isTerminalReady} onRestart={handleRestartTerminal} />
               <button
                 className={`chat-header-btn${scrollLocked ? ' chat-header-btn--active' : ''}`}
                 onClick={handleToggleScrollLock}

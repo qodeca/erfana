@@ -7,7 +7,8 @@ import path from 'node:path';
 // Guards patches/node-pty+1.1.0.patch (#305): the microsoft/node-pty#922 lock
 // around the process-wide ptyHandles vector, and the Windows source-build
 // switch that makes sure the patched conpty.cc is what gets compiled.
-// Drop this file together with the patch once a stable node-pty >= 1.2 ships #922.
+// `listProcesses` (#698) is Erfana's own and stays: once a stable node-pty >= 1.2
+// ships #922, drop the parts for that lock only, here and in the patch.
 const root = path.resolve(import.meta.dirname, '..');
 const ptyDir = path.join(root, 'node_modules', 'node-pty');
 const conpty = path.join(ptyDir, 'src', 'win', 'conpty.cc');
@@ -82,6 +83,15 @@ describe('node-pty patch (#305)', () => {
     expect(src).not.toContain('remove_pty_baton');
     expect(src).not.toContain('InterlockedIncrement(&ptyCounter)');
     expect(src).toContain('std::erase_if(ptyHandles');
+  });
+
+  // #698: the terminal's send and restart checks list processes through the addon, not PowerShell.
+  it('the committed patch file adds listProcesses', () => {
+    expect(fs.readFileSync(patchFile, 'utf8')).toContain('+  exports.Set("listProcesses", Napi::Function::New(env, ListProcesses));');
+  });
+
+  it.skipIf(!fs.existsSync(conpty))('installed conpty.cc exports listProcesses', () => {
+    expect(fs.readFileSync(conpty, 'utf8')).toContain('exports.Set("listProcesses"');
   });
 
   it.skipIf(!fs.existsSync(prebuild))('installed prebuild.js never accepts the prebuild on win32', () => {
