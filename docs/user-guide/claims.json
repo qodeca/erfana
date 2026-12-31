@@ -11289,7 +11289,7 @@
       "id": "docs-ci/01",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "weekly npm, GitHub Actions and Docker (the `e2e/docker` base images) updates",
+      "quote": "daily npm updates, and weekly GitHub Actions and Docker (the `e2e/docker` base images) updates",
       "status": "fixed",
       "evidence": "source",
       "source": ".github/dependabot.yml:104",

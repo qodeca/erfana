@@ -13,11 +13,10 @@ const agent = (number, day, extra = {}) => ({
   number,
   createdAt: `2026-12-${String(day).padStart(2, '0')}T10:00:00Z`,
   body: `text\n\nhttps://claude.ai/code/session_abc${number}`,
-  labels: [],
   isDraft: false,
   ...extra,
 })
-const human = (number, day) => ({ number, createdAt: `2026-12-${day}T10:00:00Z`, body: 'by hand', labels: [] })
+const human = (number, day) => ({ number, createdAt: `2026-12-${day}T10:00:00Z`, body: 'by hand' })
 
 describe('WIP cap', () => {
   it('is 8 open agent PRs (decision 74, raising decisions 9 and 48 from 3)', () => {

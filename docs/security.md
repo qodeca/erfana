@@ -693,7 +693,7 @@ Run `npm audit` to check. **Policy**: zero high/critical production advisories a
 | `probe-image-size` | high | GHSA-gvwc-5hr5-44p8 | 7.5.0 | Through `@turbodocx/html-to-docx` |
 | `semver` | moderate | GHSA-rfgr-cjwv-66j6 | 7.8.6 | Through `electron-store` and `electron` |
 | `terser` | moderate | GHSA-6jpm-p5cq-9q44 | 5.51.3 | Through `@turbodocx/html-to-docx` |
-| `tar` | low | GHSA-q375-c72j-q2hj | 8.2.3 | Direct |
+| `tar` | low | GHSA-q375-c72j-q2hj | 8.2.1 | Direct |
 
 Whether an attacker can reach any of these flaws through Erfana has not been analysed.
 
