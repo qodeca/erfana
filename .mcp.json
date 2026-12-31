@@ -8,13 +8,22 @@
         "@snowfort/circuit-electron@0.0.18"
       ]
     },
-    "chrome-devtools": {
-      "command": "npx",
+    "chrome-erfana": {
+      "command": "node",
       "args": [
+        "scripts/run-mcp.js",
         "-y",
         "chrome-devtools-mcp@1.10.1",
         "--isolated",
         "--headless"
+      ]
+    },
+    "ui-driver": {
+      "command": "node",
+      "args": [
+        "scripts/run-ui-driver.mjs",
+        "mcp",
+        "--legacy-mcp"
       ]
     }
   }

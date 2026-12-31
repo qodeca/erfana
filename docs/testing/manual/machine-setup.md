@@ -96,7 +96,7 @@ Never give a password or a key to the agent.
 
 ### A5 Permissions and a quiet screen
 
-**For the agent.** The program that runs the computer-use tool must see and control the screen. macOS: **System Settings > Privacy & Security**, turn it on under **Accessibility** and **Screen & System Audio Recording**, then start that program again. Allow the agent to use Erfana and the file manager.
+**For the agent.** The computer-use tool is `ui-driver` from `.mcp.json` (Cua Driver), on every system; use no other one. The program that runs the computer-use tool must see and control the screen. macOS: **System Settings > Privacy & Security**, turn it on under **Accessibility** and **Screen & System Audio Recording**, then start that program again. Allow the agent to use Erfana and the file manager.
 
 **For Erfana.** A development build has the name **Electron** in these lists.
 

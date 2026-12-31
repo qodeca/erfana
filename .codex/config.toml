@@ -4,7 +4,7 @@
 # MCP servers for Codex in this project (Codex reads the file only in a trusted project).
 # The version matches .mcp.json: change both together.
 
-[mcp_servers.chrome-devtools]
+[mcp_servers.chrome-erfana]
 command = "npx"
 args = ["-y", "chrome-devtools-mcp@1.10.1", "--isolated", "--headless"]
 startup_timeout_sec = 30
