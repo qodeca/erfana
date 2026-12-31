@@ -128,6 +128,12 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 | `priority-high` | #D93F0B | Do next |
 | `priority-medium` | #FBCA04 | Do after the high-priority work |
 | `priority-low` | #C2E0C6 | Do when there is time |
+| `size-2xlarge` | #3F1D78 | Task size: 2XL, the largest |
+| `size-xlarge` | #5B2FA0 | Task size: XL |
+| `size-large` | #7E57C2 | Task size: L |
+| `size-medium` | #9F84D6 | Task size: M |
+| `size-small` | #C3B1E8 | Task size: S |
+| `size-xsmall` | #E4DBF6 | Task size: XS, the smallest |
 
 `gh label list` is the authority — this table is a snapshot and can go stale.
 
