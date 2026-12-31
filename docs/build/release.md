@@ -83,7 +83,7 @@ Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft rele
 
 ## Release scope
 
-What goes into a release is tracked by a `release-<version>` issue label (for example `release-0.24.1`), not by a GitHub milestone – the repo has none. List the scope with `gh issue list --repo qodeca/erfana --label 'release-<version>' --state all`. Label conventions: [GitHub issues protocol § Release scope](../claude-code/github-issues-protocol.md#release-scope-no-milestones).
+What goes into a release is tracked by a `release-<version>` issue label (for example `release-0.30.0`), not by a GitHub milestone – the repo has none. List the scope with `gh issue list --repo qodeca/erfana --label 'release-<version>' --state all`. Label conventions: [GitHub issues protocol § Release scope](../claude-code/github-issues-protocol.md#release-scope-no-milestones).
 
 ## Beta releases
 

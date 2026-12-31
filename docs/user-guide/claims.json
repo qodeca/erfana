@@ -20839,7 +20839,7 @@
       "id": "docs-known-issues/02",
       "audience": "developer",
       "doc": "docs/known-issues.md",
-      "quote": "its `.panel-content` area sets `outline: none` (`AppDockLayout.css`",
+      "quote": "the welcome panel (`AppDockLayout.css`)",
       "status": "verified",
       "evidence": "source",
       "source": "src/renderer/src/components/DockLayout/AppDockLayout.css:138",
@@ -21409,6 +21409,16 @@
       "evidence": "source",
       "source": "src/renderer/src/prompts/schema.ts:39",
       "match": "id: z.string().min(1).optional(),"
+    },
+    {
+      "id": "docs-known-issues/59",
+      "audience": "developer",
+      "doc": "docs/known-issues.md",
+      "quote": "source panels (`fileTabPanel.css`)",
+      "status": "verified",
+      "evidence": "source",
+      "source": "src/renderer/src/components/Panels/fileTabPanel.css:8",
+      "match": "outline: none; /* Remove focus outline */"
     },
     {
       "id": "docs-technical-debt/01",

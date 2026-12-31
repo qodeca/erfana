@@ -26,11 +26,11 @@ focus ring (part of [#93](https://github.com/qodeca/erfana/issues/93));
 [changelog](./CHANGELOG.md#0220). Some of these issues may still be open on the tracker
 until they are closed after the release.
 
-Still shipping in v0.22.0:
+Still shipping:
 
 | Issue | What is broken | Workaround |
 |---|---|---|
-| [#93](https://github.com/qodeca/erfana/issues/93) | Tab close buttons now show focus, but the welcome panel is still a Tab stop with no visible focus: its `.panel-content` area sets `outline: none` (`AppDockLayout.css`, checked 2026-10-25). The issue was folded into [#230](https://github.com/qodeca/erfana/issues/230) and closed. The editor panel was not re-checked. | None. |
+| [#87](https://github.com/qodeca/erfana/issues/87) | Three panels take Tab focus but show no focus ring: the welcome panel (`AppDockLayout.css`) and the Markdown preview and source panels (`fileTabPanel.css`). Their CSS sets `outline: none` (checked 2026-12-31). #87 began as the wider keyboard review; this is its last open part. It was also in [#93](https://github.com/qodeca/erfana/issues/93), now closed. | None. |
 | [#94](https://github.com/qodeca/erfana/issues/94) | The rename field and the prompt textarea have no accessible label, and no validation error is linked to its field. | None. |
 | [#95](https://github.com/qodeca/erfana/issues/95) | Folder git state is shown by colour alone. | The per-file badges carry a letter; read those instead of the folder dot. |
 

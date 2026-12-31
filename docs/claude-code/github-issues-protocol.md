@@ -70,7 +70,7 @@ Claude: I found a potential bug: the file watcher doesn't handle symlinks
 
         Suggested:
         - Title: "File watcher fails to detect changes in symlinked directories"
-        - Labels: bug
+        - Labels: bug, priority-medium, size-small
 
 User:   Yes, create it.
 
@@ -106,7 +106,7 @@ When user asks for help organizing issues:
 
 ## Available labels
 
-The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-12-31, after the owner removed the Dependabot, `agent`, newcomer and old release labels). Do not create new ones without user approval — and check this list before assuming a label is missing.
+The labels below exist on `qodeca/erfana` (read live with `gh label list --repo qodeca/erfana` on 2026-12-31, after the owner removed the Dependabot, `agent`, newcomer and old release labels). Do not create or delete one without user approval — and check this list before assuming a label is missing.
 
 | Label | Color | Purpose |
 |-------|-------|---------|
@@ -114,7 +114,7 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 | `enhancement` | #a2eeef | New feature or request |
 | `duplicate` | #cfd3d7 | Already exists |
 | `invalid` | #e4e669 | Doesn't seem right |
-| `question` | #d876e3 | Further information requested |
+| `question` | #d876e3 | Needs an answer or a choice, mostly from the owner |
 | `wontfix` | #ffffff | Will not be worked on |
 | `graph-engine` | #5319e7 | Graph engine (spec 004 / R1) work |
 | `canary` | #fbca04 | Scheduled canary-run failures; applied by `whisper-binaries-canary.yml` notify-on-failure |
@@ -140,6 +140,11 @@ The labels below exist on `qodeca/erfana` (read live with `gh label list --repo 
 `gh label list` is the authority — this table is a snapshot and can go stale.
 
 Each open issue has one priority and one size. A tracker, which only collects other issues, has no size.
+
+Before you delete a label:
+
+- Save which issues and pull requests have it, closed ones too, in a file under `.local/`. GitHub removes it from all of them, and there is no undo: `gh issue list --repo qodeca/erfana --label "<name>" --state all --limit 1000 --json number`, then the same with `gh pr list`.
+- Search `.github/`, `scripts/`, `docs/` and `.claude/` for its name, and change what uses it first. Dependabot creates its default labels again unless its config says `labels: []`. A workflow that passes a missing label to `gh issue create` fails: without `canary`, `whisper-binaries-canary.yml` cannot report a failed credential check.
 
 ### Release scope (no milestones)
 
@@ -185,12 +190,13 @@ explains how reports are handled; and questions and open-ended ideas go to
 
 `gh issue create` does **not** apply issue forms, so the title prefix and label the form
 would have added must be supplied by hand, and every required field must be present as a
-heading in the body:
+heading in the body. The forms set no priority and no size, so add both. A fault only in a test, a check or a
+developer script gets `tests` instead of `bug`:
 
 ```bash
 gh issue create \
   --title "[Bug]: file watcher misses changes in symlinked directories" \
-  --label bug \
+  --label bug --label priority-medium --label size-small \
   --body "## What happened?
 …
 

@@ -17,9 +17,11 @@ read each section here. A rule lives in one of the two files, never in both.
   decide if the work is done go in the issue, each with an ID; copy them there from the spec. A spec can hold the business rules, the happy and main
   unhappy paths, the impact on data and permissions, the dependencies and, for a user-facing change, a link
   to the design.
-- Labels describe the work; no process or check reads them. Issues and pull requests carry GitHub's triage
+- Labels describe the work; no CI check reads them. The release scope (`release-<version>`) and the Windows work
+  list (`windows`) are read from them. Issues and pull requests carry GitHub's triage
   labels (`enhancement`, `duplicate`, `wontfix`, …) and the project's area labels (`windows`, `graph-engine`, …). A bug carries
-  the `[Bug]: ` title prefix and the `bug` label, both applied by the bug form.
+  the `[Bug]: ` title prefix and the `bug` label, both applied by the bug form. Which labels an issue needs, and what each means:
+  [GitHub issues protocol § Available labels](github-issues-protocol.md#available-labels).
 
 ## Design system in this project
 
