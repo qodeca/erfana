@@ -90,7 +90,8 @@ describe('node-pty patch (#305)', () => {
     expect(fs.readFileSync(patchFile, 'utf8')).toContain('+  exports.Set("listProcesses", Napi::Function::New(env, ListProcesses));');
   });
 
-  it.skipIf(!fs.existsSync(conpty))('installed conpty.cc exports listProcesses', () => {
+  // No gate: the package ships its source on every platform, so a missing file is a broken install.
+  it('installed conpty.cc exports listProcesses', () => {
     expect(fs.readFileSync(conpty, 'utf8')).toContain('exports.Set("listProcesses"');
   });
 

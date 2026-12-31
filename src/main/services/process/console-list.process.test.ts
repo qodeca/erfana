@@ -18,7 +18,9 @@ describe('console-list.process', () => {
     expect(answer(7, load)).toEqual({ error: reason })
   })
 
-  it.runIf(process.platform === 'win32')('loads the installed addon, which answers for a process that does not exist with a reason', () => {
-    expect(answer(0x7ffffff0)).toEqual({ error: expect.stringContaining('AttachConsole') })
+  it('with the installed addon, answers for a process that does not exist with the reason', () => {
+    // Windows loads the addon and has no such console; elsewhere node-pty ships no such addon.
+    const reason = process.platform === 'win32' ? 'AttachConsole failed' : 'Failed to load native module: conpty_console_list'
+    expect(answer(0x7ffffff0)).toEqual({ error: expect.stringContaining(reason) })
   })
 })
