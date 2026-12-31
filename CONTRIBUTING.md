@@ -94,7 +94,7 @@ The one exception is the **graph engine** (spec 004 and the [#21](https://github
 
 ## Quality gates
 
-Run the same checks CI runs before opening a PR:
+Run the same checks CI runs before opening a PR. `npm run check` runs all of them in one command, except `npm audit signatures` and `reuse lint`:
 
 ```bash
 npm run lint:check      # eslint without edits, then the shebang, tracked-folder and max-lines checks (`npm run lint` also fixes)
@@ -108,6 +108,7 @@ npm run check:headers   # every source file must carry the SPDX header
 npm run check:links     # relative links, anchors and user-guide wording (run it locally, not yet a CI step)
 npm audit signatures    # advisory in CI, but it catches a lockfile written by the wrong npm
 pipx run --spec "reuse[charset-normalizer]" reuse lint   # REUSE compliance
+# without pipx: uvx --with charset-normalizer reuse lint
 ```
 
 `npm run lint` holds every non-test `src/**/*.{ts,tsx}` file to 500 lines, and

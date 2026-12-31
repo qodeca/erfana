@@ -41,7 +41,7 @@ Inferred, not verified (Electron's source was not read): Electron reports a wind
 | Forward `leave-html-full-screen` to the element (`FORWARDED_EVENT_ALLOW_LIST`) | Still stuck |
 | Grant the window `fullscreen` and `automatic-fullscreen` | Still stuck (both asked and granted) |
 | Exit the guest's document after `leave-full-screen` | Page leaves, the window's element stays |
-| **Exit the window's document after `leave-full-screen`** (shipped: `src/main/services/browser/webview/pageFullscreenExit.ts`) | Both documents leave (4/4 probe cases) |
+| **Exit the window's document after `leave-full-screen`** (shipped first as `pageFullscreenExit.ts`; removed when engine fix 7 made it unnecessary) | Both documents leave (4/4 probe cases) |
 | Option A – `disableHtmlFullscreenWindowResize` on the window and Erfana calling `setFullScreen` (waiting for the OS events) | Documents leave at the end of the enter animation in the probe; the spec still fails (below). Not shipped. |
 
 ### The three failure kinds in the spec
