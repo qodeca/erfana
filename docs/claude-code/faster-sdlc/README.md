@@ -26,7 +26,7 @@ Wave 1 continues on this branch. Only one computer works on it at a time.
 - `new-rules/MAPPING.md`: where each old rule went, and why. Section 12 wins over the sections above it. Section 10 lists the scripts and documents that must change in the same commit.
 - `tools/workflow-runs.sh`: counts the GitHub runs since a date.
 - `tools/short-check.mjs`: times the shorter full check.
-- `tools/guard-probe.mjs`: shows what the command guard refuses today. It gives 4 wrong answers of 6.
+- `tools/guard-probe.mjs`: shows what the command guard does with six commands. The old guard gave 4 wrong answers of 6, the new one gives none.
 
 The drafts were written against commit `8205ec5e`. Before wave 2, look for rules that changed later: `git diff 8205ec5e origin/develop -- SDLC.md CLAUDE.md AGENTS.md CODE_REVIEW.md .claude docs/claude-code`. The drafts already hold the Windows time limit that came with `4940211c`.
 
