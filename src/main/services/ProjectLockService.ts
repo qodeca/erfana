@@ -25,9 +25,8 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto'
-import { readFile, readdir, mkdir, lstat, open } from 'node:fs/promises'
+import { readFile, readdir, mkdir, lstat, open, realpath } from 'node:fs/promises'
 import { join, normalize, sep, isAbsolute } from 'node:path'
-import { realpath } from 'node:fs/promises'
 import { app, powerMonitor } from 'electron'
 import { hostname } from 'node:os'
 
@@ -72,6 +71,13 @@ interface ActiveLock {
   /** Handle returned by LockHeartbeat.start() — used to stop polling on release */
   heartbeatHandle: LockHeartbeatHandle
 }
+
+/** The answer when another running instance holds the lock */
+const alreadyLockedBy = (holder: LockInfo): LockResult => ({
+  status: 'already_locked',
+  holderPid: holder.pid,
+  holderHostname: holder.hostname
+})
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dependency injection
@@ -209,22 +215,7 @@ export class ProjectLockService implements IProjectLockService {
 
       try {
         // Attempt exclusive create (atomic, fails if exists)
-        const signedLock: LockInfo = { ...lockInfo, hmac: await signLock(lockInfo) }
-        const fileHandle = await open(lockPath, 'wx', 0o600)
-        try {
-          await fileHandle.writeFile(JSON.stringify(signedLock, null, 2))
-        } finally {
-          await fileHandle.close()
-        }
-
-        // Success - we created the lock
-        const heartbeatHandle = this.lockHeartbeat.start({
-          projectPath,
-          lockPath,
-          lockHash: hash,
-          instanceId: this.instanceId
-        })
-        this.activeLocks.set(projectPath, { hash, heartbeatHandle })
+        await this.createHeldLock(lockInfo, hash, lockPath)
 
         const result: LockResult = { status: 'acquired', lockPath }
         logger.info('ProjectLockService: Lock acquired', {
@@ -277,11 +268,7 @@ export class ProjectLockService implements IProjectLockService {
             holderPid: existingLock.pid,
             holderHostname: existingLock.hostname
           })
-          const result: LockResult = {
-            status: 'already_locked',
-            holderPid: existingLock.pid,
-            holderHostname: existingLock.hostname
-          }
+          const result = alreadyLockedBy(existingLock)
           logger.debug('Lock operation completed', {
             operation: 'acquire',
             projectPath: redactPath(projectPath),
@@ -307,6 +294,23 @@ export class ProjectLockService implements IProjectLockService {
       })
       return { status: 'error', message }
     }
+  }
+
+  /**
+   * Creates the lock file and starts its heartbeat. The exclusive create throws
+   * EEXIST when the file is already there; nothing is tracked then.
+   */
+  private async createHeldLock(lockInfo: LockInfo, hash: string, lockPath: string): Promise<void> {
+    const signedLock: LockInfo = { ...lockInfo, hmac: await signLock(lockInfo) }
+    const fileHandle = await open(lockPath, 'wx', 0o600)
+    try {
+      await fileHandle.writeFile(JSON.stringify(signedLock, null, 2))
+    } finally {
+      await fileHandle.close()
+    }
+    const projectPath = lockInfo.path
+    const heartbeatHandle = this.lockHeartbeat.start({ projectPath, lockPath, lockHash: hash, instanceId: this.instanceId })
+    this.activeLocks.set(projectPath, { hash, heartbeatHandle })
   }
 
   /**
@@ -344,21 +348,7 @@ export class ProjectLockService implements IProjectLockService {
 
       const now = this.clock.nowIso()
       const freshLockInfo: LockInfo = { ...lockInfo, timestamp: now, lastHeartbeat: now }
-      const signedFreshLock: LockInfo = { ...freshLockInfo, hmac: await signLock(freshLockInfo) }
-      const fileHandle = await open(lockPath, 'wx', 0o600)
-      try {
-        await fileHandle.writeFile(JSON.stringify(signedFreshLock, null, 2))
-      } finally {
-        await fileHandle.close()
-      }
-
-      const heartbeatHandle = this.lockHeartbeat.start({
-        projectPath,
-        lockPath,
-        lockHash: hash,
-        instanceId: this.instanceId
-      })
-      this.activeLocks.set(projectPath, { hash, heartbeatHandle })
+      await this.createHeldLock(freshLockInfo, hash, lockPath)
 
       const result: LockResult = { status: 'acquired', lockPath }
       logger.info('ProjectLockService: Lock acquired after retry', {
@@ -377,11 +367,7 @@ export class ProjectLockService implements IProjectLockService {
         // Another instance grabbed the lock - check who
         const existingLock = await this.readLockFile(lockPath)
         if (existingLock) {
-          const result: LockResult = {
-            status: 'already_locked',
-            holderPid: existingLock.pid,
-            holderHostname: existingLock.hostname
-          }
+          const result = alreadyLockedBy(existingLock)
           logger.debug('Lock operation completed', {
             operation: 'acquire',
             projectPath: redactPath(projectPath),
@@ -398,11 +384,7 @@ export class ProjectLockService implements IProjectLockService {
       if ((retryError as NodeJS.ErrnoException).code === 'EPERM') {
         const existingLock = await this.readLockFile(lockPath)
         if (existingLock) {
-          const result: LockResult = {
-            status: 'already_locked',
-            holderPid: existingLock.pid,
-            holderHostname: existingLock.hostname
-          }
+          const result = alreadyLockedBy(existingLock)
           logger.info('ProjectLockService: EPERM on retry — treating as already_locked', {
             projectPath: redactPath(projectPath),
             lockHash: hash,
