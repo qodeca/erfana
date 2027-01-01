@@ -17,7 +17,6 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import type { IDockviewPanelHeaderProps } from 'dockview'
 
-import { ImageViewerPanel } from './ImageViewerPanel'
 import { ImageTab } from '../../Tabs/ImageTab'
 import { TEST_IDS, getDynamicTestId } from '../../../constants/testids'
 import { installImageViewerHarness } from './__test__/testUtils'
@@ -96,8 +95,7 @@ describe('ImageViewerPanel – live refresh', () => {
 
     it('Close tab closes the panel', async () => {
       const props = h.makeProps('/proj/icon.png')
-      render(<ImageViewerPanel {...props} />)
-      await screen.findByTestId(TEST_IDS.IMAGE_VIEWER_IMAGE)
+      await h.renderAndSettle(props)
       h.getStats.mockRejectedValue(new Error('ENOENT'))
       h.emitDeleted('/proj/icon.png')
 
@@ -162,13 +160,8 @@ describe('ImageViewerPanel – live refresh', () => {
         params: { filePath: '/proj/icon.png' }
       } as unknown as IDockviewPanelHeaderProps<{ filePath?: string }>
 
-      render(
-        <>
-          <ImageViewerPanel {...props} />
-          <ImageTab {...tabProps} />
-        </>
-      )
-      await screen.findByTestId(TEST_IDS.IMAGE_VIEWER_IMAGE)
+      await h.renderAndSettle(props)
+      render(<ImageTab {...tabProps} />)
 
       const tabLabel = screen.getByTestId(
         getDynamicTestId(TEST_IDS.IMAGE_TAB_LABEL, '/proj/icon.png')

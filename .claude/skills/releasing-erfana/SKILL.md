@@ -8,29 +8,23 @@ capabilities:
   - artifact-verification
 model: opus
 user-invocable: true
+disable-model-invocation: true
 ---
 
 # Releasing Erfana
 
 Orchestrates the Erfana release flow that ends with **one GitHub release containing signed, notarized artifacts for Windows + macOS** (the Linux distribution target was dropped). The CI matrix (`.github/workflows/release.yml`) does all build, sign, notarize, verify, and draft-upload work. This skill handles pre-tag sanity, tag push, CI polling, local cryptographic verification, and the human approval checkpoint.
 
-Detailed ops reference: [docs/build/release.md](../../../docs/build/release.md). Design anchor: #174 (pre-migration issue; no longer resolves on the public repo).
+Detailed ops reference: [docs/build/release.md](../../../docs/build/release.md).
 
 > **Note**: This skill is project-scope-only. The relative path `../../../docs/build/release.md` is intentional — moving the skill to user-scope (`~/.claude/skills/`) would break the doc reference and orphan the project-local `release-failure-analyzer` agent. See "Architectural exception" below.
 
 ## When this skill applies
 
-Activate when the user says:
+The owner starts it by typing `/releasing-erfana`. An agent cannot start it: if the owner asks for a release in
+other words, tell them to type the command.
 
-- "release Erfana"
-- "prepare release"
-- "cut a release"
-- "ship v0.9.5" (or similar version)
-- "new release"
-
-Activate only when the working copy can reasonably be released.
-
-**Anti-triggers — do NOT activate for:**
+**Not for:**
 - Build/test troubleshooting (no signed tag involved)
 - Dev-only tagging (e.g., `v0.0.0-dev`, internal milestones)
 - Hotfix work to a version that hasn't been released
@@ -38,6 +32,24 @@ Activate only when the working copy can reasonably be released.
 - Tag deletion or rollback of a published release (separate ops, not in skill scope)
 
 > **Shell requirement**: Phase 4–5 bash uses array constructs and `<( ... )` process substitution. Run via `bash` (not `zsh`) — `#!/usr/bin/env bash` shebang. See `phases/phase-4-verify.md` §4.2 note.
+
+## Release rules
+
+- The owner gives the go. An agent prepares and checks; publishing waits for the owner's approval in Phase 4
+  and for the `production-signing` environment.
+- Release only a commit that is merged and on the base branch. Never tag unmerged work.
+- A pull request between `develop`, `graph` and `main` uses a merge commit, never a squash, so that the
+  histories stay comparable.
+- Before the tag: the last nightly run is green, the full end-to-end suite passed in the macOS and Windows
+  virtual machines, the speed budgets passed on a real Mac, the visual tests passed, and the manual cases ran.
+- The notes are for users and credit the real authors.
+- After the release: check what was published (version, checksums, signatures, a smoke test), close the issues
+  that the merged pull requests fixed through `fixes`, `closes` or `resolves` links, and merge the release branch
+  back into `develop` when the release added commits.
+- **A bad release:** never unpublish it and never move its tag. Ship a fixed patch, tell the owner, and write a
+  short note in `docs/release-incidents/`.
+- **A hotfix** goes through a pull request and every check: a failing test that shows the break, then the
+  smallest fix. Propose an issue for the root cause.
 
 ## Prerequisites
 
@@ -146,7 +158,7 @@ git status --porcelain
 
 ### 0.3 Version + CHANGELOG gate
 
-**Pre-skill checklist**, in the version-bump commit before the skill is invoked: write the `## {version}` section of `docs/CHANGELOG.md` directly below `## [Unreleased]` from the Git history (`git log --oneline <last-app-tag>..HEAD`), with every user-relevant change in it; open the pull request of each dependency commit, look for a GHSA or CVE id, put a security fix under `### Security`, and for a final release also merge the sections of its betas ([release.md § Beta releases](../../../docs/build/release.md#beta-releases)) ([release.md § Lessons from v0.24.1](../../../docs/build/release.md#lessons-from-v0241)), bump the CLAUDE.md banner, run `npm run check:version-drift`, run `npm run check:claims` (a claim that pins the old version fails – [release.md § Lessons from v0.24.0](../../../docs/build/release.md#lessons-from-v0240)).
+**Pre-skill checklist**, in the version-bump commit before the skill is invoked: write the `## {version}` section of `docs/CHANGELOG.md` directly below `## [Unreleased]` from the Git history (`git log --oneline <last-app-tag>..HEAD`), with every user-relevant change in it; open the pull request of each dependency commit, look for a GHSA or CVE id, put a security fix under `### Security`, and for a final release also merge the sections of its betas ([release.md § Beta releases](../../../docs/build/release.md#beta-releases)) ([release.md § Lessons from v0.24.1](../../../docs/build/release.md#lessons-from-v0241)), run `npm run check:version-drift`, run `npm run check:claims` (a claim that pins the old version fails – [release.md § Lessons from v0.24.0](../../../docs/build/release.md#lessons-from-v0240)).
 
 Then run two checks that no required status check covers. Stop and ask the owner if either fails – a pushed tag cannot be deleted:
 
@@ -279,7 +291,7 @@ fi
 
 ### 0.4.7 Documented versions match package.json
 
-The app version in the root `CLAUDE.md` and the Electron version that `docs/claude-code/sdlc-details.md`, `CONTRIBUTING.md` and the docs state as current must equal `package.json` — `npm run check:version-drift`; semantics and remediation in [`./guides/pre-flight-checks.md`](./guides/pre-flight-checks.md#047-documented-versions-match-packagejson); enforced as the agent's `version_drift` gate.
+The Electron version that `CONTRIBUTING.md` and the docs state as current must equal `package.json` — `npm run check:version-drift`; semantics and remediation in [`./guides/pre-flight-checks.md`](./guides/pre-flight-checks.md#047-documented-versions-match-packagejson); enforced as the agent's `version_drift` gate.
 
 ### 0.5 Delegate the rest of the checklist to `release-quality-runner`
 
@@ -382,13 +394,11 @@ Pre-flight check before §1.5 commit bundle: see [`./guides/git-signing.md`](./g
 npm install --package-lock-only --ignore-scripts
 
 # One commit bundles: package.json bump (already done pre-skill or done here),
-# the lockfile's copy of it, CHANGELOG append (pre-skill), release notes file,
-# and the root CLAUDE.md "Current version" banner, a third copy of the version.
-# The banner is already bumped by now: the pre-skill checklist (§0.3) bumps it
-# and §0.4.7 fails if it was not, so CLAUDE.md is normally unchanged here.
+# the lockfile's copy of it, CHANGELOG append (pre-skill), and the release notes
+# file.
 # `git add` tolerates an unchanged path, so listing it is safe.
 git add package.json package-lock.json docs/CHANGELOG.md \
-  "docs/release-notes/v${VERSION}.md" CLAUDE.md
+  "docs/release-notes/v${VERSION}.md"
 
 # Pick the commit message based on what is actually staged. If the bump
 # already shipped earlier (e.g., develop→main merge), this commit only
@@ -410,12 +420,13 @@ git commit -S -m "$COMMIT_MSG"
 git push origin main:develop
 TIP_SHA=$(git rev-parse HEAD)
 # Poll until BOTH runs for this SHA read completed/success (≈4 min; 20 s interval).
-# Wait on the runs, not on the seven check contexts: the advisory Windows job
-# keeps the run in_progress for ~3 min after the contexts go green, and `prepare`
-# asserts the *run*. If only an advisory job (`Windows checks`) failed on a flake
-# listed in docs/windows/known-flakes.md, run `gh run rerun <run-id> --failed` and
-# keep polling – same SHA, nothing to push again (release.md § Lessons from
-# v0.24.1). Any other failure: abort, fix, re-enter Phase 0.
+# Wait on the runs, not on the seven check contexts: `prepare` asserts the *run*.
+# Any failure: abort, fix, re-enter Phase 0.
+# `prepare` also needs a green `Windows checks` job for this SHA. It is not in
+# checks.yml: start it here and wait for it too. If it failed on a flake listed in
+# docs/windows/known-flakes.md, run `gh run rerun <run-id> --failed` and keep
+# polling (release.md § Lessons from v0.24.1).
+gh workflow run e2e-nightly.yml --ref develop -f part=windows
 gh run list --branch develop --limit 10 \
   --json name,status,conclusion,headSha \
   --jq "[.[] | select(.headSha==\"$TIP_SHA\")] | .[] | \"\(.name): \(.status) \(.conclusion)\""

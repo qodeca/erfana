@@ -1,6 +1,6 @@
 # Dialog framework
 
-All dialogs MUST compose on `BaseDialog`. Never build portals, overlays, or focus management from scratch.
+Every dialog composes on `BaseDialog`. Do not build portals, overlays, or focus management from scratch.
 
 Prompt and comment dialogs are two components that share parts (#530 slices 6 and 7), not one dialog:
 
@@ -35,9 +35,9 @@ Every open BaseDialog (trapping or not – a `trapFocus={false}` dialog on top m
 
 **Ordering contract: the frontmost dialog is the one with the highest `zIndex`, and registration order only breaks a tie.** Both halves are locked by tests in `BaseDialog.test.tsx` ("stacked dialogs"). The failure this prevents, and why registration order alone is not enough, is in the module comment of `BaseDialog.tsx`.
 
-## Dialog buttons (mandatory – never create custom button styles)
+## Dialog buttons
 
-Use the `.dialog-btn` classes from `Dialog.css` (`.dialog-btn` is always required, plus one of `-primary` / `-secondary` / `-danger`). Visual rules: the Dialog pattern card (`docs/design-system/system/patterns/dialog/`) and the Buttons card (`docs/design-system/system/components/button/`), both `proposed`.
+Do not create custom button styles. Use the `.dialog-btn` classes from `Dialog.css` (`.dialog-btn` is always required, plus one of `-primary` / `-secondary` / `-danger`). Visual rules: the Dialog pattern card (`docs/design-system/system/patterns/dialog/`) and the Buttons card (`docs/design-system/system/components/button/`), both `proposed`.
 
 `.dialog-btn` / `-primary` / `-secondary` have an out-of-directory consumer: `RootErrorFallback` (the crash-recovery screen) references them from markup while `RootErrorBoundary.css` deliberately never declares them, relying on `Dialog.css` already being in the entry bundle at crash time. A future "scope these to dialogs only" cleanup would leave the crash screen with unstyled buttons – caught by the "shared Dialog.css contract" block in `../RootErrorBoundary/RootErrorBoundary.css.test.ts`, which asserts both halves: that `Dialog.css` still declares `.dialog-btn` / `-primary` / `-secondary`, and that `RootErrorBoundary.css` never re-declares them.
 

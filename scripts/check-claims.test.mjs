@@ -198,6 +198,16 @@ describe('checkLedger', () => {
     expect(moves).toEqual([{ index: 0, source: 'src/main/menu.ts:3' }])
   })
 
+  it('accepts a moved line in package.json, but not a changed text – every library update moves the lines there', () => {
+    const entry = { ...OPEN_FOLDER, source: 'package.json:1', match: '"zod": "^4.6.7"' }
+    write({ 'package.json': '{\n  "zod": "^4.6.7"\n}\n' })
+    const ledger = ledgerWith([entry])
+    plant(ledger, MENU_SOURCE)
+    expect(checkLedger(ledger, { root }).findings).toEqual([])
+    write({ 'package.json': '{\n  "zod": "^5.0.0"\n}\n' })
+    expect(checkLedger(ledger, { root }).findings[0].message).toMatch(/anywhere in package\.json/)
+  })
+
   it('refuses to guess when the match is on several lines', () => {
     const ledger = ledgerWith([{ ...OPEN_FOLDER, match: 'label:' }])
     plant(ledger, '\n' + MENU_SOURCE)

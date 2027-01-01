@@ -93,10 +93,10 @@ describe('design system authority', () => {
   })
 
   describe('the mandate points at the design system', () => {
-    const CLAUDE_MD = readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8')
+    const AGENTS_MD = readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8')
 
-    it('CLAUDE.md sends UI work to docs/design-system/ first', () => {
-      expect(CLAUDE_MD).toMatch(/docs\/design-system\/index\.html/)
+    it('AGENTS.md sends UI work to docs/design-system/ first', () => {
+      expect(AGENTS_MD).toMatch(/docs\/design-system\/index\.html/)
     })
 
     it('CONTRIBUTING.md agrees with it', () => {

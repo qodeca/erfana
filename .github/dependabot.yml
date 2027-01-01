@@ -19,6 +19,11 @@
 # The owner decided on 2026-11-03 to keep that daily cadence for the whole
 # npm block rather than split Electron out by another route.
 # scripts/dependabot-electron.test.mjs guards this (025-AC-041).
+#
+# rebase-strategy: Dependabot does not rebuild an open pull request each time
+# develop moves. Those rebuilds took 22% of the CI time of the main checks in
+# the last week of 2026, and none was merged. To bring one up to date before
+# you merge it, comment `@dependabot rebase` on it.
 
 version: 2
 updates:
@@ -29,6 +34,7 @@ updates:
     labels: []
     schedule:
       interval: "daily"
+    rebase-strategy: "disabled"
     # Two group PRs plus one PR per major; the default of 5 would let a
     # handful of majors crowd out the grouped minor/patch PRs.
     open-pull-requests-limit: 10
@@ -90,6 +96,7 @@ updates:
     labels: []
     schedule:
       interval: "weekly"
+    rebase-strategy: "disabled"
     # One grouped PR plus one per major: the default limit of 5 is enough.
     groups:
       github-actions:
@@ -108,3 +115,4 @@ updates:
     labels: []
     schedule:
       interval: "weekly"
+    rebase-strategy: "disabled"

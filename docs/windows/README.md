@@ -55,8 +55,8 @@ The goal is **full Windows parity** — every feature that works on macOS must w
 
 ## Out of scope for the first pass
 
-- ~~GitHub Actions `windows-latest` CI matrix~~ — **now live.** `checks.yml` runs an advisory `windows-checks` job (typecheck + design-sync check + `test:main`) on `windows-latest`; it is not yet a required status check.
-- Native-module rebuild on Windows – a manual, advisory `windows-native-smoke.yml` workflow proves `scripts/install-app-deps.mjs` rebuilds node-pty and that it spawns a pty under Electron: [ci.md § Windows native smoke](../ci.md#windows-native-smoke-windows-native-smokeyml).
+- ~~GitHub Actions `windows-latest` CI matrix~~ — **now live.** `e2e-nightly.yml` runs a `windows-checks` job (typecheck + design-sync check + `test:main`) on `windows-latest`, each night and by hand; it does not block a merge, but a release needs it green.
+- Native-module rebuild on Windows – `scripts/install-app-deps.mjs` rebuilds node-pty; one part of the nightly `windows-checks` job compiles the patched node-pty and runs the terminal tests on it. The by-hand `windows-native-smoke.yml` workflow was removed on 31 December 2026 (Git history).
 - MSIX / AppX / Microsoft Store distribution.
 - Windows ARM64 native builds.
 - Linux parity gaps (tracked separately).

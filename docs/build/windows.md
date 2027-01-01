@@ -181,9 +181,9 @@ A fresh `git clone && npm ci` on a default-hardened Windows 11 box previously fa
 
 ## Contributor expectations
 
-Windows CI **exists**: `.github/workflows/checks.yml` runs the `windows-checks` job for every push: seven parts on `windows-latest` that together execute `npm run typecheck`, the tests of `npm run test:main` (four shards, and the timing-budget suites alone) and `npm run design -- --check` (the CRLF regression guard for the design-system sync, #104) under `shell: bash`.
+Windows CI **exists**: `.github/workflows/e2e-nightly.yml` runs the `windows-checks` job each night on `develop`, and by hand for a risky change (`gh workflow run e2e-nightly.yml --ref <branch> -f part=windows`): seven parts on `windows-latest` that together execute `npm run typecheck`, the tests of `npm run test:main` (four shards, and the timing-budget suites alone) and `npm run design -- --check` (the CRLF regression guard for the design-system sync, #104) under `shell: bash`.
 
-It is deliberately **advisory** — excluded from the branch-protection required-checks set until it proves stable, mirroring how `e2e` is kept out. A red `windows-checks` job therefore blocks nothing automatically, so **contributors are still responsible for running the main-process tests locally before merging any PR that touches `src/main/` or test configuration**:
+It does **not** block a merge, so a Windows bug can show up a day later. A release needs it green for its own commit. So **contributors are still responsible for running the main-process tests locally before merging any PR that touches `src/main/` or test configuration**:
 
 ```bash
 npm run test:main

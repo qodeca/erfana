@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 #
 # Expected GitHub settings – the drift check's source of truth (operating model
-# v4, component K0; check K25). scripts/safety/settings-drift.mjs reads the live
+# v4, component K0; check K25). scripts/settings-drift.mjs reads the live
 # settings with read-only `gh api` calls and lists every difference from this
 # file. Agents use the owner's full login (decisions 43 and 44), so every
 # setting here is a deterrent; this file plus the drift check is the detection.
@@ -11,9 +11,7 @@
 # of decision 68. A deliberate settings change lands as a PR that edits this
 # file in the same change; a difference nobody filed is drift.
 #
-# Format: the same YAML subset as protected-paths.yml (block mappings, lists
-# of plain values, `#` comments; no flow style, anchors or multi-line
-# strings), plus `true`, `false`, `[]` and `{}`. Conventions:
+# Format: plain YAML, read with js-yaml. Conventions:
 #   - `none` means "GitHub returns nothing here" (no classic protection, no
 #     merge queue, no branch policy);
 #   - a list is compared as a set: order does not matter;
@@ -108,7 +106,7 @@ rulesets:
 
 # Classic branch protection, kept next to the rulesets (decision 68).
 # `develop` has no enforce_admins, so the owner's develop-first push still
-# lands (CLAUDE.md § Branching model); `main` enforces it. Five of `main`'s
+# lands (docs/build/release.md § Branch protection); `main` enforces it. Five of `main`'s
 # checks accept any source (F68); its ruleset above pins all seven to GitHub
 # Actions. Neither branch requires a pull request or review.
 branch_protection:
@@ -174,8 +172,8 @@ merge_queue:
   graph: none
 
 # Every environment, with its protection rules. Reviewers are `User:<login>`
-# or `Team:<slug>`. `gate` holds the canary secret and, later, the
-# erfana-gate App key; only `develop` and `graph` may deploy to it.
+# or `Team:<slug>`. `gate` was made for tools that were
+# removed on 31 December 2026; only `develop` and `graph` may deploy to it.
 environments:
   gate:
     can_admins_bypass: true

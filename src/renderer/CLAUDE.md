@@ -1,12 +1,63 @@
 # Renderer
 
-Rules for `src/renderer/` that are not readable from the code. Index: docs/README.md
+Rules for `src/renderer/` that the code does not show. Paths below start at `src/renderer/src/`.
 
-- Panel ids and panel opening: never hand-build an `editor-…` / `markdown-…` / `image-…` / `preview-…` id. `editor` is the source code tab (`SourceCodePanel`, the only place that edits a file); a type with a preview gets a tab without any source view and an "Open as source" button (`openAsSource()`). `utils/fileKinds.ts` decides which tab a type opens in. An id past `PANEL_ID_PATH_BUDGET` (180 sanitized chars) is shortened to a 150-char head plus a 16-hex digest, so never read a path back out of an id. Use `getFilePanelId()` (the tab a click opens), `getSourcePanelId()` (the source code tab) or `openFileInPanel()` from `src/renderer/src/utils/openFileInPanel.ts`: the panel kind is resolved once – the caller's `kind`, else `defaultPanelKind()` – and the id prefix, `component` and `tabComponent` all come from it, so they cannot disagree. An ESLint `no-restricted-syntax` selector (in the same `src/renderer/**` block as the Windows-path rules) catches it (#70) for the `editor-`, `markdown-`, `image-` and `preview-` prefixes – but only the `` `editor-${sanitizeFilePath(…)}` `` shape: the `sanitizeFilePath` callee is part of the selector on purpose (a bare `` `editor-${x}` `` is also a legitimate React key), so any other expression passes lint and has to be caught by review
-- Renderer platform detection: use `isMacOS()` / `isWindows()` from `src/renderer/src/utils/platform.ts` (backed by the sync `window.api.utils.getPlatform()` bridge). Never read `navigator.platform` or `process.platform` in the renderer — `process.platform` is `undefined` under the sandbox
-- Renderer path handling: derive basenames, dirnames, and display relative paths via the cross-platform helpers in `src/renderer/src/utils/fileUtils.ts` (`getBasename`, `getDirname`, `stablePathDigest`, `getDisplayRelativePath`, `isPathInside`, `isStrictDescendant`) — never `filePath.split('/')`, `lastIndexOf('/')`, or POSIX-only path math, because the main process passes **native** separators across IPC (paths can contain `\` on Windows). The ESLint `no-restricted-syntax` rule over `src/renderer/**` catches only **two path shapes** – `.split('/').pop()` and `x.endsWith('/') ? x : x + '/'` – and exempts three files - `utils/fileUtils.ts`, `utils/openFileInPanel.ts` and `services/preview/OverlayGuardService.ts` (the third for a preview-visibility selector, not a path one). Every other POSIX-only form (`lastIndexOf('/')`, a bare `.split('/')`, manual joins) is convention only and passes lint, so review for it by hand. These helpers are display/parse-only — they are **not** for filesystem confinement; real confinement stays main-side in `ExternalFileService` via `realpath`
-- Path equality on macOS: `pathsEqual` folds case on Windows only, but a Mac disk (APFS) also ignores case and Unicode form (NFC vs NFD). `revealPathsEqual` (`components/ProjectTree/revealActiveFile.ts`) folds both on darwin, but it only answers yes or no: when several rows could match, take an exact `pathsEqual` match first and use `revealPathsEqual` only as the fallback
-- Autosave must never lose keystrokes: the save goes through the save add-on (`src/shared/freshness/saveAddOn.ts`, wired by `useFileWatcher`): it pauses only this tab's subscription, main checks the file against the stamp the tab last read right before the rename, and the stamp of what was written is adopted, so the save's own echo is silent and an outside write is never taken for it. There are no echo guards left in the hook, and `useSourceDocument` re-checks the Monaco buffer after every write. While the unsaved-changes prompt is open, autosave is held (`editorSaveRegistry.holdAutosave`, counted per panel, released when the last hold ends), so a "Don't save" answer is never pre-empted by a write. A project switch or close goes through `prepareProjectTransition` (`components/ProjectTree/switchHelpers.ts`): it holds every tab's autosave (`holdAll`), saves the dirty ones (`flushAll`, conflicted tabs skipped), and prompts only for what is still unsaved ("N tabs could not be saved"); the hold is real (`useAutoSave.holdAutoSave` blocks every re-arming path and the editors go read-only), an autosave never fires for a tab in the file-changed-on-disk conflict, one showing its file as deleted, or one whose content it cannot show – too large, binary, another encoding, unreadable (#450, #460, #478) – all decided by `shouldAutosave` (`components/Panels/autosaveGate.ts`), called from `useSourceDocument`'s autosave callback, not inside `useAutoSave`, so a new autosaving panel must call it too – and a transition that did not change the project (cancel, no-op, failure) releases the hold while a committed one keeps it until the tabs unmount. See [docs/file-watching/README.md](../../docs/file-watching/README.md)
-- Panel-scoped globals need an active-panel gate: dockview keeps **every** opened panel mounted, so a `window` listener registered inside one runs once per open tab. `useKeyboardShortcuts` therefore takes an `enabled` flag and `SourceCodePanel` and `MarkdownPreviewPanel` wire it to `useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)` (which follows `onDidActiveChange`) — without it one ⌘W closed every tab and one ⌘S wrote every open buffer to disk. Any new panel-level shortcut, `document` handler or "current file" singleton needs the same gate. See [docs/keyboard-shortcuts.md](../../docs/keyboard-shortcuts.md)
-- Error containment (two tiers): a new panel wraps its content in `<PanelErrorBoundary componentName="…">` **keyed by whatever scopes that content** (e.g. `key={projectPath ?? 'none'}`, see `src/renderer/src/components/Panels/ProjectPanel.tsx`), so a defect degrades that panel instead of the window – without the key a panel that failed on project A still reads "unavailable" after switching to project B. `RootErrorBoundary`, `installGlobalErrorTrail()` and the main-process crash handlers are the outer layers: [docs/ui-components.md § Error containment](../../docs/ui-components.md#error-containment)
-- Design-system sync: `docs/design-system/` bakes values read from this tree – `styles/design-tokens.css`, the bundled fonts, `styles/hostName.css`, `PreviewChromeBand.css`, `PreviewNavControls.css`, `utils/iconRegistry.tsx`, the xterm palette in `useXtermSession.ts`, and the counts in `docs/design-system/claims.json`. A change to any of them can fail `npm run design -- --check` in the required `Lint` job: run `npm run design` and commit the regenerated files with the change. A departure from a card carries `/* deviates: docs/design-system/<card>.html – why */` at the site plus a row in that card's Exceptions ([root CLAUDE.md § Design system](../../CLAUDE.md#design-system-mandatory))
+## Panels and tabs
+
+- Open a file with `openFileInPanel()` and get an id with `getFilePanelId()` (the tab a click opens) or
+  `getSourcePanelId()` (the source tab), all in `utils/openFileInPanel.ts`. Never build an `editor-…`,
+  `markdown-…`, `image-…` or `preview-…` id by hand. Lint catches only the `` `editor-${sanitizeFilePath(…)}` `` form.
+- Never read a path back out of a panel id: long ids are shortened to a head and a digest.
+- `utils/fileKinds.ts` decides which tab a file type opens in. `editor` is the source code tab
+  (`SourceCodePanel`), the only place that edits a file. A type with a preview opens without a source view
+  and has an "Open as source" button (`openAsSource()`).
+- dockview keeps every opened panel mounted. A `window` or `document` listener, a panel shortcut or a
+  "current file" singleton therefore needs an active-panel gate: `useDockviewValue(api, DOCKVIEW_PANEL_ACTIVE)`,
+  passed to `useKeyboardShortcuts` as `enabled`. Without it one ⌘W closed every tab and one ⌘S saved every
+  buffer. See [docs/keyboard-shortcuts.md](../../docs/keyboard-shortcuts.md).
+- Wrap the content of a new panel in `<PanelErrorBoundary componentName="…">` with a `key` for what scopes
+  the content, such as `key={projectPath ?? 'none'}` (example: `components/Panels/ProjectPanel.tsx`). Without
+  the key, a panel that failed in project A still shows the error in project B.
+  See [docs/ui-components.md](../../docs/ui-components.md#error-containment).
+
+## Talking to main
+
+- Copy and paste through `textClipboard` (`services/textClipboard.ts`), never `navigator.clipboard` or the
+  bridge. It owns the retry and the error toast.
+- Send a prompt to a terminal only with `terminal:sendPrompt`. Never write its Enter from here.
+- Send ids, not facts: a `terminalId`, never a process id, shell or environment.
+- Before you add or change a call to main, read `.claude/rules/ipc-and-security.md`.
+
+## Platform and paths
+
+- Detect the platform with `isMacOS()` and `isWindows()` from `utils/platform.ts`. `process.platform` is
+  `undefined` in the sandbox, and `navigator.platform` is not used.
+- Main sends native separators, so a path can contain `\`. Use the helpers in `utils/fileUtils.ts`
+  (`getBasename`, `getDirname`, `getDisplayRelativePath`, `isPathInside`, `isStrictDescendant`,
+  `stablePathDigest`). Lint catches only `.split('/').pop()` and `x.endsWith('/') ? x : x + '/'`; a
+  `lastIndexOf('/')`, a bare `.split('/')` or a manual join passes lint and is still wrong.
+- These helpers are for display and parsing. Main does the real confinement.
+- `pathsEqual` ignores case only on Windows, but a Mac disk also ignores case and Unicode form. To match a
+  row, take an exact `pathsEqual` match first and `revealPathsEqual`
+  (`components/ProjectTree/revealActiveFile.ts`) only as the fallback.
+
+## Autosave never loses a keystroke
+
+- Every save goes through the save add-on (`src/shared/freshness/saveAddOn.ts`, wired by `useFileWatcher`).
+  Main compares the file with the stamp the tab last read, right before the rename. The tab adopts the stamp of
+  what was written, so its own save is silent and an outside write is noticed. Do not add echo guards.
+  `useSourceDocument` checks the Monaco buffer again after every write.
+- A new panel that saves by itself must call `shouldAutosave` (`components/Panels/autosaveGate.ts`) from its
+  autosave callback. It refuses while the file changed on disk, is deleted, is too large, binary or unreadable.
+- While the unsaved-changes question is open, hold autosave with `editorSaveRegistry.holdAutosave`. It
+  counts the holds, and "Don't save" must not be overtaken by a write.
+- A project switch or close goes through `prepareProjectTransition` (`components/ProjectTree/switchHelpers.ts`):
+  hold all tabs, save the changed ones, ask only about the rest. A cancelled switch releases the hold; a
+  completed one keeps it until the tabs unmount.
+- See [docs/file-watching/README.md](../../docs/file-watching/README.md).
+
+## Design-system values
+
+`docs/design-system/` copies values from here: `styles/design-tokens.css`, the fonts, `styles/hostName.css`,
+`PreviewChromeBand.css`, `PreviewNavControls.css`, `utils/iconRegistry.tsx` and the terminal colours in
+`useXtermSession.ts`. After a change to one of them run `npm run design` and commit the result.

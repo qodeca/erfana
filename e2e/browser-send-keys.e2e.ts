@@ -343,14 +343,17 @@ async function pickAtAnyWidth(send: BrowserSendUi, selector: string, labelPrefix
   await send.pick.confirm(selector, labelPrefix)
 }
 
-/** Resize Erfana's window until the browser panel is `width` CSS px wide (the sidebars keep theirs). */
+/**
+ * Resize Erfana's window until the browser panel is `width` CSS px wide (the sidebars keep theirs). The window takes its
+ * new size a moment after the call, so each try first waits for it: a panel measured too early gives a wrong next step.
+ */
 async function setPanelWidth(app: ElectronApplication, panel: Locator, width: number): Promise<void> {
   await expect(async () => {
     const box = await panel.boundingBox()
     if (box === null) throw new Error('The browser panel is not drawn')
     const delta = Math.round(box.width - width)
     if (delta !== 0) {
-      await app.evaluate(async ({ BrowserWindow }, d) => {
+      const wanted = await app.evaluate(async ({ BrowserWindow }, d) => {
         await new Promise<void>((resolve) => setImmediate(resolve)) // #547: off the inspector interrupt
         const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible())
         if (win === undefined) throw new Error('No visible window')
@@ -358,7 +361,9 @@ async function setPanelWidth(app: ElectronApplication, panel: Locator, width: nu
         // A narrow panel comes from wide sidebars too; here only the window changes, below its own smallest size
         win.setMinimumSize(1, 1)
         win.setContentSize(w - d, h)
+        return w - d
       }, delta)
+      await expect.poll(() => panel.evaluate(() => window.innerWidth), { timeout: 2_000 }).toBe(wanted)
     }
     expect(Math.abs(((await panel.boundingBox())?.width ?? 0) - width)).toBeLessThanOrEqual(1)
   }).toPass({ timeout: SEND_WAIT_MS })

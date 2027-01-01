@@ -496,7 +496,7 @@ Every stage has an exit, and a failed run leaves the committed tree as it was:
 - **Electron is closed in a `finally`** through `forceCloseApp` (destroys the windows, skips the
   quit prompt). Closing the app kills the PTY, and with it `claude`.
 - **The script kills only child PIDs it started itself.** It never matches processes by
-  command-line pattern (`SDLC.md` § Never).
+  command-line pattern (`AGENTS.md` § Never).
 - **Agent scenes have a 5-minute timeout each.** A timeout is a scene failure (exit 1), never a
   screenshot of a half-finished state.
 - **Nothing is retried silently.** `--only` exists so a failed row can be re-run on purpose.

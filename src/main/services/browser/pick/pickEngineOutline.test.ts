@@ -135,6 +135,23 @@ describe('PickEngineOutline (engine plan A6): Select mode outlines drawn by the 
     expect(s.sent.filter((c) => c.method === 'Overlay.setPersistentOutlinesHidden')).toHaveLength(4)
   })
 
+  it('conceal waits until a hover cleared just before is gone too, or the picture could still show it', async () => {
+    const s = sender()
+    const engine = new PickEngineOutline(s)
+    await engine.show('hover', node(7), '#7680ff')
+    let answer = (): void => undefined
+    s.call.mockImplementation(() => new Promise((resolve) => (answer = () => resolve({}))))
+    engine.clear('hover')
+    let concealed = false
+    const done = engine.conceal().then(() => (concealed = true))
+    await new Promise((resolve) => setImmediate(resolve))
+    expect(s.call.mock.calls.slice(-2).map(([method]) => method)).toEqual(['Overlay.clearPersistentOutlines', 'Overlay.setPersistentOutlinesHidden'])
+    expect(concealed).toBe(false)
+    answer()
+    await done
+    expect(concealed).toBe(true)
+  })
+
   it('end clears every outline and lifts the hiding – even after a new document made it forget what it drew', async () => {
     const s = sender()
     const engine = new PickEngineOutline(s)

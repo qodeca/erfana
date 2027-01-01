@@ -303,11 +303,18 @@ export class BrowserPanelUi {
     await this.chooseMenuItem((await this.openMenu('Page tools')).getByRole('menuitem', { name: item, exact: true }))
   }
 
-  /** Type `text` into the address bar and press Enter. */
+  /**
+   * Type `text` into the address bar and press Enter; resolves once the address bar has had the key.
+   *
+   * Main sends the key, not Playwright's `press`: Enter gives the keyboard focus to the page within milliseconds, the
+   * rest of Playwright's key press then lands on a page that is just being replaced, and its answer never comes.
+   */
   async load(text: string): Promise<void> {
     await this.addressBar.click()
     await this.addressBar.fill(text)
-    await this.addressBar.press('Enter')
+    const heard = await this.addressBar.evaluateHandle((input) => ({ key: new Promise<void>((resolve) => input.addEventListener('keydown', () => resolve(), { once: true })) }))
+    await testHook(this.tabs.app, 'browserInput', 'windowKey', await this.tabId(), 'Enter')
+    await heard.evaluate(({ key }) => key)
   }
 
   /** Wait until main reports `expected` for this panel's tab. */

@@ -4,8 +4,8 @@
 //
 // Each tool is downloaded from its official GitHub release into the git-ignored
 // `.local/bin/<tool>-<version>/`, and the archive is checked against the SHA-256 written
-// below before it is unpacked. The same versions and hashes as `secret-scan.yml`, so a
-// local run repeats CI. Nothing is taken from PATH, so every machine runs the same build.
+// below before it is unpacked. CI uses this file too (`secret-scan.yml`), so a local run
+// repeats CI. Nothing is taken from PATH, so every machine runs the same build.
 //
 //   node scripts/tools.mjs install [tool...]      download the named tools (default: all)
 //   node scripts/tools.mjs path <tool>            print the binary path (installs it first)

@@ -19,7 +19,7 @@ npm run test:e2e:no-build
 
 A headless run builds inside Docker or the VM; its reports are in `.local/e2e-linux/` or `.local/e2e-macos-vm/`.
 
-If many unrelated tests time out in one run on a Mac, it may be overloaded: see [macOS](#macos). Do not raise the timeout in `playwright.config.ts` to make a test pass ([SDLC.md § The checks](../../SDLC.md#the-checks)).
+If many unrelated tests time out in one run on a Mac, it may be overloaded: see [macOS](#macos). Do not raise the timeout in `playwright.config.ts` to make a test pass ([SDLC.md § Tests that fail at random](../../SDLC.md#tests-that-fail-at-random)).
 
 ---
 

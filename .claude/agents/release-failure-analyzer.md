@@ -5,7 +5,7 @@ capabilities:
   - ci-failure-triage
   - log-pattern-matching
   - incident-report-authoring
-description: MUST BE USED when `release.yml` fails (Phase 3 of releasing-erfana skill, on non-zero `gh run watch --exit-status`) to analyse the failed run. Erfana-local agent that identifies which platform leg failed, extracts the canonical error signature from the log, matches it against the troubleshooting cookbook, and writes a structured incident memo to `docs/release-incidents/` so the next operator iterates faster.
+description: Finds the cause of a failed release.yml run and writes the incident memo in docs/release-incidents/. Only the releasing-erfana skill uses it.
 tools: Read, Write, Bash, Grep
 model: sonnet
 ---

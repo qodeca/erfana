@@ -190,42 +190,22 @@ If mismatch: ask the user to delete `{userData}/whisper/bin/` and restart Erfana
 
 ---
 
-## Canary workflow: confirming our creds work
+## Checking the signing logins
 
-The monthly canary (`.github/workflows/whisper-binaries-canary.yml`) probes Apple notarization + Windows signtool credentials. Operator-facing:
-
-### Manual dry-run
-
-```
-gh workflow run whisper-binaries-canary.yml --repo qodeca/erfana
-```
-
-The run then waits for an approval, as every canary run does ([whisper-binaries.md § Scheduled canary](../build/whisper-binaries.md#scheduled-canary-wired--runs-monthly)).
-
-### Healthy `macos-notarization-canary` output looks like
-
-```
-Run xcrun notarytool history ...
-{"history":[{"id":"...","createdDate":"...","name":"...","status":"Accepted"...}]}
-jq -e 'has("history")' → exit 0
-notarytool history probe succeeded.
-```
+No workflow checks the logins on a schedule; the monthly check was removed on 31 December 2026. A bad Apple or Azure login now shows at the next release, or at the next run of `whisper-binaries.yml` by hand (Apple only). How to try the Apple login by hand: [whisper-binaries.md § No scheduled login check](../build/whisper-binaries.md#no-scheduled-login-check).
 
 ### Failure signals
 
 - **No step ran** (`gh run view <run-id>` shows it) → the credentials were not checked. If nobody approved the run in time, start a new one and approve it ([release.md § Approval gate](../build/release.md#approval-gate-production-signing)). If GitHub retired the runner image, change the image ([ci.md § Troubleshooting](../ci.md#troubleshooting)).
-- **Non-zero exit from `notarytool history`** → Apple app-specific password rotated out. Regenerate at https://appleid.apple.com, update `APPLE_APP_SPECIFIC_PASSWORD` secret in `production-signing` environment.
-- **`jq` assertion failed** → notarytool returned a non-JSON error (network or server-side). Retry; if persistent, check Apple Developer status page.
-- **`signtool.exe not found`** → Windows runner image regressed. File an issue to pin the runner image version.
-
-The `notify-on-failure` job auto-creates a GitHub issue titled `[canary] whisper-binaries credential health failure <date>`. First-tier response: comment "investigating" and walk through the above signal list.
+- **`notarytool` refuses the login** → the Apple app-specific password expired. Make a new one at https://appleid.apple.com and update the `APPLE_APP_SPECIFIC_PASSWORD` secret in the `production-signing` environment.
+- **`notarytool` reports a network or server error** → try again; if it stays, look at the Apple Developer status page.
 
 ---
 
 ## Escalation path
 
 1. **Single user, first occurrence**: most whisper errors are transient. Retry + move on.
-2. **Multiple users, same Erfana version**: likely a release-side issue. Check GitHub Release, CI history, canary status.
+2. **Multiple users, same Erfana version**: likely a release-side issue. Check GitHub Release and CI history.
 3. **Multiple users, multiple Erfana versions**: architectural issue or supply-chain incident. Escalate to Marcin; reference this runbook + [`docs/build/whisper-binaries.md`](../build/whisper-binaries.md) §"Cert-revocation runbook".
 4. **CPU-unsupported false-positive**: code fix to `CPU_MODEL_DENYLIST` regex. User → OpenAI API until fix ships.
 

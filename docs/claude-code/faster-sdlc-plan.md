@@ -9,7 +9,7 @@ Created: 31 December 2026.
 
 **This is a temporary file.** It will be deleted when the plan is fully done and the owner has confirmed it.
 
-Status: proposal, waiting for the owner. Nothing here is in use yet.
+Status: accepted by the owner on 31 December 2026, with the recommended choice in all 8 decisions. The work has not started. The files for it and the goal text are in [faster-sdlc/](faster-sdlc/README.md).
 
 ## Goal
 
@@ -46,15 +46,15 @@ Risky means: terminal, file saving, messages between app parts, built-in browser
 
 ## Wave 1: quick wins
 
-- [ ] Record the numbers of today, to compare later.
-- [ ] Add the new reviewer agent on the Fable model. It comes before the clean-up, because it replaces the Test Integrity check.
-- [ ] Clean up the GitHub workflows (next section).
-- [ ] Library updates: keep the daily check. The owner chose it on 3 November for Electron security, and a test guards it. Stop the automatic rebuild of open update requests, and merge or close the 13 open ones. The claims check matches text, not line numbers in `package.json` and the lock file.
-- [ ] Add `check:fast`. It must pick a catching test for at least 23 of the 24 planted bugs that unit tests can find.
-- [ ] Shorten `npm run check`: speed tests only when relevant, coverage counted on CI.
-- [ ] Repair the 3 worst random tests: `browser-send-keys`, `browser-capture-content`, `clipboard-actions`.
-- [ ] Build the list of parked tests with an end date for each, if the owner agrees. It does not exist today.
-- [ ] Switch the merge queue off, if the owner agrees.
+- [x] Record the numbers of today, to compare later.
+- [x] Add the new reviewer agent on the Fable model. It comes before the clean-up, because it replaces the Test Integrity check.
+- [x] Clean up the GitHub workflows (next section).
+- [ ] Library updates: keep the daily check. The owner chose it on 3 November for Electron security, and a test guards it. Stop the automatic rebuild of open update requests, and merge or close the 13 open ones. The claims check matches text, not line numbers in `package.json` and the lock file. **Done:** the automatic rebuild is off. **Open, for the owner:** merge or close the 13 open requests.
+- [x] Add `check:fast`. It must pick a catching test for at least 23 of the 24 planted bugs that unit tests can find.
+- [x] Shorten `npm run check`: speed tests only when relevant, coverage counted on CI.
+- [x] Repair the 3 worst random tests: `browser-send-keys`, `browser-capture-content`, `clipboard-actions`.
+- [x] Build the list of parked tests with an end date for each, if the owner agrees. It does not exist today.
+- [ ] Switch the merge queue off, if the owner agrees. **Open, for the owner:** GitHub has no command for it. Switch it off on the web page: Settings, Branches, `develop`, "Require merge queue".
 
 The agent counts the numbers once a week for four weeks and shows them to the owner. The owner decides. Go back when more than 1 in 10 pushes fails on GitHub on something the old local check would have found.
 
@@ -73,27 +73,27 @@ The owner is right: 19 is too many. Only 3 workflows hold the 8 required checks.
 
 **Remove (11):**
 
-- [ ] `e2e.yml` ("E2E Tests"): switched off since 25 April 2026. The app tests hung or failed at random on GitHub's Mac computers. The Linux run replaced it as the gate. Mac tests stay local (`npm run test:e2e`).
-- [ ] `browser-isolation.yml`: its tests already run inside `e2e-linux.yml`, also with no retries. In December it failed 6 times. The E2E check failed on the same code 4 times. The other 2 were failed downloads, not bugs.
-- [ ] `advisory-checks.yml`: move the text checks into the `Lint` job. The outside link check goes to the night run, because websites fail at random.
-- [ ] `wip-cap.yml`, `safety-claim.yml`, `safety-card.yml`: traffic rules for many agents. The failures I read were about waiting for another pull request, not about bugs.
-- [ ] `gate-hygiene.yml`: 275 runs in December, 0 failures. Move its workflow safety check into the `Lint` job. There it can block a merge, but a pull request could change the check itself, so the reviewer reads every change to it.
-- [ ] `test-integrity.yml`: 50 of 275 runs failed, and it blocks nothing. The 4 failures I read only listed test changes. The Fable reviewer checks removed or weaker tests instead, so that reviewer must work first.
-- [ ] `redteam-nightly.yml`: today it only counts green E2E runs.
-- [ ] `whisper-binaries-canary.yml`: none of its 6 monthly runs passed. Only runs started by hand passed. A release uses the Apple login too, so a bad login shows there, but later.
-- [ ] `windows-native-smoke.yml`: 5 runs ever, the last on 18 October. Git keeps the file if we need it again.
+- [x] `e2e.yml` ("E2E Tests"): switched off since 25 April 2026. The app tests hung or failed at random on GitHub's Mac computers. The Linux run replaced it as the gate. Mac tests stay local (`npm run test:e2e`).
+- [x] `browser-isolation.yml`: its tests already run inside `e2e-linux.yml`, also with no retries. In December it failed 6 times. The E2E check failed on the same code 4 times. The other 2 were failed downloads, not bugs.
+- [x] `advisory-checks.yml`: move the text checks into the `Lint` job. The outside link check goes to the night run, because websites fail at random.
+- [x] `wip-cap.yml`, `safety-claim.yml`, `safety-card.yml`: traffic rules for many agents. The failures I read were about waiting for another pull request, not about bugs.
+- [x] `gate-hygiene.yml`: 275 runs in December, 0 failures. Move its workflow safety check into the `Lint` job. There it can block a merge, but a pull request could change the check itself, so the reviewer reads every change to it.
+- [x] `test-integrity.yml`: 50 of 275 runs failed, and it blocks nothing. The 4 failures I read only listed test changes. The Fable reviewer checks removed or weaker tests instead, so that reviewer must work first.
+- [x] `redteam-nightly.yml`: today it only counts green E2E runs.
+- [x] `whisper-binaries-canary.yml`: none of its 6 monthly runs passed. Only runs started by hand passed. A release uses the Apple login too, so a bad login shows there, but later.
+- [x] `windows-native-smoke.yml`: 5 runs ever, the last on 18 October. Git keeps the file if we need it again.
 
 **Make `checks.yml` smaller:**
 
-- [ ] Run the unit tests once, not twice. The coverage run gives both results. The check names stay the same. The old job also holds two guards that must move: the one for the `chokidar` version and the one for deprecation warnings (a tool says that something we use will go away).
-- [ ] Move the Windows checks to the night run. Also run them by hand for a risky change. Today a red Windows check stops a release by itself. Keep that: `release.yml` must ask for a green Windows run of the same commit.
-- [ ] Repair or remove the speed test "F-001 save". It failed in 9 of the 11 failed night runs in December, so a red night means little today.
+- [x] Run the unit tests once, not twice. The coverage run gives both results. The check names stay the same. The old job also holds two guards that must move: the one for the `chokidar` version and the one for deprecation warnings (a tool says that something we use will go away).
+- [x] Move the Windows checks to the night run. Also run them by hand for a risky change. Today a red Windows check stops a release by itself. Keep that: `release.yml` must ask for a green Windows run of the same commit.
+- [x] Repair or remove the speed test "F-001 save". It failed in 9 of the 11 failed night runs in December, so a red night means little today.
 
 **Fewer false alarms:**
 
-- [ ] `secret-scan.yml` failed 24 times in December. The failures I read were made-up keys in test files and one failed download. Give test files one safe way to write a made-up key, so nobody adds to the 79-line `.gitleaksignore` by hand.
-- [ ] That scan reads every branch, so one false alarm also blocks all other branches. For a pull request, scan only its own commits. Scan everything on `develop`, at night and before a release.
-- [ ] The night run builds its test computer from zero each time, and those downloads can fail. Use the saved image, as `e2e-linux.yml` does.
+- [x] `secret-scan.yml` failed 24 times in December. The failures I read were made-up keys in test files and one failed download. Give test files one safe way to write a made-up key, so nobody adds to the 79-line `.gitleaksignore` by hand.
+- [x] That scan reads every branch, so one false alarm also blocks all other branches. For a pull request, scan only its own commits. Scan everything on `develop`, at night and before a release.
+- [x] The night run builds its test computer from zero each time, and those downloads can fail. Use the saved image, as `e2e-linux.yml` does.
 
 **Order of the work, so nothing breaks:**
 
@@ -112,16 +112,16 @@ Also remove the scripts and documents that only the removed workflows use. Three
 
 ## Wave 2: new rules
 
-- [ ] Replace the rule files. The text loaded in every session falls from 4,211 to about 2,500 words. That includes `SDLC.md`.
-- [ ] One rule in one place: `AGENTS.md` (core), `CLAUDE.md` (Claude only), `SDLC.md` (how we work), `CODE_REVIEW.md` (at a review), `.claude/rules/` (loads only for matching files).
-- [ ] The agent reads `SDLC.md` at the start of each session and again after each compacting (when Claude shortens a long chat). `CLAUDE.md` imports it with `@SDLC.md`, and Claude Code loads `CLAUDE.md` again by itself after compacting. Test this once in a real session.
-- [ ] Set `model: fable` for the `security-auditor` agent too.
-- [ ] Follow Anthropic's advice for Claude Code and Opus 5.6: short rules, and a machine check for each rule without exceptions.
-- [ ] Remove the old Xezar rules that have no reason today, such as updating every open pull request after each merge.
-- [ ] Remove the last agent-team tool from December: the agent supervisor.
-- [ ] Repair the command guard first. Today it misses `git -c user.name=… push origin main`. Then switch it on for every computer.
+- [x] Replace the rule files. The text loaded in every session falls from 4,211 to about 2,500 words. That includes `SDLC.md`.
+- [x] One rule in one place: `AGENTS.md` (core), `CLAUDE.md` (Claude only), `SDLC.md` (how we work), `CODE_REVIEW.md` (at a review), `.claude/rules/` (loads only for matching files).
+- [ ] The agent reads `SDLC.md` at the start of each session and again after each compacting (when Claude shortens a long chat). `CLAUDE.md` imports it with `@SDLC.md`, and Claude Code loads `CLAUDE.md` again by itself after compacting. Test this once in a real session. **Done:** the import. **Open, for the owner:** the test in a real session.
+- [x] Set `model: fable` for the `security-auditor` agent too.
+- [x] Follow Anthropic's advice for Claude Code and Opus 5.6: short rules, and a machine check for each rule without exceptions.
+- [x] Remove the old Xezar rules that have no reason today, such as updating every open pull request after each merge.
+- [x] Remove the last agent-team tool from December: the agent supervisor.
+- [x] Repair the command guard first. Today it misses `git -c user.name=… push origin main`. Then switch it on for every computer.
 
-The drafts are in `.local/sdlc-research/new-rules/`. That folder is not in Git. `MAPPING.md` there shows where each old rule went.
+The drafts are in `docs/claude-code/faster-sdlc/new-rules/`. `MAPPING.md` there shows where each old rule went.
 
 The drafts now follow this plan: `CLAUDE.md` imports `SDLC.md`, both reviewers use Fable, and the risk level is chosen by hand until wave 3.
 
@@ -136,10 +136,12 @@ Put the new rules in one commit. Go back with one revert when agents break a rul
 - **Big smells:** the author fixes them too, in small steps, each in its own commit. The cost: some pull requests get larger.
 - **One exception:** a fix that changes saved files, settings, shortcuts or messages between app parts needs the owner's yes, because it changes behaviour.
 
-## Wave 3: only if the numbers after four weeks ask for it
+## Wave 3: automatic limits
 
-- [ ] A script chooses the risk level. It looks at the whole branch, not only the last push.
-- [ ] Lint limits function size, nesting and wrong import directions.
+The owner decided on 31 December to do this right after wave 2, without the wait of four weeks.
+
+- [x] A script chooses the risk level. It looks at the whole branch, not only the last push.
+- [x] Lint limits function size, nesting and wrong import directions.
 
 ## What stays
 

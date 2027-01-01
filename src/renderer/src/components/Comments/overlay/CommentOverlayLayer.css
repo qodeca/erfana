@@ -5,7 +5,7 @@
  * pane, outside the rendered content. It takes no pointer input itself – only
  * its icons do – so the preview under it scrolls, selects and clicks as before.
  *
- * Tokens only; `border-radius: 0` (root CLAUDE.md § Design system). The
+ * Tokens only; `border-radius: 0` (.claude/rules/design-system.md). The
  * outline is the Select mode outline (issue #507) – a violet-active line with
  * a muted fill, the same look as the browser and the HTML preview – drawn as
  * a box so the content itself is never restyled.

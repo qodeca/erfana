@@ -46,7 +46,7 @@ Manual `workflow_dispatch` only. Gated on a `production-signing` GitHub Environm
 - Trust-chain client code (`src/main/utils/verifyManifest.ts` + embedded pubkeys in `whisper-pubkeys.ts`).
 - Dual-key rotation procedure (see [ADR 0003](0003-dual-pubkey-trust-primary-rotation.md)).
 - Cert-revocation runbook for Apple / Windows / minisign (see `docs/build/whisper-binaries.md` §"Cert-revocation runbook").
-- Monthly credential-health canary (`.github/workflows/whisper-binaries-canary.yml`).
+- Monthly credential-health canary (`.github/workflows/whisper-binaries-canary.yml`). **Note, 2026-12-31:** this workflow was removed; a bad Apple or Azure login now shows at the next release or by-hand `whisper-binaries.yml` run.
 
 ## Alternatives considered
 
@@ -81,6 +81,6 @@ A well-meaning future contributor will propose "just pin to the official release
 - `docs/build/whisper-binaries.md` — operational runbook
 - `docs/windows/implementation-plan.md` §"Phase 4 — Local Whisper parity"
 - `.github/workflows/whisper-binaries.yml` – the workflow that builds and publishes the binaries
-- `.github/workflows/whisper-binaries-canary.yml` — monthly credential canary
+- `.github/workflows/whisper-binaries-canary.yml` — monthly credential canary (removed 2026-12-31)
 - `src/main/services/whisper-assets.ts` — pinned RELEASE_TAG + SHAs (currently `whisper-build-v1.8.4-erfana2`)
 - First published release: `whisper-build-v1.8.4-erfana1` (see `docs/windows/phase4-binary-spec.md`)

@@ -27,10 +27,11 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 - [Technical Debt](./technical-debt.md) - Technical debt tracking and priorities
 
 ### Feature Documentation
-- [Core features](./features/README.md) - Catalogue of the shipped features (editor, project tree, terminal, prompt templates, export, import, transcription, Claude Code status bar). Referenced from the root `CLAUDE.md` rather than inlined there
+- [Core features](./features/README.md) - Catalogue of the shipped features (editor, project tree, terminal, prompt templates, export, import, transcription, Claude Code status bar)
 - [Editor](./editor/README.md) - Monaco editor, source code tabs, Markdown preview, Mermaid diagrams (full-screen viewer), PDF/DOCX export
   - [Export](./editor/export.md) - PDF and DOCX export pipeline
   - [Mermaid Viewer](./editor/mermaid-viewer.md) - Full-screen diagram viewer with zoom and pan
+- [HTML preview panel: how it works inside](./html-preview/panel-internals.md) - The design of the panel's code, for whoever changes it
 - [HTML Preview](./html-preview/README.md) - Live `.html` preview running real CSS + JS in a sealed process, with a per-project host allowlist, auto-refresh, find-in-page and PDF export (issue #74), plus same-project frames, same-tab links with Back and Forward, Open in default browser, and keyboard entry into the page (issue #124), plus comments on page elements stored in the `.html` file (v0.23.0). Threat model in [Security § HTML preview](./security.md#html-preview)
 - [Erfana comments – format v1](./html-comments/format-v1.md) - Public spec, final for v1, of the `erfana:comment v1` block that HTML and Markdown Preview comments store in the `.html` or `.md` file: grammar, `@data` schema, escaping, placement, damaged blocks and rules for coding agents
 - [Image Viewer](./ui-components.md#image-viewer-panel) - Image preview panel with zoom, pan, and fullscreen
@@ -61,7 +62,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 
 ### Development
 - [Development Tasks](./development-tasks.md) - Build, test, and deployment
-- [Continuous Integration](./ci.md) - GitHub Actions workflows (`checks.yml` on every push, carrying six of the seven required checks – the seventh, `Secret scan`, is `secret-scan.yml`; the macOS `e2e.yml` **disabled** since 2026-04-25, with the `E2E (Linux, xvfb)` job in `e2e-linux.yml` – required on `develop` (owner decision 58) – as the only required full e2e run on pull requests and `Browser isolation` (`browser-isolation.yml`, the built-in browser's hostile-page suite, advisory until the owner makes it required); `release.yml` and `whisper-binaries*.yml` for release flow), retry patterns, visual-on-CI gap
+- [Continuous Integration](./ci.md) - GitHub Actions workflows (`checks.yml` on every push, `e2e-nightly.yml` as the one night run; `checks.yml` carries six of the seven required checks – the seventh, `Secret scan`, is `secret-scan.yml`; the `E2E (Linux, xvfb)` job in `e2e-linux.yml` – required on `develop` (owner decision 58) – is the only full e2e run on pull requests; `release.yml` and `whisper-binaries.yml` for release flow), which workflows were removed and where their checks went, retry patterns, visual-on-CI gap
 - [Build](./build/README.md) - electron-builder, ASAR, fuses, troubleshooting, and a test app beside your installed one
   - [Linux packages](./build/linux.md) - The `.deb` and `.rpm`: build, install, what differs from macOS, how to test them, and traps (no window at start, keyring, library lists)
 - [Engine notes](./engine/README.md) - Erfana's own Electron build, which it runs on since 2026-12-24, and the records of the work on it; what is left to do is in [spec 027](../specs/spec-t3-027-erfana-engine-ship-ready/requirements/01-overview.md)
@@ -78,7 +79,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [Whisper Support Runbook](./windows/whisper-support-runbook.md) - **Operator playbook for Phase 4 error codes** (`WHISPER_MANIFEST_INVALID`, `WHISPER_DOWNGRADE_BLOCKED`, `WHISPER_CPU_UNSUPPORTED`, etc.) with diagnostic trails + stuck-user procedures
   - [Phase 4 binary spec](./windows/phase4-binary-spec.md) - Pinned SHAs for `whisper-build-v1.8.4-erfana2` (and the retired `erfana1`)
   - [Build Setup (Windows)](./build/windows.md) - Node 24, Python 3.12, VS 2022, Developer Mode, long paths
-  - [Whisper-binaries CI runbook](./build/whisper-binaries.md) - Ops procedure for self-hosted whisper.cpp rebuilds + cert-revocation + monthly canary + **app-side pin-bump checklist** + **minisign gotchas** + **rejected approaches**
+  - [Whisper-binaries CI runbook](./build/whisper-binaries.md) - Ops procedure for self-hosted whisper.cpp rebuilds + cert-revocation + **app-side pin-bump checklist** + **minisign gotchas** + **rejected approaches**
 - [Large Project Performance Plan](./large-project-performance-plan.md) - EMFILE mitigation, worker threads, diagnostics, single-flight tree reads (#208), the Windows watcher and exclude list (#211), and the v0.22.0 work: a virtualized project tree, a lazy and parallel tree walk, and content-only saves that skip the tree re-read
 - Performance measurements (`performance/`) - how each number was measured, with the raw data and scripts beside each page
   - [Content-only saves no longer re-read the tree](./performance/watcher-structural-refresh.md) - finding [29], v0.22.0
@@ -110,13 +111,10 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
   - [AI agent operating model](./testing/ai-agent-operating-model.md) - Plan v4: autonomous agent team that must prove its work
   - [Operating model decisions](./testing/ai-agent-operating-model-decisions.md) - Owner decisions that the plan must follow
   - [M1 build map](./testing/m1-build-map.md) - Every M1 ("Lock the gate, Linux") item: what it waits for, size and build order
-  - [Raw-results bundles](./testing/proof-raw-results.md) - The fixed format in which PR-side test jobs hand their results to the trusted verdict job
   - [E2E worker audit](./testing/e2e-worker-audit.md) - Which e2e tests cannot share a machine, and how many workers each Linux shard should run
   - [Flake ledger](./testing/flake-ledger.md) - E2E and unit tests that fail at random, with evidence and status (no retries)
   - [M0 check-first results](./testing/m0-check-first.md) - Measured answers to the operating model's M0 check-first steps (F13, G59, G79, G100, G102)
   - [M1 check-first results](./testing/m1-check-first.md) - Answers to the operating model's M1 check-first steps (F5, F8, F30, G61, G66)
-  - [Red-team suite](./testing/redteam-suite.md) - The M0 exit test and nightly red-team run: each attack, how to run it, what it needs first
-  - [Agent supervisor](./testing/agent-supervisor.md) - Starts, watches and restarts agent sessions; the lead lease (operating model M0, G9/G10)
 - [EPIPE Error Handling](./epipe-error-handling.md) - Console output error prevention
 
 ### Troubleshooting
@@ -126,7 +124,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 
 ### Claude Code Integration
 - [GitHub Issues Protocol](./claude-code/github-issues-protocol.md) - When/how Claude Code uses `gh` CLI for issues
-- [Agent guard](./claude-code/agent-guard.md) - Claude Code hook that refuses safety-system commands (pushes to protected branches, secrets, settings, release and approval tags) inside Erfana clones; owner installs it machine-wide
+- [Agent guard](./claude-code/agent-guard.md) - Which rules a machine enforces for agents: the hook that refuses or asks about a few shell commands, and what only the text protects
 - [Plan for faster development](./claude-code/faster-sdlc-plan.md) - Temporary plan, not in use yet: fewer GitHub workflows, faster checks and shorter rules. Until it is done, [SDLC.md](../SDLC.md) holds the rules in force
 
 ### Technical Details
@@ -189,7 +187,7 @@ Archived documentation was removed from the tree on 2026-10-25. It stays in git 
 
 ## Process documents and folders
 
-The process documents sit at the repository root: [SDLC.md](../SDLC.md) (how work moves; special cases in [sdlc-details.md](./claude-code/sdlc-details.md)), [AGENTS.md](../AGENTS.md) (what every agent runs), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
+The process documents sit at the repository root: [AGENTS.md](../AGENTS.md) (the rules for all work), [SDLC.md](../SDLC.md) (how a change is checked, reviewed and merged), [CODE_REVIEW.md](../CODE_REVIEW.md) and [BACKWARD_COMPATIBILITY.md](../BACKWARD_COMPATIBILITY.md). Every design goes in `designs/<functionality>/` – no single-file notes are left loose in `designs/`. The exception is the owner's trial of one dated folder with one file and no README ([rules](designs/README.md)).
 
 | Path | What lands there | Who it is for |
 |---|---|---|

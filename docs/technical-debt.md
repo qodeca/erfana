@@ -77,12 +77,12 @@ Resolved – `LanguageSelect` accepts an optional `id` prop and renders it on th
 
 ---
 
-### 5. E2E workflow disabled on CI
+### 5. No macOS e2e and no visual tests on CI
 
 **Severity**: Medium
-**Impact**: The entire `e2e.yml` workflow is disabled (2026-04-25, commit `997ba65` – pre-migration; no longer resolvable, that history was rewritten at the 2026-06 migration). Neither the functional `electron` suite nor the 6 visual screenshot tests (`e2e/visual-regression.e2e.ts`) run on CI; both regression classes can merge undetected until a developer runs `npm run test:e2e` / `npm run test:e2e:visual` locally. E2E was already excluded from branch-protection required checks, so disabling does not block any merges or releases – but it removes a safety net.
+**Impact**: The macOS e2e workflow was removed on 31 December 2026 (it was disabled since 25 April 2026). The 6 visual screenshot tests (`e2e/visual-regression.e2e.ts`) and the functional suite on macOS do not run on CI; a regression that only they catch can merge undetected until a developer runs `npm run test:e2e` / `npm run test:e2e:visual` locally. The functional suite runs on Linux (see **Narrowed** below).
 
-**Problem**: The visual suite was the original blocker — all 5 tests time out at `page.waitForLoadState('domcontentloaded')` (30s) on GitHub `macos-latest` runners while passing 5/5 locally (including with `CI=true`). The earlier workaround scoped CI to `--project=electron` only, but the functional suite is also unstable on hosted runners; full disable is now the working state until the root cause is isolated.
+**Problem**: The visual suite was the original blocker — all 5 tests time out at `page.waitForLoadState('domcontentloaded')` (30s) on GitHub `macos-latest` runners while passing 5/5 locally (including with `CI=true`). The earlier workaround scoped CI to `--project=electron` only, but the functional suite is also unstable on hosted runners; so the workflow was disabled and later removed.
 
 **What's known about the visual hang**:
 - Electron main process launches successfully on CI; `BrowserWindow` exists; resize succeeds
@@ -91,13 +91,13 @@ Resolved – `LanguageSelect` accepts an optional `id` prop and renders it on th
 
 **Candidate root causes** (not isolated): GPU/renderer init hang on virtualized runners, `app.evaluate(resize)` → `firstWindow()` timing race, `--force-device-scale-factor=1` interaction.
 
-**Recommended next step**: Fixture instrumentation – capture `document.readyState` and `app.getGPUInfo('basic')` before and after `waitForLoadState`, push once on a temporary re-enable (`gh workflow enable "E2E Tests"`), then form a targeted hypothesis. Re-disable until a fix is in.
+**Recommended next step**: Fixture instrumentation – capture `document.readyState` and `app.getGPUInfo('basic')` before and after `waitForLoadState`, push once on a branch with the workflow restored from the Git history, then form a targeted hypothesis.
 
-**Files**: `.github/workflows/e2e.yml`, `e2e/fixtures/index.ts` — the two visual fixtures `visualWindow` and `visualWindowWithProject`, each of which calls `await window.waitForLoadState('domcontentloaded')` immediately after `firstWindow()` — and `e2e/visual-regression.e2e.ts`. (The `e2e/fixtures.ts` cited here until 2026-08-23 no longer exists: the visual fixture set was moved into `e2e/fixtures/index.ts` and the legacy re-export file was deleted, so its old line numbers pointed at nothing.)
+**Files**: `e2e/fixtures/index.ts` — the two visual fixtures `visualWindow` and `visualWindowWithProject`, each of which calls `await window.waitForLoadState('domcontentloaded')` immediately after `firstWindow()` — and `e2e/visual-regression.e2e.ts`. (The `e2e/fixtures.ts` cited here until 2026-08-23 no longer exists: the visual fixture set was moved into `e2e/fixtures/index.ts` and the legacy re-export file was deleted, so its old line numbers pointed at nothing.)
 
 **Narrowed (2026-10-21, shipped with v0.22.0)**: an `E2E (Linux, xvfb)` job (`.github/workflows/e2e-linux.yml`) now runs the functional `electron` suite headless on Linux, under xvfb in Docker, on pull requests to `develop` and `main` that change more than docs; `npm run test:e2e:linux` is the same run locally. Since owner decision 58 (2026-12-14) it is a required check on `develop` and runs in the merge queue; the visual suite and the macOS workflow stay off CI, so this item stays open for them.
 
-**Tracking**: see [docs/ci.md § E2E Tests (disabled)](./ci.md#e2e-tests-e2eyml-disabled) and [docs/known-issues.md § Visual regression E2E suite hangs on GitHub `macos-latest` CI](./known-issues.md#visual-regression-e2e-suite-hangs-on-github-macos-latest-ci).
+**Tracking**: see [docs/ci.md § Visual regression on CI](./ci.md#visual-regression-on-ci) and [docs/known-issues.md § Visual regression E2E suite hangs on GitHub `macos-latest` CI](./known-issues.md#visual-regression-e2e-suite-hangs-on-github-macos-latest-ci).
 
 ---
 
@@ -220,7 +220,7 @@ After the heartbeat hardening (Phase A4 resume-refresh, B1 symlink defense, D3 H
 **Severity**: Low
 **Impact**: The issue #55 packaging guard `assertResourcesSiblingsAllowlist` (L2a-2) — the full Electron-owned sibling enumeration beside `app/` — is **fatal on macOS but advisory (`console.warn`) on Windows**. On win32 an unexpected sibling only warns; it cannot block a release.
 
-**Problem**: `EXPECTED_RESOURCES_ENTRIES` (the Electron-owned names `app`/`app.asar`/`app.asar.unpacked`/`icon.icns`/`elevate.exe` plus the config slots) was enumerated on a **macOS-only** packed-tree baseline, and CI never runs an electron-builder pack on Windows (the `Windows checks` job runs only typecheck, the design-sync check and `test:main`; the separate `npm audit signatures` job does not pack either). Keeping the enumeration fatal on win32 would rest a release-blocking gate on an unverified baseline and risk a first-Windows-release false-fail. The softening touches **only** this enumeration; the config leak vector — `assertResourcesDestNoRepoLeak` (L2a-1, leak-name tripwire) and `assertExtraFilesDestNoRepoLeak` (L2b) — stays both-platforms-fatal.
+**Problem**: `EXPECTED_RESOURCES_ENTRIES` (the Electron-owned names `app`/`app.asar`/`app.asar.unpacked`/`icon.icns`/`elevate.exe` plus the config slots) was enumerated on a **macOS-only** packed-tree baseline, and CI never runs an electron-builder pack on Windows (the nightly `Windows checks` job runs only typecheck, the design-sync check and `test:main`; the separate `npm audit signatures` job does not pack either). Keeping the enumeration fatal on win32 would rest a release-blocking gate on an unverified baseline and risk a first-Windows-release false-fail. The softening touches **only** this enumeration; the config leak vector — `assertResourcesDestNoRepoLeak` (L2a-1, leak-name tripwire) and `assertExtraFilesDestNoRepoLeak` (L2b) — stays both-platforms-fatal.
 
 **Recommended Solution**: capture a real Windows electron-builder packed-tree baseline, reconcile `EXPECTED_RESOURCES_ENTRIES` against it, then promote L2a-2 to fatal on win32.
 
@@ -309,7 +309,7 @@ After the heartbeat hardening (Phase A4 resume-refresh, B1 symlink defense, D3 H
 **Severity**: Low
 **Impact (when filed)**: TypeScript errors in Playwright specs are **editor-only**. `npm run typecheck` runs `tsconfig.node.json` (`src/main`, `src/preload`, `src/shared`) and `tsconfig.web.json` (`src/renderer`, `src/preload/*.d.ts`); `tsconfig.test.json` covers `src/**` + `tests/**` + `vitest.*.ts` and is not wired into the script at all. `e2e/` appears in no `include` and is explicitly excluded from every vitest project, so nothing in CI ever type-checks it.
 
-**Problem**: A spec, page object or fixture can be committed with a type error and stay green on every required check. Because `e2e.yml` is disabled (item #5), the error surfaces only when a developer runs the suite locally — and a *type* error surfaces even later than a behavioural one, since Playwright transpiles per file.
+**Problem**: A spec, page object or fixture can be committed with a type error and stay green on every required check. The error surfaces only when the suite itself runs — and a *type* error surfaces even later than a behavioural one, since Playwright transpiles per file.
 
 **Recommended Solution**: add a `tsconfig.e2e.json` (extending `tsconfig.json`, `include: ["e2e/**/*.ts", "playwright.config.ts"]`, `types: ["node"]`) and a `typecheck:e2e` script folded into `typecheck`. Cheap, and it costs no CI minutes beyond one `tsc` pass.
 
@@ -397,7 +397,7 @@ After the heartbeat hardening (Phase A4 resume-refresh, B1 symlink defense, D3 H
 
 - **A baselined file shrank**: `npm run lint` fails, because `scripts/check-max-lines.mjs` (its last step) finds the allowance above the file's size. Run `npm run lint:max-lines -- --update` and commit the lowered baseline with the change. The command lowers an entry to the file's size, and removes an entry whose file is back at 500 or under, or is gone. It never raises or adds one. The plain check never writes, because CI runs `npm run lint` with `--fix`.
 - **A change would take a file past its allowance, or a new file past 500**: split the file. Raising an entry is a hand edit to the baseline that review has to accept – the exception, not the routine.
-- **No inline opt-out**: a directive cannot get a file past its allowance, because the check counts the lines itself. It also reports the directive, so it gets deleted: an `eslint-disable` comment that names `max-lines`, or names no rule (which switches every rule off), and an inline `/* eslint max-lines: … */` config, in any file the limit covers. A block comment is read whole, as ESLint reads it, so a directive spread over several lines is caught too and reported at the line it starts on. Where the scan cannot be sure, it reports the comment anyway: any directive longer than 2,000 characters, and an inline config with a backslash in it (ESLint reads the config as JSON, so an escape can spell `max-lines`).
+- **No inline opt-out**: a directive cannot get a file past its allowance, because the check counts the lines itself. It also reports the directive, so it gets deleted: an `eslint-disable` comment that names `max-lines` or another code limit (`max-lines-per-function`, `max-depth`, `erfana/import-direction`), or names no rule (which switches every rule off), and an inline `/* eslint max-lines: … */` config, in any file the limit covers. A block comment is read whole, as ESLint reads it, so a directive spread over several lines is caught too and reported at the line it starts on. Where the scan cannot be sure, it reports the comment anyway: any directive longer than 2,000 characters, and an inline config with a backslash in it (ESLint reads the config as JSON, so an escape can spell `max-lines`).
 
 The policy before the ratchet, as practised: *a file a change adds behaviour to must come in under 500 lines; a file only read, moved unchanged, or trivially touched keeps its pre-existing debt and is waived.* The #70 table listed five files; the table below is the full `wc -l` of every non-test `src/**/*.ts(x)` over 500 lines, re-measured 2026-09-04, and is kept for its per-file notes – its numbers are superseded by the baseline (`imageViewer.logic.test.ts`, 693 lines in the #70 table, is a test file and is out of scope here).
 

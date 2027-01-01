@@ -25,7 +25,7 @@ miss is enough: the policy needs a gate rather than a convention.
   that is not yet released is not a documentation lie; it is part of release prep.
 - **The re-anchor does NOT ride the §1.5 commit bundle.** §1.5 stages exactly
   `package.json`, `package-lock.json`, `docs/CHANGELOG.md`,
-  `docs/release-notes/v{version}.md` and `CLAUDE.md` —
+  and `docs/release-notes/v{version}.md` —
   `docs/windows/implementation-plan.md` is not in that list, and this gate runs at
   §0.4.6, i.e. *after* §0.2's clean-tree gate. So remediating a failure mid-release
   dirties the tree and §0.2 will refuse on the next run. The remediation is its own
@@ -90,8 +90,7 @@ those lines with the package manifests:
 
 | Claim | Must equal |
 |---|---|
-| `CLAUDE.md` "Current version" banner | `package.json` `"version"` |
-| The Electron major in `CLAUDE.md`, `docs/claude-code/sdlc-details.md` (stack row), `CONTRIBUTING.md`, `docs/security.md`, `docs/terminal/flickering-prevention.md` | the major of the `electron` range in `package.json` |
+| The Electron major in `CONTRIBUTING.md`, `docs/security.md`, `docs/terminal/flickering-prevention.md` | the major of the `electron` range in `package.json` |
 | The range quoted in `docs/security.md` | that range exactly as declared (an exact pin today, `46.0.0-beta.8`), so any other form fails too |
 | The full Electron version in `docs/getting-started.md` and `docs/security.md` | the `electron` version resolved in `package-lock.json` |
 
@@ -100,8 +99,7 @@ The exact lines are the `CLAIMS` list at the top of the script.
 ### Semantics
 
 - **Strict equality, after the version bump** — the same timing as §0.4.6: at Phase 0
-  `package.json` already carries the version about to be tagged, so the banner must
-  already say it.
+  `package.json` already carries the version about to be tagged.
 - **Each phrase must match exactly once.** Any other count is reported as
   `phrase matched N times`, not skipped: a line that stops matching would otherwise
   pass unchecked for good, and with two matches only the first would be checked.
@@ -110,7 +108,7 @@ The exact lines are the `CLAIMS` list at the top of the script.
 - **Historical lines are not claims.** "Measured on Electron 39" in a design note or
   spike is a record, not a statement of what ships, and is deliberately not listed.
 - **Not covered here:** the Windows status-snapshot anchor (§0.4.6 owns it), and the
-  Node.js version Electron bundles (`24.22.0` in `CLAUDE.md`), which `package.json`
+  Node.js version Electron bundles (stated in `CONTRIBUTING.md`), which `package.json`
   does not carry.
 - **The remediation does NOT ride the §1.5 commit bundle**, for the same reason as
   §0.4.6: §0.2's clean-tree gate has already run. Fix the lines in their own commit,

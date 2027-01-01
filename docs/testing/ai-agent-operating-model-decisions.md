@@ -1,5 +1,7 @@
 # Owner decisions on the AI-agent operating model
 
+> **Note, 31 December 2026:** the tools that this page describes were removed on 31 December 2026 (see [the plan](../claude-code/faster-sdlc-plan.md)).
+
 Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-model.md](ai-agent-operating-model.md), 8–12 Dec 2026. These are fixed input for the next design round; where the plan document disagrees, these win.
 
 | # | Area | Decision |
@@ -13,7 +15,7 @@ Locked in a stress-test interview (grill-me, full depth) of [ai-agent-operating-
 | 7 | Tools | Build our own; no paid services |
 | 8 | Agent account | New GitHub account for agents, no admin rights. Commits keep the owner's name; PRs and issues show the agent account; owner approves via real GitHub reviews – superseded by row 43 |
 | 9 | Speed vs proof | Proof wins. Start with at most 3 open agent PRs. If feature output drops, accept it and fix the slow parts; keep the rules – cap value superseded by row 74 |
-| 10 | Unreliable core test | All merges on that platform stop until it is fixed (no parking) |
+| 10 | Unreliable core test | All merges on that platform stop until it is fixed (no parking) – superseded on 31 December 2026: the owner may park a test for at most 14 days |
 | 11 | Breaks | Every break, even one mentioned only in a chat, gets a GitHub issue labelled `regression`, filed by the agent before fixing |
 | 12 | Core list | About 20 must-never-break flows; an agent drafts, the owner edits; it grows with every escaped break. Full suite runs nightly |
 | 13 | Checker | A fresh Claude session that never sees the author's notes. It also approves changes to locked core tests – approval clause superseded by row 30 |

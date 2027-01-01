@@ -1,6 +1,8 @@
 # Operating model v4: a team of AI agents that proves its work
 
-> **Changed by the owner on 22 Dec 2026:** the owner coordinates; there is no lead or coordinator agent. Each agent works independently in its own clone ([SDLC.md](../../SDLC.md) § One folder, one branch, one pull request). Where this page describes a lead session, that rule wins.
+> **Note, 31 December 2026:** the tools that this page describes were removed on 31 December 2026 (see [the plan](../claude-code/faster-sdlc-plan.md)).
+
+> **Changed by the owner on 22 Dec 2026:** the owner coordinates; there is no lead or coordinator agent. Each agent works independently in its own clone ([AGENTS.md](../../AGENTS.md) § One folder, one branch, one pull request). Where this page describes a lead session, that rule wins.
 >
 > **Changed by the owner on 29 Dec 2026:** specs are only start plans, and no test or gate depends on them. Where this page says that a spec holds the acceptance criteria, read "the issue" ([SDLC.md](../../SDLC.md) § Steps of a change).
 
@@ -518,7 +520,7 @@ If the checker's tests seem wrong, the builder files an objection; a second blin
 
 ### When a platform is stopped (decision 34) [F84]
 
-- A flaky core test stops all merges on that platform (decision 10). Core-flow tests can never be quarantined [G84].
+- A flaky core test stops all merges on that platform (decision 10). Core-flow tests can never be quarantined [G84]. (Changed on 31 December 2026: the owner may park a test for at most 14 days, see [SDLC.md](../../SDLC.md) § Tests that fail at random.)
 - While stopped, only a PR that fixes that test or its cause may merge, with full proof except that one test.
 - **The stop lifts when that test passes 60 of 60 times** on that platform, spread across both machines for that OS and run in parallel at night [G58]. That makes us 95% sure its failure rate is below 5%; v3's 20 of 20 let a test failing 1 time in 10 through about 1 time in 8 [inferred].
 - Fixers get the debug machine immediately. Stop durations go in the monthly report.
@@ -552,7 +554,7 @@ Only one Windows and one Mac machine do per-PR proof, so **one proof runs at a t
 |---|---|---|
 | Proofs running at once (admitted cap) | 1 | Number of proof pairs |
 | Agent work in progress (WIP cap), drafts included | 8 | Decision 74 (raised from 3, decisions 9 and 48), enforced by CI from M0 [G7] |
-| Active builder sessions | 3 | The supervisor's level cap (`LEVEL_CAPS` in `scripts/agents/config.mjs`); it matched the WIP cap until decision 74 raised only the open-PR cap [G7] |
+| Active builder sessions | 3 | The supervisor's level cap (`LEVEL_CAPS`, in a script that is now removed); it matched the WIP cap until decision 74 raised only the open-PR cap [G7] |
 | Proofs per hour | About 2.5 | About 24 minutes per proof [inferred] |
 | Merges per day, ceiling | About 20–30 ordinary PRs | Merge queue on Win-B / Mac-B [inferred] |
 
@@ -686,8 +688,8 @@ On branch `feature/m0-safety-claim-card` (*measured*: unit tests and a read-only
 
 On branch `feature/m0-supervisor` (*measured*: unit tests with fake processes and a fake clock, 15 Dec 2026; no real Claude session started yet) [G9, G10]:
 
-- The supervisor, first version (`scripts/agents/supervisor.mjs`): one lead plus builders up to the level's WIP cap; restarts after a crash, a full context or a rate limit from the session's saved state; records the managed-settings fingerprint at every session start; stops only the PIDs it started. How-to: [agent-supervisor.md](agent-supervisor.md).
-- The lead lease (`scripts/agents/lead-lease.mjs`): a local file that expires 10 minutes after its last renewal, renewed by the supervisor while the lead runs, passed to a restarted lead and released when the slot gives up. It replaces A4's `refs/claims/role-lead` until `erfana-ci` exists (M5).
+- The supervisor, first version (removed on 31 December 2026): one lead plus builders up to the level's WIP cap; restarts after a crash, a full context or a rate limit from the session's saved state; records the managed-settings fingerprint at every session start; stops only the PIDs it started.
+- The lead lease (removed on 31 December 2026): a local file that expires 10 minutes after its last renewal, renewed by the supervisor while the lead runs, passed to a restarted lead and released when the slot gives up. It replaces A4's `refs/claims/role-lead` until `erfana-ci` exists (M5).
 - The safety-system claim stays the CI check above; the supervisor carries a session's tier-3 PR across restarts, lists an orphaned one for the lead, and warns when two sessions claim it.
 - Not built: wake-ups from CI and the change feed (timer only), token limits per session and per day – both full-version items (M5).
 

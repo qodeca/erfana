@@ -11,7 +11,7 @@
  * `unlinkDir`/`unlink` it tears the inner watcher down. Either way it broadcasts
  * `git:state-changed` with `eventTypes: ['repo']` so the renderer re-fetches.
  *
- * Split into its own file (per CLAUDE.md test-split policy) because the chokidar
+ * Split into its own file (per .claude/rules/testing.md) because the chokidar
  * mock returns a fresh per-call watcher – different shape from the shared-mock
  * setup in GitWatcherService.test.ts.
  */

@@ -6,6 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import * as tseslint from 'typescript-eslint'
 // Use flat-config-friendly Prettier rules directly
 import eslintConfigPrettier from 'eslint-config-prettier'
+import { importDirection } from './scripts/lib/import-direction.mjs'
 import { readBaseline } from './scripts/lib/max-lines-baseline.mjs'
 
 // Layer rules (project-session design, section 6). The layers are `src/main`,
@@ -1005,6 +1006,18 @@ export default [
     ],
     rules: {
       'react/no-danger': 'error'
+    }
+  },
+  // Code limits: function size, nesting and import direction. Older code that breaks one is listed in
+  // eslint-suppressions.json, which may only shrink (scripts/eslint-code-limits.test.mjs).
+  {
+    files: MAX_LINES_FILES,
+    ignores: MAX_LINES_IGNORES,
+    plugins: { erfana: { rules: { 'import-direction': importDirection } } },
+    rules: {
+      'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true, IIFEs: true }],
+      'max-depth': ['error', 4],
+      'erfana/import-direction': 'error'
     }
   },
   // The max-lines ratchet (see MAX_LINES_BASELINE above). Last, so nothing
