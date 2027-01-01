@@ -16,6 +16,7 @@ import {
   encodeText,
   indexHtml
 } from '../../../../shared/htmlComments'
+import { MAX_OPEN_ELEMENTS } from '../../../../shared/htmlComments/parseBounds'
 import { PREVIEW_LIMITS } from '../../../../shared/preview-limits'
 import {
   addTo,
@@ -262,6 +263,25 @@ describe('instrumentDocument – blocks resolved to tokens (§6 "On every load")
     expect(byId.get(fixedId('c-', 1))?.sel).toEqual(sel)
     expect(byId.get(fixedId('c-', 2))).not.toHaveProperty('sel')
     expect(byId.get(fixedId('c-', 3))).not.toHaveProperty('sel')
+  })
+
+  it('S-M 500 comments under the deepest nesting a parse allows, each compared by its path, are read in bounded time', () => {
+    const data = commentOn(BASE_PAGE, 'button', 0, {
+      id: fixedId('c-', 1),
+      anchor: { tag: 'div', path: 'html > body > div:nth-of-type(7)' }
+    })
+    const page = addTo(BASE_PAGE, 'h1', data).text
+    const block = page.slice(page.indexOf('<!--'), page.indexOf('-->') + '-->'.length)
+    // The id also stands in the data line, with its dash escaped: swap the part after the dash.
+    const digits = (n: number): string => fixedId('c-', n).slice(2)
+    const blocks = Array.from({ length: PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE }, (_, n) =>
+      `${block.replaceAll(digits(1), digits(n + 1))}\n<div></div>\n`
+    ).join('')
+    const deep = encodeText(`<body>${'<div>'.repeat(MAX_OPEN_ELEMENTS - 10)}${blocks}`)
+    const started = performance.now()
+    const doc = expectInstrumented(instrumentDocument(deep))
+    expect(performance.now() - started).toBeLessThan(3_000)
+    expect(doc.blocks.filter(b => b.kind === 'ok')).toHaveLength(PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE)
   })
 
   it('an orphaned block has no target', () => {

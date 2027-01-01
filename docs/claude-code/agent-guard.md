@@ -68,6 +68,7 @@ that copy (`erfana-agent-guard.json` in `C:\Program Files\ClaudeCode\managed-set
 | Waiting for the owner's yes when they asked to try a change | No guard; GitHub only checks that the required checks passed |
 | Not weakening a test | No machine check. The `reviewer` agent looks for removed assertions, skips and retries |
 | No signing keys or production credentials in a session | Not verified |
+| No sign-in of a person in the `chrome-devtools` browser during agent work | No guard. Since 1 January 2027 its window is visible, so a person can sign in, and the agent can then read that page and its network requests. `--isolated` deletes the profile when the browser closes: close it right after use, and open no other site in it |
 | Agent marks from tools other than Claude Code | No guard |
 | Direct push to `develop` | GitHub blocks force pushes and deletion on `develop`, `graph` and `main`. On `develop` the required checks do not bind an administrator, which the release needs |
 

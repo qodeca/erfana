@@ -43880,7 +43880,7 @@
       "quote": "fails with \"Document conversion timed out\" and the file name",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:330",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:333",
       "match": "error: `Document conversion timed out: ${fileName}`"
     },
     {
@@ -43890,7 +43890,7 @@
       "quote": "on macOS and Windows it does not stop the conversion itself",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:184",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:187",
       "match": "process.platform === 'linux') await stopOfficeConversions()",
       "note": "Only Linux stops LibreOffice after the timeout."
     },

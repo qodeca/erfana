@@ -164,6 +164,9 @@ export class LiteParseConverter implements IConverter, IConfigurableConverter {
       ocrEnabled,
       ocrLanguage,
       dpi,
+      // By default 2.26 switches to another engine once its model is in the user's home folder.
+      // Erfana ships the Tesseract data, so the engine never depends on that folder.
+      ocrBackend: 'tesseract' as const,
       outputFormat: 'text' as const,
       maxPages: MAX_PARSE_PAGES,
       // 2.x defaults `ocrFailureFatal` to true: when OCR fails on every text-sparse page the
