@@ -21,21 +21,45 @@ import { parseFragment, serialize, type DefaultTreeAdapterMap } from 'parse5'
  * Mermaid diagrams, which arrive as `data:` PNGs). Stripped: any explicit URL
  * scheme other than `data:` (http, https, file, ftp, ...) and protocol-relative
  * `//host` sources — fail-closed.
+ *
+ * The library parses the result again, with another parser. So nothing may stay
+ * that the serializer writes as text and that parser can read as markup: see
+ * {@link canTurnIntoMarkup}.
  */
 
 type ChildNode = DefaultTreeAdapterMap['childNode']
 type ParentNode = DefaultTreeAdapterMap['parentNode']
 type Element = DefaultTreeAdapterMap['element']
+type Template = DefaultTreeAdapterMap['template']
+
+/** Elements whose text the serializer writes back unescaped. */
+const RAW_TEXT_TAGS: ReadonlySet<string> = new Set([
+  'iframe',
+  'noembed',
+  'noframes',
+  'noscript',
+  'plaintext',
+  'script',
+  'style',
+  'xmp'
+])
+
+/** The address as a URL parser reads it: no leading control characters, no tabs or line breaks. */
+function normalizeSrc(src: string): string {
+  let start = 0
+  while (start < src.length && src.charCodeAt(start) <= 0x20) start++
+  return src.slice(start).replace(/[\t\n\r]/g, '').trim()
+}
 
 /**
  * Fail-closed classifier: a src is "remote" (strip it) unless it is clearly
  * local — empty, a `data:` URI, or a relative path.
  */
 export function isRemoteImageSrc(src: string): boolean {
-  const s = src.trim()
+  const s = normalizeSrc(src)
   if (s === '') return false
   if (/^data:/i.test(s)) return false
-  if (s.startsWith('//')) return true // protocol-relative
+  if (/^[\\/]{2}/.test(s)) return true // protocol-relative, or a Windows network path
   // Any explicit URL scheme (other than the data: handled above) is remote.
   return /^[a-z][a-z0-9+.-]*:/i.test(s)
 }
@@ -48,6 +72,29 @@ function getAttr(el: Element, name: string): string | undefined {
   return el.attrs.find((a) => a.name === name)?.value
 }
 
+function isTemplate(node: Element): node is Template {
+  return 'content' in node
+}
+
+/**
+ * True when the serialized element can hold markup this filter did not see: a `<`
+ * in raw text, or in an element or attribute name. Everywhere else the serializer
+ * escapes it.
+ */
+function canTurnIntoMarkup(el: Element): boolean {
+  if (el.tagName.includes('<') || el.attrs.some((a) => a.name.includes('<'))) return true
+  return (
+    RAW_TEXT_TAGS.has(el.tagName) &&
+    el.childNodes.some((child) => 'value' in child && child.value.includes('<'))
+  )
+}
+
+function hasRemoteImage(el: Element): boolean {
+  if (el.tagName !== 'img' && el.tagName !== 'source') return false
+  const srcset = getAttr(el, 'srcset') ?? ''
+  return isRemoteImageSrc(getAttr(el, 'src') ?? '') || (srcset !== '' && srcsetHasRemote(srcset))
+}
+
 /** A `srcset` is remote if any of its candidate URLs is remote. */
 function srcsetHasRemote(srcset: string): boolean {
   return srcset.split(',').some((candidate) => {
@@ -57,10 +104,11 @@ function srcsetHasRemote(srcset: string): boolean {
 }
 
 /**
- * Strip remote `<img>` / `<source>` elements from an HTML fragment.
+ * Strip remote `<img>` / `<source>` elements from an HTML fragment, and elements that
+ * could hide one from this parser.
  *
  * @param html - inner HTML fragment (markdown-preview content, pre-wrapping)
- * @returns the sanitized HTML and the number of images removed
+ * @returns the sanitized HTML and the number of elements removed
  */
 export function stripRemoteImages(html: string): { html: string; removed: number } {
   const fragment = parseFragment(html)
@@ -71,23 +119,14 @@ export function stripRemoteImages(html: string): { html: string; removed: number
     for (const node of [...parent.childNodes]) {
       if (!isElement(node)) continue
 
-      if (node.tagName === 'img' || node.tagName === 'source') {
-        const src = getAttr(node, 'src') ?? ''
-        const srcset = getAttr(node, 'srcset') ?? ''
-        if (isRemoteImageSrc(src) || (srcset !== '' && srcsetHasRemote(srcset))) {
-          const idx = parent.childNodes.indexOf(node)
-          if (idx !== -1) {
-            parent.childNodes.splice(idx, 1)
-            removed++
-          }
-          continue
-        }
+      if (hasRemoteImage(node) || canTurnIntoMarkup(node)) {
+        parent.childNodes.splice(parent.childNodes.indexOf(node), 1)
+        removed++
+        continue
       }
 
-      // Recurse into element children (elements are also parent nodes in parse5).
-      if ('childNodes' in node) {
-        visit(node)
-      }
+      visit(node)
+      if (isTemplate(node)) visit(node.content)
     }
   }
 

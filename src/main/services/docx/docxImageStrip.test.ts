@@ -25,7 +25,15 @@ describe('docxImageStrip', () => {
       ['  http://evil/x', true],
       ['//evil/x', true],
       ['file:///etc/passwd', true],
-      ['ftp://host/x', true]
+      ['ftp://host/x', true],
+      // A URL parser skips leading control characters, and tabs and line breaks anywhere.
+      ['\u0001http://evil/x', true],
+      ['\u001f//evil/x', true],
+      ['ht\ntp://evil/x', true],
+      ['/\t/evil/x', true],
+      // A backslash counts as a slash, and two of them start a Windows network path.
+      ['\\\\evil\\x', true],
+      ['/\\evil/x', true]
     ])('classifies %j as remote=%s', (src, expected) => {
       expect(isRemoteImageSrc(src)).toBe(expected)
     })
@@ -92,6 +100,46 @@ describe('docxImageStrip', () => {
       expect(removed).toBe(2)
       expect(html).not.toContain('evil.example')
     })
+
+    // The parser keeps the content of these elements as text and writes it back
+    // unescaped, so the library would read it as markup.
+    it.each(['noscript', 'noembed', 'noframes', 'iframe', 'xmp', 'style', 'script', 'plaintext'])(
+      'drops a <%s> whose raw text holds markup',
+      (tag) => {
+        const { html, removed } = stripRemoteImages(
+          `<p>keep</p><${tag}><img src="https://evil.example/x"></${tag}>`
+        )
+        expect(removed).toBe(1)
+        expect(html).toBe('<p>keep</p>')
+      }
+    )
+
+    it('drops raw text that only together with a later element becomes markup', () => {
+      const { html } = stripRemoteImages(
+        '<xmp><!--</xmp><style>--></xmp><img src="https://evil.example/x"></style>'
+      )
+      expect(html).not.toContain('evil.example')
+    })
+
+    it('keeps raw text without markup', () => {
+      const input = '<style>.a > .b { color: red }</style><noscript>plain words</noscript>'
+      expect(stripRemoteImages(input)).toEqual({ html: input, removed: 0 })
+    })
+
+    it('strips a remote image inside a <template> and keeps the rest of it', () => {
+      const { html, removed } = stripRemoteImages(
+        '<template><p>keep</p><img src="https://evil.example/x"></template>'
+      )
+      expect(removed).toBe(1)
+      expect(html).toBe('<template><p>keep</p></template>')
+    })
+
+    it.each(['<im<!--b>x</im<!--b>', '<p <!--="1">x</p>'])(
+      'drops an element whose name or attribute name holds a `<`: %s',
+      (input) => {
+        expect(stripRemoteImages(`<p>keep</p>${input}`)).toEqual({ html: '<p>keep</p>', removed: 1 })
+      }
+    )
 
     it('returns unchanged HTML and removed=0 when there is nothing to strip', () => {
       const input = '<p>hello</p><img src="data:image/png;base64,AAAA">'
