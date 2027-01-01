@@ -1243,7 +1243,7 @@
       "quote": "**Returns:** The stored mode, defaulting to `'all'`.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:175",
+      "source": "src/main/services/SettingsService.ts:180",
       "match": "store.get('projectFilterMode') || 'all'"
     },
     {
@@ -1273,7 +1273,7 @@
       "quote": "Separate files: `main.log`, `renderer.log`, `combined.log`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:40",
+      "source": "src/main/services/LoggingService.ts:41",
       "match": "COMBINED_LOG = 'combined.log'"
     },
     {
@@ -1283,7 +1283,7 @@
       "quote": "Auto-rolling: 10MB size limit, 5 rotated files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "MAX_ROTATED_FILES = 5"
     },
     {
@@ -1293,7 +1293,7 @@
       "quote": "7-day retention",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "RETENTION_DAYS = 7"
     },
     {
@@ -1515,7 +1515,7 @@
       "quote": "File-based locks in `<userData>/locks/` (Electron's `app.getPath('userData')`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:133",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "this.locksDir = deps.locksDir ?? join(app.getPath('userData'), 'locks')",
       "note": "Doc said ~/.erfana/locks/; the service uses app.getPath('userData')/locks"
     },
@@ -1526,7 +1526,7 @@
       "quote": "- `getLocksDirectory(): string` – Resolved `<userData>/locks/` path",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:750",
+      "source": "src/main/services/ProjectLockService.ts:684",
       "match": "getLocksDirectory(): string {",
       "note": "Doc said ~/.erfana/locks/"
     },
@@ -1537,7 +1537,7 @@
       "quote": "Atomic lock creation with O_EXCL flag (prevents race conditions)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:213",
+      "source": "src/main/services/ProjectLockService.ts:298",
       "match": "const fileHandle = await open(lockPath, 'wx', 0o600)"
     },
     {
@@ -1547,7 +1547,7 @@
       "quote": "`computeLockHash(projectPath: string): Promise<string>` – SHA-256 lock filename derivation",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:800",
+      "source": "src/main/services/ProjectLockService.ts:734",
       "match": "createHash('sha256')"
     },
     {
@@ -3006,7 +3006,7 @@
       "quote": "`getInstanceId()` – 8-char short ID for multi-instance filtering",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:178",
+      "source": "src/main/services/LoggingService.ts:179",
       "match": "this.instanceId = this.fullInstanceId.slice(0, 8)"
     },
     {
@@ -3016,7 +3016,7 @@
       "quote": "`getLogsDir()` – Resolved logs directory path (public since #137)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:517",
+      "source": "src/main/services/LoggingService.ts:515",
       "match": "public getLogsDir(): string {"
     },
     {
@@ -3036,7 +3036,7 @@
       "quote": "`LoggingService.getLogsDir()` joins it with `homedir()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:521",
+      "source": "src/main/services/LoggingService.ts:519",
       "match": "return join(homedir(), LOGS_DIR)"
     },
     {
@@ -3046,7 +3046,7 @@
       "quote": "- Maximum file size: **10MB**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:48",
+      "source": "src/main/services/LoggingService.ts:49",
       "match": "const MAX_SIZE = 10 * 1024 * 1024"
     },
     {
@@ -3056,7 +3056,7 @@
       "quote": "**File limit:** 5 rotated files per type.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -3066,7 +3066,7 @@
       "quote": "**Retention:** Files older than **7 days** are automatically deleted",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -3076,7 +3076,7 @@
       "quote": "Below 100MB free it adds a `Low disk space, pruning old logs` warning but still prunes",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:452",
+      "source": "src/main/services/LoggingService.ts:450",
       "match": "this.warn('Low disk space, pruning old logs', {"
     },
     {
@@ -3176,7 +3176,7 @@
       "quote": "escaping is `escapeControlChars` in `LoggingService.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:96",
+      "source": "src/main/services/LoggingService.ts:97",
       "match": "export function escapeControlChars(text: string): string {"
     },
     {
@@ -3186,7 +3186,7 @@
       "quote": "Format: `[timestamp] [instanceId] [level] message | Error: ... | Stack: ... | {context}`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:284",
+      "source": "src/main/services/LoggingService.ts:282",
       "match": "logger.transports.file.format = `[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [${this.instanceId}] [{level}] {text}`"
     },
     {
@@ -3196,7 +3196,7 @@
       "quote": "Renderer logs prefixed with `[RENDERER]`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:585",
+      "source": "src/main/services/LoggingService.ts:583",
       "match": "const parts: string[] = [`[RENDERER] ${sanitizeLogText(entry.message)}`]"
     },
     {
@@ -3296,7 +3296,7 @@
       "quote": "**Symlink protection**: `~/.erfana/logs/` validated as real directory (not symlink) on initialize",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:532",
+      "source": "src/main/services/LoggingService.ts:530",
       "match": "throw new Error('Logs directory is a symlink (security risk)')"
     },
     {
@@ -3316,7 +3316,7 @@
       "quote": "**Level mapping**: `trace` → `verbose`, `fatal` → `error` (electron-log lacks these)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:339",
+      "source": "src/main/services/LoggingService.ts:337",
       "match": "this.combinedLogger.verbose(formattedMessage)"
     },
     {
@@ -10531,7 +10531,7 @@
       "quote": "by filesystem permissions on `%APPDATA%\\Erfana\\locks\\`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:133",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "join(app.getPath('userData'), 'locks')"
     },
     {
@@ -11130,7 +11130,7 @@
       "quote": "~/.erfana/logs/combined.log    # Both processes – start here",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:40",
+      "source": "src/main/services/LoggingService.ts:41",
       "match": "const COMBINED_LOG = 'combined.log'"
     },
     {
@@ -11140,7 +11140,7 @@
       "quote": "~/.erfana/logs/main.log        # Main process only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:42",
+      "source": "src/main/services/LoggingService.ts:43",
       "match": "const MAIN_LOG = 'main.log'"
     },
     {
@@ -11150,7 +11150,7 @@
       "quote": "~/.erfana/logs/renderer.log    # Renderer only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:44",
+      "source": "src/main/services/LoggingService.ts:45",
       "match": "const RENDERER_LOG = 'renderer.log'"
     },
     {
@@ -20448,7 +20448,7 @@
       "quote": "**Persistence**: electron-store key `projectFilterMode` (`SettingsService`), survives restarts; default `all`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:175",
+      "source": "src/main/services/SettingsService.ts:180",
       "match": "return store.get('projectFilterMode') || 'all'"
     },
     {
@@ -23881,7 +23881,7 @@
       "quote": "`%USERPROFILE%\\.erfana\\logs\\main.log`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:521",
+      "source": "src/main/services/LoggingService.ts:519",
       "match": "return join(homedir(), LOGS_DIR)",
       "note": "said %APPDATA%\\erfana\\logs\\main.log"
     },
@@ -27496,7 +27496,7 @@
       "quote": "every method awaits `ensureStore()` before touching the store",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:127",
+      "source": "src/main/services/SettingsService.ts:132",
       "match": "const store = await this.ensureStore()"
     },
     {
@@ -27506,7 +27506,7 @@
       "quote": "const lastPath = await settingsService.getLastProjectPath()",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:125",
+      "source": "src/main/services/SettingsService.ts:130",
       "match": "async getLastProjectPath(): Promise<string | null>"
     },
     {
@@ -28180,7 +28180,7 @@
       "quote": "a project already open elsewhere focuses that window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:149",
+      "source": "src/main/services/ProjectLockService.ts:162",
       "match": "const focused = await focusWindow(mainWindow)"
     },
     {
@@ -28272,7 +28272,7 @@
       "quote": "kept 7 days, at most 5 older files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -28282,7 +28282,7 @@
       "quote": "at most 5 older files per log; `crash.log`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -35214,7 +35214,7 @@
       "quote": "opening a project that another Erfana window already has open focuses that window",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/services/ProjectLockService.ts:149",
+      "source": "src/main/services/ProjectLockService.ts:162",
       "match": "const focused = await focusWindow(mainWindow)",
       "note": "Reworded for clarity only.",
       "test": "e2e/guide-tasks/claims-user-2.guide.ts"
@@ -35226,7 +35226,7 @@
       "quote": "the lock file is kept in Erfana's app data folder, not in the project",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:133",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "join(app.getPath('userData'), 'locks')",
       "note": "Section implied the lock sits with the project settings; it lives in the app's userData/locks folder."
     },
@@ -35247,7 +35247,7 @@
       "quote": "keeps them for seven days",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -35257,7 +35257,7 @@
       "quote": "with at most five older files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -39509,7 +39509,7 @@
       "quote": "Logs are kept for seven days",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -39519,7 +39519,7 @@
       "quote": "with at most five older files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -41235,7 +41235,7 @@
       "quote": "your recent projects, newest first",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:278",
+      "source": "src/main/services/SettingsService.ts:283",
       "match": "[newProject, ...otherProjects].slice(0, MAX_RECENT_PROJECTS)"
     },
     {
@@ -41387,7 +41387,7 @@
       "quote": "collect `combined.log` from **Settings > Logging > Open**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:40",
+      "source": "src/main/services/LoggingService.ts:41",
       "match": "COMBINED_LOG = 'combined.log'"
     },
     {
@@ -43080,7 +43080,7 @@
       "quote": "`combined.log` holds every entry.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:40",
+      "source": "src/main/services/LoggingService.ts:41",
       "match": "const COMBINED_LOG = 'combined.log'"
     },
     {
@@ -43090,7 +43090,7 @@
       "quote": "`main.log` holds only the app's main process",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:42",
+      "source": "src/main/services/LoggingService.ts:43",
       "match": "const MAIN_LOG = 'main.log'"
     },
     {
@@ -43100,7 +43100,7 @@
       "quote": "`renderer.log` only the window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:44",
+      "source": "src/main/services/LoggingService.ts:45",
       "match": "const RENDERER_LOG = 'renderer.log'"
     },
     {
@@ -43110,7 +43110,7 @@
       "quote": "Older files are renamed `main.1.log`, `main.2.log` and so on, newest first.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:114",
+      "source": "src/main/services/LoggingService.ts:115",
       "match": "main.log -> main.1.log (most recent)"
     },
     {
@@ -43120,7 +43120,7 @@
       "quote": "The first bracket is the date and time, to the millisecond.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:284",
+      "source": "src/main/services/LoggingService.ts:282",
       "match": "[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [${this.instanceId}] [{level}] {text}"
     },
     {
@@ -43130,7 +43130,7 @@
       "quote": "an 8-character id that is new each time Erfana starts",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:178",
+      "source": "src/main/services/LoggingService.ts:179",
       "match": "this.instanceId = this.fullInstanceId.slice(0, 8)"
     },
     {
@@ -43140,7 +43140,7 @@
       "quote": "**Trace** entries are written as `verbose`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:339",
+      "source": "src/main/services/LoggingService.ts:337",
       "match": "this.combinedLogger.verbose(formattedMessage)"
     },
     {
@@ -43150,7 +43150,7 @@
       "quote": "The rest is the message, followed by any extra details as JSON.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:549",
+      "source": "src/main/services/LoggingService.ts:547",
       "match": "return escapeControlChars(`${message} ${JSON.stringify(context)}`)"
     },
     {
@@ -43160,7 +43160,7 @@
       "quote": "Errors add `| Error: …` and `| Stack: …`.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:563",
+      "source": "src/main/services/LoggingService.ts:561",
       "match": "parts.push(`Error: ${error.message}`)"
     },
     {
@@ -43170,7 +43170,7 @@
       "quote": "Entries from the window start with `[RENDERER]`.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:585",
+      "source": "src/main/services/LoggingService.ts:583",
       "match": "[`[RENDERER] ${sanitizeLogText(entry.message)}`]"
     },
     {
@@ -43180,7 +43180,7 @@
       "quote": "Line breaks inside a message are written as `\\n`, so one entry never spans two lines.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:87",
+      "source": "src/main/services/LoggingService.ts:88",
       "match": "'\\n': '\\\\n'"
     },
     {
@@ -44687,7 +44687,7 @@
       "quote": "| `settings:getProjectFilterMode` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/settings-handlers.ts:21",
+      "source": "src/main/ipc/settings-handlers.ts:24",
       "match": "'settings:getProjectFilterMode'"
     },
     {
@@ -44697,7 +44697,7 @@
       "quote": "| `settings:addRecentProject` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/settings-handlers.ts:81",
+      "source": "src/main/ipc/settings-handlers.ts:84",
       "match": "'settings:addRecentProject'"
     },
     {
@@ -44917,7 +44917,7 @@
       "quote": "| `project-lock:focused` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:151",
+      "source": "src/main/services/ProjectLockService.ts:164",
       "match": "'project-lock:focused'"
     },
     {
@@ -45418,7 +45418,7 @@
       "quote": "- Auto-rolling: 10MB size limit, 5 rotated files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -45428,7 +45428,7 @@
       "quote": "7-day retention",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -47025,7 +47025,7 @@
       "quote": "- `getLevel()` / `setLevel(level)` – get/set log level programmatically",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:300",
+      "source": "src/main/services/LoggingService.ts:298",
       "match": "setLevel(level: LoggingLevel): void {"
     },
     {
@@ -47035,7 +47035,7 @@
       "quote": "- `getInstanceId()` – 8-char short ID for multi-instance filtering",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:178",
+      "source": "src/main/services/LoggingService.ts:179",
       "match": "this.instanceId = this.fullInstanceId.slice(0, 8)"
     },
     {
@@ -51838,7 +51838,7 @@
       "quote": "overlong messages are shortened",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:109",
+      "source": "src/main/services/LoggingService.ts:110",
       "match": "[truncated]"
     },
     {
@@ -52700,7 +52700,7 @@
       "quote": "two healthy peer instances can still race",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:348",
+      "source": "src/main/services/ProjectLockService.ts:298",
       "match": "const fileHandle = await open(lockPath, 'wx', 0o600)"
     },
     {

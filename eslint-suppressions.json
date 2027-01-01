@@ -110,9 +110,6 @@
   "src/main/services/ProjectLockService.ts": {
     "max-depth": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/services/ProjectService.ts": {

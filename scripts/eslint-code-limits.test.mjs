@@ -24,7 +24,7 @@ const functionOf = (lines) => `export function f(): void {\n${'  g()\n'.repeat(l
 const nested = (depth) => `export function f(a: boolean): void {\n${'if (a) {\n'.repeat(depth)}g()\n${'}\n'.repeat(depth)}}\n`
 
 /** Lower a number when the list gets shorter. Never raise one: split the function or turn the import round. */
-const TOTALS = { 'erfana/import-direction': 92, 'max-depth': 18, 'max-lines-per-function': 163 }
+const TOTALS = { 'erfana/import-direction': 92, 'max-depth': 18, 'max-lines-per-function': 162 }
 
 describe('limits for new code', () => {
   it.each(['src/main/services/probe.ts', 'src/renderer/src/components/Probe.tsx', 'src/preload/probe.ts', 'src/shared/probe.ts'])('hold in %s', async (file) => {

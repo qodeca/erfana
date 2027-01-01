@@ -21,7 +21,8 @@
  *
  * @see Issue #49 - logging layer implementation
  */
-import log from 'electron-log'
+// Never the default entry: it takes log lines and error boxes from any page, past `ipc/registry.ts`.
+import log from 'electron-log/node'
 import type Logger from 'electron-log'
 import { randomUUID } from 'node:crypto'
 import { homedir, tmpdir } from 'os'
@@ -176,23 +177,19 @@ export class LoggingService {
   constructor() {
     this.fullInstanceId = randomUUID()
     this.instanceId = this.fullInstanceId.slice(0, 8)
-    this.applyTestTransportPolicy()
+    this.muteFilesUntilReady()
   }
 
   /**
-   * Under Vitest, initialize() is never called, so the file transport would
-   * otherwise fall back to electron-log's DEFAULT path
-   * (~/Library/Logs/erfana/main.log) and pollute real user logs with the
-   * expected errors that negative-path tests deliberately trigger. Silence the
-   * file + console transports on all three loggers during test runs.
-   * (initialize() -> configureLogger re-enables them with proper levels in
-   * production, so this only affects test processes.)
+   * No file is written before initialize() has checked the logs folder: an
+   * early line would go to electron-log's default folder. Under Vitest
+   * initialize() is never called and the console is muted as well, so the
+   * errors that tests trigger reach neither real user logs nor the output.
    */
-  private applyTestTransportPolicy(): void {
-    if (!process.env.VITEST) return
+  private muteFilesUntilReady(): void {
     for (const l of [this.combinedLogger, this.mainLogger, this.rendererLogger]) {
       l.transports.file.level = false
-      l.transports.console.level = false
+      if (process.env.VITEST) l.transports.console.level = false
     }
   }
 
@@ -277,8 +274,9 @@ export class LoggingService {
    * @param filePath - Path to the log file
    * @param enableConsole - Whether to enable console transport for this logger
    */
-  private configureLogger(logger: Logger.MainLogger, filePath: string, enableConsole: boolean = false): void {
+  private configureLogger(logger: Logger.NodeLogger, filePath: string, enableConsole: boolean = false): void {
     // Configure file transport
+    logger.transports.file.setAppName('erfana') // else the library searches a package.json, and drops lines without one
     logger.transports.file.resolvePathFn = () => filePath
     logger.transports.file.maxSize = MAX_SIZE
     logger.transports.file.format = `[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [${this.instanceId}] [{level}] {text}`

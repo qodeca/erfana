@@ -106,6 +106,11 @@ export class SettingsService {
     })
   }
 
+  /** Settles once the store is built or its build failed (then it rejects). */
+  async storeBuilt(): Promise<void> {
+    await this.storePromise
+  }
+
   private async ensureStore(): Promise<StoreLike<Settings>> {
     if (!this.store) {
       await this.storePromise

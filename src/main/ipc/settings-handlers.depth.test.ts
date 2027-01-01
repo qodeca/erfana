@@ -4,11 +4,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const handlers: Record<string, (...args: any[]) => any> = {}
 
-vi.mock('electron', () => ({ ipcMain: { handle: vi.fn((ch: string, cb: any) => { handlers[ch] = cb }) } }))
+vi.mock('electron', () => ({ ipcMain: { handle: vi.fn((ch: string, cb: any) => { handlers[ch] = cb }), removeAllListeners: vi.fn() } }))
 
 const getDepth = vi.fn(async () => 3)
 const setDepth = vi.fn(async (_d: number | null) => {})
-vi.mock('../services/SettingsService', () => ({ settingsService: { getDirectoryWatchDepth: getDepth, setDirectoryWatchDepth: setDepth } }))
+vi.mock('../services/SettingsService', () => ({ settingsService: { getDirectoryWatchDepth: getDepth, setDirectoryWatchDepth: setDepth, storeBuilt: async () => {} } }))
 
 describe('settings directory watch depth handlers', () => {
   beforeEach(async () => {

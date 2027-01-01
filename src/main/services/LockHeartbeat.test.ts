@@ -16,7 +16,8 @@
  * - re-entrance guard: slow write does not cause overlapping writes
  * - focus_request: onFocusRequest hook is called and flag is cleared
  * - disposeAll: clears timers, isDisposing prevents further writes
- * - isDisposing re-check before write (dispose-race guard)
+ * - a tick under way at disposeAll does not write (dispose-race guard)
+ * - stop() while a tick is under way: waits for a running write, allows no later one
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
@@ -45,8 +46,10 @@ vi.mock('./LoggingService', () => ({
 }))
 
 import { atomicWriteJSON } from '../utils/atomicWrite'
+import { signLock } from '../utils/lockHmac'
 
 const mockedAtomicWriteJSON = vi.mocked(atomicWriteJSON)
+const mockedSignLock = vi.mocked(signLock)
 
 /** Let the promise chain an event starts settle (read, sign, write), without moving the clock. */
 async function settle(): Promise<void> {
@@ -428,6 +431,77 @@ describe('LockHeartbeat', () => {
 
       expect(readLockFile).not.toHaveBeenCalled()
     })
+
+    it('resolves only after a heartbeat write that is already running has landed', async () => {
+      const { clock, readLockFile, deps } = makeBed()
+      const service = createLockHeartbeat(deps)
+      readLockFile.mockResolvedValue(makeDefaultLockInfo())
+      let landWrite!: () => void
+      mockedAtomicWriteJSON.mockImplementation(() => new Promise<void>((resolve) => { landWrite = resolve }))
+      const handle = service.start({ projectPath: PROJECT_PATH, lockPath: LOCK_PATH, lockHash: LOCK_HASH, instanceId: INSTANCE_ID })
+      clock.advance(HEARTBEAT_INTERVAL_MS)
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+      expect(mockedAtomicWriteJSON).toHaveBeenCalledTimes(1)
+
+      let stopped = false
+      const stopping = Promise.resolve(handle.stop()).then(() => { stopped = true })
+      await settle()
+      expect(stopped).toBe(false)
+
+      landWrite()
+      await stopping
+      expect(stopped).toBe(true)
+    })
+
+    it.each([
+      ['a heartbeat', {}],
+      ['a cleared focus request', { focus_request: true, requester_pid: 4242 }]
+    ])('a tick that is still signing when stop() is called does not write %s', async (_name, overrides) => {
+      const { clock, readLockFile, deps } = makeBed()
+      const service = createLockHeartbeat(deps)
+      readLockFile.mockResolvedValue(makeDefaultLockInfo(overrides))
+      let finishSigning!: (hmac: string) => void
+      mockedSignLock.mockImplementationOnce(() => new Promise<string>((resolve) => { finishSigning = resolve }))
+      const handle = service.start({ projectPath: PROJECT_PATH, lockPath: LOCK_PATH, lockHash: LOCK_HASH, instanceId: INSTANCE_ID })
+      clock.advance(HEARTBEAT_INTERVAL_MS)
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+
+      await handle.stop()
+      finishSigning('a'.repeat(64))
+      await settle()
+
+      expect(mockedAtomicWriteJSON).not.toHaveBeenCalled()
+    })
+
+    it('a resume refresh that is still reading when stop() is called does not write', async () => {
+      const { readLockFile, deps } = makeBed()
+      const service = createLockHeartbeat(deps)
+      let finishRead!: (info: LockInfo) => void
+      readLockFile.mockImplementation(() => new Promise<LockInfo>((resolve) => { finishRead = resolve }))
+      const handle = service.start({ projectPath: PROJECT_PATH, lockPath: LOCK_PATH, lockHash: LOCK_HASH, instanceId: INSTANCE_ID })
+      const refreshing = service.refreshAll()
+
+      await handle.stop()
+      finishRead(makeDefaultLockInfo())
+      await refreshing
+
+      expect(mockedAtomicWriteJSON).not.toHaveBeenCalled()
+    })
+
+    it('a tick that is still reading when stop() is called does not report the lock as lost', async () => {
+      const { readLockFile, onOwnershipLost, deps } = makeBed()
+      const service = createLockHeartbeat(deps)
+      let finishRead!: (info: LockInfo | null) => void
+      readLockFile.mockImplementationOnce(() => new Promise<LockInfo | null>((resolve) => { finishRead = resolve }))
+      const handle = service.start({ projectPath: PROJECT_PATH, lockPath: LOCK_PATH, lockHash: LOCK_HASH, instanceId: INSTANCE_ID })
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+
+      await handle.stop()
+      finishRead(null)
+      await settle()
+
+      expect(onOwnershipLost).not.toHaveBeenCalled()
+    })
   })
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -470,7 +544,7 @@ describe('LockHeartbeat', () => {
   })
 
   // ───────────────────────────────────────────────────────────────────────────
-  // Dispose-race guard (isDisposing re-check before write)
+  // Dispose-race guard (a stopped lock is not written)
   // ───────────────────────────────────────────────────────────────────────────
 
   describe('dispose-race guard', () => {

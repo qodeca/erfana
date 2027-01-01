@@ -12,8 +12,8 @@ import path from 'path'
 import { ErrorCode } from '../../shared/errors'
 import type { LogEntry } from '../../shared/ipc/logging-schema'
 
-// Mock electron-log
-vi.mock('electron-log', () => {
+// Mock electron-log. Only the node entry: the default one listens on `ipcMain` for any page.
+vi.mock('electron-log/node', () => {
   const createMockLogger = () => ({
     verbose: vi.fn(),
     debug: vi.fn(),
@@ -22,6 +22,7 @@ vi.mock('electron-log', () => {
     error: vi.fn(),
     transports: {
       file: {
+        setAppName: vi.fn(),
         resolvePathFn: undefined as any,
         maxSize: 0,
         format: '',
@@ -98,7 +99,7 @@ vi.mock('./GlobalSettingsService', () => ({
 
 // Import after all mocks are defined
 import { LoggingService, loggingService, logger } from './LoggingService'
-import log from 'electron-log'
+import log from 'electron-log/node'
 import { globalSettingsService } from './GlobalSettingsService'
 import { readdir, stat, unlink, statfs } from 'fs/promises'
 import { existsSync, unlinkSync, renameSync, lstatSync } from 'fs'
@@ -165,6 +166,19 @@ describe('LoggingService', () => {
       }
     })
 
+    it('keeps the file transport off before initialize(), outside tests too, and the console on', () => {
+      vi.stubEnv('VITEST', '')
+      try {
+        new LoggingService()
+      } finally {
+        vi.unstubAllEnvs()
+      }
+      for (const { value } of (mockLog.create as any).mock.results.slice(-3)) {
+        expect(value.transports.file.level).toBe(false)
+        expect(value.transports.console.level).toBe('info')
+      }
+    })
+
     it('still logs without error once transports are disabled', () => {
       expect(() => {
         service.error('disabled-transport probe')
@@ -176,6 +190,11 @@ describe('LoggingService', () => {
   describe('initialize()', () => {
     it('configures electron-log file transport for all three loggers', async () => {
       await service.initialize()
+
+      // Without a name the library looks for a package.json, and drops every line when it finds none.
+      for (const l of [mockCombinedLogger, mockMainLogger, mockRendererLogger]) {
+        expect(l.transports.file.setAppName).toHaveBeenCalledWith('erfana')
+      }
 
       // Check combined logger
       expect(mockCombinedLogger.transports.file.resolvePathFn).toBeDefined()

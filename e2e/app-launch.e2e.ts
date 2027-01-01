@@ -40,6 +40,21 @@ test.describe('Erfana App Launch', () => {
       const settingsButton = byTestId(window, TEST_IDS.ACTIVITY_BAR_BTN_SETTINGS)
       await expect(settingsButton).toBeVisible()
 
+      // No library may listen to pages past the sender check. The default entry of the log library does,
+      // and so does the settings store until start-up removes its listener.
+      const ungated = await electronApp.evaluate(({ ipcMain }) => {
+        const channel = '__ELECTRON_LOG__'
+        let handled = false
+        try {
+          ipcMain.handle(channel, () => undefined)
+          ipcMain.removeHandler(channel)
+        } catch {
+          handled = true
+        }
+        return { handled, listeners: ipcMain.listenerCount(channel) + ipcMain.listenerCount('electron-store-get-data') }
+      })
+      expect(ungated).toEqual({ handled: false, listeners: 0 })
+
       // KNOWN_WAIT: electron-log flush before close (teardown path, not assertion)
       await new Promise((resolve) => setTimeout(resolve, 100))
       await electronApp.close()
