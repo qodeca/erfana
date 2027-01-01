@@ -163,6 +163,9 @@ The owner decided on 31 December to do this right after wave 2, without the wait
 ## Not known when the plan was written (31 December 2026)
 
 - The sample since 25 December is small: 17 to 18 merges.
+- The shorter full check ran once, on one Mac: 15 of 15 checks passed. It was not measured on Windows.
+- `check:fast` does not exist yet. Trials of the idea took 8 to 20 seconds.
 - How much time we save with fewer rebuilds of library updates.
 - Local E2E times, measured once on the owner's Mac: the terminal tests took 53 seconds, and 10 files of browser tests took 6 minutes. All 85 tests passed. The whole browser area and Windows were not measured.
+- No agent has worked with the new rules yet.
 - The job count after the clean-up is a calculation, not a measurement.
