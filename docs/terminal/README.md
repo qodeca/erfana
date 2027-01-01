@@ -546,12 +546,15 @@ Output reaches `onData` in batches (every 8 ms or at 64 KiB per terminal, in ord
 - `useTerminalFileDrop.ts` - External file drops onto the panel (document-level capture listeners, attached and detached by the session)
 - `useTerminalDragDrop.ts` - Deprecated, not used by the panel; use `useTerminalFileDrop`
 - `useScreenshotCapture.ts` - Cross-platform screenshot capture workflow (full-screen, window and area modes; #164)
-- `useTerminalResize.ts` - ResizeObserver-based terminal resize; exported but not used by the panel, which keeps its own `ResizeObserver` in `TerminalPanel.tsx`
+- `useTerminalResize.ts` - Fits the terminal to the panel with a `ResizeObserver` and resizes the shell; the panel calls it with the text size from `useTerminalFontSize`
+- `useTerminalFontSize.ts` - Keeps the live terminal at the text size from Settings (`terminalPanel.fontSize`)
+- `useRestartRequest.ts` - The restart that a user asks for: it asks first when a program runs (see [Restart confirmation](#restart-confirmation))
 - `useTerminalPortal.ts` - DOM portal management for xterm; exported but not used by the panel (the panel uses `useTerminalPortalOptional` from `context/TerminalPortalContext.tsx`)
 
 **Extracted Components** (`src/renderer/src/components/Panels/TerminalPanel/components/`):
 - The header buttons (screenshot, scroll, restart) are written inline in `TerminalPanel.tsx` on the shared `ToolbarOverflow`, each with an `aria-label` and the app tooltip (#530); the old unrendered `TerminalToolbar.tsx` was removed
 - `TerminalStatusContent.tsx` - Status state display (unavailable, loading, error)
+- `ClaudeStatusBar.tsx` - The Claude Code context bar of the panel
 
 **Supporting Files**:
 - `types.ts` - TerminalState, ScreenshotCaptureMode types

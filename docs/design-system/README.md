@@ -9,7 +9,7 @@ Erfana's design system: plain HTML cards that each **decide** one rule and rende
 tokens and font. Every page opens in a browser over `file://` – no build step to read it, no framework, no
 server, and **no JavaScript**.
 
-> **This is the rule of record for anything visual.** `CLAUDE.md` points here, and
+> **This is the rule of record for anything visual.** `.claude/rules/design-system.md` points here, and
 > `docs/ui-style-guide.md` keeps only what these cards do not decide yet. Check a card's status first:
 > `decided` is binding, `proposed` is a direction of travel, `superseded` is history.
 
