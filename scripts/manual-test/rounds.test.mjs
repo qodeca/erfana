@@ -819,12 +819,12 @@ describe('the report', () => {
     }
   })
 
-  it.each(['a%3Dghp_', 'Bearer%20sk-proj-', 'Bearer%20sk-', 'KEY_hf_', String.raw`a\nsk-ant-`])('refuses a key behind an escape: %s (catches: a key copied from a log line or an address)', (start) => {
+  it.each(['a%3Dghp_', 'Bearer%20sk-proj-', 'Bearer%20sk-', 'a%3Ask-', 'KEY_hf_', String.raw`a\nsk-ant-`])('refuses a key behind an escape: %s (catches: a key copied from a log line or an address)', (start) => {
     add(round, { kind: 'note', text: start + 'a1B2'.repeat(10) })
     expect(report({ isPublic: true }).problems).toEqual([expect.stringContaining('the shape of a key')])
   })
 
-  it.each(['npm_package_config_some_long_option_name_here_x', 'task-list-item-checkbox-wrapper-element', 'sandboxapp-user-data-dir-of-the-round', 'the risk-or-benefit-question-of-this-long-case'])('takes the normal words %s (catches: a report refused for no reason)', (text) => {
+  it.each(['npm_package_config_some_long_option_name_here_x', 'task-list-item-checkbox-wrapper-element', 'sandboxapp-user-data-dir-of-the-round', 'Ask-before-closing-a-busy-terminal', 'the risk-or-benefit-question-of-this-long-case'])('takes the normal words %s (catches: a report refused for no reason)', (text) => {
     add(round, { kind: 'note', text })
     expect(report({ isPublic: true }).problems).toEqual([])
   })

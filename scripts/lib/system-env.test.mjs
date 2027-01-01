@@ -13,10 +13,12 @@ describe('the environment of a program under test', () => {
   ])('keeps the language of the system in %s, and no token in an LC_ name (catches: a secret in the terminal of the app)', (_, build) => {
     vi.stubEnv('LC_ALL', 'de_DE.UTF-8@euro')
     vi.stubEnv('LC_TIME', 'C')
+    vi.stubEnv('LC_NAME', 'a1b2'.repeat(8))
     vi.stubEnv('LC_PAPER', `ghp_${'a'.repeat(36)}`)
     vi.stubEnv('LC_GITHUB_TOKEN', 't')
     expect(build()).toMatchObject({ LC_ALL: 'de_DE.UTF-8@euro', LC_TIME: 'C' })
     expect(build()).not.toHaveProperty('LC_GITHUB_TOKEN')
     expect(build()).not.toHaveProperty('LC_PAPER')
+    expect(build()).not.toHaveProperty('LC_NAME')
   })
 })

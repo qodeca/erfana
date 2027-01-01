@@ -7,7 +7,7 @@ const LOCALE = new Set([
   'LC_MEASUREMENT', 'LC_NAME', 'LC_PAPER', 'LC_TELEPHONE'
 ])
 /** A locale such as de_DE.UTF-8 is short. A token under the name of a locale is not. */
-const isLocale = (name, value) => LOCALE.has(name) && /^[\w.@-]{0,32}$/.test(value)
+const isLocale = (name, value) => LOCALE.has(name) && /^[\w.@-]{0,24}$/.test(value)
 
 /**
  * What a program needs from the environment to run on this system. A program that gets only this sees no key or token

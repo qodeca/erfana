@@ -362,10 +362,8 @@ function clear(file) {
 function lock(file, busy) {
   const end = Date.now() + QUIET_MS + 5000
   for (let i = 0; !make(file); i++) {
-    if (isLeft(file)) {
-      if (Date.now() > end) throw new Error(`The lock of a command that is gone cannot be taken away. When no such command runs, delete ${file} and ${file}.clear`)
-      clear(file)
-    }
+    if (Date.now() > end) throw new Error(`The lock of a command that is gone cannot be taken away. When no such command runs, delete ${file} and ${file}.clear`)
+    if (isLeft(file)) clear(file)
     // Nobody is named while the file is just made or deleted. That lasts a moment only.
     else if (i === 20 || holder(file) !== undefined) throw Object.assign(new Error(`${busy} (process ${holder(file) || 'unknown'}). When no such command runs, delete ${file}`), { busy: true })
     if (i) sleepSync(20)
