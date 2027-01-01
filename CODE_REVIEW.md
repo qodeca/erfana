@@ -73,7 +73,9 @@ A change to one of these gets a security review by `security-auditor`:
 - the Whisper and release trust chains, code signing, fuses and the engine lock;
 - workflow permissions and triggers, the list of required checks, and code that decides whether a check may be skipped;
 - agent permissions and procedures: `.claude/settings.json`, `.claude/agents/`, `.claude/skills/releasing-erfana/`,
-  `.mcp.json`, `.codex/`, `.env.example`, `scripts/agent-guard/`.
+  `.claude/skills/manual-test/`, `.mcp.json`, `scripts/run-ui-driver.mjs`, `scripts/lib/system-env.mjs`,
+  `scripts/manual-test/lib/{hands,driver,app,report}.mjs`,
+  `.codex/`, `.env.example`, `scripts/agent-guard/`.
 
 An ordinary edit to a workflow or a check script is not on the list. The reviewer reads
 [SECURITY.md](SECURITY.md) § Scope and `docs/security.md` for the area, and reviews what the project has promised.

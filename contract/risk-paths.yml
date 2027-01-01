@@ -98,6 +98,9 @@ risky:
       - scripts/agent-guard/**
       - e2e/parked-tests.json
       - playwright.config.ts
-      - .claude/{settings.json,agents/**,skills/releasing-erfana/**}
+      - .claude/{settings.json,agents/**,skills/{releasing-erfana,manual-test}/**}
       - .mcp.json
+      - scripts/run-ui-driver.mjs
+      - scripts/lib/system-env.mjs
+      - scripts/manual-test/lib/{hands,driver,app,report}.mjs
       - .env.example

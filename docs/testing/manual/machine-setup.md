@@ -75,8 +75,26 @@ dnf install git gcc-c++ make python3 ffmpeg-free libreoffice openssl vim-enhance
 
 To build the packages you also need Docker or Podman ([Linux packages](../../build/linux.md)).
 
+**Cua Driver**, on every system. It controls the mouse, the keyboard and the screen, so take it only from its maker ([trycua/cua](https://github.com/trycua/cua)). The project works with one version only, `PINNED_VERSION` in `scripts/run-ui-driver.mjs`; any other one is refused. Nobody has tried these lines for this page yet. Install [cosign](https://github.com/sigstore/cosign) first: with it the installer checks the signature, and without it these lines stop. They also keep the installer from changing the settings of your AI agents, because `.mcp.json` starts the driver:
+
+```bash
+# macOS and Linux. Put the pinned version in place of VERSION
+curl -fsSL https://cua.ai/driver/install.sh -o .local/cua-install.sh
+CUA_DRIVER_RS_VERSION=VERSION CUA_DRIVER_NO_CONNECT=1 CUA_DRIVER_NO_SKILLS=1 CUA_DRIVER_RS_TELEMETRY_ENABLED=false bash .local/cua-install.sh --require-signature
+```
+
+```powershell
+# Windows. Put the pinned version in place of VERSION
+irm https://cua.ai/driver/install.ps1 -OutFile .local/cua-install.ps1
+$env:CUA_DRIVER_RS_VERSION = "VERSION"; $env:CUA_DRIVER_NO_CONNECT = "1"; $env:CUA_DRIVER_NO_SKILLS = "1"; $env:CUA_DRIVER_RS_TELEMETRY_ENABLED = "false"
+pwsh -File .local/cua-install.ps1 -NoAutoStart -RequireSignature
+```
+
+Read the file before you run it. Do not run `cua-driver update --apply`: it installs the newest version.
+
 | Program | Needed by |
 |---|---|
+| Cua Driver | All cases that an agent does |
 | Git, Node.js 24, Python 3 and the C++ tools | All. They build Erfana and make the test data |
 | ffmpeg, with `ffprobe` | Pictures, sound and video of the images and transcription cases, `BRW-S10.10` |
 | LibreOffice | `IMP-S3` and its files. `IMP-S3.2` to `IMP-S3.4` need a machine **without** it |

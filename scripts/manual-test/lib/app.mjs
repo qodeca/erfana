@@ -9,20 +9,9 @@ import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, sta
 import { createRequire } from 'node:module'
 import { join, posix, win32 } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { systemEnv } from '../../lib/system-env.mjs'
 import { programPath } from './build.mjs'
 import { isAlive } from './serve.mjs'
-
-/**
- * What the app and its terminal need to run. Nothing else is passed on, so no key of the tester's
- * environment reaches the app. The same idea as `e2e/fixtures/isolation.ts`.
- */
-const PASSED_ON = new Set([
-  'PATH', 'SHELL', 'USER', 'LOGNAME', 'LANG', 'LANGUAGE', 'TERM', 'COLORTERM', 'TZ', 'TMPDIR',
-  'DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XDG_SESSION_TYPE', 'XDG_CURRENT_DESKTOP', 'DBUS_SESSION_BUS_ADDRESS',
-  'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'PATHEXT', 'TEMP', 'TMP', 'USERNAME', 'USERDOMAIN', 'COMPUTERNAME', 'OS',
-  'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432',
-  'COMMONPROGRAMFILES', 'COMMONPROGRAMFILES(X86)', 'COMMONPROGRAMW6432'
-])
 
 /** Git Bash on Windows, because the cases use `cat` and `tee`; the tester's own shell elsewhere. */
 function testShell(platform, git) {
@@ -36,13 +25,9 @@ function testShell(platform, git) {
 
 /** The environment of the Erfana under test, with the folders of the user moved into `home`. macOS keeps Downloads and the keychain where they are. */
 export function appEnv(source, home, platform = process.platform, extra = {}) {
-  const env = {}
-  for (const [name, value] of Object.entries(source)) {
-    if (value !== undefined && (PASSED_ON.has(name.toUpperCase()) || name.startsWith('LC_'))) env[name] = value
-  }
   const { join: j } = platform === 'win32' ? win32 : posix
   return {
-    ...env,
+    ...systemEnv(source),
     HOME: home,
     ...(platform === 'win32'
       ? { USERPROFILE: home, APPDATA: j(home, 'AppData', 'Roaming'), LOCALAPPDATA: j(home, 'AppData', 'Local') }

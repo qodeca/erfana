@@ -52,6 +52,7 @@ ADRs are **not** retrofitted for every historical choice — only for decisions 
 | [0014](./0014-browser-tab-on-surface-embed-in-an-erfana-built-electron.md) | The browser tab runs on Chromium Surface Embed in an Erfana-built Electron | accepted (amended 2026-12-19) | 2026-12-17 |
 | [0015](./0015-files-outside-the-project-opened-from-the-terminal.md) | A file outside the project opens from the terminal, one file at a time | accepted | 2026-12-26 |
 | [0016](./0016-windows-running-program-from-node-ptys-addon.md) | On Windows, the running program comes from node-pty's addon and the console's own list | accepted | 2026-12-31 |
+| [0017](./0017-manual-tests-reach-the-driver-through-a-guard.md) | Manual tests reach the screen driver through a guard of our own | accepted | 2027-01-01 |
 
 ## When to write an ADR
 

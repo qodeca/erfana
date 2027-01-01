@@ -88,6 +88,16 @@ describe('check-tracked-dirs', () => {
     expect(out.lines.error.join('\n')).toContain('Git history')
   })
 
+  it('fails for the settings of another agent tool that came back, with its own reason', () => {
+    put('.vale/x.yml')
+    put('.codex/config.toml')
+    track()
+    const out = capture()
+    expect(main(dir, undefined, out)).toBe(1)
+    expect(out.lines.error.join('\n')).toContain('Remove .codex/ with git rm')
+    expect(out.lines.error.join('\n')).not.toContain('changelog')
+  })
+
   it('passes when a retired folder is only deleted from disk and index', () => {
     put('.vale/x.yml')
     put('changelog.d/feature-x.md')

@@ -24,5 +24,5 @@ paths:
   sentence alone is not a fix. Write a short note with the commands and the missing guard in the pull request.
 - No invisible or bidirectional Unicode characters in these files.
 - A new or changed MCP server or agent tool needs the owner, an architecture review and a security review.
-  Pin its version in `.mcp.json`, the only list of servers.
+  `.mcp.json` is the only list of servers. Pin the version there, or in the start script that it names.
 - `qodeca/erfana-engine` has its own copy of the shared rules. When you change one here, tell the owner.

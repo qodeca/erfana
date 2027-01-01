@@ -134,11 +134,16 @@ export function makeHands(driver, { pid, platform = process.platform, remote = f
     if (answer.error) throw new Error(`${what}: ${answer.text.split('\n').slice(0, 3).join(' ').slice(0, 400)}`)
     return answer.data
   }
-  const windows = async (own = true) => must(await driver.call('list_windows', own ? { pid } : {}), 'list_windows').windows ?? []
+  async function windows(own = true) {
+    const list = must(await driver.call('list_windows', own ? { pid } : {}), 'list_windows').windows ?? []
+    if (list.some((w) => isNormal(w) && !Number.isFinite(w.z_index))) throw new Error('the driver does not say which window lies on top, so nothing is pressed. Write NOT RUN (tool)')
+    return list
+  }
   const highest = (list) => list.toSorted((a, b) => b.z_index - a.z_index)[0]
 
   async function choose(part) {
-    for (let i = 0; i < 20; i++) {
+    // The first start after a build or a restart of the computer took more than 7 seconds.
+    for (let i = 0; i < (part ? 20 : 60); i++) {
       const list = (await windows()).filter((w) => isNormal(w) && (part ? w.title.toLowerCase().includes(part.toLowerCase()) : /\bERFANA v/.test(w.title)))
       if (list.length) return (win = highest(list))
       await sleep(settle)

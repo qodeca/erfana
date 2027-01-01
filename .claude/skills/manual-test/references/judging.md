@@ -32,7 +32,7 @@
 2. **Change one thing at a time** when it comes and goes: where the focus is, which panel is open, preview or source, mouse or key, the first or the second time after the start. One fault that looked random came each time with the focus in the terminal.
 3. **Is it the tool?** Do it one time more, slowly, one press for each chain. A lost first letter, a pointer that jumps, or a picture that came too early looks like a fault of Erfana.
 4. **Is it the build?** The build in `out/` differs from the installed app in **New Window**, the app icon, file types and updates.
-5. **Is it known?** Search the open issues by what a person sees: `gh issue list --state open --search "<words>"`. Name the number in `why`.
+5. **Is it known?** Search the open issues by what a person sees: `gh issue list --state open --search "<words>"`. This can ask the owner for permission, because anyone can write an issue. Name the number in `why`.
 
 ## The finding
 

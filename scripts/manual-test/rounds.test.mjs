@@ -13,7 +13,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appEnv, buildMark, programMark, runs, screenNotes } from './lib/app.mjs'
 import { coverAt, findControl, makeHands, parseChain, parseKey } from './lib/hands.mjs'
-import { REASONS, add, chainLog, checkFinding, checkResult, checkRulings, currentRound, isPaused, goOn, nextLook, nextPicture, oneAtATime, pause, readJournal, summary, takeMouse, waiting, writeResults } from './lib/record.mjs'
+import { REASONS, add, chainLog, checkFinding, checkResult, checkRulings, currentRound, isPaused, goOn, nextLook, nextPicture, oneAtATime, pause, readJournal, summary, takeMouse, waiting, writeMeta, writeResults } from './lib/record.mjs'
 import { CATEGORIES, casesOf } from './lib/categories.mjs'
 import { roundCommands } from './lib/commands.mjs'
 import { LIMIT, makeReport, privateAddress, saveReport, withoutPerson } from './lib/report.mjs'
@@ -213,6 +213,28 @@ describe('the real mouse and keyboard', () => {
       expect(sent(driver)).toEqual([])
     })
 
+  it('sends nothing when the order of the windows is not known (catches: a press into a window that lies over Erfana)', async () => {
+    for (const z_index of [undefined, null]) {
+      const driver = fakeDriver()
+      const call = driver.call
+      driver.call = async (name, args) => {
+        const answer = await call(name, args)
+        return name === 'list_windows' ? { ...answer, data: { windows: answer.data.windows.map((w) => ({ ...w, z_index })) } } : answer
+      }
+      await expect(hands(driver)(parseChain(['tap', '5', '5']))).rejects.toThrow(/which window lies on top/)
+      expect(sent(driver)).toEqual([])
+    }
+  })
+
+  it('waits for the window of an Erfana that starts slowly (catches: a round that fails at its first step)', async () => {
+    const driver = fakeDriver()
+    const call = driver.call
+    let asked = 0
+    driver.call = async (name, args) => (name === 'list_windows' && ++asked <= 50 ? { error: false, text: '', data: { windows: [] } } : call(name, args))
+    await hands(driver)(parseChain(['tap', '5', '5']))
+    expect(sent(driver)).toHaveLength(1)
+  })
+
   it('stops at the first action that the driver refuses (catches: text typed after a click that did not happen)', async () => {
     const driver = fakeDriver({ refuses: { click: 'no permission' } })
     await expect(hands(driver)(parseChain(['tap', '5', '5', 'type', 'x']))).rejects.toThrow(/no permission/)
@@ -331,7 +353,7 @@ describe('a result', () => {
   it('is no PASS without words, a picture of this round and the disk (catches: a good mark for something nobody saw)', () => {
     const check = (o) => () => checkResult(pass(o), CASES, state())
     expect(check({})).not.toThrow()
-    for (const saw of ['', 'works', 'As expected.', 'all ok', 'it works fine', 'all good here', 'Looks good, works as expected.', '👍 👍 👍', 'the app works fine']) expect(check({ saw }), saw).toThrow(/say what stood/)
+    for (const saw of ['', 'works', 'As expected.', 'all ok', 'it works fine', 'all good here', 'Looks good, works as expected.', '👍 👍 👍', 'the app works fine', 'looks good now', 'seems fine here', 'works as it should', 'all tests passed']) expect(check({ saw }), saw).toThrow(/say what stood/)
     for (const saw of ['Counter shows 42', '3 tabs open', 'Zoom is 110%', 'Tab shows ●', 'It is saved', 'Right panel is here']) expect(check({ saw }), saw).not.toThrow()
     expect(check({ pictures: [] })).toThrow(/name a picture/)
     expect(check({ pictures: ['0009-b.png'] })).toThrow(/no picture/)
@@ -390,6 +412,35 @@ describe('a result', () => {
     expect(fs.existsSync(file)).toBe(false)
   })
 
+  it('takes a lock away when its number now belongs to another program (catches: a round that stays closed after a crash)', () => {
+    const minuteAgo = new Date(Date.now() - 61_000)
+    for (const [name, take] of [['WRITING', () => oneAtATime(round, () => 'done')], ['MOUSE', () => takeMouse(round)()]]) {
+      const file = path.join(round, name)
+      // The parent process lives, but it did not make the file.
+      fs.writeFileSync(file, String(process.ppid))
+      fs.utimesSync(file, minuteAgo, minuteAgo)
+      take()
+      expect(fs.existsSync(file), name).toBe(false)
+    }
+  })
+
+  it('keeps the mouse for a chain that takes minutes, and stops to show signs after it (catches: two chains with one mouse)', () => {
+    vi.useFakeTimers()
+    try {
+      const file = path.join(round, 'MOUSE')
+      const release = takeMouse(round)
+      for (let i = 0; i < 30; i++) {
+        vi.advanceTimersByTime(10_000)
+        expect(() => takeMouse(round)).toThrow(/has the mouse/)
+      }
+      release()
+      expect(vi.getTimerCount()).toBe(0)
+      expect(fs.existsSync(file)).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('opens only its own lock (catches: two commands that write, because one took away the lock of another)', () => {
     const file = path.join(round, 'WRITING')
     oneAtATime(round, () => fs.writeFileSync(file, '1'))
@@ -425,6 +476,58 @@ describe('a result', () => {
     fs.writeFileSync(file, `# Results r\n\n| Case | Result | What I saw |\n${line}\n| **ED-S1.1** | FAIL | old |\n\n${notes}\n`)
     for (let i = 0; i < 2; i++) writeResults(round, new Map([['ED-S1.1', pass({ case: 'ED-S1.1', saw: 'new', pictures: [] })]]))
     expect(fs.readFileSync(file, 'utf8')).toBe(`# Results r\n\n| Case | Result | What I saw |\n${line}\n| ED-S1.1 | PASS | new |\n\n${notes}\n`)
+  })
+
+  it.each(['\n', '\r\n'])('leaves a table above the results alone, and makes the results table when there is none (catches: results among the notes)', (end) => {
+    const file = path.join(round, 'results.md')
+    const above = '# Results r\n\n| Size | Value |\n|---|---|\n| window | 1200 |\n\n'
+    const table = '| Case | Result | What I saw |\n|---|---|---|\n'
+    for (const start of [above + table, above]) {
+      fs.writeFileSync(file, start.replaceAll('\n', end))
+      for (let i = 0; i < 2; i++) writeResults(round, new Map([['ED-S1.1', pass({ case: 'ED-S1.1', saw: 'new', pictures: [] })]]))
+      expect(fs.readFileSync(file, 'utf8')).toBe(`${above}${table}| ED-S1.1 | PASS | new |\n`)
+    }
+  })
+
+  it('does not take a lock that another command makes at this moment (catches: two commands that write)', () => {
+    const file = path.join(round, 'MOUSE')
+    fs.writeFileSync(file, '')
+    expect(() => takeMouse(round)).toThrow(/has the mouse/)
+    expect(fs.readFileSync(file, 'utf8')).toBe('')
+  })
+
+  it.each([
+    ['a plan', (c) => c.plan(['ED-S1.1', '--wish', 'w', '--save'])],
+    ['a result', (c) => c.result(['X-A', 'PASS', 'the tree shows a.md', '--picture', '0001-a.png'])],
+    ['a finding', (c, file) => c.finding([file('f', { ...FAULT, cases: [], pictures: ['0001-a.png'] })])],
+    ['a second look', (c, file) => c['second-look'](['save', file('s', [{ item: 'X-B', mark: 1, ruling: 'confirmed', why: 'w' }])])]
+  ])('saves %s only when no other command writes (catches: a command without the lock)', (_, save) => {
+    const dir = path.join(round, '.local/manual-test/r')
+    fs.mkdirSync(path.join(dir, 'pictures'), { recursive: true })
+    writeMeta(dir, { id: 'r', started: '1' })
+    fs.writeFileSync(path.join(dir, 'pictures/0001-a.png'), 'png')
+    add(dir, { kind: 'picture', file: '0001-a.png', from: 'look' })
+    add(dir, pass({ case: 'X-B', pictures: ['0001-a.png'] }))
+    const commands = roundCommands(round, path.resolve(import.meta.dirname, '../../docs/testing/manual'))
+    const file = (name, data) => {
+      fs.writeFileSync(path.join(round, `${name}.json`), JSON.stringify(data))
+      return path.join(round, `${name}.json`)
+    }
+    const all = () => ['journal.jsonl', 'round.json'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join()
+    const before = all()
+    fs.writeFileSync(path.join(dir, 'WRITING'), String(process.ppid))
+    // The command waits for ten seconds of this clock.
+    let now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 2000))
+    try {
+      expect(() => save(commands, file)).toThrow(/another command writes/)
+    } finally {
+      clock.mockRestore()
+    }
+    expect(all()).toBe(before)
+    fs.rmSync(path.join(dir, 'WRITING'))
+    save(commands, file)
+    expect(all()).not.toBe(before)
   })
 
   it('keeps what a person wrote in results.md (catches: notes that the next result deletes)', () => {
@@ -528,6 +631,24 @@ describe('the second look', () => {
 })
 
 describe('the round', () => {
+  it('goes on beside an old damaged round, and names the newest one when that is damaged (catches: half a file that stops every round)', () => {
+    for (const name of ['old', 'new']) fs.mkdirSync(path.join(round, name))
+    const half = path.join(round, 'old', 'round.json')
+    fs.writeFileSync(half, '{ "id": "ol')
+    fs.utimesSync(half, new Date('2026-01-01'), new Date('2026-01-01'))
+    expect(() => currentRound(round)).toThrow(/newest round is damaged.*old/)
+    writeMeta(path.join(round, 'new'), { started: '2026-02-01T00:00:00.000Z' })
+    expect(path.basename(currentRound(round))).toBe('new')
+  })
+
+  it('keeps the old data when a write is cut (catches: a round.json that is half written)', () => {
+    writeMeta(round, { started: '1' })
+    // A folder in the way of the part file stands for a disk that refuses the write.
+    fs.mkdirSync(path.join(round, 'round.json.part'))
+    expect(() => writeMeta(round, { started: '2' })).toThrow()
+    expect(JSON.parse(fs.readFileSync(path.join(round, 'round.json'), 'utf8'))).toEqual({ started: '1' })
+  })
+
   it('is the one that was started last, and numbers its pictures (catches: results in an old round, a picture written over)', () => {
     for (const [name, started] of [['b', '2026-01-01'], ['a', '2026-02-01']]) {
       fs.mkdirSync(path.join(round, name))
@@ -635,6 +756,18 @@ describe('the report', () => {
     add(round, { kind: 'note', text: 'the wait was long' })
     expect([...report({ isPublic: true }).files.keys()]).toEqual([...report().files.keys()])
     expect(report({ isPublic: true }).files.get('log.md')).toContain('the wait was long')
+  })
+
+  it.each(['sk-proj-', 'ghp_', 'github_pat_', 'xoxb-', 'AKIA', 'AIza', 'glpat-', 'npm_', 'eyJhbGciOiJIUzI1NiJ9.eyJ', '-----BEGIN RSA PRIVATE KEY'])('refuses a public copy with a key such as %s, and does not repeat it (catches: a key in the public repository)', (start) => {
+    const rest = { AKIA: 'A1B2'.repeat(4), AIza: 'a1B2c'.repeat(7), npm_: 'a1B2'.repeat(9), 'eyJhbGciOiJIUzI1NiJ9.eyJ': 'a1B2'.repeat(5) }[start] ?? 'a1B2'.repeat(10)
+    for (const before of ['', 'the field shows ']) {
+      const dir = path.join(round, before ? 'middle' : 'start')
+      fs.mkdirSync(dir)
+      add(dir, { kind: 'note', text: `${before}${start}${rest}` })
+      const { problems } = makeReport(meta, state(), readJournal(dir), { cases: CASES, isPublic: true })
+      expect(problems).toEqual([expect.stringContaining('log.md: a text has the shape of a key')])
+      expect(problems[0]).not.toContain(rest)
+    }
   })
 
   it('counts a PASS that the second look refused as a doubt (catches: a wrong "good" in the report)', () => {

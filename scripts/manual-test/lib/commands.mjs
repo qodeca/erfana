@@ -30,17 +30,17 @@ const one = (words, what) => {
 
 export function roundCommands(root, docs) {
   const rounds = join(root, '.local/manual-test')
-  const here = () => {
-    const dir = currentRound(rounds)
+  const here = (dir = currentRound(rounds)) => {
     const journal = readJournal(dir)
     return { dir, journal, state: summary(journal), meta: readMeta(dir) }
   }
-  const alone = (work) => oneAtATime(currentRound(rounds), work)
+  /** `work` gets the round that is locked, so it cannot write in another one. */
+  const alone = (work, dir = currentRound(rounds)) => oneAtATime(dir, () => work(dir))
   const openCases = ({ meta, state }) => (meta.cases ?? []).filter((id) => !state.results.has(id))
 
   /** A second plan adds to the first. */
-  function savePlan(newWish, groups, ids) {
-    const { dir, meta } = here()
+  function savePlan(dir, newWish, groups, ids) {
+    const meta = readMeta(dir)
     const wish = [meta.wish, newWish].filter((w, i, l) => w && l.indexOf(w) === i).join('; ')
     const categories = { ...meta.categories }
     for (const [name, list] of Object.entries(groups)) categories[name] = [...new Set([...(categories[name] ?? []), ...list])]
@@ -70,7 +70,7 @@ export function roundCommands(root, docs) {
       if (sessions.length) console.log(`${sessions.length} session(s) without written steps: ${sessions.join(', ')}`)
       if (!o.save) return console.log('NOTE     nothing was saved. Add --save after the yes of the person; a second --save adds to the plan')
       if (!o.wish) throw new Error('--wish: the words of the person')
-      const dir = alone(() => savePlan(o.wish, groups, [...chosen.map((c) => c.id), ...sessions]))
+      const dir = alone((d) => savePlan(d, o.wish, groups, [...chosen.map((c) => c.id), ...sessions]))
       console.log(`ok       the plan is in ${join(dir, 'round.json')}`)
     },
 
@@ -117,7 +117,7 @@ export function roundCommands(root, docs) {
         const code = used && meta.mark ? { commit: meta.commit, changed: meta.changed } : { commit: askGit(root, 'rev-parse', 'HEAD'), changed: !o.installed && askGit(root, 'status', '--porcelain', '--', 'src', 'package.json') !== '' }
         const { pid, home } = start(root, dir, o)
         // Read again: a plan can be saved while Erfana starts.
-        alone(() => writeMeta(dir, { ...readMeta(dir), ...code, mark, installed: Boolean(o.installed), build: o.installed ? `installed, ${basename(o.installed)}` : 'out/, not installed' }))
+        alone(() => writeMeta(dir, { ...readMeta(dir), ...code, mark, installed: Boolean(o.installed), build: o.installed ? `installed, ${basename(o.installed)}` : 'out/, not installed' }), dir)
         add(dir, { kind: 'app', text: `started, process ${pid}` })
         console.log([`ok       Erfana runs, process ${pid}. Its "~" is ${home}`, ...screenNotes()].join('\n'))
       } else if (action === 'stop') console.log(await stop(dir, o))
@@ -149,8 +149,8 @@ export function roundCommands(root, docs) {
     result(words) {
       const { values: o, positionals: [id, result, ...rest] } = parseArgs({ args: words, allowPositionals: true, options: { picture: many, disk: text, finding: text, person: yes } })
       const entry = { kind: 'result', case: id, result, saw: rest.join(' '), pictures: o.picture ?? [], ...(o.disk && { disk: o.disk }), ...(o.finding && { finding: o.finding }), ...(o.person && { person: true }) }
-      alone(() => {
-        const { dir, state } = here()
+      alone((dir) => {
+        const { state } = here(dir)
         checkResult(entry, readCases(docs), state)
         add(dir, entry)
         writeResults(dir, summary(readJournal(dir)).results)
@@ -160,8 +160,8 @@ export function roundCommands(root, docs) {
 
     finding(words) {
       const f = readInput(words[0])
-      const { state, id } = alone(() => {
-        const { dir, state } = here()
+      const { state, id } = alone((dir) => {
+        const { state } = here(dir)
         const id = words[1] ?? nextFinding(state.findings)
         if (words[1] && !state.findings.has(id)) throw new Error(`there is no finding ${id}`)
         checkFinding(f, readCases(docs), state)
@@ -182,8 +182,8 @@ export function roundCommands(root, docs) {
       }
       if (words[0] !== 'save') throw new Error('second-look next [how many to skip] | save <file>')
       const list = readInput(words[1])
-      const fresh = alone(() => {
-        const { dir, state } = here()
+      const fresh = alone((dir) => {
+        const { state } = here(dir)
         const good = checkRulings(list, state)
         for (const { item, ruling, why, also } of good) add(dir, { kind: 'ruling', item, ruling, why, also: also || '' })
         return good

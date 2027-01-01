@@ -43,6 +43,9 @@ export function withoutPerson(text, who = { home: homedir(), user: userInfo().us
 /** An address that is not one of the invented test addresses. */
 export const privateAddress = (text) => text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)?.find((a) => !/@(?:example\.(?:com|org)|.*\.test|noreply\..*|.*\.invalid)$/i.test(a))
 
+/** Text with the shape of a real key or token. In a public repository it is out with the first push. `line` changes a dash at the start, so four are enough. */
+const KEY = /\b(?:sk-[\w-]{20,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|xox[abeprs]-[\w-]{15,}|AKIA[A-Z0-9]{16}|AIza[\w-]{35}|glpat-[\w-]{20,}|npm_\w{36}|eyJ[\w-]{15,}\.eyJ[\w-]{15,})|-{4}BEGIN [A-Z ]*PRIVATE KEY/
+
 /** One line of plain text: words quoted from a page must not become a link, a picture or a heading of the report. */
 const line = (s) => String(s ?? '').replace(/\s*[\r\n]+\s*/g, ' ').trim().replace(/[&<[\]|]|\\(?=[!-/:-@[-`{-~])|^[#>*+-]/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -225,6 +228,9 @@ function problems(meta, pictures, written) {
   const out = []
   const address = written.map(([, text]) => privateAddress(text)).find(Boolean)
   if (address) out.push('the report holds an email address that is not a test address. Take it out of the result or finding')
+  // The key itself stays out of this message.
+  const keys = written.filter(([, text]) => KEY.test(text)).map(([name]) => name)
+  if (keys.length) out.push(`${keys.join(', ')}: a text has the shape of a key or a token. Take it out of the result, finding or note. Was it a real one? Tell the owner now`)
   for (const name of [meta.id, ...pictures]) if (withoutPerson(name) !== name) out.push(`the name ${name} holds the name of the person or the computer`)
   return out
 }
