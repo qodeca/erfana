@@ -222,12 +222,7 @@ export class ProjectLockService implements IProjectLockService {
           projectPath: redactPath(projectPath),
           lockHash: hash
         })
-        logger.debug('Lock operation completed', {
-          operation: 'acquire',
-          projectPath: redactPath(projectPath),
-          status: result.status,
-          latencyMs: this.clock.now() - startTime
-        })
+        this.logOperation('acquire', projectPath, result.status, startTime)
         return result
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
@@ -269,12 +264,7 @@ export class ProjectLockService implements IProjectLockService {
             holderHostname: existingLock.hostname
           })
           const result = alreadyLockedBy(existingLock)
-          logger.debug('Lock operation completed', {
-            operation: 'acquire',
-            projectPath: redactPath(projectPath),
-            status: result.status,
-            latencyMs: this.clock.now() - startTime
-          })
+          this.logOperation('acquire', projectPath, result.status, startTime)
           return result
         }
         throw error
@@ -286,12 +276,7 @@ export class ProjectLockService implements IProjectLockService {
         error instanceof Error ? error : new Error(message),
         { projectPath: redactPath(projectPath) }
       )
-      logger.debug('Lock operation completed', {
-        operation: 'acquire',
-        projectPath: redactPath(projectPath),
-        status: 'error',
-        latencyMs: this.clock.now() - startTime
-      })
+      this.logOperation('acquire', projectPath, 'error', startTime)
       return { status: 'error', message }
     }
   }
@@ -355,12 +340,7 @@ export class ProjectLockService implements IProjectLockService {
         projectPath: redactPath(projectPath),
         lockHash: hash
       })
-      logger.debug('Lock operation completed', {
-        operation: 'acquire',
-        projectPath: redactPath(projectPath),
-        status: result.status,
-        latencyMs: this.clock.now() - startTime
-      })
+      this.logOperation('acquire', projectPath, result.status, startTime)
       return result
     } catch (retryError) {
       if ((retryError as NodeJS.ErrnoException).code === 'EEXIST') {
@@ -368,12 +348,7 @@ export class ProjectLockService implements IProjectLockService {
         const existingLock = await this.readLockFile(lockPath)
         if (existingLock) {
           const result = alreadyLockedBy(existingLock)
-          logger.debug('Lock operation completed', {
-            operation: 'acquire',
-            projectPath: redactPath(projectPath),
-            status: result.status,
-            latencyMs: this.clock.now() - startTime
-          })
+          this.logOperation('acquire', projectPath, result.status, startTime)
           return result
         }
       }
@@ -447,12 +422,7 @@ export class ProjectLockService implements IProjectLockService {
     // Remove from tracking
     this.activeLocks.delete(projectPath)
 
-    logger.debug('Lock operation completed', {
-      operation: 'release',
-      projectPath: redactPath(projectPath),
-      status: 'success',
-      latencyMs: this.clock.now() - startTime
-    })
+    this.logOperation('release', projectPath, 'success', startTime)
   }
 
   /**
@@ -476,24 +446,14 @@ export class ProjectLockService implements IProjectLockService {
 
       if (!lockInfo) {
         const result: LockStatus = { status: 'unlocked' }
-        logger.debug('Lock operation completed', {
-          operation: 'check',
-          projectPath: redactPath(projectPath),
-          status: result.status,
-          latencyMs: this.clock.now() - startTime
-        })
+        this.logOperation('check', projectPath, result.status, startTime)
         return result
       }
 
       // Check if we hold this lock
       if (lockInfo.instanceId === this.instanceId) {
         const result: LockStatus = { status: 'locked_by_self', lockPath }
-        logger.debug('Lock operation completed', {
-          operation: 'check',
-          projectPath: redactPath(projectPath),
-          status: result.status,
-          latencyMs: this.clock.now() - startTime
-        })
+        this.logOperation('check', projectPath, result.status, startTime)
         return result
       }
 
@@ -502,12 +462,7 @@ export class ProjectLockService implements IProjectLockService {
 
       if (stale) {
         const result: LockStatus = { status: 'unlocked' }
-        logger.debug('Lock operation completed', {
-          operation: 'check',
-          projectPath: redactPath(projectPath),
-          status: result.status,
-          latencyMs: this.clock.now() - startTime
-        })
+        this.logOperation('check', projectPath, result.status, startTime)
         return result
       }
 
@@ -516,12 +471,7 @@ export class ProjectLockService implements IProjectLockService {
         holderPid: lockInfo.pid,
         holderHostname: lockInfo.hostname
       }
-      logger.debug('Lock operation completed', {
-        operation: 'check',
-        projectPath: redactPath(projectPath),
-        status: result.status,
-        latencyMs: this.clock.now() - startTime
-      })
+      this.logOperation('check', projectPath, result.status, startTime)
       return result
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -530,12 +480,7 @@ export class ProjectLockService implements IProjectLockService {
         error instanceof Error ? error : new Error(message),
         { projectPath: redactPath(projectPath) }
       )
-      logger.debug('Lock operation completed', {
-        operation: 'check',
-        projectPath: redactPath(projectPath),
-        status: 'error',
-        latencyMs: this.clock.now() - startTime
-      })
+      this.logOperation('check', projectPath, 'error', startTime)
       return { status: 'error', message }
     }
   }
@@ -818,6 +763,15 @@ export class ProjectLockService implements IProjectLockService {
   // ───────────────────────────────────────────────────────────────────────────
   // Private methods
   // ───────────────────────────────────────────────────────────────────────────
+
+  private logOperation(operation: 'acquire' | 'release' | 'check', projectPath: string, status: string, startTime: number): void {
+    logger.debug('Lock operation completed', {
+      operation,
+      projectPath: redactPath(projectPath),
+      status,
+      latencyMs: this.clock.now() - startTime
+    })
+  }
 
   /**
    * Gets the full path to a lock file by hash.
