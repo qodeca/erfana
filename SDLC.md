@@ -34,7 +34,7 @@ the level; only the owner lowers it.
 
 - Run `npm run check` once, on the finished change. It remembers the code it passed on and answers at once
   when nothing changed. Run it again only after you changed something.
-- On the Windows host the full check takes 9 to 10 minutes today: give it a limit of 15 minutes, or run it in the
+- On the Windows host the full check takes about 4 minutes: give it a limit of 10 minutes, or run it in the
   background and wait for the result.
 - A check that did not run has not passed. Name the check you ran: a fast check is not a full one.
 - Speed-budget tests run locally only when a file they cover changed. `npm run check -- --coverage` also

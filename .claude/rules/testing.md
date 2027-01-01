@@ -37,6 +37,8 @@ paths:
   ([docs/testing/e2e-testing.md](../../docs/testing/e2e-testing.md)).
 - Run the specs you need in one call: `npm run test:e2e -- <specs>`. It is headless: Docker on Linux, a
   virtual machine on Apple Silicon and Windows. An Intel Mac uses the screen.
+- On Windows, do not run `npm run check` while an end-to-end run uses the virtual machine
+  ([why](../../docs/testing/e2e-windows-vm.md#risks)).
 - For repeated runs, build once with `npm run build:e2e`, then `npx playwright test <specs>`. This uses the
   screen; on Windows start it from Git Bash. Build again only when app code changed.
 - The macOS speed budgets count only on the Mac itself, not in the virtual machine.
