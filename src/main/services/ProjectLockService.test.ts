@@ -510,6 +510,49 @@ describe('ProjectLockService', () => {
       // Should not throw
       await expect(service.releaseLock(projectPath)).resolves.toBeUndefined()
     })
+
+    it('a heartbeat under way during the release does not bring the lock file back', async () => {
+      await service.acquireLock(projectPath)
+      let landWrite!: () => void
+      mockedAtomicWriteJSON.mockImplementationOnce((path, data) =>
+        new Promise<void>((resolve) => {
+          landWrite = () => {
+            mockFileSystem.set(path, JSON.stringify(data))
+            resolve()
+          }
+        })
+      )
+      await vi.advanceTimersByTimeAsync(5_500)
+      expect(mockedAtomicWriteJSON).toHaveBeenCalledTimes(1)
+
+      const release = service.releaseLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      landWrite()
+      await release
+
+      expect(mockFileSystem.size).toBe(0)
+      await expect(service.acquireLock(projectPath)).resolves.toMatchObject({ status: 'acquired' })
+      expect(mockFileSystem.size).toBe(1)
+    })
+
+    it('an open during the release waits for it and then holds a real lock file', async () => {
+      await service.acquireLock(projectPath)
+      let remove!: () => void
+      mockedRemoveIfExists.mockImplementationOnce((path) =>
+        new Promise<boolean>((resolve) => { remove = () => resolve(mockFileSystem.delete(path)) })
+      )
+      const release = service.releaseLock(projectPath)
+      const secondRelease = service.releaseLock(projectPath)
+      const reopen = service.acquireLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      remove()
+      await Promise.all([release, secondRelease])
+
+      await expect(reopen).resolves.toMatchObject({ status: 'acquired' })
+      expect(mockFileSystem.size).toBe(1)
+      await service.releaseLock(projectPath)
+      expect(mockFileSystem.size).toBe(0)
+    })
   })
 
   describe('checkLock', () => {

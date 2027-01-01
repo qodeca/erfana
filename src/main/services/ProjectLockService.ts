@@ -111,6 +111,9 @@ export class ProjectLockService implements IProjectLockService {
   /** Map of project paths to active lock state */
   private readonly activeLocks = new Map<string, ActiveLock>()
 
+  /** Releases that are running now, by project path: an open of the same project waits for its release */
+  private readonly releasing = new Map<string, Promise<void>>()
+
   /** Cache the most recent raw content + parsed lock per lockPath, to skip re-parsing on unchanged ticks */
   private readonly lockReadCache = new Map<string, { raw: string; parsed: LockInfo }>()
 
@@ -178,6 +181,7 @@ export class ProjectLockService implements IProjectLockService {
    */
   async acquireLock(projectPath: string): Promise<LockResult> {
     const startTime = this.clock.now()
+    await this.releasing.get(projectPath)
 
     if (this.isDisposing) {
       return { status: 'error', message: 'Service is disposing' }
@@ -379,10 +383,19 @@ export class ProjectLockService implements IProjectLockService {
    * Removes the lock file and stops focus polling.
    *
    * Safe to call even if lock doesn't exist or is held by another instance.
+   * A second call while the first still runs waits for the same release.
    *
    * @param projectPath - Absolute path to the project directory
    */
   async releaseLock(projectPath: string): Promise<void> {
+    const running = this.releasing.get(projectPath)
+    if (running) return running
+    const release = this.releaseHeldLock(projectPath).finally(() => this.releasing.delete(projectPath))
+    this.releasing.set(projectPath, release)
+    return release
+  }
+
+  private async releaseHeldLock(projectPath: string): Promise<void> {
     const startTime = this.clock.now()
     const activeLock = this.activeLocks.get(projectPath)
 
@@ -394,8 +407,8 @@ export class ProjectLockService implements IProjectLockService {
       return
     }
 
-    // Stop focus polling
-    activeLock.heartbeatHandle.stop()
+    // Stop the heartbeat, and let a write that is already running land first
+    await activeLock.heartbeatHandle.stop()
 
     // Remove lock file
     const lockPath = this.getLockPath(activeLock.hash)

@@ -31,8 +31,12 @@ export const POLL_INTERVAL_MS = 500
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface LockHeartbeatHandle {
-  /** Stop polling and release resources for this lock */
-  stop(): void
+  /**
+   * Stop polling this lock. Nothing writes the lock file after the call, and the promise
+   * resolves once a write that was already running has landed. Wait for it before you
+   * delete the file: a late rename would bring the file back.
+   */
+  stop(): Promise<void>
   /** Current epoch ms of the last successful heartbeat write (test introspection only) */
   lastHeartbeatAt(): number
 }
@@ -76,6 +80,10 @@ interface ActiveHeartbeat {
   args: LockHeartbeatStartArgs
   pollTimer: NodeJS.Timeout
   lastHeartbeatAt: number
+  /** Set by stop() and disposeAll(): a tick still under way must not write or report anything */
+  stopped: boolean
+  /** Writes of the lock file that are running now */
+  writes: Set<Promise<void>>
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -100,21 +108,29 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
     void refreshAll()
   })
 
-  async function writeHeartbeat(
-    lockInfo: LockInfo,
-    lockPath: string,
-    projectPath: string
-  ): Promise<boolean> {
+  /** Writes the lock file, unless the lock was stopped meanwhile. Resolves `true` once it is written. */
+  async function commitLock(entry: ActiveHeartbeat, signed: LockInfo): Promise<boolean> {
+    if (entry.stopped) return false
+    const write = atomicWriteJSON(entry.args.lockPath, signed)
+    entry.writes.add(write)
+    try {
+      await write
+      return true
+    } finally {
+      entry.writes.delete(write)
+    }
+  }
+
+  async function writeHeartbeat(entry: ActiveHeartbeat, lockInfo: LockInfo): Promise<boolean> {
     const updated: LockInfo = { ...lockInfo, lastHeartbeat: deps.clock.nowIso() }
     const signed: LockInfo = { ...updated, hmac: await signLock(updated) }
     try {
-      await atomicWriteJSON(lockPath, signed)
-      return true
+      return await commitLock(entry, signed)
     } catch (error) {
       const age =
         deps.clock.now() - new Date(lockInfo.lastHeartbeat ?? lockInfo.timestamp).getTime()
       logger.warn('LockHeartbeat: Heartbeat write failed', {
-        projectPath: redactPath(projectPath),
+        projectPath: redactPath(entry.args.projectPath),
         heartbeatAgeMs: Number.isNaN(age) ? null : age,
         error: error instanceof Error ? error.message : String(error)
       })
@@ -122,12 +138,8 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
     }
   }
 
-  async function handleFocusRequest(
-    lockInfo: LockInfo,
-    lockPath: string,
-    projectPath: string,
-    lockHash: string
-  ): Promise<boolean> {
+  async function handleFocusRequest(entry: ActiveHeartbeat, lockInfo: LockInfo): Promise<boolean> {
+    const { projectPath, lockHash } = entry.args
     logger.info('LockHeartbeat: Handling focus request', {
       projectPath: redactPath(projectPath),
       lockHash,
@@ -148,8 +160,7 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
     }
     const signedCleared: LockInfo = { ...cleared, hmac: await signLock(cleared) }
     try {
-      await atomicWriteJSON(lockPath, signedCleared)
-      return true
+      return await commitLock(entry, signedCleared)
     } catch (error) {
       logger.warn('LockHeartbeat: Failed to clear focus request', {
         projectPath: redactPath(projectPath),
@@ -169,6 +180,7 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
       ticking = true
       try {
         const lockInfo = await deps.readLockFile(args.lockPath)
+        if (entry.stopped) return
         if (!lockInfo) {
           logger.warn('LockHeartbeat: Lock file deleted, stopping polling', {
             projectPath: redactPath(args.projectPath),
@@ -192,23 +204,12 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
           return
         }
         if (lockInfo.focus_request) {
-          if (isDisposing) return
-          const ok = await handleFocusRequest(
-            lockInfo,
-            args.lockPath,
-            args.projectPath,
-            args.lockHash
-          )
-          if (ok) {
-            const entry = active.get(args.projectPath)
-            if (entry) entry.lastHeartbeatAt = deps.clock.now()
-          }
+          const ok = await handleFocusRequest(entry, lockInfo)
+          if (ok) entry.lastHeartbeatAt = deps.clock.now()
           return
         }
-        const entry = active.get(args.projectPath)
-        if (entry && deps.clock.now() - entry.lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
-          if (isDisposing) return
-          const ok = await writeHeartbeat(lockInfo, args.lockPath, args.projectPath)
+        if (deps.clock.now() - entry.lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
+          const ok = await writeHeartbeat(entry, lockInfo)
           if (ok) entry.lastHeartbeatAt = deps.clock.now()
         }
       } catch (err) {
@@ -225,14 +226,18 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
     const entry: ActiveHeartbeat = {
       args,
       pollTimer: timer,
-      lastHeartbeatAt: deps.clock.now()
+      lastHeartbeatAt: deps.clock.now(),
+      stopped: false,
+      writes: new Set()
     }
     active.set(args.projectPath, entry)
 
     return {
-      stop() {
+      async stop() {
+        entry.stopped = true
         clearInterval(entry.pollTimer)
-        active.delete(args.projectPath)
+        if (active.get(args.projectPath) === entry) active.delete(args.projectPath)
+        await Promise.allSettled(entry.writes)
       },
       lastHeartbeatAt: () => entry.lastHeartbeatAt
     }
@@ -241,17 +246,20 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
   async function refreshAll(): Promise<void> {
     isSuspended = false
     if (isDisposing) return
-    for (const [projectPath, entry] of active.entries()) {
+    for (const entry of active.values()) {
       const lockInfo = await deps.readLockFile(entry.args.lockPath)
       if (!lockInfo || lockInfo.instanceId !== entry.args.instanceId) continue
-      const ok = await writeHeartbeat(lockInfo, entry.args.lockPath, projectPath)
+      const ok = await writeHeartbeat(entry, lockInfo)
       if (ok) entry.lastHeartbeatAt = deps.clock.now()
     }
   }
 
   async function disposeAll(): Promise<void> {
     isDisposing = true
-    for (const entry of active.values()) clearInterval(entry.pollTimer)
+    for (const entry of active.values()) {
+      entry.stopped = true
+      clearInterval(entry.pollTimer)
+    }
     active.clear()
   }
 
