@@ -89,7 +89,7 @@ async function check(base, projects, onlyFiles) {
       problems.push({ item: `server ${name}`, why: e.message, neededBy: SERVERS[name].use })
     }
   }
-  console.log(`${savedKeys(ERFANA).length ? 'KEY      this account has a saved API key: do not run SET-S5 and TR-S1 to TR-S3 here' : 'ok       no saved API key on this account'}`)
+  console.log(`${savedKeys(ERFANA).length ? 'KEY      this account has a saved API key: in an Erfana without "app start", do not run SET-S5 and TR-S1 to TR-S3' : 'ok       no saved API key on this account'}`)
   console.log(`${existsSync(backupDir(ERFANA)) ? 'ok       the settings have a backup' : 'NOTE     the settings have no backup: run "npm run manual -- backup" with Erfana closed'}`)
   report(problems, 'READY')
 }

@@ -85,7 +85,7 @@ Settings has no list of sections at the left: scroll the page. A change is saved
 
 ## SET-S5 – Transcription
 
-**Start:** only when `npm run manual -- check` prints no `KEY` line. Else this account has a real key: write **NOT RUN** (saved key) for all rows, and never click **Remove key**. The internet works. Settings is open, **Backend** is **OpenAI**, and no key is saved. The models **Small** and **Base** are not downloaded. **Covers:** SET-06, SET-07, SET-08, SET-09, SET-15.
+**Start:** your Erfana was started with `app start`, or `npm run manual -- check` prints no `KEY` line. Else it can hold a real key: write **NOT RUN** (saved key) for all rows, and never click **Remove key**. The internet works. Settings is open, **Backend** is **OpenAI**, and no key is saved. The models **Small** and **Base** are not downloaded. **Covers:** SET-06, SET-07, SET-08, SET-09, SET-15.
 
 Use only the made-up key `test-key-not-real-1234`. If the system asks for a password or the keychain when the key is saved, do not answer: **NOT RUN** (needs a person).
 

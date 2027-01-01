@@ -154,7 +154,7 @@ export function makeReport(meta, state, journal, { cases = [], open = [], isPubl
   ], { holds: () => `cases that did not run (${notRun.length}) or have no result (${open.length})` }))
 
   const also = [...state.rulings.values()].filter((r) => r.also).map((r) => ({ text: `- Seen by the second look on ${r.item}: ${line(r.also)}` }))
-  files.push(...chapters('log', 'Notes of the round', [...words('note'), ...words('incident').map((w) => ({ text: w.text.replace('- ', '- Went wrong: ') })), ...also], { holds: () => 'notes, presses that went wrong, and what only the second look saw' }))
+  files.push(...chapters('log', 'Notes of the round', [...words('note'), ...words('incident').map((w) => ({ text: w.text.replace('- ', '- Went wrong: ') })), ...words('broken').map(() => ({ text: '- A line of the journal was cut, so one entry is lost.' })), ...also], { holds: () => 'notes, presses that went wrong, and what only the second look saw' }))
 
   const gaps = journal.filter((e) => e.kind === 'gap')
   files.push(...chapters('missing-cases', 'What no written case shows', gaps.map((g) => ({ text: `- ${g.part}: ${line(g.text)} (${line(g.source)})` })), { holds: (l) => many(l.length, 'gap') }))

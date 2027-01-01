@@ -12,7 +12,7 @@ import { casesOf, printCategories } from './categories.mjs'
 import { openDriver } from './driver.mjs'
 import { PAUSED, makeHands, parseChain } from './hands.mjs'
 import {
-  add, chainLog, checkFinding, checkResult, checkRulings, currentRound, goOn, isPaused, nextFinding, nextLook, pause,
+  add, chainLog, checkFinding, checkResult, checkRulings, currentRound, goOn, isPaused, nextFinding, nextLook, oneAtATime, pause,
   readJournal, readMeta, summary, takeMouse, waiting, writeMeta, writeResults
 } from './record.mjs'
 import { WHOLE_DISPLAY, makeReport, saveReport, writeFiles } from './report.mjs'
@@ -35,7 +35,18 @@ export function roundCommands(root, docs) {
     const journal = readJournal(dir)
     return { dir, journal, state: summary(journal), meta: readMeta(dir) }
   }
+  const alone = (work) => oneAtATime(currentRound(rounds), work)
   const openCases = ({ meta, state }) => (meta.cases ?? []).filter((id) => !state.results.has(id))
+
+  /** A second plan adds to the first. */
+  function savePlan(newWish, groups, ids) {
+    const { dir, meta } = here()
+    const wish = [meta.wish, newWish].filter((w, i, l) => w && l.indexOf(w) === i).join('; ')
+    const categories = { ...meta.categories }
+    for (const [name, list] of Object.entries(groups)) categories[name] = [...new Set([...(categories[name] ?? []), ...list])]
+    writeMeta(dir, { ...meta, wish, categories, cases: [...new Set([...(meta.cases ?? []), ...ids])] })
+    return dir
+  }
 
   return {
     /** The agreed plan: the words of the person, and the cases, chosen as `cases` does it. */
@@ -59,11 +70,7 @@ export function roundCommands(root, docs) {
       if (sessions.length) console.log(`${sessions.length} session(s) without written steps: ${sessions.join(', ')}`)
       if (!o.save) return console.log('NOTE     nothing was saved. Add --save after the yes of the person; a second --save adds to the plan')
       if (!o.wish) throw new Error('--wish: the words of the person')
-      const { dir, meta } = here()
-      const wish = [meta.wish, o.wish].filter((w, i, l) => w && l.indexOf(w) === i).join('; ')
-      const categories = { ...meta.categories }
-      for (const [name, list] of Object.entries(groups)) categories[name] = [...new Set([...(categories[name] ?? []), ...list])]
-      writeMeta(dir, { ...meta, wish, categories, cases: [...new Set([...(meta.cases ?? []), ...chosen.map((c) => c.id), ...sessions])] })
+      const dir = alone(() => savePlan(o.wish, groups, [...chosen.map((c) => c.id), ...sessions]))
       console.log(`ok       the plan is in ${join(dir, 'round.json')}`)
     },
 
@@ -94,6 +101,7 @@ export function roundCommands(root, docs) {
         `Round:       ${r.dir}`, `Asked for:   ${r.meta.wish ?? 'no plan yet'}`, `Erfana:      ${pid ? `runs, process ${pid}, build ${started(r.dir).build}` : 'does not run'}`,
         `Mouse:       ${isPaused(rounds) ? 'PAUSED by a person' : 'free for the test'}`,
         `Results:     ${[...count].map(([k, l]) => `${k} ${l.length}`).join(', ') || 'none'}`, `Findings:    ${findings.size}`,
+        ...r.journal.flatMap((e, i) => e.kind === 'broken' ? [`NOTE         line ${i + 1} of journal.jsonl was cut, so one entry is lost. Look if it was saved again`] : []),
         `Second look: ${waiting(r.state).length} wait`, `Open cases:  ${open.length}${open.length ? ` – next: ${open.slice(0, Number(words[0] ?? 10)).join(', ')}` : ''}`
       ].join('\n'))
     },
@@ -108,7 +116,8 @@ export function roundCommands(root, docs) {
         // The round can be older than the build. With results the build is the same one, so its commit stays.
         const code = used && meta.mark ? { commit: meta.commit, changed: meta.changed } : { commit: askGit(root, 'rev-parse', 'HEAD'), changed: !o.installed && askGit(root, 'status', '--porcelain', '--', 'src', 'package.json') !== '' }
         const { pid, home } = start(root, dir, o)
-        writeMeta(dir, { ...meta, ...code, mark, installed: Boolean(o.installed), build: o.installed ? `installed, ${basename(o.installed)}` : 'out/, not installed' })
+        // Read again: a plan can be saved while Erfana starts.
+        alone(() => writeMeta(dir, { ...readMeta(dir), ...code, mark, installed: Boolean(o.installed), build: o.installed ? `installed, ${basename(o.installed)}` : 'out/, not installed' }))
         add(dir, { kind: 'app', text: `started, process ${pid}` })
         console.log([`ok       Erfana runs, process ${pid}. Its "~" is ${home}`, ...screenNotes()].join('\n'))
       } else if (action === 'stop') console.log(await stop(dir, o))
@@ -139,21 +148,26 @@ export function roundCommands(root, docs) {
 
     result(words) {
       const { values: o, positionals: [id, result, ...rest] } = parseArgs({ args: words, allowPositionals: true, options: { picture: many, disk: text, finding: text, person: yes } })
-      const { dir, state } = here()
       const entry = { kind: 'result', case: id, result, saw: rest.join(' '), pictures: o.picture ?? [], ...(o.disk && { disk: o.disk }), ...(o.finding && { finding: o.finding }), ...(o.person && { person: true }) }
-      checkResult(entry, readCases(docs), state)
-      add(dir, entry)
-      writeResults(dir, summary(readJournal(dir)).results)
+      alone(() => {
+        const { dir, state } = here()
+        checkResult(entry, readCases(docs), state)
+        add(dir, entry)
+        writeResults(dir, summary(readJournal(dir)).results)
+      })
       console.log(`ok       ${id} ${result}`)
     },
 
     finding(words) {
-      const { dir, state } = here()
       const f = readInput(words[0])
-      const id = words[1] ?? nextFinding(state.findings)
-      if (words[1] && !state.findings.has(id)) throw new Error(`there is no finding ${id}`)
-      checkFinding(f, readCases(docs), state)
-      add(dir, { ...f, kind: 'finding', id })
+      const { state, id } = alone(() => {
+        const { dir, state } = here()
+        const id = words[1] ?? nextFinding(state.findings)
+        if (words[1] && !state.findings.has(id)) throw new Error(`there is no finding ${id}`)
+        checkFinding(f, readCases(docs), state)
+        add(dir, { ...f, kind: 'finding', id })
+        return { state, id }
+      })
       const passed = f.about === 'look' ? [] : f.cases.filter((c) => state.results.get(c)?.result === 'PASS')
       console.log(`ok       ${id} ${f.title}`)
       if (passed.length) console.log(`LOOK     ${passed.join(', ')} still say PASS. Save them again as FAIL with --finding ${id}`)
@@ -161,17 +175,21 @@ export function roundCommands(root, docs) {
     },
 
     'second-look'(words) {
-      const { dir, state } = here()
       if (words[0] === 'next') {
+        const { dir, state } = here()
         const list = nextLook(state, readCases(docs), join(dir, 'pictures'), Number(words[1] ?? 0))
         return console.log(list.length ? JSON.stringify(list, null, 2) : 'ok       nothing waits for a second look')
       }
       if (words[0] !== 'save') throw new Error('second-look next [how many to skip] | save <file>')
       const list = readInput(words[1])
-      const fresh = checkRulings(list, state)
+      const fresh = alone(() => {
+        const { dir, state } = here()
+        const good = checkRulings(list, state)
+        for (const { item, ruling, why, also } of good) add(dir, { kind: 'ruling', item, ruling, why, also: also || '' })
+        return good
+      })
       for (const { item } of list.filter((r) => !fresh.includes(r))) console.log(`LOOK     ${item} was saved again after the agent got it. This answer does not count: give the agent the new one`)
       for (const { item, ruling, why, also } of fresh) {
-        add(dir, { kind: 'ruling', item, ruling, why, also: also || '' })
         if (also) console.log(`LOOK     ${item}: ${also}`)
         if (ruling === 'not confirmed') console.log(`DOUBT    ${item}: ${why}`)
       }

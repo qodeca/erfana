@@ -13,7 +13,7 @@ Do this one time, before the first manual test. Part A is for a person, and come
 
 ### A1 A safe place
 
-All copies of Erfana on one user account share the folder `~/.erfana`: settings, logs and the saved key.
+All copies of Erfana on one user account share the folder `~/.erfana`: settings, logs and the saved key. Only an Erfana from `npm run manual -- app start` has a home folder of its own, so the rules here about closing, backup and a saved key are not for it.
 
 | Place | Use it for |
 |---|---|
@@ -188,7 +188,7 @@ Then, in Erfana:
 npm run manual -- check
 ```
 
-It compares every test file, looks for the programs, and starts and stops each server. `READY` means that all is there. `MISSING` names the item and the cases that need it. `KEY` means that this account has a saved key: do not run `SET-S5` and `TR-S1` to `TR-S3`.
+It compares every test file, looks for the programs, and starts and stops each server. `READY` means that all is there. `MISSING` names the item and the cases that need it. `KEY` means that this account has a saved key: in an Erfana without `app start`, do not run `SET-S5` and `TR-S1` to `TR-S3`.
 
 Then look at the screen:
 

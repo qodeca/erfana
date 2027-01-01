@@ -56,7 +56,7 @@ A **scenario** (`TREE-S3`) is one job of a user. A **case** (`TREE-S3.2`) is one
 
 **The start state is true before each row.** If the last row changed it, bring it back first: [reset the project](#reset), open the tab again, close dialogs. Two marks change this:
 
-- **After `TREE-S4.3`.** at the start of the steps: go on from the end of that row. If that row did not pass, write **NOT RUN** (blocked by `TREE-S4.3`).
+- **After `TREE-S4.3`.** at the start of the steps: go on from the end of that row. If that row did not pass, write **NOT RUN** (blocked by `TREE-S4.3`). Only the [stories](./stories.md) go on in another way.
 - **Batch.** at the start of the steps: time matters. Send all actions of the row in one batch call, with the screenshot as the last action. If your tool has no batch, or the actions took longer than the case allows, write **NOT RUN** (timing). Never write **PASS**.
 
 **Undo:** at the end of the expected result is a part of the case. Do it also when the case failed.
@@ -146,7 +146,7 @@ It stops at the first action that is not right. It presses only a control with e
 | **PASS** | You saw every part of the expected result |
 | **FAIL** | One part was wrong. Name it: steps, expected, seen, picture |
 | **KNOWN** | Exactly the fault that the row names after **KNOWN:** |
-| **NOT RUN** | With the reason: `needs a person`, `tool`, `timing`, `blocked by …`, `no such machine` |
+| **NOT RUN** | With the reason: `needs a person`, `tool`, `timing`, `blocked by …`, `no such machine`, `stop rule`, `resize`, `saved key`, `no speech file` |
 
 ```markdown
 | TREE-S3.2 | FAIL | The file moved. The tree shows it in the old folder until Refresh. 2 of 2. pictures/tree-s3-2.png |
@@ -154,7 +154,7 @@ It stops at the first action that is not right. It presses only a control with e
 
 **To continue a round that stopped:** read `state.md`, do its undo list, reset the project, and start again at the first case of the scenario that is not finished. `npm run manual -- cases --p 1 --todo <results.md>` lists what is left.
 
-**Before you share results:** the repository is public. Write `~` for the home folder. No user name, email, key, host name or name of a real project. Quote only the line of a log that shows the fault. Cut each picture to the Erfana window. `npm run manual -- save-report` writes a folder in `docs/testing/reports/` from the saved results and findings: a dashboard, and short chapters for each part. It shows every fault, also one about safety, because people must be able to check Erfana for themselves. It takes out the home folder and the names of the user and the computer. It cannot read pictures: open each one. Without it, put the summary in a pull request comment. A fault that nobody fixes at once becomes an issue.
+**Before you share results:** the repository is public. Write `~` for the home folder. No user name, email, key, host name or name of a real project. Quote only the line of a log that shows the fault. Cut each picture to the Erfana window. `npm run manual -- save-report` writes a folder in `docs/testing/reports/` from the saved results and findings: a dashboard, and short chapters for each part. It shows every fault, also one about safety, because people must be able to check Erfana for themselves. It takes out the home folder and the names of the user and the computer. It cannot read pictures: open each one. Without it, put the summary in a pull request comment. A fault that nobody fixes at once becomes an issue, when the owner says so.
 
 ## Which cases to run
 

@@ -4,13 +4,16 @@
  * Tests for the commands of `npm run manual` that belong to one round: app, do, result, finding, second-look, report.
  * Each test names the break it catches. The driver is a stand-in: no test moves a real mouse.
  */
+import { execFile, spawnSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+import { promisify } from 'node:util'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appEnv, buildMark, programMark, runs, screenNotes } from './lib/app.mjs'
 import { coverAt, findControl, makeHands, parseChain, parseKey } from './lib/hands.mjs'
-import { add, chainLog, checkFinding, checkResult, checkRulings, currentRound, isPaused, goOn, nextLook, nextPicture, pause, readJournal, summary, takeMouse, waiting, writeResults } from './lib/record.mjs'
+import { REASONS, add, chainLog, checkFinding, checkResult, checkRulings, currentRound, isPaused, goOn, nextLook, nextPicture, oneAtATime, pause, readJournal, summary, takeMouse, waiting, writeResults } from './lib/record.mjs'
 import { CATEGORIES, casesOf } from './lib/categories.mjs'
 import { roundCommands } from './lib/commands.mjs'
 import { LIMIT, makeReport, privateAddress, saveReport, withoutPerson } from './lib/report.mjs'
@@ -174,7 +177,7 @@ describe('a click by name', () => {
 })
 
 /** A driver with one Erfana window, and a second program that can lie in front of it. */
-function fakeDriver({ inFront = false, comesAfter = Infinity, comesWith = 'type_text', yields = false, dialog = false, floating = false, refuses = {}, elements = [control('Save', 100, 100)], pointer = { x: 500, y: 400 } } = {}) {
+function fakeDriver({ inFront = false, comesAfter = Infinity, comesWith = 'type_text', yields = false, dialog = false, floating = false, beside = false, name: floater = 'SecurityAgent', refuses = {}, elements = [control('Save', 100, 100)], pointer = { x: 500, y: 400 } } = {}) {
   const calls = []
   const bounds = { x: 0, y: 0, width: 1000, height: 800 }
   const own = { pid: 1, window_id: 10, title: 'smoke | ERFANA v1', z_index: 1, bounds, is_on_screen: true }
@@ -185,7 +188,7 @@ function fakeDriver({ inFront = false, comesAfter = Infinity, comesWith = 'type_
       calls.push({ name, args })
       const there = (inFront && !(yields && calls.some((c) => c.name === 'bring_to_front'))) || calls.filter((c) => c.name === comesWith).length >= comesAfter
       const data = {
-        list_windows: { windows: args.pid ? [own] : [own, ...(dialog ? [{ ...own, window_id: 11, title: 'Open', z_index: 9, bounds: { x: 0, y: 0, width: 300, height: 200 } }] : []), ...(there ? [other] : []), ...(floating ? [{ ...other, z_index: 0, layer: 1000, app_name: 'SecurityAgent' }] : [])] },
+        list_windows: { windows: args.pid ? [own] : [own, ...(dialog ? [{ ...own, window_id: 11, title: 'Open', z_index: 9, bounds: { x: 0, y: 0, width: 300, height: 200 } }] : []), ...(there ? [other] : []), ...(floating ? [{ ...other, z_index: 0, layer: 1000, app_name: floater, ...(beside && { bounds: { x: 1500, y: 0, width: 300, height: 200 } }) }] : [])] },
         get_window_state: { window_bounds: bounds, screenshot_width: 1000, screenshot_height: 800, elements },
         get_desktop_state: args.metadata_only === 'display' ? { width: 1920, height: 1080 } : pointer
       }[name] ?? {}
@@ -227,9 +230,14 @@ describe('the real mouse and keyboard', () => {
   })
 
   it('sends nothing while a box of the system floats over Erfana (catches: Enter that answers a password box)', async () => {
-    const driver = fakeDriver({ floating: true })
-    await expect(hands(driver)(parseChain(['key', 'enter']))).rejects.toThrow(/another program/)
-    expect(sent(driver)).toEqual([])
+    for (const o of [{}, ...['SecurityAgent', 'coreautha', 'CoreServicesUIAgent', 'UserNotificationCenter'].map((name) => ({ beside: true, name }))]) {
+      const driver = fakeDriver({ floating: true, ...o })
+      await expect(hands(driver)(parseChain(['key', 'enter']))).rejects.toThrow(/another program/)
+      expect(sent(driver)).toEqual([])
+    }
+    const clock = fakeDriver({ floating: true, beside: true, name: 'Clock' })
+    await hands(clock)(parseChain(['key', 'enter']))
+    expect(sent(clock)).toHaveLength(1)
   })
 
   it('does not take the front back in the middle of a chain (catches: a password of the owner typed into the test)', async () => {
@@ -323,10 +331,12 @@ describe('a result', () => {
   it('is no PASS without words, a picture of this round and the disk (catches: a good mark for something nobody saw)', () => {
     const check = (o) => () => checkResult(pass(o), CASES, state())
     expect(check({})).not.toThrow()
-    for (const saw of ['', 'works', 'As expected.', 'all ok', 'it works fine']) expect(check({ saw }), saw).toThrow(/say what stood/)
+    for (const saw of ['', 'works', 'As expected.', 'all ok', 'it works fine', 'all good here', 'Looks good, works as expected.', '👍 👍 👍', 'the app works fine']) expect(check({ saw }), saw).toThrow(/say what stood/)
+    for (const saw of ['Counter shows 42', '3 tabs open', 'Zoom is 110%', 'Tab shows ●', 'It is saved', 'Right panel is here']) expect(check({ saw }), saw).not.toThrow()
     expect(check({ pictures: [] })).toThrow(/name a picture/)
     expect(check({ pictures: ['0009-b.png'] })).toThrow(/no picture/)
     expect(check({ case: 'ED-S1.1' })).toThrow(/--disk/)
+    expect(check({ case: 'ED-S1.1', disk: ' ' })).toThrow(/--disk/)
     expect(check({ case: 'ED-S1.1', disk: 'hello' })).not.toThrow()
     expect(check({ case: 'ED-S1.3' })).toThrow(/needs a person/)
     expect(check({ case: 'ED-S9.9' })).toThrow(/no case/)
@@ -344,6 +354,96 @@ describe('a result', () => {
     expect(check({ result: 'FAIL', finding: 'F02' })).not.toThrow()
     expect(check({ result: 'FAIL', finding: 'F01' })).toThrow(/name a picture/)
     expect(check({ finding: 'F02' })).toThrow(/name a picture/)
+  })
+
+  it('goes on after a line that a crash cut in two (catches: a round that is lost with all its results)', () => {
+    add(round, pass())
+    fs.appendFileSync(path.join(round, 'journal.jsonl'), '{"t":"2","kind":"resu')
+    add(round, { ...FAULT, kind: 'finding', id: 'F01', cases: [] })
+    const journal = readJournal(round)
+    expect(journal.filter((e) => e.kind === 'broken')).toHaveLength(1)
+    expect([summary(journal).results.size, summary(journal).findings.size]).toEqual([1, 1])
+    expect(makeReport({ id: 'r' }, summary(journal), journal, { cases: CASES }).files.get('log.md')).toContain('was cut')
+  })
+
+  it('waits for a command that writes at the same time, and not for a dead one (catches: two faults with one number)', async () => {
+    const record = pathToFileURL(path.join(import.meta.dirname, 'lib/record.mjs')).href
+    const code = `import { add, nextFinding, oneAtATime, readJournal, summary } from ${JSON.stringify(record)}
+      const r = process.argv[1]
+      for (let i = 0; i < 5; i++) oneAtATime(r, () => {
+        const id = nextFinding(summary(readJournal(r)).findings)
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+        add(r, { kind: 'finding', id })
+      })`
+    const gone = spawnSync(process.execPath, ['-e', '']).pid
+    fs.writeFileSync(path.join(round, 'WRITING'), String(gone))
+    await Promise.all([1, 2, 3, 4].map(() => promisify(execFile)(process.execPath, ['--input-type=module', '-e', code, round])))
+    expect(state().findings.size).toBe(20)
+    expect(fs.existsSync(path.join(round, 'WRITING'))).toBe(false)
+  })
+
+  it.each(['', 'no number', '-1'])('takes a lock that holds "%s" away when it is old (catches: a round that nobody can write in any more)', (text) => {
+    const file = path.join(round, 'WRITING')
+    fs.writeFileSync(file, text)
+    fs.utimesSync(file, 1, 1)
+    expect(oneAtATime(round, () => 'done')).toBe('done')
+    expect(fs.existsSync(file)).toBe(false)
+  })
+
+  it('opens only its own lock (catches: two commands that write, because one took away the lock of another)', () => {
+    const file = path.join(round, 'WRITING')
+    oneAtATime(round, () => fs.writeFileSync(file, '1'))
+    expect(fs.readFileSync(file, 'utf8')).toBe('1')
+  })
+
+  it('keeps every fault and result when commands run at the same time (catches: a command that does not wait)', async () => {
+    const dir = path.join(round, '.local/manual-test/r')
+    fs.mkdirSync(path.join(dir, 'pictures'), { recursive: true })
+    fs.writeFileSync(path.join(dir, 'round.json'), JSON.stringify({ id: 'r', started: '1' }))
+    fs.writeFileSync(path.join(dir, 'pictures/0001-a.png'), 'png')
+    add(dir, { kind: 'picture', file: '0001-a.png', from: 'look' })
+    fs.writeFileSync(path.join(round, 'f.json'), JSON.stringify({ ...FAULT, cases: [] }))
+    const code = `import fs from 'node:fs'
+      import { roundCommands } from ${JSON.stringify(pathToFileURL(path.join(import.meta.dirname, 'lib/commands.mjs')).href)}
+      const [root, docs, me] = process.argv.slice(1)
+      const c = roundCommands(root, docs)
+      fs.writeFileSync(root + '/ready' + me, '')
+      while (fs.readdirSync(root).filter((f) => f.startsWith('ready')).length < 4);
+      for (let i = 0; i < 3; i++) {
+        c.finding([root + '/f.json'])
+        c.result(['X-' + me + '-' + i, 'PASS', 'the tree shows a.md', '--picture', '0001-a.png'])
+      }`
+    await Promise.all([1, 2, 3, 4].map((me) => promisify(execFile)(process.execPath, ['--input-type=module', '-e', code, round, path.resolve(import.meta.dirname, '../../docs/testing/manual'), String(me)])))
+    const all = summary(readJournal(dir))
+    expect([all.findings.size, all.results.size]).toEqual([12, 12])
+    expect(fs.readFileSync(path.join(dir, 'results.md'), 'utf8').match(/^\| X-/gm)).toHaveLength(12)
+  })
+
+  it.each([['| --- | :---: | --- |'], ['|---|---|---|']])('leaves another table of a person whole, under the line %s (catches: notes that are mixed into the results)', (line) => {
+    const file = path.join(round, 'results.md')
+    const notes = 'Steps:\n\n| Step | Seen |\n|---|---|\n| 1 | a |\n\nend'
+    fs.writeFileSync(file, `# Results r\n\n| Case | Result | What I saw |\n${line}\n| **ED-S1.1** | FAIL | old |\n\n${notes}\n`)
+    for (let i = 0; i < 2; i++) writeResults(round, new Map([['ED-S1.1', pass({ case: 'ED-S1.1', saw: 'new', pictures: [] })]]))
+    expect(fs.readFileSync(file, 'utf8')).toBe(`# Results r\n\n| Case | Result | What I saw |\n${line}\n| ED-S1.1 | PASS | new |\n\n${notes}\n`)
+  })
+
+  it('keeps what a person wrote in results.md (catches: notes that the next result deletes)', () => {
+    const file = path.join(round, 'results.md')
+    writeResults(round, new Map([['ED-S1.1', pass({ case: 'ED-S1.1' })]]))
+    fs.appendFileSync(file, '| SYS-X1 | FAIL | by hand |\n\nThe steps of SYS-X1.\n')
+    for (const saw of ['one', 'two']) writeResults(round, new Map([['ED-S1.1', pass({ case: 'ED-S1.1', saw })]]))
+    const text = fs.readFileSync(file, 'utf8')
+    for (const part of ['| SYS-X1 | FAIL | by hand |', 'The steps of SYS-X1.', '| ED-S1.1 |']) expect(text.split(part), part).toHaveLength(2)
+    expect(text).toContain('two')
+  })
+
+  it('takes each reason that the test book names (catches: a tester who writes the words of the book and is refused)', () => {
+    const book = path.resolve(import.meta.dirname, '../../docs/testing/manual')
+    const text = fs.readdirSync(book).filter((f) => f.endsWith('.md')).map((f) => fs.readFileSync(path.join(book, f), 'utf8')).join('\n')
+    const named = [...text.matchAll(/NOT RUN\*\* \(([^)]+)\)/g)].map((m) => m[1])
+    expect(named.length).toBeGreaterThan(5)
+    for (const saw of named) expect(() => checkResult(pass({ result: 'NOT RUN', saw }), CASES, state()), saw).not.toThrow()
+    for (const reason of REASONS) expect(text, reason).toContain(`\`${reason}`)
   })
 
   it('takes a picture only when the file is there (catches: proof that does not exist)', () => {
@@ -585,6 +685,16 @@ describe('the report', () => {
     expect(withoutPerson('/c/Users/anna.k/p C:\\Users\\ANNA~1\\q /home/bob/z', who)).toBe('/c/Users/(user)/p C:\\Users\\(user)\\q /home/(user)/z')
     expect(privateAddress('a manual@erfana.test b@example.com')).toBeUndefined()
     expect(privateAddress('see anna@firm.pl')).toBe('anna@firm.pl')
+  })
+
+  it('holds no home folder in any file, whatever the tester wrote (catches: a cleaner that is not used)', () => {
+    const file = path.join(os.homedir(), 'notes', 'a.md')
+    add(round, { ...FAULT, kind: 'finding', id: 'F01', actual: `the path ${file} shows` })
+    add(round, pass({ case: 'ED-S1.1', disk: file }))
+    add(round, { kind: 'note', text: `look in ${file}` })
+    const { files } = report({ isPublic: true })
+    for (const [name, text] of files) expect(text, name).not.toContain(os.homedir())
+    for (const name of ['findings-ed.md', 'results-ed.md', 'log.md']) expect(files.get(name), name).toMatch(/~[\\/]notes/)
   })
 
   it('writes the page, its pictures and one line in the list, also the second time (catches: a double line, a foreign file deleted)', () => {

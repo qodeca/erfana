@@ -107,6 +107,8 @@ const isShown = (w) => w.is_on_screen !== false && !w.minimized && !isOverlay(w)
 const isNormal = (w) => isShown(w) && !(w.layer > 0)
 /** On macOS these cover the whole display all the time. Any other window above the normal ones can be a password box. */
 const ALWAYS_THERE = /^(?:dock|window ?server|systemuiserver|control cent(?:er|re))$/i
+/** These take the keys wherever they stand, so they need not lie over Erfana. The login window covers the whole display. */
+const TAKES_THE_KEYS = /^(?:security ?agent|core ?services ?ui ?agent|user ?notification ?center|coreauth[ad]?|local ?authentication.*)$/i
 const isFloating = (w) => isShown(w) && w.layer > 0 && !ALWAYS_THERE.test(w.app_name ?? '')
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 const box = (w) => ({ x: w.bounds.x, y: w.bounds.y, w: w.bounds.width, h: w.bounds.height })
@@ -153,7 +155,7 @@ export function makeHands(driver, { pid, platform = process.platform, remote = f
     const inFront = async () => {
       const all = await windows(false)
       const own = all.find((w) => w.window_id === win.window_id)
-      return own && all.find((w) => w.pid !== pid && isFloating(w) && overlap(box(w), box(own))) || highest(all.filter(isNormal))
+      return own && all.find((w) => w.pid !== pid && isFloating(w) && (TAKES_THE_KEYS.test(w.app_name ?? '') || overlap(box(w), box(own)))) || highest(all.filter(isNormal))
     }
     if ((await inFront())?.pid !== pid) {
       if (!raise) throw new Error('the window of another program came to the front. Nothing more was sent. Is a person using the computer?')
