@@ -2159,11 +2159,11 @@
       "id": "docs-api-services-features/78",
       "audience": "developer",
       "doc": "docs/api-services-features.md",
-      "quote": "LiteParse (pinned at 2.15.1; this was read from 2.14.7)",
+      "quote": "LiteParse (pinned at 2.26.0; this was read from 2.14.7)",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\","
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\","
     },
     {
       "id": "docs-api-services-features/79",
@@ -2354,7 +2354,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:85",
-      "match": "\"@turbodocx/html-to-docx\": \"^1.23.1\","
+      "match": "\"@turbodocx/html-to-docx\": \"^1.25.0\","
     },
     {
       "id": "docs-api-services-features/98",
@@ -8947,7 +8947,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:101",
-      "match": "\"zustand\": \"^5.0.15\""
+      "match": "\"zustand\": \"^5.1.1\""
     },
     {
       "id": "docs-future-graph-engine-architecture-overview/02",
@@ -9731,7 +9731,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\"",
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\"",
       "note": "Said LiteParse was planned; it ships as LiteParseConverter"
     },
     {
@@ -12159,11 +12159,11 @@
       "id": "docs-build-dependencies/05",
       "audience": "developer",
       "doc": "docs/build/dependencies.md",
-      "quote": "`@llamaindex/liteparse` is pinned exactly (`2.15.1`)",
+      "quote": "`@llamaindex/liteparse` is pinned exactly (`2.26.0`)",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\","
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\","
     },
     {
       "id": "docs-build-dependencies/06",
@@ -16531,7 +16531,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:85",
-      "match": "\"@turbodocx/html-to-docx\": \"^1.23.1\""
+      "match": "\"@turbodocx/html-to-docx\": \"^1.25.0\""
     },
     {
       "id": "docs-editor-README/27",
@@ -20748,7 +20748,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:113",
-      "match": "\"@tanstack/react-virtual\": \"3.14.21\","
+      "match": "\"@tanstack/react-virtual\": \"3.15.5\","
     },
     {
       "id": "docs-project-panel/45",
@@ -25752,7 +25752,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:101",
-      "match": "\"zustand\": \"^5.0.15\"",
+      "match": "\"zustand\": \"^5.1.1\"",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
     {
@@ -45560,7 +45560,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\""
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\""
     },
     {
       "id": "docs-api-services-features/m03",
@@ -46842,11 +46842,11 @@
       "id": "docs-build-dependencies/m04",
       "audience": "developer",
       "doc": "docs/build/dependencies.md",
-      "quote": "`@llamaindex/liteparse` is pinned exactly (`2.15.1`).",
+      "quote": "`@llamaindex/liteparse` is pinned exactly (`2.26.0`).",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\""
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\""
     },
     {
       "id": "docs-build-dependencies/m05",
@@ -51899,7 +51899,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:163",
-      "match": "\"sharp\": \"^0.35.4\""
+      "match": "\"sharp\": \"^0.35.6\""
     },
     {
       "id": "docs-security/t37",
