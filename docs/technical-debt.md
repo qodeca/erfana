@@ -205,7 +205,7 @@ After the heartbeat hardening (Phase A4 resume-refresh, B1 symlink defense, D3 H
 **Severity**: Low
 **Impact**: `js-yaml` is a shipped runtime dependency (renderer frontmatter + prompt parsers) currently at `^4.3.3`. The 4.x line is now the maintained *legacy* line; 5.x (5.6.2 on 2026-12-31) is the active branch.
 
-**Problem**: `^4.3.3` is the first 4.x version without a known advisory (GHSA-2xrw-5p2q-h55j, December 2026). Future DoS-class fixes may land in 5.x first, and 5.x introduced schema changes (e.g. `YAML11_SCHEMA`) that a migration must account for.
+**Problem**: 4.3.3 is the first 4.x version that fixes GHSA-2xrw-5p2q-h55j (December 2026). Future DoS-class fixes may land in 5.x first, and 5.x introduced schema changes (e.g. `YAML11_SCHEMA`) that a migration must account for.
 
 **Recommended Solution**: evaluate a `js-yaml` 5.x migration — check the frontmatter (`frontmatterParser.ts`, uses `JSON_SCHEMA`) and prompt (`prompts/parser.ts`) parse paths against 5.x schema behaviour before bumping. Until then stay on 4.x.
 
