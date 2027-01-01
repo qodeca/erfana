@@ -520,7 +520,7 @@ describe('LiteParseConverter', () => {
       expect(ctorArgs?.dpi).toBe(150)
     })
 
-    it('should pin the Tesseract engine, whatever models the home folder holds', async () => {
+    it('should pass ocrBackend: tesseract, so LiteParse does not choose the engine', async () => {
       const converter = new LiteParseConverter(noDeps)
       await converter.convert('/path/to/doc.pdf')
 

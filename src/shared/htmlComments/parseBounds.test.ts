@@ -3,8 +3,8 @@
 /**
  * Bounds on one parse (security review S-M; design §19 Rev 4 "Element cap").
  * Every hostile page is generated here, at test time, and each refusal must
- * come in bounded time – unbounded, these pages take parse5 from seconds to
- * minutes.
+ * come in bounded time. Without the bounds, such a page took parse5 before 8.1
+ * from seconds to minutes; 8.1 still takes 16 s for one of them.
  */
 import { describe, expect, it } from 'vitest'
 import { PREVIEW_LIMITS } from '../preview-limits'
@@ -19,7 +19,7 @@ import {
   parseLimitsFor
 } from './parseBounds'
 
-/** Wall-clock budget for one refusal; the pages below take 6 s to minutes unbounded. */
+/** Wall-clock budget for one refusal, or for a page just inside the bounds. */
 const REFUSED_WITHIN_MS = 3_000
 
 /** `<p>` then `distinct` open formatting elements, then `paragraphs` paragraphs that each re-open them all. */
@@ -67,13 +67,13 @@ describe('the parse bounds (S-M)', () => {
     expect(indexHtml(`<body>${'</p>'.repeat(900)}`, { ...limits, maxWork: Infinity }).elements).toHaveLength(1)
   })
 
-  it('stops a parse whose work outgrows the page: 100,000 unclosed <div> (minutes unbounded)', () => {
+  it('stops a parse whose work outgrows the page: 100,000 unclosed <div> (minutes before parse5 8.1)', () => {
     const { elapsed, error } = timed(() => indexHtml(`<body>${'<div>'.repeat(100_000)}`))
     expect((error as HtmlParseLimitError).limit).toBe('work')
     expect(elapsed).toBeLessThan(REFUSED_WITHIN_MS)
   })
 
-  it('stops it for 20,000 unclosed distinct formatting elements (11 s unbounded)', () => {
+  it('stops it for 20,000 unclosed distinct formatting elements (11 s before parse5 8.1)', () => {
     let html = '<body>'
     for (let i = 0; i < 20_000; i += 1) html += `<b a=${i}>`
     const { elapsed, error } = timed(() => indexHtml(html))
@@ -81,7 +81,7 @@ describe('the parse bounds (S-M)', () => {
     expect(elapsed).toBeLessThan(REFUSED_WITHIN_MS)
   })
 
-  it('stops a deep page whose stack is searched without the adapter: </form> of a form that is already closed', () => {
+  it('keeps the searches the adapter does not see cheap (</form> of a form already closed): refused when deep, quick under the cap', () => {
     const form = '<form><object></form></object>'
     const searches = (count: number): string => '<table><form></table></form>'.repeat(count)
     const { elapsed, error } = timed(() => indexHtml(form + '<div>'.repeat(160_000) + searches(80_000)))
@@ -96,7 +96,15 @@ describe('the parse bounds (S-M)', () => {
   it('counts the elements open at once, not the elements: closed ones leave room', () => {
     const limits = { ...parseLimitsFor(10_000), maxDepth: 20 }
     expect(indexHtml('<div><b><p>x</b></p></div>'.repeat(200), limits).elements.length).toBeGreaterThan(200)
-    expect(() => indexHtml('<div>'.repeat(20), limits)).toThrow(HtmlParseLimitError)
+    // html and body are open too. The re-opened <b>s come first, so a count that drifts moves the limit.
+    const reopened = '<body>' + '<div><b><p>x</b></p></div>'.repeat(200)
+    expect(indexHtml(reopened + '<div>'.repeat(18), limits).elements.length).toBeGreaterThan(200)
+    expect(() => indexHtml(reopened + '<div>'.repeat(19), limits)).toThrow(HtmlParseLimitError)
+  })
+
+  it('allows 10,000 elements open at once, html and body included, and not one more', () => {
+    expect(indexHtml(`<body>${'<div>'.repeat(9_998)}`).elements).toHaveLength(9_999)
+    expect(() => indexHtml(`<body>${'<div>'.repeat(9_999)}`)).toThrow(HtmlParseLimitError)
   })
 
   it('lets a page nested as deep as a browser nests (512) parse, and any real page well inside the budget', () => {

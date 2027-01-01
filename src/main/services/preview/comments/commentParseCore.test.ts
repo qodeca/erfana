@@ -281,7 +281,8 @@ describe('instrumentDocument – blocks resolved to tokens (§6 "On every load")
     const started = performance.now()
     const doc = expectInstrumented(instrumentDocument(deep))
     expect(performance.now() - started).toBeLessThan(3_000)
-    expect(doc.blocks.filter(b => b.kind === 'ok')).toHaveLength(PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE)
+    // No target: only the path could tell, and it names another element.
+    expect(doc.blocks.filter(b => b.kind === 'ok' && b.target === NO_TARGET)).toHaveLength(PREVIEW_LIMITS.COMMENT_MAX_BLOCKS_PER_FILE)
   })
 
   it('an orphaned block has no target', () => {
