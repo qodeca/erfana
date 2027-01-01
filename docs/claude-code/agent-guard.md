@@ -14,7 +14,7 @@ The guard is a hook: a small program that Claude Code runs before each shell com
 "ask the owner" or nothing. It stops accidents. It is not a wall, because agents work with the owner's
 GitHub account and could reach the same result another way. The real walls are the branch and tag rules on GitHub.
 
-It judges a command only when it runs in a clone of `qodeca/erfana` (read from the `origin` address), also after `cd` or with `git -C`. In Codex and other tools it does not run, so there the same rules
+It judges a command only when it runs in a clone of `qodeca/erfana` (read from the `origin` address), also after `cd` or with `git -C`. In other tools it does not run, so there the same rules
 in `AGENTS.md` hold by text alone.
 
 ## What it refuses

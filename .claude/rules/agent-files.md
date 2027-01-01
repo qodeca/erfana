@@ -5,7 +5,6 @@ paths:
   - "CODE_REVIEW.md"
   - "**/CLAUDE.md"
   - ".claude/**"
-  - ".codex/**"
   - ".mcp.json"
   - "docs/claude-code/**"
 ---
@@ -20,10 +19,10 @@ paths:
 - Plain words, no capitals for emphasis, no names of people. Say "the owner".
 - `CLAUDE.md` imports `AGENTS.md` and `SDLC.md`, so all three load in each session and again after each
   compacting. Together they stay under 260 lines and 2,700 words, and each file under 200 lines.
-- `AGENTS.md` serves Codex and other tools as well. Claude-only facts go in `CLAUDE.md`.
+- `AGENTS.md` serves other tools as well. Claude-only facts go in `CLAUDE.md`.
 - After an accident or a near miss, add a mechanism, or record that the owner accepts the risk. A new
   sentence alone is not a fix. Write a short note with the commands and the missing guard in the pull request.
 - No invisible or bidirectional Unicode characters in these files.
 - A new or changed MCP server or agent tool needs the owner, an architecture review and a security review.
-  Pin its version, in `.mcp.json` and `.codex/config.toml` together.
+  Pin its version in `.mcp.json`, the only list of servers.
 - `qodeca/erfana-engine` has its own copy of the shared rules. When you change one here, tell the owner.

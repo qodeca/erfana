@@ -3,9 +3,9 @@
 // Fails when a tracked file under a guarded root folder is missing from the
 // working tree (#486), or when a file is tracked in a retired folder (#735).
 //
-// `.vale/` and `.codex/` were once deleted from this checkout by the app's own
-// project-tree Delete command, and nothing noticed until a tool that needs them
-// broke. They are dot-folders, so a file listing hides them. This runs inside
+// `.vale/` was once deleted from this checkout by the app's own project-tree
+// Delete command, and nothing noticed until a tool that needs it broke. It is a
+// dot-folder, so a file listing hides it. This runs inside
 // `npm run lint`, so a missing folder fails the lint run that follows the loss.
 //
 // `changelog.d/` is retired: the changelog is written from the Git history at
@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-export const GUARDED = ['.vale', '.codex']
+export const GUARDED = ['.vale']
 export const RETIRED = ['changelog.d']
 
 /** Runs `git ls-files -z` with `args` and returns the paths, repository-relative with `/`. */

@@ -9627,7 +9627,7 @@
       "quote": "| MCP server infrastructure | `.mcp.json` with ui-driver | **Implemented** |",
       "status": "verified",
       "evidence": "source",
-      "source": ".mcp.json:13",
+      "source": ".mcp.json:12",
       "match": "\"ui-driver\": {"
     },
     {
@@ -11467,7 +11467,7 @@
       "id": "docs-ci/18",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "Next, `lint:tracked-dirs` (`scripts/check-tracked-dirs.mjs`) fails when a tracked file under `.vale/` or `.codex/` is missing from the working tree",
+      "quote": "Next, `lint:tracked-dirs` (`scripts/check-tracked-dirs.mjs`) fails when a tracked file under `.vale/` is missing from the working tree",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:16",
@@ -13867,7 +13867,7 @@
       "quote": "the `ui-driver` MCP server in `.mcp.json`",
       "status": "verified",
       "evidence": "source",
-      "source": ".mcp.json:13",
+      "source": ".mcp.json:12",
       "match": "\"ui-driver\": {"
     },
     {

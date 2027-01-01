@@ -100,5 +100,4 @@ risky:
       - playwright.config.ts
       - .claude/{settings.json,agents/**,skills/releasing-erfana/**}
       - .mcp.json
-      - .codex/**
       - .env.example
