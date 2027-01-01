@@ -13,10 +13,11 @@
  *   2,000 `<p>x` – 17 KB – build 2 million elements), and every stray `</p>`
  *   in a body builds an empty `<p>` (with no start tag at all). So elements are
  *   counted as the parser CREATES them, and the parse stops at the cap.
- * - **Work no element shows.** parse5 rescans its open-element stack, and its
- *   list of active formatting elements, for every new tag: 100,000 unclosed
- *   `<div>` (500 KB) take minutes, 20,000 unclosed distinct `<b a=N>` take
- *   11 s. Every scan goes through the tree adapter, so its calls are counted
+ * - **Work no element shows.** parse5 before 8.1 rescanned its open-element
+ *   stack, and its list of active formatting elements, for every new tag:
+ *   100,000 unclosed `<div>` (500 KB) took minutes, 20,000 unclosed distinct
+ *   `<b a=N>` took 11 s. 8.1 parses both in well under a second; the budget
+ *   stays for the work that is left, such as the re-opening above. That goes through the tree adapter, so its calls are counted
  *   as the parse's work, against a budget per character of page: real pages
  *   measured 1.1 calls a character, a page nested 512 deep (Chromium's own
  *   limit) 12, so {@link PARSE_WORK_PER_CHAR} never refuses one of them.

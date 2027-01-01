@@ -49200,7 +49200,7 @@
       "quote": "(cap: the token cap plus 65,536, `PARSE_ELEMENT_SLACK`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:43",
+      "source": "src/shared/htmlComments/parseBounds.ts:44",
       "match": "PARSE_ELEMENT_SLACK = 65_536"
     },
     {
@@ -52240,7 +52240,7 @@
       "quote": "(cap: 640,000 plus 65,536)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:43",
+      "source": "src/shared/htmlComments/parseBounds.ts:44",
       "match": "export const PARSE_ELEMENT_SLACK = 65_536"
     },
     {
@@ -52250,7 +52250,7 @@
       "quote": "(1 million steps plus 16 per character;",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:45",
+      "source": "src/shared/htmlComments/parseBounds.ts:46",
       "match": "export const PARSE_WORK_PER_CHAR = 16"
     },
     {
@@ -52260,7 +52260,7 @@
       "quote": "past 1 million plus 4 per byte",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:49",
+      "source": "src/shared/htmlComments/parseBounds.ts:50",
       "match": "export const ATTRIBUTE_PAIRS_PER_BYTE = 4"
     },
     {
