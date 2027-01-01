@@ -22,27 +22,16 @@ import { parseFragment, serialize, type DefaultTreeAdapterMap } from 'parse5'
  * scheme other than `data:` (http, https, file, ftp, ...) and protocol-relative
  * `//host` sources — fail-closed.
  *
- * The library parses the result again, with another parser. So nothing may stay
- * that the serializer writes as text and that parser can read as markup: see
- * {@link canTurnIntoMarkup}.
+ * This is the first of two guards, and the one that can count for the user. The
+ * library reads the result with its own parsers, which can see an image where
+ * parse5 sees text. So the conversion process also has no network: see
+ * `refuseNetwork`.
  */
 
 type ChildNode = DefaultTreeAdapterMap['childNode']
 type ParentNode = DefaultTreeAdapterMap['parentNode']
 type Element = DefaultTreeAdapterMap['element']
 type Template = DefaultTreeAdapterMap['template']
-
-/** Elements whose text the serializer writes back unescaped. */
-const RAW_TEXT_TAGS: ReadonlySet<string> = new Set([
-  'iframe',
-  'noembed',
-  'noframes',
-  'noscript',
-  'plaintext',
-  'script',
-  'style',
-  'xmp'
-])
 
 /** The address as a URL parser reads it: no leading control characters, no tabs or line breaks. */
 function normalizeSrc(src: string): string {
@@ -76,19 +65,6 @@ function isTemplate(node: Element): node is Template {
   return 'content' in node
 }
 
-/**
- * True when the serialized element can hold markup this filter did not see: a `<`
- * in raw text, or in an element or attribute name. Everywhere else the serializer
- * escapes it.
- */
-function canTurnIntoMarkup(el: Element): boolean {
-  if (el.tagName.includes('<') || el.attrs.some((a) => a.name.includes('<'))) return true
-  return (
-    RAW_TEXT_TAGS.has(el.tagName) &&
-    el.childNodes.some((child) => 'value' in child && child.value.includes('<'))
-  )
-}
-
 function hasRemoteImage(el: Element): boolean {
   if (el.tagName !== 'img' && el.tagName !== 'source') return false
   const srcset = getAttr(el, 'srcset') ?? ''
@@ -104,11 +80,10 @@ function srcsetHasRemote(srcset: string): boolean {
 }
 
 /**
- * Strip remote `<img>` / `<source>` elements from an HTML fragment, and elements that
- * could hide one from this parser.
+ * Strip remote `<img>` / `<source>` elements from an HTML fragment.
  *
  * @param html - inner HTML fragment (markdown-preview content, pre-wrapping)
- * @returns the sanitized HTML and the number of elements removed
+ * @returns the sanitized HTML and the number of images removed
  */
 export function stripRemoteImages(html: string): { html: string; removed: number } {
   const fragment = parseFragment(html)
@@ -119,7 +94,7 @@ export function stripRemoteImages(html: string): { html: string; removed: number
     for (const node of [...parent.childNodes]) {
       if (!isElement(node)) continue
 
-      if (hasRemoteImage(node) || canTurnIntoMarkup(node)) {
+      if (hasRemoteImage(node)) {
         parent.childNodes.splice(parent.childNodes.indexOf(node), 1)
         removed++
         continue
