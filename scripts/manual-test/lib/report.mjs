@@ -46,9 +46,9 @@ export const privateAddress = (text) => text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+
 /** Text with the shape of a real key or token. In a public repository it is out with the first push. `line` changes a dash at the start, so four are enough. */
 const KEY = new RegExp([
   // These starts occur in no normal word, so they count behind an escape such as %3D or \n too.
-  String.raw`sk-(?:proj|ant|svcacct)-[\w-]{20,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|xox[abeprs]-[\w-]{15,}|xapp-[\w-]{15,}|A[KS]IA[A-Z0-9]{16}|AIza[\w-]{35}`,
+  String.raw`sk-(?:proj|ant|svcacct)-[\w-]{20,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|xox[a-z]-[\w-]{15,}|xapp-\d-[A-Z0-9]+-[\w-]{15,}|A[KS]IA[A-Z0-9]{16}|AIza[\w-]{35}`,
   String.raw`glpat-[\w-]{20,}|dckr_pat_[\w-]{20,}|pypi-Ag[\w-]{30,}|[sr]k_live_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{36}|ya29\.[\w-]{20,}|eyJ[\w-]{15,}\.eyJ[\w-]{15,}`,
-  String.raw`\b(?:sk-[\w-]{20,}|hf_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{30,}|ops_eyJ[\w-]{20,})`,
+  String.raw`(?<![a-z])(?<!\bA)(?:sk-[\w-]{20,}|hf_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{30,}|ops_eyJ[\w-]{20,})`,
   '-{4}BEGIN [A-Z ]*PRIVATE KEY'
 ].join('|'))
 

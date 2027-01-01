@@ -424,6 +424,55 @@ describe('a result', () => {
     }
   })
 
+  it('cleans up after a crash in the middle of a clean-up (catches: a round that stays closed)', () => {
+    const gone = String(spawnSync(process.execPath, ['-e', '']).pid)
+    for (const name of ['WRITING', 'WRITING.clear', 'WRITING.clear.clear']) fs.writeFileSync(path.join(round, name), gone)
+    expect(oneAtATime(round, () => 'done')).toBe('done')
+    expect(fs.readdirSync(round).filter((name) => name.startsWith('WRITING'))).toEqual([])
+  })
+
+  it('leaves the clean-up to a slow command that still runs (catches: two commands that clean, and one takes the new lock of the other)', () => {
+    const broom = path.join(round, 'WRITING.clear')
+    fs.writeFileSync(path.join(round, 'WRITING'), '-1')
+    fs.utimesSync(path.join(round, 'WRITING'), 1, 1)
+    // The parent process lives. Its sign gets too old in about one second.
+    const before = new Date(Date.now() - 59_000)
+    fs.writeFileSync(broom, String(process.ppid))
+    fs.utimesSync(broom, before, before)
+    expect(oneAtATime(round, () => 'done')).toBe('done')
+    expect(Date.now()).toBeGreaterThanOrEqual(before.getTime() + 60_000)
+  })
+
+  it('says what to delete when a clean-up cannot end (catches: a command that hangs for ever)', () => {
+    fs.writeFileSync(path.join(round, 'WRITING'), '-1')
+    fs.mkdirSync(path.join(round, 'WRITING.clear'))
+    let now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 3000))
+    try {
+      expect(() => oneAtATime(round, () => 'done')).toThrow(/delete .*WRITING\.clear/)
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
+  it('looks once more before it calls a lock left (catches: the new lock of another command, taken away)', () => {
+    const file = path.join(round, 'MOUSE')
+    fs.writeFileSync(file, '999999')
+    let looks = 0
+    const kill = vi.spyOn(process, 'kill').mockImplementation((pid) => {
+      if (pid !== 999999) return true
+      // During the second look, just before the lock is taken away, another command gets it.
+      if (++looks === 2) fs.writeFileSync(file, String(process.ppid))
+      throw Object.assign(new Error('gone'), { code: 'ESRCH' })
+    })
+    try {
+      expect(() => takeMouse(round)).toThrow(/has the mouse/)
+    } finally {
+      kill.mockRestore()
+    }
+    expect(fs.readFileSync(file, 'utf8')).toBe(String(process.ppid))
+  })
+
   it('keeps the mouse for a chain that takes minutes, and stops to show signs after it (catches: two chains with one mouse)', () => {
     vi.useFakeTimers()
     try {
@@ -758,7 +807,7 @@ describe('the report', () => {
     expect(report({ isPublic: true }).files.get('log.md')).toContain('the wait was long')
   })
 
-  it.each(['sk-proj-', 'sk-', 'xapp-', 'ASIA', 'ya29.', 'hf_', 'gsk_', 'sk_live_', 'ops_eyJ', 'dckr_pat_', 'pypi-Ag', 'ghp_', 'github_pat_', 'xoxb-', 'AKIA', 'AIza', 'glpat-', 'npm_', 'eyJhbGciOiJIUzI1NiJ9.eyJ', '-----BEGIN RSA PRIVATE KEY'])('refuses a public copy with a key such as %s, and does not repeat it (catches: a key in the public repository)', (start) => {
+  it.each(['sk-proj-', 'sk-', 'xapp-1-A0B1C2-', 'xoxc-', 'ASIA', 'ya29.', 'hf_', 'gsk_', 'sk_live_', 'ops_eyJ', 'dckr_pat_', 'pypi-Ag', 'ghp_', 'github_pat_', 'xoxb-', 'AKIA', 'AIza', 'glpat-', 'npm_', 'eyJhbGciOiJIUzI1NiJ9.eyJ', '-----BEGIN RSA PRIVATE KEY'])('refuses a public copy with a key such as %s, and does not repeat it (catches: a key in the public repository)', (start) => {
     const rest = { AKIA: 'A1B2'.repeat(4), ASIA: 'A1B2'.repeat(4), AIza: 'a1B2c'.repeat(7), npm_: 'a1B2'.repeat(9), 'eyJhbGciOiJIUzI1NiJ9.eyJ': 'a1B2'.repeat(5) }[start] ?? 'a1B2'.repeat(10)
     for (const before of ['', 'the field shows ']) {
       const dir = path.join(round, before ? 'middle' : 'start')
@@ -770,12 +819,12 @@ describe('the report', () => {
     }
   })
 
-  it.each(['a%3Dghp_', 'Bearer%20sk-proj-', String.raw`a\nsk-ant-`])('refuses a key behind an escape: %s (catches: a key copied from a log line or an address)', (start) => {
+  it.each(['a%3Dghp_', 'Bearer%20sk-proj-', 'Bearer%20sk-', 'a%3Ask-', 'KEY_hf_', String.raw`a\nsk-ant-`])('refuses a key behind an escape: %s (catches: a key copied from a log line or an address)', (start) => {
     add(round, { kind: 'note', text: start + 'a1B2'.repeat(10) })
     expect(report({ isPublic: true }).problems).toEqual([expect.stringContaining('the shape of a key')])
   })
 
-  it.each(['npm_package_config_some_long_option_name_here_x', 'task-list-item-checkbox-wrapper-element', 'the risk-or-benefit-question-of-this-long-case'])('takes the normal words %s (catches: a report refused for no reason)', (text) => {
+  it.each(['npm_package_config_some_long_option_name_here_x', 'task-list-item-checkbox-wrapper-element', 'sandboxapp-user-data-dir-of-the-round', 'Ask-before-closing-a-busy-terminal', 'the risk-or-benefit-question-of-this-long-case'])('takes the normal words %s (catches: a report refused for no reason)', (text) => {
     add(round, { kind: 'note', text })
     expect(report({ isPublic: true }).problems).toEqual([])
   })
