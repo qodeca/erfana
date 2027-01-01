@@ -34,9 +34,9 @@ Project-specific terminology used in Erfana documentation and code.
 | **AutoExecute** | Automatically run prompt in terminal after generation |
 | **Git status indicators** | VS Code-style badges (M/U/D/A/R/!) on files |
 | **LiteParse** | @llamaindex/liteparse – parser library for 50+ document formats with spatial text extraction |
-| **OCR** | Optical character recognition – text extraction from images/scanned documents via Tesseract.js |
-| **Tesseract.js** | JavaScript OCR engine used by LiteParse for local text extraction (no external API calls) |
-| **tessdata** | Pre-trained Tesseract language models bundled in `resources/tessdata/` for offline OCR |
+| **OCR** | Optical character recognition – text extraction from images/scanned documents with Tesseract, inside LiteParse |
+| **Tesseract** | OCR engine built into LiteParse's native binary; it runs on this computer. The `tesseract.js` package is a devDependency that only the documentation-capture scripts (`scripts/capture/`) use |
+| **tessdata** | Trained Tesseract language data. Only English ships, in `resources/tessdata/`; another language is downloaded on first use |
 | **Preview tab** | A dockview tab showing an HTML preview. It opens with a `preview-` panel id and keeps that id when it moves to another page, so never read a path back out of it |
 | **Import tools** | Settings section (#250) that lists which import formats work on this computer and whether LibreOffice was found, with an install hint per platform |
 | **Native watcher** | The `native-recursive` directory-watch backend (`NativeRecursiveWatcher`, Node's `fs.watch`) used on macOS and Windows; Linux uses chokidar |

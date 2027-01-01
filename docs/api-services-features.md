@@ -467,7 +467,7 @@ Document import converter for 50+ formats via `@llamaindex/liteparse` with local
 
 ### Key features
 - PDF, Office (DOC/DOCX/PPT/PPTX/XLS/XLSX/ODT/ODP/ODS), and image (JPG/PNG/GIF/BMP/TIFF/WEBP) import
-- Local OCR via Tesseract.js with pre-bundled English language data
+- Local OCR with the Tesseract engine built into LiteParse; the English language data ships with the app
 - Spatial text extraction preserving document layout
 - YAML frontmatter (source, format, pages, date, parser, ocr, truncated)
 - Optional page screenshots to temp directory
