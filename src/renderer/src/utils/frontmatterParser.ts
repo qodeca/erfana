@@ -155,9 +155,9 @@ export function extractFrontmatter(content: string): ExtractedFrontmatter {
 
 /**
  * A js-yaml listener that stops the parse once the block passes {@link MAX_PARSE_TEXT}.
- * js-yaml joins a list that is used as a key into one text while it reads, which
- * could take gigabytes before {@link isTooLargeToDraw} sees the result. Every
- * list is therefore charged at least the length of that text, each time it is named.
+ * A value that is named many times could take gigabytes before {@link isTooLargeToDraw}
+ * sees the result. js-yaml cuts a list that is used as a key since 4.3.3; the budget
+ * still charges each list the length of its whole text, each time it is named.
  */
 function parseBudget(): NonNullable<yaml.LoadOptions['listener']> {
   let total = 0

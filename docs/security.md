@@ -685,11 +685,10 @@ The HTML preview's diagnostic signals follow the same rule: length-bounded and c
 
 Run `npm audit` to check. **Policy**: zero high/critical production advisories at release. Pre-release: `npm audit --omit=dev --json` and diff against the previous release's table of accepted exceptions (the `### Accepted exceptions for v<version>` heading below). A release with no such table shipped with no accepted exceptions, so every advisory the audit reports is new.
 
-**Current state** (audited 2027-01-01, after the library updates of that day): **6 high** production advisories block v0.30.0, unless they are fixed or recorded as accepted exceptions ([#61](https://github.com/qodeca/erfana/issues/61)). `npm audit --omit=dev` reports **9** in total: 6 high and 3 moderate. Four of the high ones are accepted for v0.30.0-beta.1 only ([table below](#accepted-exceptions-for-v0300-beta1-owner-decision-2026-12-30)). `js-yaml` and `css-select` are newer than that table and are not accepted. The highest-rated advisories per package:
+**Current state** (audited 2027-01-01, after the library updates of that day): **5 high** production advisories block v0.30.0, unless they are fixed or recorded as accepted exceptions ([#61](https://github.com/qodeca/erfana/issues/61)). `npm audit --omit=dev` reports **8** in total: 5 high and 3 moderate. Four of the high ones are accepted for v0.30.0-beta.1 only ([table below](#accepted-exceptions-for-v0300-beta1-owner-decision-2026-12-30)). `css-select` is newer than that table and is not accepted. The highest-rated advisories per package:
 
 | Package | Severity | Advisory | Fixed in | How it gets in |
 |---|---|---|---|---|
-| `js-yaml` | high | GHSA-2xrw-5p2q-h55j | 4.3.3 | Direct |
 | `@turbodocx/html-to-docx` | high | Through `htmlparser2` and `html-minifier-terser` | As those two | Direct |
 | `htmlparser2` | high | Through `domutils` | As `domutils` | Through `@turbodocx/html-to-docx` |
 | `domutils` | high | GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr | after 4.0.2 | Through `htmlparser2`; `@turbodocx/html-to-docx` 1.25.0 still pins 3.2.2 |

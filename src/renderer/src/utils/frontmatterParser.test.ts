@@ -295,7 +295,7 @@ Content`
     it.each([
       // 70,000 letters, named 9,900 times: 693 million letters to draw
       ['a long text', `a: &a "${'x'.repeat(70_000)}"\nb: [${Array(9_900).fill('*a').join(',')}]`],
-      // A list as a key becomes one joined text while the block is read, so a count after that is too late
+      // js-yaml joined such a list into one long text before 4.3.3; the budget refuses it in any version
       ['a list of long texts that is a key', `s: &s "${'x'.repeat(60_000)}"\nk: &k [${Array(20).fill('*s').join(',')}]\nb: [{*k : 1}]`],
       // The list is still being read while it is named, and each name is all of the list so far
       ['a list that is a key inside itself', `s: &s "${'x'.repeat(1_800)}"\nk: &k [${Array(20).fill('*s').join(',')},${Array(40).fill('*k : 1').join(',')}]`],
