@@ -40,29 +40,29 @@ afterEach(() => {
 describe('check-tracked-dirs', () => {
   it('fails and names a tracked file removed from disk', () => {
     put('.vale/x.yml')
-    put('.codex/config.toml')
+    put('.vale/styles/y.yml')
     track()
     unlinkSync(path.join(dir, '.vale', 'x.yml'))
     expect(deletedTracked(dir)).toEqual(['.vale/x.yml'])
     const out = capture()
     expect(main(dir, undefined, out)).toBe(1)
     expect(out.lines.error.join('\n')).toContain('.vale/x.yml')
-    expect(out.lines.error.join('\n')).toContain('git restore -- .vale .codex')
+    expect(out.lines.error.join('\n')).toContain('git restore -- .vale')
   })
 
   it('fails when a whole guarded folder is gone', () => {
-    put('.codex/a.toml')
-    put('.codex/b.toml')
+    put('.vale/a.yml')
+    put('.vale/b.yml')
     track()
-    rmSync(path.join(dir, '.codex'), { recursive: true })
+    rmSync(path.join(dir, '.vale'), { recursive: true })
     const out = capture()
     expect(main(dir, undefined, out)).toBe(1)
-    expect(deletedTracked(dir).sort()).toEqual(['.codex/a.toml', '.codex/b.toml'])
+    expect(deletedTracked(dir).sort()).toEqual(['.vale/a.yml', '.vale/b.yml'])
   })
 
   it('passes when every tracked file is present', () => {
     put('.vale/x.yml')
-    put('.codex/config.toml')
+    put('.vale/styles/y.yml')
     track()
     const out = capture()
     expect(main(dir, undefined, out)).toBe(0)
@@ -86,6 +86,16 @@ describe('check-tracked-dirs', () => {
     expect(main(dir, undefined, out)).toBe(1)
     expect(out.lines.error.join('\n')).toContain('changelog.d/feature-x.md')
     expect(out.lines.error.join('\n')).toContain('Git history')
+  })
+
+  it('fails for the settings of another agent tool that came back, with its own reason', () => {
+    put('.vale/x.yml')
+    put('.codex/config.toml')
+    track()
+    const out = capture()
+    expect(main(dir, undefined, out)).toBe(1)
+    expect(out.lines.error.join('\n')).toContain('Remove .codex/ with git rm')
+    expect(out.lines.error.join('\n')).not.toContain('changelog')
   })
 
   it('passes when a retired folder is only deleted from disk and index', () => {

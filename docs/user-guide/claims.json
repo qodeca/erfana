@@ -9624,11 +9624,11 @@
       "id": "docs-future-source-grounding-strategy/03",
       "audience": "developer",
       "doc": "docs/future/source-grounding/strategy.md",
-      "quote": "| MCP server infrastructure | `.mcp.json` with circuit-electron | **Implemented** |",
+      "quote": "| MCP server infrastructure | `.mcp.json` with ui-driver | **Implemented** |",
       "status": "verified",
       "evidence": "source",
-      "source": ".mcp.json:3",
-      "match": "\"circuit-electron\": {"
+      "source": ".mcp.json:12",
+      "match": "\"ui-driver\": {"
     },
     {
       "id": "docs-future-source-grounding-strategy/04",
@@ -11467,7 +11467,7 @@
       "id": "docs-ci/18",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "Next, `lint:tracked-dirs` (`scripts/check-tracked-dirs.mjs`) fails when a tracked file under `.vale/` or `.codex/` is missing from the working tree",
+      "quote": "Next, `lint:tracked-dirs` (`scripts/check-tracked-dirs.mjs`) fails when a tracked file under `.vale/` is missing from the working tree",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:16",
@@ -13449,10 +13449,11 @@
       "audience": "developer",
       "doc": "docs/development-tasks.md",
       "quote": "1. Launch app: `app_launch({ app: \"/path/to/erfana/out/main/index.js\" })`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
       "source": "package.json:5",
-      "match": "\"main\": \"./out/main/index.js\","
+      "match": "\"main\": \"./out/main/index.js\",",
+      "note": "The Circuit Electron MCP was removed; the page now gives the steps for ui-driver"
     },
     {
       "id": "development-tasks/42",
@@ -13863,11 +13864,11 @@
       "id": "testing-README/36",
       "audience": "developer",
       "doc": "docs/testing/README.md",
-      "quote": "2. Circuit Electron MCP configured in `.mcp.json`",
+      "quote": "the `ui-driver` MCP server in `.mcp.json`",
       "status": "verified",
       "evidence": "source",
-      "source": ".mcp.json:3",
-      "match": "\"circuit-electron\": {"
+      "source": ".mcp.json:12",
+      "match": "\"ui-driver\": {"
     },
     {
       "id": "testing-e2e-debugging/01",
@@ -14447,11 +14448,11 @@
       "audience": "developer",
       "doc": "docs/testing/test-scenarios.md",
       "quote": "wait past the 2000 ms debounce (about 2.5 s)",
-      "status": "fixed",
+      "status": "removed",
       "evidence": "source",
       "source": "src/renderer/src/hooks/useAutoSave.ts:115",
       "match": "const { delay = 2000, enabled = true, maxInterval = 30000 } = options",
-      "note": "The MCP flow waited 600 ms, shorter than the 2000 ms autosave debounce."
+      "note": "The Circuit Electron MCP was removed; the page now gives the steps for ui-driver"
     },
     {
       "id": "testing-test-scenarios/04",
@@ -46943,20 +46944,22 @@
       "audience": "developer",
       "doc": "docs/testing/test-scenarios.md",
       "quote": "`app_launch` → `wait_for_selector(.app-dock-layout)`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
       "source": "src/renderer/src/components/DockLayout/AppDockLayout.tsx:414",
-      "match": "<div className=\"app-dock-layout\">"
+      "match": "<div className=\"app-dock-layout\">",
+      "note": "The Circuit Electron MCP was removed; the page now gives the steps for ui-driver"
     },
     {
       "id": "docs-testing-test-scenarios/m02",
       "audience": "developer",
       "doc": "docs/testing/test-scenarios.md",
       "quote": "`wait_for_selector(.project-tree)`",
-      "status": "verified",
+      "status": "removed",
       "evidence": "source",
       "source": "src/renderer/src/components/ProjectTree/ProjectTree.tsx:1316",
-      "match": "className=\"project-tree\""
+      "match": "className=\"project-tree\"",
+      "note": "The Circuit Electron MCP was removed; the page now gives the steps for ui-driver"
     },
     {
       "id": "docs-testing-test-scenarios/m03",

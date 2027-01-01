@@ -450,20 +450,9 @@ const contextMenuPrompts = getPromptsForArea('markdown-preview', 'context-menu')
 
 See: [Prompt Templates](./prompts/README.md) for centralized prompt execution
 
-## Testing with Circuit Electron MCP
+## Testing on the screen
 
-Circuit Electron MCP allows visual inspection and testing of Erfana UI.
-
-```bash
-# Build first
-npm run build
-```
-
-**Workflow:**
-1. Launch app: `app_launch({ app: "/path/to/erfana/out/main/index.js" })`
-2. Interact: `click_by_text()`, `keyboard_press()`, `wait_for_selector()`
-3. Verify: `screenshot()`, `evaluate()`
-4. Close: `close({ sessionId })`
+An agent tests the running app with the `ui-driver` MCP server from `.mcp.json`: [how to use it](./testing/ui-driver.md), [ten short scenarios](./testing/test-scenarios.md), [all manual cases](./testing/manual/README.md). To run code inside the app, write a Playwright test ([E2E testing](./testing/e2e-testing.md)).
 
 **Common Selectors:** `.app-dock-layout`, `.project-tree`, `.monaco-editor`, `.preview-pane`, `[data-testid="activity-bar-btn-files"]`, `[data-testid="activity-bar-btn-terminal"]` (the activity-bar buttons' `title` carries the shortcut too, e.g. "Project (⌘B)", so match by test id)
 

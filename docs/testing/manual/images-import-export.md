@@ -15,7 +15,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 | Reset | `npm run manual -- reset manual-test sources exports`, before each scenario and when a row needs a clean `import` folder |
 | Exports | Save every export in `.local/erfana-manual/exports`. The reset empties it |
 | Server | `npm run manual -- serve start remote`, for `EX-S1.10` only |
-| No saved key | `TR-S1` to `TR-S3` only when `npm run manual -- check` prints no `KEY` line. Else write **NOT RUN** (saved key) for all their rows, and never remove or replace that key |
+| No saved key | `TR-S1` to `TR-S3` only when your Erfana was started with `app start`, or `npm run manual -- check` prints no `KEY` line. Else write **NOT RUN** (saved key) for all their rows, and never remove or replace that key |
 | Local model | For `TR-S2`: [machine setup, B3](./machine-setup.md#b3-erfana) |
 
 **Notes**

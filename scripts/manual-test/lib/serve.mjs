@@ -92,7 +92,7 @@ export async function start(base, name) {
 }
 
 /** Whether the process is there. Signal 0 only asks. */
-function isAlive(pid) {
+export function isAlive(pid) {
   try {
     process.kill(pid, 0)
     return true

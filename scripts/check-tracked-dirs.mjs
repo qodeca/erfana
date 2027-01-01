@@ -3,9 +3,9 @@
 // Fails when a tracked file under a guarded root folder is missing from the
 // working tree (#486), or when a file is tracked in a retired folder (#735).
 //
-// `.vale/` and `.codex/` were once deleted from this checkout by the app's own
-// project-tree Delete command, and nothing noticed until a tool that needs them
-// broke. They are dot-folders, so a file listing hides them. This runs inside
+// `.vale/` was once deleted from this checkout by the app's own project-tree
+// Delete command, and nothing noticed until a tool that needs it broke. It is a
+// dot-folder, so a file listing hides it. This runs inside
 // `npm run lint`, so a missing folder fails the lint run that follows the loss.
 //
 // `changelog.d/` is retired: the changelog is written from the Git history at
@@ -18,8 +18,12 @@ import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-export const GUARDED = ['.vale', '.codex']
-export const RETIRED = ['changelog.d']
+export const GUARDED = ['.vale']
+/** Folders that must not come back, and why. */
+export const RETIRED = {
+  'changelog.d': 'the changelog is written from the Git history at release',
+  '.codex': 'this project has no Codex settings, and the folder can start programs on the computer of who opens it'
+}
 
 /** Runs `git ls-files -z` with `args` and returns the paths, repository-relative with `/`. */
 function lsFiles(root, args) {
@@ -38,7 +42,7 @@ export function deletedTracked(root, dirs = GUARDED) {
 }
 
 /** Tracked files under the retired `dirs`. */
-export function trackedRetired(root, dirs = RETIRED) {
+export function trackedRetired(root, dirs = Object.keys(RETIRED)) {
   return lsFiles(root, ['--', ...dirs])
 }
 
@@ -59,9 +63,9 @@ export function main(root = process.cwd(), dirs = GUARDED, log = console) {
     log.error(`Restore them with: git restore -- ${dirs.join(' ')}`)
   }
   if (retired.length) {
-    log.error(`${retired.length} tracked file(s) in a retired folder (${RETIRED.join(', ')}):`)
+    log.error(`${retired.length} tracked file(s) in a retired folder:`)
     for (const f of retired) log.error(`  ${f}`)
-    log.error('Remove them with git rm: the changelog is written from the Git history at release.')
+    for (const [d, why] of Object.entries(RETIRED)) if (retired.some((f) => f.startsWith(`${d}/`))) log.error(`Remove ${d}/ with git rm: ${why}.`)
   }
   if (missing.length || retired.length) return 1
   log.log(`Tracked folders present: ${dirs.join(', ')}.`)

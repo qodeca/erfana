@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 
 # Screen map
 
-Where each control is, for an agent that tests on a real screen. It was read from the source in December 2026 (after v0.24.1), not from the screen: a difference that you see is a finding for this page or for the app. How to run the cases: [Manual test scenarios](./README.md).
+Where each control is, for an agent that tests on a real screen. It was read from the source in December 2026 (after v0.24.1), not from the screen: a difference that you see is a finding for this page or for the app. How to run the cases: [Manual test book](./README.md).
 
 **On this page:** [Window](#window-and-side-bars) · [Project tree](#project-tree) · [Tabs and editor](#file-tab-and-its-toolbar) · [Markdown preview](#markdown-preview-toolbar) · [HTML preview](#html-preview-toolbar) · [Browser tab](#browser-tab) · [Select mode](#select-mode) · [Comments](#comments) · [Terminal, agent status bar](#terminal-panel-and-agent-status-bar) · [Messages](#messages) · [Dialogs](#dialogs) · [Settings](#settings) · [Mermaid](#mermaid-diagram-and-viewer) · [Image viewer](#image-viewer-toolbar)
 

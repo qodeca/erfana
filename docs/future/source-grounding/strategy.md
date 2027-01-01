@@ -15,7 +15,7 @@
 | Prompt templates with file context | 14 templates with `{{fileRef}}`, `{{selectedText}}` | **Implemented** |
 | Terminal integration for Claude Code | xterm.js PTY with Claude Code optimizations | **Implemented** |
 | Claude Code agents | `.claude/agents/` (reviewer, security-auditor and the release agents) | **Implemented** |
-| MCP server infrastructure | `.mcp.json` with circuit-electron | **Implemented** |
+| MCP server infrastructure | `.mcp.json` with ui-driver | **Implemented** |
 
 ### What the Graph Engine specs cover
 

@@ -222,7 +222,7 @@ Written cases find the faults that somebody thought of. A free session looks for
 - **Limits:** all [stop rules](./README.md#stop-rules) hold. Use only the project of the table, after a reset. No website outside this computer, no real AI agent (use the echo agent), no install, no change of system settings. Do not end a process, except your own Erfana.
 - **How:** write three ideas of what can go wrong for this goal. Try one, look at the screen and at the disk, and let the result choose the next one. Do not repeat a written case. If nothing new came in 10 steps, change the part of the app.
 - **A fault:** bring the state back and try it one more time, except when it deleted, overwrote or showed something real.
-- **Write** in the results file, right after each find: the row `SYS-X1`, `PASS` (no fault) or `FAIL`, and under the table: the steps from a reset project, what you expected and why (a page of the guide), what you saw, the picture. At the end: the parts that you used, your open questions, and at most five ideas for new cases with their chapter.
+- **Write** in the results file, right after each find: the row `SYS-X1`, `PASS` (no fault) or `FAIL`, and with `npm run manual -- finding`, or under the table: the steps from a reset project, what you expected and why (a page of the guide), what you saw, the picture. At the end: the parts that you used, your open questions, and at most five ideas for new cases with their chapter.
 
 | Session | Project | Goal: find a place where … |
 |---|---|---|

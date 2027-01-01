@@ -14,7 +14,7 @@ The guard is a hook: a small program that Claude Code runs before each shell com
 "ask the owner" or nothing. It stops accidents. It is not a wall, because agents work with the owner's
 GitHub account and could reach the same result another way. The real walls are the branch and tag rules on GitHub.
 
-It judges a command only when it runs in a clone of `qodeca/erfana` (read from the `origin` address), also after `cd` or with `git -C`. In Codex and other tools it does not run, so there the same rules
+It judges a command only when it runs in a clone of `qodeca/erfana` (read from the `origin` address), also after `cd` or with `git -C`. In other tools it does not run, so there the same rules
 in `AGENTS.md` hold by text alone.
 
 ## What it refuses
@@ -68,7 +68,9 @@ that copy (`erfana-agent-guard.json` in `C:\Program Files\ClaudeCode\managed-set
 | Waiting for the owner's yes when they asked to try a change | No guard; GitHub only checks that the required checks passed |
 | Not weakening a test | No machine check. The `reviewer` agent looks for removed assertions, skips and retries |
 | No signing keys or production credentials in a session | Not verified |
-| No sign-in of a person in the `chrome-devtools` browser during agent work | No guard. Since 1 January 2027 its window is visible, so a person can sign in, and the agent can then read that page and its network requests. `--isolated` deletes the profile when the browser closes: close it right after use, and open no other site in it |
+| In a manual test: no input tool of `ui-driver` beside `npm run manual -- do`, and no `backup` or `restore` of the owner's settings | No guard. The `manual-test` skill does not allow them in advance, so a mode that asks for permission still asks. In auto mode nobody asks. The owner accepted this on 1 January 2027: a rule `"ask": ["mcp__ui-driver"]` in `.claude/settings.json` would close it |
+| What a manual test types into the terminal of the test Erfana | No guard, and the command guard does not see it: the command runs as the owner's user. The moved home and the short environment stop accidents only |
+| No sign-in of a person in the `chrome-erfana` browser during agent work | No guard. Since 1 January 2027 its window is visible, so a person can sign in, and the agent can then read that page and its network requests. `--isolated` deletes the profile when the browser closes: close it right after use, and open no other site in it |
 | Agent marks from tools other than Claude Code | No guard |
 | Direct push to `develop` | GitHub blocks force pushes and deletion on `develop`, `graph` and `main`. On `develop` the required checks do not bind an administrator, which the release needs |
 

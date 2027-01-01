@@ -1,9 +1,24 @@
 {
   "enableAllProjectMcpServers": true,
   "enabledMcpjsonServers": [
-    "circuit-electron",
-    "chrome-devtools"
+    "chrome-erfana",
+    "ui-driver"
   ],
+  "allowedMcpServers": [
+    {
+      "serverName": "chrome-erfana"
+    },
+    {
+      "serverName": "ui-driver"
+    }
+  ],
+  "deniedMcpServers": [
+    {
+      "serverName": "claude-artifacts"
+    }
+  ],
+  "disableClaudeAiConnectors": true,
+  "enableArtifact": false,
   "attribution": {
     "commit": "",
     "pr": "",

@@ -1,19 +1,20 @@
 {
   "mcpServers": {
-    "circuit-electron": {
+    "chrome-erfana": {
       "command": "node",
       "args": [
         "scripts/run-mcp.js",
         "-y",
-        "@snowfort/circuit-electron@0.0.18"
-      ]
-    },
-    "chrome-devtools": {
-      "command": "npx",
-      "args": [
-        "-y",
         "chrome-devtools-mcp@1.10.1",
         "--isolated"
+      ]
+    },
+    "ui-driver": {
+      "command": "node",
+      "args": [
+        "scripts/run-ui-driver.mjs",
+        "mcp",
+        "--legacy-mcp"
       ]
     }
   }
