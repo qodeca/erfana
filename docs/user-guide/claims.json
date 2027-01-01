@@ -48474,12 +48474,12 @@
       "id": "docs-ci/t13",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "**Require merge queue** is switched on in `develop`'s branch protection",
+      "quote": "**Require merge queue** was switched on in `develop`'s branch protection",
       "status": "verified",
       "evidence": "app",
       "source": ".github/workflows/secret-scan.yml:21",
       "match": "merge_group:",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): mergeQueue(branch:\"develop\") present; mergeQueue(branch:\"main\") is null"
+      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): mergeQueue(branch:\"develop\") present; mergeQueue(branch:\"main\") is null. Read again on 2027-01-01, after the owner had it switched off: null for develop too"
     },
     {
       "id": "docs-ci/t14",
@@ -48731,7 +48731,7 @@
       "id": "docs-build-release/t19",
       "audience": "developer",
       "doc": "docs/build/release.md",
-      "quote": "`develop` requires a merge queue, so a PR lands by being **added to the queue**",
+      "quote": "At that release a pull request into `develop` had to go through a merge queue.",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/checks.yml:7",
