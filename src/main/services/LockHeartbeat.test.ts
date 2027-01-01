@@ -16,7 +16,7 @@
  * - re-entrance guard: slow write does not cause overlapping writes
  * - focus_request: onFocusRequest hook is called and flag is cleared
  * - disposeAll: clears timers, isDisposing prevents further writes
- * - isDisposing re-check before write (dispose-race guard)
+ * - a tick under way at disposeAll does not write (dispose-race guard)
  * - stop() while a tick is under way: waits for a running write, allows no later one
  */
 
@@ -544,7 +544,7 @@ describe('LockHeartbeat', () => {
   })
 
   // ───────────────────────────────────────────────────────────────────────────
-  // Dispose-race guard (isDisposing re-check before write)
+  // Dispose-race guard (a stopped lock is not written)
   // ───────────────────────────────────────────────────────────────────────────
 
   describe('dispose-race guard', () => {

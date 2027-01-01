@@ -170,6 +170,18 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
     }
   }
 
+  /** No tick of this lock starts, writes or reports anything from here on. */
+  function endPolling(entry: ActiveHeartbeat): void {
+    entry.stopped = true
+    clearInterval(entry.pollTimer)
+    if (active.get(entry.args.projectPath) === entry) active.delete(entry.args.projectPath)
+  }
+
+  function loseOwnership(entry: ActiveHeartbeat): void {
+    endPolling(entry)
+    deps.onOwnershipLost(entry.args.projectPath)
+  }
+
   function start(args: LockHeartbeatStartArgs): LockHeartbeatHandle {
     let ticking = false
 
@@ -186,9 +198,7 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
             projectPath: redactPath(args.projectPath),
             lockHash: args.lockHash
           })
-          clearInterval(timer)
-          active.delete(args.projectPath)
-          deps.onOwnershipLost(args.projectPath)
+          loseOwnership(entry)
           return
         }
         if (lockInfo.instanceId !== args.instanceId) {
@@ -198,9 +208,7 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
             currentInstance: args.instanceId,
             lockInstance: lockInfo.instanceId
           })
-          clearInterval(timer)
-          active.delete(args.projectPath)
-          deps.onOwnershipLost(args.projectPath)
+          loseOwnership(entry)
           return
         }
         if (lockInfo.focus_request) {
@@ -234,9 +242,7 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
 
     return {
       async stop() {
-        entry.stopped = true
-        clearInterval(entry.pollTimer)
-        if (active.get(args.projectPath) === entry) active.delete(args.projectPath)
+        endPolling(entry)
         await Promise.allSettled(entry.writes)
       },
       lastHeartbeatAt: () => entry.lastHeartbeatAt
@@ -256,11 +262,7 @@ export function createLockHeartbeat(deps: LockHeartbeatDeps): LockHeartbeatServi
 
   async function disposeAll(): Promise<void> {
     isDisposing = true
-    for (const entry of active.values()) {
-      entry.stopped = true
-      clearInterval(entry.pollTimer)
-    }
-    active.clear()
+    for (const entry of [...active.values()]) endPolling(entry)
   }
 
   return { start, refreshAll, disposeAll }

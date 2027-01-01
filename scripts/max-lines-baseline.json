@@ -10,7 +10,7 @@
     "src/main/services/LocalWhisperService.ts": 947,
     "src/main/services/LoggingService.ts": 621,
     "src/main/services/PdfService.ts": 890,
-    "src/main/services/ProjectLockService.ts": 855,
+    "src/main/services/ProjectLockService.ts": 854,
     "src/main/services/ProjectService.ts": 680,
     "src/main/services/TerminalService.ts": 1418,
     "src/main/services/WhisperModelManager.ts": 1114,

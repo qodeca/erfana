@@ -553,6 +553,17 @@ describe('ProjectLockService', () => {
       await service.releaseLock(projectPath)
       expect(mockFileSystem.size).toBe(0)
     })
+
+    it('a focus request that lands after the release does not block the next open of this instance', async () => {
+      await service.acquireLock(projectPath)
+      const [[lockPath, held]] = mockFileSystem
+      await service.releaseLock(projectPath)
+      // Another instance read the lock before the release and renames its request over the empty slot.
+      mockFileSystem.set(lockPath, JSON.stringify({ ...JSON.parse(held), focus_request: true, requester_pid: 4242 }))
+
+      await expect(service.acquireLock(projectPath)).resolves.toMatchObject({ status: 'acquired' })
+      expect(JSON.parse(mockFileSystem.get(lockPath)!).focus_request).toBe(false)
+    })
   })
 
   describe('checkLock', () => {
@@ -915,6 +926,27 @@ describe('ProjectLockService', () => {
       expect(mockedReadFile).not.toHaveBeenCalled()
     })
 
+    it('a heartbeat under way at quit does not bring the lock file back', async () => {
+      await service.acquireLock('/Users/test/projects/project1')
+      let landWrite!: () => void
+      mockedAtomicWriteJSON.mockImplementationOnce((path, data) =>
+        new Promise<void>((resolve) => {
+          landWrite = () => {
+            mockFileSystem.set(path, JSON.stringify(data))
+            resolve()
+          }
+        })
+      )
+      await vi.advanceTimersByTimeAsync(5_500)
+
+      const disposing = service.dispose()
+      await vi.advanceTimersByTimeAsync(0)
+      landWrite()
+      await disposing
+
+      expect(mockFileSystem.size).toBe(0)
+    })
+
     it('prevents new lock acquisitions after dispose', async () => {
       await service.dispose()
 
@@ -939,6 +971,18 @@ describe('ProjectLockService', () => {
 
   describe('Concurrent lock acquisition', () => {
     const projectPath = '/Users/test/projects/concurrent-test'
+
+    it('two opens at once of one instance share one lock, with one heartbeat', async () => {
+      const results = await Promise.all([service.acquireLock(projectPath), service.acquireLock(projectPath)])
+      expect(results.map(r => r.status)).toEqual(['acquired', 'acquired'])
+      expect(mockedOpen).toHaveBeenCalledTimes(1)
+
+      await service.releaseLock(projectPath)
+      mockedReadFile.mockClear()
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(mockedReadFile).not.toHaveBeenCalled()
+      expect(mockFileSystem.size).toBe(0)
+    })
 
     it('should prevent race condition when two acquisitions happen simultaneously', async () => {
       // Track how many times open with wx mode succeeds
