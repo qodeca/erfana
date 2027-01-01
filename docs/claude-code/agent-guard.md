@@ -66,6 +66,7 @@ that copy (`erfana-agent-guard.json` in `C:\Program Files\ClaudeCode\managed-set
 | Recursive delete outside the project folder | No project guard |
 | Temporary files in `.local/` | No guard |
 | Waiting for the owner's yes when they asked to try a change | No guard; GitHub only checks that the required checks passed |
+| On Windows: no `npm run check` while an end-to-end run uses the virtual machine | No guard. A known random failure showed on 1 January 2027 when both ran |
 | Not weakening a test | No machine check. The `reviewer` agent looks for removed assertions, skips and retries |
 | No signing keys or production credentials in a session | Not verified |
 | In a manual test: no input tool of `ui-driver` beside `npm run manual -- do`, and no `backup` or `restore` of the owner's settings | No guard. The `manual-test` skill does not allow them in advance, so a mode that asks for permission still asks. In auto mode nobody asks. The owner accepted this on 1 January 2027: a rule `"ask": ["mcp__ui-driver"]` in `.claude/settings.json` would close it |

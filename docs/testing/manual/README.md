@@ -102,7 +102,7 @@ npm run manual -- do click "edit.md" see "Open as source" look preview
 npm run manual -- do tap 480 169 key end type " word" gone "Unsaved changes" look saved
 ```
 
-It stops at the first action that is not right. It presses only a control with exactly that name. Only the start of a chain brings Erfana to the front; when another program comes there later, nothing more is sent. `npm run manual` prints all actions. `npm run manual -- pause` gives the mouse back to a person at any time.
+It stops at the first action that is not right. It presses only a control with exactly that name. Only the start of a chain brings Erfana to the front; when another program comes there later, nothing more is sent. `npm run manual` prints all actions. `npm run manual -- pause` gives the mouse back to a person at any time. If it says that another command has the mouse: [what to do](#when-a-command-says-that-another-one-runs).
 
 **One step, one look.** After each action take a screenshot, say in one sentence what it shows, and only then go on. If a row has several objects ("in each of these menus"), check after each one. The row passes only when all pass; name the one that failed.
 
@@ -154,7 +154,18 @@ It stops at the first action that is not right. It presses only a control with e
 
 **To continue a round that stopped:** read `state.md`, do its undo list, reset the project, and start again at the first case of the scenario that is not finished. `npm run manual -- cases --p 1 --todo <results.md>` lists what is left.
 
-**Before you share results:** the repository is public. Write `~` for the home folder. No user name, email, key, host name or name of a real project. Quote only the line of a log that shows the fault. Cut each picture to the Erfana window. `npm run manual -- save-report` writes a folder in `docs/testing/reports/` from the saved results and findings: a dashboard, and short chapters for each part. It shows every fault, also one about safety, because people must be able to check Erfana for themselves. It takes out the home folder and the names of the user and the computer. It cannot read pictures: open each one. Without it, put the summary in a pull request comment. A fault that nobody fixes at once becomes an issue, when the owner says so.
+### When a command says that another one runs
+
+A command that writes results or uses the mouse holds a lock file, so that two do not run together. After a crash the next command takes the old lock away by itself. If it still says that another command writes or has the mouse, and none runs, wait 60 seconds and try again. If that fails too, look up the process number that the message names. If it is a `node` process of `npm run manual`, wait for its end and do not stop it: a command that uses the mouse renews its lock, so after 60 seconds it most likely still runs. Delete the lock only when no such command runs:
+
+- results: `WRITING` and `WRITING.clear` in the folder of the round;
+- mouse: `MOUSE` and `MOUSE.clear` in `.local/manual-test/`.
+
+### Before you share results
+
+The repository is public. Write `~` for the home folder. No user name, email, key, host name or name of a real project. Quote only the line of a log that shows the fault. Cut each picture to the Erfana window.
+
+`npm run manual -- save-report` writes a folder in `docs/testing/reports/` from the saved results and findings: a dashboard, and short chapters for each part. It shows every fault, also one about safety, because people must be able to check Erfana for themselves. It takes out the home folder and the names of the user and the computer. It cannot read pictures: open each one. It refuses a text with the shape of a known key, such as `ghp_…`. It cannot know a key without such a start, for example an AWS secret key, so read the texts too. If you do not use `save-report`, put the summary in a pull request comment. A fault that nobody fixes at once becomes an issue, when the owner says so.
 
 ## Which cases to run
 

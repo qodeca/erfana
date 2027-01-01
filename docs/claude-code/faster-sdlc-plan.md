@@ -16,7 +16,7 @@ Status: accepted by the owner on 31 December 2026, with the recommended choice i
 Make development much faster and keep the quality of the product.
 
 - Check while coding: from 2.5 minutes to under 20 seconds.
-- Full check before the push: from about 2.5 minutes to 90 seconds or less. A trial on the owner's Mac took 62 seconds.
+- Full check before the push: from about 2.5 minutes to 90 seconds or less. A trial on the owner's Mac took 62 seconds. On the owner's Windows computer it took between 209 and 227 seconds in six runs on 1 January 2027.
 - Last push to merged, with no failures: from about 16 minutes to about 7.5 minutes, when GitHub has free computers.
 - Checks started by one push: from 13 runs (about 66 jobs) to 3 runs (about 42 jobs).
 - Workflow files: from 19 to 8.
