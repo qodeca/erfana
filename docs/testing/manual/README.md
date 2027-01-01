@@ -3,7 +3,7 @@ SPDX-License-Identifier: GPL-3.0-only
 SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 -->
 
-# Manual test scenarios
+# Manual test book
 
 You test Erfana on a real screen, with screenshots, the mouse and the keyboard. These pages are written for an AI agent with a computer-use tool and a shell. A person can use them too.
 
@@ -12,6 +12,8 @@ You test Erfana on a real screen, with screenshots, the mouse and the keyboard. 
 3. Start a round: `npm run manual -- round`.
 4. Load only the rows that you will run, with [the case command](#load-only-what-you-need).
 5. Run one scenario at a time, and write each result before the next case.
+
+In Claude Code, the owner types `/manual-test` and what to test. That [skill](../../../.claude/skills/manual-test/SKILL.md) makes the plan, runs the cases by these rules and writes the report.
 
 **Contents:** [Stop rules](#stop-rules) · [How to read a case](#how-to-read-a-case) · [How to work](#how-to-work) · [Results](#results) · [Which cases to run](#which-cases-to-run) · [Load only what you need](#load-only-what-you-need) · [Chapters](#chapters) · [Change these pages](#change-these-pages)
 
@@ -34,7 +36,7 @@ You test Erfana on a real screen, with screenshots, the mouse and the keyboard. 
 **Stop and ask a person** when:
 
 - a password, keychain or permission box shows and the case is not for a **Person**;
-- another Erfana runs that you did not start, and the case changes settings, or crashes or quits Erfana (`SET`, `SYS`, `APP-S6`, `APP-S9`). For other cases go on, and never click in that copy or close it: it can hold unsaved work, and you may run inside it;
+- another Erfana runs that you did not start, yours was not started with [`app start`](#your-own-erfana), and the case changes settings, or crashes or quits Erfana (`SET`, `SYS`, `APP-S6`, `APP-S9`). For other cases go on. Never click in that copy or close it: it can hold unsaved work, and you may run inside it;
 - the project on the screen is not one of the test projects;
 - a window with private content is on the screen;
 - something outside the base folder changed;
@@ -87,6 +89,21 @@ Names of buttons and their places are in the [screen map](./screen-map.md). Keys
 
 **The tool.** How to look, click and type with `ui-driver`, and which results are false: [Test the screen with ui-driver](../ui-driver.md).
 
+### Your own Erfana
+
+`npm run manual -- app start` starts the build in `out/` beside any other Erfana. It has its own home folder, `home` in the folder of the round, so the settings, keys and projects of the tester stay as they are. When a case reads `~/.erfana` in the **Shell:**, read it in that folder. `--installed <program>` starts an installed app in the same way. `app stop` closes it.
+
+### The hands
+
+`npm run manual -- do` uses the real mouse and keyboard, and keeps each picture in the round:
+
+```bash
+npm run manual -- do click "edit.md" see "Open as source" look preview
+npm run manual -- do tap 480 169 key end type " word" gone "Unsaved changes" look saved
+```
+
+It stops at the first action that is not right. It presses only a control with exactly that name. Only the start of a chain brings Erfana to the front; when another program comes there later, nothing more is sent. `npm run manual` prints all actions. `npm run manual -- pause` gives the mouse back to a person at any time.
+
 **One step, one look.** After each action take a screenshot, say in one sentence what it shows, and only then go on. If a row has several objects ("in each of these menus"), check after each one. The row passes only when all pass; name the one that failed.
 
 **Front.** Before each group of steps check that the window in front is your Erfana with the test project. A development build has the name **Electron**.
@@ -121,7 +138,7 @@ Names of buttons and their places are in the [screen map](./screen-map.md). Keys
 
 `npm run manual -- round` makes a folder in `.local/manual-test/` with two files:
 
-- `results.md`: add one row right after each case.
+- `results.md`: one row right after each case. `npm run manual -- result` writes it, and refuses a **PASS** without words, a picture and, for a case with **Shell:**, what the disk showed. With no tool, add the row by hand.
 - `state.md`: the next case, the open project, the process number of your Erfana, the servers, and each setting or permission that you must put back, with the command. Change it before you make such a change.
 
 | Result | When |
@@ -137,7 +154,7 @@ Names of buttons and their places are in the [screen map](./screen-map.md). Keys
 
 **To continue a round that stopped:** read `state.md`, do its undo list, reset the project, and start again at the first case of the scenario that is not finished. `npm run manual -- cases --p 1 --todo <results.md>` lists what is left.
 
-**Before you share results:** the repository is public. Write `~` for the home folder. No user name, email, key, host name or name of a real project. Quote only the line of a log that shows the fault. Cut each picture to the Erfana window. Put the summary in a pull request comment. A fault that nobody fixes at once becomes an issue.
+**Before you share results:** the repository is public. Write `~` for the home folder. No user name, email, key, host name or name of a real project. Quote only the line of a log that shows the fault. Cut each picture to the Erfana window. `npm run manual -- save-report` writes a folder in `docs/testing/reports/` from the saved results and findings: a dashboard, and short chapters for each part. It shows every fault, also one about safety, because people must be able to check Erfana for themselves. It takes out the home folder and the names of the user and the computer. It cannot read pictures: open each one. Without it, put the summary in a pull request comment. A fault that nobody fixes at once becomes an issue.
 
 ## Which cases to run
 
@@ -147,6 +164,7 @@ Names of buttons and their places are in the [screen map](./screen-map.md). Keys
 | A change in one part | The smoke set, that chapter, and [Same look and behaviour](./consistency.md) |
 | Before a release | All priority 1 and 2 cases, on macOS and on Windows, with the installed app for `SYS-S1`. Then two [free sessions](./system-and-risks.md#free-sessions) |
 | A full round | All |
+| Another goal | `npm run manual -- categories` lists 16 kinds of test, such as stories, data safety or a search for gaps; `plan --category <name>` chooses one |
 
 Order: smoke set, the chapters with one project, terminal and import, then settings, and last the system and risks. The last two change things that all other chapters use.
 
@@ -178,9 +196,10 @@ It also prints the rows that a chosen row needs (**After**), and says which ones
 | `IMG`, `EX`, `IMP`, `TR` | [Images, import, transcription and export](./images-import-export.md) | IMG, EX, IMP, TR |
 | `SET` | [Settings](./settings.md) | SET |
 | `UX` | [Same look and behaviour](./consistency.md) | Compares all parts |
+| `STORY` | [Stories through several parts](./stories.md) | Whole jobs of a user, from the first step to the last |
 | `SYS` | [The system, and what can go wrong](./system-and-risks.md) | Install, crash, full disk, sleep, displays, languages, long work |
 
-Two features of the inventory have no case, because they were removed: `TERM-13` and `SET-14`. No list of cases is ever complete; the [free sessions](./system-and-risks.md#free-sessions) look for what the cases miss. The older [test scenarios](../test-scenarios.md) are ten short checks.
+Two features of the inventory have no case, because they were removed: `TERM-13` and `SET-14`. No list of cases is ever complete; the [free sessions](./system-and-risks.md#free-sessions) and the [missions](./missions.md) look for what the cases miss. A missing case that you notice: `npm run manual -- gap`. The older [test scenarios](../test-scenarios.md) are ten short checks.
 
 ## Change these pages
 

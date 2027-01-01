@@ -98,6 +98,14 @@ export function gitEnv(ceiling, env = process.env) {
   return { ...Object.fromEntries(own), GIT_CEILING_DIRECTORIES: ceiling }
 }
 
+/** Asks Git about this checkout. */
+export function askGit(root, ...args) {
+  const r = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: gitEnv(dirname(root)) })
+  if (r.error) throw new Error('needs git')
+  if (r.status !== 0) throw new Error(`git ${args[0]} did not work: ${r.stderr.trim()}`)
+  return r.stdout.trim()
+}
+
 /** Runs git in a project folder, which lies directly in the base folder. */
 function git(dir, args, { mayFail = false } = {}) {
   const r = spawnSync('git', ['-C', dir, '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', '-c', 'core.hooksPath=.git/no-hooks', ...args], { encoding: 'utf8', env: gitEnv(dirname(dir)) })

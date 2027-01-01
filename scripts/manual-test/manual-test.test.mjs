@@ -22,7 +22,8 @@ import { checkProject, copyOf, fill, link, noise, plan, programPath, removeBase,
 import { backup, backupDir, restore, savedKeys } from './lib/backup.mjs'
 import { checkFilters, choose, doneIn, faults, print, readCases, readHead } from './lib/cases.mjs'
 import { LOGIN, SERVERS, makeServer } from './lib/servers.mjs'
-import { assertRoundName, loadProjects } from './cli.mjs'
+import { loadProjects } from './cli.mjs'
+import { assertRoundName } from './lib/record.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DOCS = path.join(ROOT, 'docs/testing/manual')
@@ -40,6 +41,7 @@ const write = (file, text) => fs.writeFileSync(path.join(base, file), text)
 const read = (file) => fs.readFileSync(path.join(base, file), 'utf8')
 const git = (dir, ...args) => execFileSync('git', ['-C', path.join(base, dir), '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' })
 
+// 'junction' is the folder link that Windows makes without special rights. Other systems ignore the word.
 describe('the folder guard', () => {
   it('refuses a folder with files that the tool did not make (catches: a delete in a real folder)', () => {
     fs.mkdirSync(base)
@@ -49,10 +51,10 @@ describe('the folder guard', () => {
     expect(read('precious.txt')).toBe('keep')
   })
 
-  it.skipIf(process.platform === 'win32')('refuses a base folder that is a link (catches: a delete through the link)', () => {
+  it('refuses a base folder that is a link (catches: a delete through the link)', () => {
     const real = path.join(sandbox, 'real')
     claimBase(real)
-    fs.symlinkSync(real, base)
+    fs.symlinkSync(real, base, 'junction')
     expect(() => assertBase(base)).toThrow(/is a link/)
   })
 
@@ -62,24 +64,24 @@ describe('the folder guard', () => {
     expect(() => inside(base)).toThrow(/is outside/)
   })
 
-  it.skipIf(process.platform === 'win32')('refuses a path that leaves through a link (catches: a write into the target of a link)', () => {
+  it('refuses a path that leaves through a link (catches: a write into the target of a link)', () => {
     claimBase(base)
     fs.mkdirSync(path.join(sandbox, 'elsewhere'))
-    fs.symlinkSync(path.join(sandbox, 'elsewhere'), path.join(base, 'door'))
+    fs.symlinkSync(path.join(sandbox, 'elsewhere'), path.join(base, 'door'), 'junction')
     expect(() => inside(base, 'door', 'x.md')).toThrow(/through a link/)
   })
 
-  it.skipIf(process.platform === 'win32')('resets no project folder that is a link (catches: a delete of the .git behind it)', () => {
+  it('resets no project folder that is a link (catches: a delete of the .git behind it)', () => {
     claimBase(base)
     const theirs = path.join(sandbox, 'theirs')
     fs.mkdirSync(path.join(theirs, '.git'), { recursive: true })
     fs.writeFileSync(path.join(theirs, 'README.md'), 'theirs')
-    fs.symlinkSync(theirs, path.join(base, 'p'))
+    fs.symlinkSync(theirs, path.join(base, 'p'), 'junction')
     expect(() => resetProject(base, { project: 'p', git: true, files: { 'README.md': { value: 'mine' } } })).toThrow(/is a link/)
     expect(fs.existsSync(path.join(theirs, '.git'))).toBe(true)
   })
 
-  it.each(process.platform === 'win32' ? ['file'] : ['link', 'file'])('resets no project whose .git is a %s (catches: a delete of the branches of another repository)', (kind) => {
+  it.each(['link', 'file'])('resets no project whose .git is a %s (catches: a delete of the branches of another repository)', (kind) => {
     claimBase(base)
     git('..', 'init', '-q', '-b', 'main', 'theirs')
     const theirs = path.join('..', 'theirs')
@@ -90,7 +92,7 @@ describe('the folder guard', () => {
     fs.writeFileSync(path.join(gitDir, 'index.lock'), '')
     fs.mkdirSync(path.join(base, 'p'))
     write('p/a.md', 'changed')
-    if (kind === 'link') fs.symlinkSync(gitDir, path.join(base, 'p/.git'))
+    if (kind === 'link') fs.symlinkSync(gitDir, path.join(base, 'p/.git'), 'junction')
     else write('p/.git', `gitdir: ${gitDir}\n`)
 
     expect(() => resetProject(base, { project: 'p', git: true, files: {}, untracked: {}, history: [], neededBy: [] })).toThrow(/another repository/)
@@ -348,7 +350,7 @@ describe('the backup of ~/.erfana', () => {
     ...(process.platform === 'win32' ? [] : [['a link', (partial) => {
       fs.mkdirSync(path.join(sandbox, 'theirs'))
       fs.writeFileSync(path.join(sandbox, 'theirs', 'settings.json'), 'keep')
-      fs.symlinkSync(path.join(sandbox, 'theirs'), partial)
+      fs.symlinkSync(path.join(sandbox, 'theirs'), partial, 'junction')
     }]])
   ])('deletes nothing when the folder of a stopped run is %s', (_name, make) => {
     const partial = `${backupDir(erfana)}.partial`
@@ -580,6 +582,19 @@ describe('the command line', () => {
     expect(r.status).toBe(1)
     expect(r.stderr).toContain('STOP     use letters, digits, points and dashes in the name, and not points only')
     expect(r.stdout).toBe('')
+  })
+
+  it('round leaves one alone that has lost its results file (catches: the plan and the build of old results overwritten)', () => {
+    const dir = path.join(import.meta.dirname, '../../.local/manual-test', `unit-test-${process.pid}`)
+    fs.mkdirSync(dir, { recursive: true })
+    try {
+      // The oldest date there is, so nobody takes it for the newest round.
+      fs.writeFileSync(path.join(dir, 'round.json'), '{"started":"0"}')
+      expect(run(['round', path.basename(dir)]).stderr).toContain('exists, and no new one was made')
+      expect(fs.readFileSync(path.join(dir, 'round.json'), 'utf8')).toBe('{"started":"0"}')
+    } finally {
+      fs.rmSync(dir, { recursive: true })
+    }
   })
 
   it('round without git says so (catches: a TypeError)', () => {

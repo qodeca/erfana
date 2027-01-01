@@ -68,6 +68,7 @@ that copy (`erfana-agent-guard.json` in `C:\Program Files\ClaudeCode\managed-set
 | Waiting for the owner's yes when they asked to try a change | No guard; GitHub only checks that the required checks passed |
 | Not weakening a test | No machine check. The `reviewer` agent looks for removed assertions, skips and retries |
 | No signing keys or production credentials in a session | Not verified |
+| In a manual test: no input tool of `ui-driver` beside `npm run manual -- do`, and no `backup` or `restore` of the owner's settings | No guard. The `manual-test` skill does not allow them in advance, so a mode that asks for permission still asks |
 | Agent marks from tools other than Claude Code | No guard |
 | Direct push to `develop` | GitHub blocks force pushes and deletion on `develop`, `graph` and `main`. On `develop` the required checks do not bind an administrator, which the release needs |
 

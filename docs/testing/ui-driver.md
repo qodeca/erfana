@@ -9,6 +9,8 @@ SPDX-FileCopyrightText: 2026 Qodeca sp. z o.o.
 
 The steps were tried on Windows 11 with Cua Driver 0.86.0. Nobody has tried them on macOS and Linux yet.
 
+For a manual test use `npm run manual -- do` ([the hands](./manual/README.md#the-hands)): it calls the same driver, and it refuses a doubtful name and the window of another program. This page is for the direct calls.
+
 ## The loop
 
 1. **Find** the window: `list_windows({ pid })`, with the process number of the Erfana that you started. Another Erfana can run on the same computer, so never search by name only.

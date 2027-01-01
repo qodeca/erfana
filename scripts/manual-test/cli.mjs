@@ -9,20 +9,37 @@
 //   cases [ID…] [--smoke] [--p 1] [--who Agent] [--os mac] [--feature TREE-13] [--todo <results file>]
 //   lint                     check that the case tables can be read by this tool
 //   round [name]             start a results file and a state file in .local/manual-test/
+//   categories               the kinds of test to choose from, with their number of cases on this system
+//   plan [ID…] [--category smoke] [filters of cases] [--save --wish "…"]   how many cases that is; --save keeps them as the plan
+//   status [n]               what the newest round has, needs and does next
+//   app start [--installed <program>] [--crash] | stop [--force] | status   an Erfana of its own for the round
+//   do <actions…>            the real mouse and keyboard: click "Name" | tap x y | hover x y picture | tip x y picture | hoverclick x y |
+//                            drag x y x2 y2 | scroll x y down 5 | type "text" | key mod+s | see "text" | gone "text" |
+//                            wait 2 | look picture | screen picture | list "part" | window "title" | size 1400 900.
+//                            After a press: +right +middle +double +ctrl +shift +alt +cmd +role=button +nth=2
+//   do --file <list.json>    the same words as a JSON list, for texts that a shell would change
+//   result <case> <PASS|FAIL|KNOWN|"NOT RUN"> "what I saw" --picture <file> [--disk "…"] [--finding F01] [--person]
+//   finding <file.json|-> [F01]                                  keeps a fault, a doubt or a remark about the look
+//   second-look next [how many to skip] | save <file.json|->     what a second reader must look at, and the answers
+//   gap <part> "what no case shows" --source "…"                 keeps a hole in the test book
+//   note "…" | incident "…"  a question, or a press that went to a wrong place
+//   pause | go-on            gives the mouse back to the person; lets the test go on
+//   report | save-report ["…"]                                   the report; its public copy in docs/testing/reports
 //   backup | restore         keep the settings and saved keys of ~/.erfana
 //   clean                    stop the servers and delete .local/erfana-manual
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { baseDir, assertBase } from './lib/paths.mjs'
-import { checkProject, gitEnv, plan, programPath, removeBase, resetProject, setup } from './lib/build.mjs'
+import { askGit, checkProject, plan, programPath, removeBase, resetProject, setup } from './lib/build.mjs'
 import { SERVERS } from './lib/servers.mjs'
 import { start, stop, stopAll, whoIs } from './lib/serve.mjs'
 import { backup, backupDir, restore, savedKeys } from './lib/backup.mjs'
+import { roundCommands } from './lib/commands.mjs'
+import { assertRoundName, writeMeta } from './lib/record.mjs'
 import { checkFilters, choose, doneIn, faults, print, readCases, readHead } from './lib/cases.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -77,24 +94,15 @@ async function check(base, projects, onlyFiles) {
   report(problems, 'READY')
 }
 
-/** The name of a round is one folder: `.` and `..` would write next to the other rounds or above them. */
-export function assertRoundName(id) {
-  if (!/^[\w.-]+$/.test(id) || /^\.+$/.test(id)) throw new Error('use letters, digits, points and dashes in the name, and not points only')
-}
-
 function round(name) {
-  const git = (...args) => {
-    const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', env: gitEnv(dirname(ROOT)) })
-    if (r.error) throw new Error('needs git')
-    return r.stdout.trim()
-  }
-  const commit = git('rev-parse', 'HEAD')
-  const id = name ?? `${new Date().toISOString().slice(0, 10)}-${git('rev-parse', '--short', 'HEAD')}-${process.platform}`
+  const commit = askGit(ROOT, 'rev-parse', 'HEAD')
+  const id = name ?? `${new Date().toISOString().slice(0, 10)}-${askGit(ROOT, 'rev-parse', '--short', 'HEAD')}-${process.platform}`
   assertRoundName(id)
   const dir = join(ROOT, '.local/manual-test', id)
-  if (existsSync(join(dir, 'results.md'))) return console.log(`This round exists. Continue it: read ${join(dir, 'state.md')} first.`)
+  if (['round.json', 'results.md'].some((f) => existsSync(join(dir, f)))) throw new Error(`the round ${id} exists, and no new one was made. Go on with it: read ${join(dir, 'state.md')} first. Or give a new one a name: npm run manual -- round ${id}-2`)
   mkdirSync(join(dir, 'pictures'), { recursive: true })
-  writeFileSync(join(dir, 'results.md'), `# Results ${id}\n\n- Commit: ${commit}\n- System: ${process.platform} ${process.arch}\n- Build: development or installed, version\n- Window and screen size:\n\n| Case | Result | What I saw |\n|---|---|---|\n`)
+  writeMeta(dir, { id, commit, system: `${process.platform} ${process.arch}`, started: new Date().toISOString() })
+  writeFileSync(join(dir, 'results.md'), `# Results ${id}\n\n- Commit: in round.json\n- System: ${process.platform} ${process.arch}\n- Build: development or installed, version\n- Window and screen size:\n\n| Case | Result | What I saw |\n|---|---|---|\n`)
   writeFileSync(join(dir, 'state.md'), '# State\n\n- Next case:\n- Project that is open:\n- Process number of the Erfana that I started:\n- Servers that run:\n- To undo (setting or permission, old value, command to put it back):\n')
   console.log(`ok       write each result at once in ${join(dir, 'results.md')}\nok       keep ${join(dir, 'state.md')} true at all times\nok       pictures go in ${join(dir, 'pictures')}`)
 }
@@ -104,13 +112,17 @@ function cases(ids, o) {
   checkFilters(all, { ...o, ids })
   if (o.todo !== undefined && !statSync(o.todo, { throwIfNoEntry: false })?.isFile()) throw new Error(`--todo: there is no results file ${o.todo}`)
   const chosen = choose(all, {
-    ids: o.smoke ? ['SMK'] : ids, p: o.p && Number(o.p), who: o.who, os: o.os, feature: o.feature,
+    ids: o.smoke ? ['SMK', ...ids] : ids, p: o.p && Number(o.p), who: o.who, os: o.os, feature: o.feature,
     done: o.todo ? doneIn(readFileSync(o.todo, 'utf8')) : undefined
   })
   console.log(chosen.length ? print(chosen, (file) => readHead(DOCS, file)) : 'No case fits.')
 }
 
 async function main() {
+  // Their words are free text, so they read their own options.
+  const own = roundCommands(ROOT, DOCS)
+  const [first, ...rest] = process.argv.slice(2)
+  if (first && Object.hasOwn(own, first)) return own[first](rest)
   const { values: o, positionals: [command, ...names] } = parseArgs({
     allowPositionals: true,
     options: { smoke: { type: 'boolean' }, p: { type: 'string' }, who: { type: 'string' }, os: { type: 'string' }, feature: { type: 'string' }, todo: { type: 'string' } }
