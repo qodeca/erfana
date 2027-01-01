@@ -9,7 +9,7 @@ Created: 31 December 2026.
 
 **This folder is temporary.** It goes away together with [the plan](../faster-sdlc-plan.md), when the owner has confirmed that everything is done.
 
-It holds what a session on any computer needs to carry out the plan. Nothing here is live.
+**The work is done (1 January 2027). Do not start it again.** The steps and the goal below are kept only until the owner confirms the end of the plan. The drafts here are not live; the rules in force are in the repository root and in `.claude/`.
 
 ## Start on another computer
 
@@ -18,7 +18,7 @@ It holds what a session on any computer needs to carry out the plan. Nothing her
 3. Read the plan and this page.
 4. Paste the goal below into Claude Code as one line.
 
-Wave 1 continues on this branch. Only one computer works on it at a time.
+This branch is merged.
 
 ## What is here
 

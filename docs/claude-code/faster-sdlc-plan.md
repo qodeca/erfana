@@ -9,14 +9,14 @@ Created: 31 December 2026.
 
 **This is a temporary file.** It will be deleted when the plan is fully done and the owner has confirmed it.
 
-Status: accepted by the owner on 31 December 2026, with the recommended choice in all 8 decisions. The work has not started. The files for it and the goal text are in [faster-sdlc/](faster-sdlc/README.md).
+Status: accepted by the owner on 31 December 2026, with the recommended choice in all 8 decisions. On 1 January 2027 all ticked items are done and in use. Still open: the weekly count for four weeks (§ Wave 1) and the owner's confirmation. The files for it and the goal text are in [faster-sdlc/](faster-sdlc/README.md).
 
 ## Goal
 
 Make development much faster and keep the quality of the product.
 
 - Check while coding: from 2.5 minutes to under 20 seconds.
-- Full check before the push: from about 2.5 minutes to 90 seconds or less. A trial on the owner's Mac took 62 seconds.
+- Full check before the push: from about 2.5 minutes to 90 seconds or less. A trial on the owner's Mac took 62 seconds. On the owner's Windows computer it took between 209 and 227 seconds in six runs on 1 January 2027.
 - Last push to merged, with no failures: from about 16 minutes to about 7.5 minutes, when GitHub has free computers.
 - Checks started by one push: from 13 runs (about 66 jobs) to 3 runs (about 42 jobs).
 - Workflow files: from 19 to 8.
@@ -102,7 +102,7 @@ The owner is right: 19 is too many. Only 3 workflows hold the 8 required checks.
 3. Do not rename the 8 required checks. A missing name blocks every merge.
 4. Keep `checks.yml` running on `develop` and on tags. A release looks for its green run and for the file fingerprint it saves.
 5. Correct the documents that name the old files, first `docs/ci.md`, `docs/build/release.md` and `docs/build/whisper-binaries.md`.
-6. GitHub still lists 4 old workflows without a file: Agent Label, Mac Runner Probe, Red Team Canary and Secrets Relay. Switch them off there, if the owner agrees.
+6. GitHub still lists 4 old workflows without a file: Agent Label, Mac Runner Probe, Red Team Canary and Secrets Relay. Switch them off there, if the owner agrees. Done: all four were off on 1 January 2027.
 
 Also remove the scripts and documents that only the removed workflows use. Three traps:
 
@@ -123,7 +123,7 @@ Also remove the scripts and documents that only the removed workflows use. Three
 
 The drafts are in `docs/claude-code/faster-sdlc/new-rules/`. `MAPPING.md` there shows where each old rule went.
 
-The drafts now follow this plan: `CLAUDE.md` imports `SDLC.md`, both reviewers use Fable, and the risk level is chosen by hand until wave 3.
+The drafts now follow this plan: `CLAUDE.md` imports `SDLC.md`, both reviewers use Fable, and a script chooses the risk level since wave 3.
 
 Put the new rules in one commit. Go back with one revert when agents break a rule more often than before, or when the owner does not like the result.
 
@@ -163,9 +163,6 @@ The owner decided on 31 December to do this right after wave 2, without the wait
 ## Not known yet
 
 - The sample since 25 December is small: 17 to 18 merges.
-- The shorter full check ran once, on one Mac: 15 of 15 checks passed. It was not measured on Windows.
-- `check:fast` does not exist yet. Trials of the idea took 8 to 20 seconds.
 - How much time we save with fewer rebuilds of library updates.
 - Local E2E times, measured once on the owner's Mac: the terminal tests took 53 seconds, and 10 files of browser tests took 6 minutes. All 85 tests passed. The whole browser area and Windows were not measured.
-- No agent has worked with the new rules yet.
 - The job count after the clean-up is a calculation, not a measurement.

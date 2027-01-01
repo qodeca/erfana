@@ -125,7 +125,7 @@ Erfana is an agent-native Markdown workspace – an Electron app that runs a ter
 ### Claude Code Integration
 - [GitHub Issues Protocol](./claude-code/github-issues-protocol.md) - When/how Claude Code uses `gh` CLI for issues
 - [Agent guard](./claude-code/agent-guard.md) - Which rules a machine enforces for agents: the hook that refuses or asks about a few shell commands, and what only the text protects
-- [Plan for faster development](./claude-code/faster-sdlc-plan.md) - Temporary plan, not in use yet: fewer GitHub workflows, faster checks and shorter rules. Until it is done, [SDLC.md](../SDLC.md) holds the rules in force
+- [Plan for faster development](./claude-code/faster-sdlc-plan.md) - Temporary plan for fewer GitHub workflows, faster checks and shorter rules. Its work items are done; the weekly count is still open, and the page goes away when the owner confirms the end. [SDLC.md](../SDLC.md) holds the rules in force
 
 ### Technical Details
 - [HTML Rendering](./rendering/README.md) - Markdown to HTML conversion architecture
