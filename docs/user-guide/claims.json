@@ -27496,7 +27496,7 @@
       "quote": "every method awaits `ensureStore()` before touching the store",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:127",
+      "source": "src/main/services/SettingsService.ts:132",
       "match": "const store = await this.ensureStore()"
     },
     {
