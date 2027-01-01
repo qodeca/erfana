@@ -61,9 +61,9 @@ Converts markdown preview to Word document using `@turbodocx/html-to-docx`. The 
 
 - **Keep both guards.** `docxImageStrip.ts` removes remote images and counts them for the toast, but it is not enough alone. `refuseNetwork.ts` is the guard that holds. Why: [security.md § Document export security](../security.md#document-export-security).
 - **In the child process `fs.existsSync` always answers `false`.** `refuseNetwork()` does this, so that a style sheet cannot `@import` a file. A library that needs `existsSync` breaks there without a clear error.
-- **Keep the library's minify step.** Without it the Word file was about 45% larger and had many empty paragraphs (one trial on 1 January 2027).
+- **Do not set `skipHTMLMinify`.** The minify step removes the white space between the tags. A replacement must do that too, but not with `html-minifier-terser`, which has open advisories. Without the step the Word file was about 45% larger and had many empty paragraphs (one trial on 1 January 2027).
 - **A network test against `127.0.0.1` proves nothing for the library.** It refuses private addresses by itself. Use a made-up public host name and record the connection attempts. First show that the attempt happens without the guard. Extend `refuseNetwork.test.ts` before you write a new test.
-- **The end-to-end tests check only that the Word file is written and holds the text** (`e2e/source-code-tab.e2e.ts`, `e2e/guide-tasks/export.guide.ts`). None checks tables, lists, images or diagrams. After a change, also run the `EX-S1` cases about Word in the [manual test book](../testing/manual/images-import-export.md). `EX-S1.15` needs a person, who opens the file in a word processor.
+- **The end-to-end tests check little.** `e2e/source-code-tab.e2e.ts` reads the text of the Word file. The specs in `e2e/guide-tasks/` check only that a file is written. None checks tables, lists, images or diagrams; `docx-convert.tableBorders.test.ts` is a unit test for the table borders. After a change, also run the `EX-S1` cases about Word in the [manual test book](../testing/manual/images-import-export.md). `EX-S1.15` needs a person, who opens the file in a word processor.
 
 ## Toolbar icons
 

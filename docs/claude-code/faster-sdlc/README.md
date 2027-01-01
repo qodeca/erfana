@@ -23,6 +23,8 @@ The drafts were written against commit `8205ec5e`. The live rules changed after 
 
 ## Details that the goal leaves out
 
+These applied to the finished work only. None of them is a rule today.
+
 - **Planted bugs:** `scripts/planted-bugs/` holds 32 bugs. `caught-before.tsv` shows that unit tests catch 24 of them.
 - **Safety drill:** do the trial release with `release.yml` and `dry-run` on. Tell the owner when the signing step waits for approval.
 - **Removing the tests of deleted tools is allowed**, because the plan names them. Say so in the pull request.
