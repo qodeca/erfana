@@ -510,6 +510,103 @@ describe('ProjectLockService', () => {
       // Should not throw
       await expect(service.releaseLock(projectPath)).resolves.toBeUndefined()
     })
+
+    it('a heartbeat under way during the release does not bring the lock file back', async () => {
+      await service.acquireLock(projectPath)
+      let landWrite!: () => void
+      mockedAtomicWriteJSON.mockImplementationOnce((path, data) =>
+        new Promise<void>((resolve) => {
+          landWrite = () => {
+            mockFileSystem.set(path, JSON.stringify(data))
+            resolve()
+          }
+        })
+      )
+      await vi.advanceTimersByTimeAsync(5_500)
+      expect(mockedAtomicWriteJSON).toHaveBeenCalledTimes(1)
+
+      const release = service.releaseLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      landWrite()
+      await release
+
+      expect(mockFileSystem.size).toBe(0)
+      await expect(service.acquireLock(projectPath)).resolves.toMatchObject({ status: 'acquired' })
+      expect(mockFileSystem.size).toBe(1)
+    })
+
+    it('an open during the release waits for it and then holds a real lock file', async () => {
+      await service.acquireLock(projectPath)
+      let remove!: () => void
+      mockedRemoveIfExists.mockImplementationOnce((path) =>
+        new Promise<boolean>((resolve) => { remove = () => resolve(mockFileSystem.delete(path)) })
+      )
+      const release = service.releaseLock(projectPath)
+      const secondRelease = service.releaseLock(projectPath)
+      const reopen = service.acquireLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      remove()
+      await Promise.all([release, secondRelease])
+
+      await expect(reopen).resolves.toMatchObject({ status: 'acquired' })
+      expect(mockFileSystem.size).toBe(1)
+      await service.releaseLock(projectPath)
+      expect(mockFileSystem.size).toBe(0)
+    })
+
+    /** Holds the next create of a lock file at its last step; the answer lets it finish. */
+    const holdNextCreate = (): (() => void) => {
+      let finish!: () => void
+      mockedOpen.mockImplementationOnce((path) =>
+        Promise.resolve({
+          writeFile: (content: string) =>
+            new Promise<void>((resolve) => {
+              finish = () => {
+                mockFileSystem.set(path.toString(), content)
+                resolve()
+              }
+            }),
+          close: () => Promise.resolve()
+        } as unknown as FileHandle)
+      )
+      return () => finish()
+    }
+
+    it('a release that arrives while the open still runs is not lost', async () => {
+      const finishCreate = holdNextCreate()
+      const opening = service.acquireLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      const release = service.releaseLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      finishCreate()
+
+      await expect(opening).resolves.toMatchObject({ status: 'acquired' })
+      await release
+      expect(mockFileSystem.size).toBe(0)
+    })
+
+    it('an open that is still running at quit leaves no lock file', async () => {
+      const finishCreate = holdNextCreate()
+      const opening = service.acquireLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      const disposing = service.dispose()
+      await vi.advanceTimersByTimeAsync(0)
+      finishCreate()
+
+      await Promise.all([opening, disposing])
+      expect(mockFileSystem.size).toBe(0)
+    })
+
+    it('a focus request that lands after the release does not block the next open of this instance', async () => {
+      await service.acquireLock(projectPath)
+      const [[lockPath, held]] = mockFileSystem
+      await service.releaseLock(projectPath)
+      // Another instance read the lock before the release and renames its request over the empty slot.
+      mockFileSystem.set(lockPath, JSON.stringify({ ...JSON.parse(held), focus_request: true, requester_pid: 4242 }))
+
+      await expect(service.acquireLock(projectPath)).resolves.toMatchObject({ status: 'acquired' })
+      expect(JSON.parse(mockFileSystem.get(lockPath)!).focus_request).toBe(false)
+    })
   })
 
   describe('checkLock', () => {
@@ -872,6 +969,27 @@ describe('ProjectLockService', () => {
       expect(mockedReadFile).not.toHaveBeenCalled()
     })
 
+    it('a heartbeat under way at quit does not bring the lock file back', async () => {
+      await service.acquireLock('/Users/test/projects/project1')
+      let landWrite!: () => void
+      mockedAtomicWriteJSON.mockImplementationOnce((path, data) =>
+        new Promise<void>((resolve) => {
+          landWrite = () => {
+            mockFileSystem.set(path, JSON.stringify(data))
+            resolve()
+          }
+        })
+      )
+      await vi.advanceTimersByTimeAsync(5_500)
+
+      const disposing = service.dispose()
+      await vi.advanceTimersByTimeAsync(0)
+      landWrite()
+      await disposing
+
+      expect(mockFileSystem.size).toBe(0)
+    })
+
     it('prevents new lock acquisitions after dispose', async () => {
       await service.dispose()
 
@@ -896,6 +1014,18 @@ describe('ProjectLockService', () => {
 
   describe('Concurrent lock acquisition', () => {
     const projectPath = '/Users/test/projects/concurrent-test'
+
+    it('two opens at once of one instance share one lock, with one heartbeat', async () => {
+      const results = await Promise.all([service.acquireLock(projectPath), service.acquireLock(projectPath)])
+      expect(results.map(r => r.status)).toEqual(['acquired', 'acquired'])
+      expect(mockedOpen).toHaveBeenCalledTimes(1)
+
+      await service.releaseLock(projectPath)
+      mockedReadFile.mockClear()
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(mockedReadFile).not.toHaveBeenCalled()
+      expect(mockFileSystem.size).toBe(0)
+    })
 
     it('should prevent race condition when two acquisitions happen simultaneously', async () => {
       // Track how many times open with wx mode succeeds

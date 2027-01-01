@@ -503,9 +503,9 @@ git diff --stat package-lock.json   # expect: 1 file changed, 2 insertions(+), 2
 npm ci                              # must succeed on the bumped lock
 ```
 
-### 4. `develop` lands pull requests through a merge queue
+### 4. `develop` landed pull requests through a merge queue
 
-Release-prep pull requests into `develop` do not land with a one-shot `gh pr merge --delete-branch`: `develop` requires a merge queue, so a PR lands by being **added to the queue**, and GitHub merges it only after the eight required checks pass on the queue's temporary branch. When every required check is green, enqueue it with **Merge when ready** in the UI or `gh pr merge <n>` (no strategy flag – the queue sets it). If `gh` refuses with "Auto merge is not allowed for this repository", use the GraphQL mutation in [ci.md § Merge queue](../ci.md#merge-queue-develop). Do not push to the branch while it is queued. Delete the branch only after the PR shows `MERGED`. Do not reach for `--admin`, which bypasses the queue. Direct pushes to `develop` (the develop-first step under [Branch protection](#branch-protection-phase-i--done-2026-04-25)) are not affected.
+At that release a pull request into `develop` had to go through a merge queue. The queue is off since 1 January 2027 ([ci.md § Merge queue](../ci.md#merge-queue-develop)): when the eight required checks are green on a branch that holds the newest `develop`, merge with `gh pr merge <n> --merge`. Delete the branch only after the PR shows `MERGED`. Do not reach for `--admin`, which skips the required checks. Direct pushes to `develop` (the develop-first step under [Branch protection](#branch-protection-phase-i--done-2026-04-25)) are not affected.
 
 ## Lessons from v0.24.0
 

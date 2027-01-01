@@ -49,12 +49,12 @@ Risky means: terminal, file saving, messages between app parts, built-in browser
 - [x] Record the numbers of today, to compare later.
 - [x] Add the new reviewer agent on the Fable model. It comes before the clean-up, because it replaces the Test Integrity check.
 - [x] Clean up the GitHub workflows (next section).
-- [ ] Library updates: keep the daily check. The owner chose it on 3 November for Electron security, and a test guards it. Stop the automatic rebuild of open update requests, and merge or close the 13 open ones. The claims check matches text, not line numbers in `package.json` and the lock file. **Done:** the automatic rebuild is off. **Open, for the owner:** merge or close the 13 open requests.
+- [x] Library updates: keep the daily check. The owner chose it on 3 November for Electron security, and a test guards it. Stop the automatic rebuild of open update requests, and merge or close the 13 open ones. The claims check matches text, not line numbers in `package.json` and the lock file. **Done on 1 January 2027:** the automatic rebuild is off. Of the 13 open requests, 1 was merged, 2 were repaired together on one branch, and 10 big updates were closed.
 - [x] Add `check:fast`. It must pick a catching test for at least 23 of the 24 planted bugs that unit tests can find.
 - [x] Shorten `npm run check`: speed tests only when relevant, coverage counted on CI.
 - [x] Repair the 3 worst random tests: `browser-send-keys`, `browser-capture-content`, `clipboard-actions`.
 - [x] Build the list of parked tests with an end date for each, if the owner agrees. It does not exist today.
-- [ ] Switch the merge queue off, if the owner agrees. **Open, for the owner:** GitHub has no command for it. Switch it off on the web page: Settings, Branches, `develop`, "Require merge queue".
+- [x] Switch the merge queue off, if the owner agrees. Done on 1 January 2027, on the web page, because GitHub has no command for it.
 
 The agent counts the numbers once a week for four weeks and shows them to the owner. The owner decides. Go back when more than 1 in 10 pushes fails on GitHub on something the old local check would have found.
 
@@ -114,7 +114,7 @@ Also remove the scripts and documents that only the removed workflows use. Three
 
 - [x] Replace the rule files. The text loaded in every session falls from 4,211 to about 2,500 words. That includes `SDLC.md`.
 - [x] One rule in one place: `AGENTS.md` (core), `CLAUDE.md` (Claude only), `SDLC.md` (how we work), `CODE_REVIEW.md` (at a review), `.claude/rules/` (loads only for matching files).
-- [ ] The agent reads `SDLC.md` at the start of each session and again after each compacting (when Claude shortens a long chat). `CLAUDE.md` imports it with `@SDLC.md`, and Claude Code loads `CLAUDE.md` again by itself after compacting. Test this once in a real session. **Done:** the import. **Open, for the owner:** the test in a real session.
+- [x] The agent reads `SDLC.md` at the start of each session and again after each compacting (when Claude shortens a long chat). `CLAUDE.md` imports it with `@SDLC.md`, and Claude Code loads `CLAUDE.md` again by itself after compacting. Test this once in a real session. **Done:** the import, and the test on 1 January 2027: a new session without tools quoted `SDLC.md` word for word, and again after compacting.
 - [x] Set `model: fable` for the `security-auditor` agent too.
 - [x] Follow Anthropic's advice for Claude Code and Opus 5.6: short rules, and a machine check for each rule without exceptions.
 - [x] Remove the old Xezar rules that have no reason today, such as updating every open pull request after each merge.

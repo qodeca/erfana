@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 /**
- * The per-path comment write lock (docs/designs/comments/html-preview-comments.md §7.6;
+ * The per-key lock, as the comment writes use it (docs/designs/comments/html-preview-comments.md §7.6;
  * M-012 at the lock level, M-063 key separation).
  */
 import { describe, it, expect } from 'vitest'
-import { KeyedAsyncLock } from './commentFileLock'
+import { KeyedAsyncLock } from './KeyedAsyncLock'
 
 /** A promise and the function that settles it. */
 function gate(): { promise: Promise<void>; open: () => void } {

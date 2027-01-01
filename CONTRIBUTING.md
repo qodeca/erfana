@@ -147,8 +147,8 @@ npm run test:e2e:macos-vm  # the same as test:e2e on an Apple Silicon Mac: the s
 ```
 
 No e2e run on CI uses macOS. The e2e check on CI is `E2E (Linux, xvfb)` (`e2e-linux.yml`). It is
-required on `develop`, and runs on pull requests, in the merge queue and on every push to `develop`; for a
-docs-only pull request or queue entry it passes without running the tests. A nightly run also exists. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why there is no
+required on `develop`, and runs on pull requests and on every push to `develop`; for a
+docs-only pull request it passes without running the tests. A nightly run also exists. More: [Linux e2e](docs/ci.md#linux-e2e-e2e-linuxyml), [why there is no
 macOS run](docs/ci.md#visual-regression-on-ci).
 
 ### Changelog

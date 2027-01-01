@@ -152,7 +152,7 @@ Cleanup stale locks from dead processes or timed-out network locks.
 - `dispose(): Promise<void>` – Stop heartbeats/polling and release held locks on shutdown
 
 ### Collaborating modules
-- `src/main/services/LockHeartbeat.ts` – Polling timer, heartbeat write, and `powerMonitor` integration, extracted from `ProjectLockService` (D2b) and injected. The holder rewrites its lock with a fresh heartbeat every `HEARTBEAT_INTERVAL_MS` (5 s); focus-request polling runs at `POLL_INTERVAL_MS` (500 ms). Heartbeat writes go through `atomicWriteJSON` and are HMAC-signed (`signLock`).
+- `src/main/services/LockHeartbeat.ts` – Polling timer, heartbeat write, and `powerMonitor` integration, extracted from `ProjectLockService` (D2b) and injected. The holder rewrites its lock with a fresh heartbeat every `HEARTBEAT_INTERVAL_MS` (5 s); focus-request polling runs at `POLL_INTERVAL_MS` (500 ms). Heartbeat writes go through `atomicWriteJSON` and are HMAC-signed (`signLock`). `stop()` allows no later write and waits for a running one, so a release never brings the lock file back; `ProjectLockService` runs the opens and releases of one lock file one after the other.
 - `src/main/services/LockStalenessPolicy.ts` – The stale-lock decision, injected as `createLockStalenessPolicy({ clock, liveness, currentHostname })`. Same-host: PID liveness plus heartbeat freshness (`HEARTBEAT_STALE_MS`, 30 s). Cross-host: timestamp age against `STALE_TIMEOUT_MS` (60 min) plus `CLOCK_SKEW_BUFFER_MS` (15 min). Unparseable timestamps count as stale.
 
 ---
@@ -508,7 +508,7 @@ Document import converter for 50+ formats via `@llamaindex/liteparse` with local
 
 **File:** `src/main/services/import/DependencyDetector.ts`
 
-Runtime detection of LibreOffice, the one optional system tool document import uses. PDF and images need nothing extra: LiteParse (pinned at 2.15.1; this was read from 2.14.7) reads images with the Rust `image` crate and OCRs them itself (its native module contains no ImageMagick strings, and png/jpg/webp/bmp/tiff/gif imported with ImageMagick off PATH – #250), so their extensions are registered at startup.
+Runtime detection of LibreOffice, the one optional system tool document import uses. PDF and images need nothing extra: LiteParse (pinned at 2.26.0; this was read from 2.14.7) reads images with the Rust `image` crate and OCRs them itself (its native module contains no ImageMagick strings, and png/jpg/webp/bmp/tiff/gif imported with ImageMagick off PATH – #250), so their extensions are registered at startup.
 
 ### Key features
 - One resolver for detection and conversion (#250, `resolveLibreOffice` in `conversionToolGuard.ts`): it replays the lookup LiteParse's native module does – read from its 2.14.7 strings, since it takes no binary-path option. That is `which libreoffice-fresh` / `libreoffice` / `soffice` (only when `which` itself resolves), then the fixed `/Applications/LibreOffice.app/Contents/MacOS/soffice` and `.../libreoffice`, then the literal `C:\Program Files\Libreoffice\program\soffice.exe`. There is no `(x86)` fallback, because LiteParse never looks there. The result is `found` (with a path), `missing`, or `unsafe` (with the name and path that would run, and a reason: `project`, `temp`, `network`, `relative`, `unresolvable` or `ambiguous`)

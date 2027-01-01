@@ -49,6 +49,9 @@ const { handlers, listeners, mockIpcMain, mockIs, mockLogger } = vi.hoisted(() =
         list.push(fn)
         listeners.set(channel, list)
       }),
+      removeAllListeners: vi.fn((channel: string) => {
+        listeners.delete(channel)
+      }),
       removeListener: vi.fn((channel: string, fn: (...args: unknown[]) => void) => {
         const list = listeners.get(channel) ?? []
         const index = list.indexOf(fn)
@@ -77,6 +80,7 @@ import {
   registerHandleOnce,
   registerOn,
   registerOnce,
+  removeUngatedLibraryListeners,
   unregisterHandle,
   unregisterOn
 } from './registry'
@@ -315,6 +319,15 @@ describe('unregisterHandle', () => {
     registerHandle('c', vi.fn())
     unregisterHandle('c')
     expect(handlers.has('c')).toBe(false)
+  })
+})
+
+describe('removeUngatedLibraryListeners', () => {
+  it('removes the listener of electron-store and leaves the gated ones', () => {
+    mockIpcMain.on('electron-store-get-data', vi.fn())
+    registerOn('c', vi.fn())
+    removeUngatedLibraryListeners()
+    expect([...listeners.keys()]).toEqual(['c'])
   })
 })
 

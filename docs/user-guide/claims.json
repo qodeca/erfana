@@ -1243,7 +1243,7 @@
       "quote": "**Returns:** The stored mode, defaulting to `'all'`.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:175",
+      "source": "src/main/services/SettingsService.ts:180",
       "match": "store.get('projectFilterMode') || 'all'"
     },
     {
@@ -1273,7 +1273,7 @@
       "quote": "Separate files: `main.log`, `renderer.log`, `combined.log`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:40",
+      "source": "src/main/services/LoggingService.ts:41",
       "match": "COMBINED_LOG = 'combined.log'"
     },
     {
@@ -1283,7 +1283,7 @@
       "quote": "Auto-rolling: 10MB size limit, 5 rotated files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "MAX_ROTATED_FILES = 5"
     },
     {
@@ -1293,7 +1293,7 @@
       "quote": "7-day retention",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "RETENTION_DAYS = 7"
     },
     {
@@ -1515,7 +1515,7 @@
       "quote": "File-based locks in `<userData>/locks/` (Electron's `app.getPath('userData')`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:133",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "this.locksDir = deps.locksDir ?? join(app.getPath('userData'), 'locks')",
       "note": "Doc said ~/.erfana/locks/; the service uses app.getPath('userData')/locks"
     },
@@ -1526,7 +1526,7 @@
       "quote": "- `getLocksDirectory(): string` – Resolved `<userData>/locks/` path",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:750",
+      "source": "src/main/services/ProjectLockService.ts:684",
       "match": "getLocksDirectory(): string {",
       "note": "Doc said ~/.erfana/locks/"
     },
@@ -1537,7 +1537,7 @@
       "quote": "Atomic lock creation with O_EXCL flag (prevents race conditions)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:213",
+      "source": "src/main/services/ProjectLockService.ts:298",
       "match": "const fileHandle = await open(lockPath, 'wx', 0o600)"
     },
     {
@@ -1547,7 +1547,7 @@
       "quote": "`computeLockHash(projectPath: string): Promise<string>` – SHA-256 lock filename derivation",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:800",
+      "source": "src/main/services/ProjectLockService.ts:734",
       "match": "createHash('sha256')"
     },
     {
@@ -2159,11 +2159,11 @@
       "id": "docs-api-services-features/78",
       "audience": "developer",
       "doc": "docs/api-services-features.md",
-      "quote": "LiteParse (pinned at 2.15.1; this was read from 2.14.7)",
+      "quote": "LiteParse (pinned at 2.26.0; this was read from 2.14.7)",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\","
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\","
     },
     {
       "id": "docs-api-services-features/79",
@@ -2172,7 +2172,7 @@
       "quote": "then the literal `C:\\Program Files\\Libreoffice\\program\\soffice.exe`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:52",
+      "source": "src/main/services/import/conversionToolGuard.ts:53",
       "match": "win32: ['C:\\\\Program Files\\\\Libreoffice\\\\program\\\\soffice.exe']"
     },
     {
@@ -2182,7 +2182,7 @@
       "quote": "That is `which libreoffice-fresh` / `libreoffice` / `soffice`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:42",
+      "source": "src/main/services/import/conversionToolGuard.ts:43",
       "match": "export const LIBREOFFICE_NAMES = ['libreoffice-fresh', 'libreoffice', 'soffice'] as const"
     },
     {
@@ -2354,7 +2354,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:85",
-      "match": "\"@turbodocx/html-to-docx\": \"^1.23.1\","
+      "match": "\"@turbodocx/html-to-docx\": \"^1.25.0\","
     },
     {
       "id": "docs-api-services-features/98",
@@ -3006,7 +3006,7 @@
       "quote": "`getInstanceId()` – 8-char short ID for multi-instance filtering",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:178",
+      "source": "src/main/services/LoggingService.ts:179",
       "match": "this.instanceId = this.fullInstanceId.slice(0, 8)"
     },
     {
@@ -3016,7 +3016,7 @@
       "quote": "`getLogsDir()` – Resolved logs directory path (public since #137)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:517",
+      "source": "src/main/services/LoggingService.ts:515",
       "match": "public getLogsDir(): string {"
     },
     {
@@ -3036,7 +3036,7 @@
       "quote": "`LoggingService.getLogsDir()` joins it with `homedir()`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:521",
+      "source": "src/main/services/LoggingService.ts:519",
       "match": "return join(homedir(), LOGS_DIR)"
     },
     {
@@ -3046,7 +3046,7 @@
       "quote": "- Maximum file size: **10MB**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:48",
+      "source": "src/main/services/LoggingService.ts:49",
       "match": "const MAX_SIZE = 10 * 1024 * 1024"
     },
     {
@@ -3056,7 +3056,7 @@
       "quote": "**File limit:** 5 rotated files per type.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -3066,7 +3066,7 @@
       "quote": "**Retention:** Files older than **7 days** are automatically deleted",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -3076,7 +3076,7 @@
       "quote": "Below 100MB free it adds a `Low disk space, pruning old logs` warning but still prunes",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:452",
+      "source": "src/main/services/LoggingService.ts:450",
       "match": "this.warn('Low disk space, pruning old logs', {"
     },
     {
@@ -3176,7 +3176,7 @@
       "quote": "escaping is `escapeControlChars` in `LoggingService.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:96",
+      "source": "src/main/services/LoggingService.ts:97",
       "match": "export function escapeControlChars(text: string): string {"
     },
     {
@@ -3186,7 +3186,7 @@
       "quote": "Format: `[timestamp] [instanceId] [level] message | Error: ... | Stack: ... | {context}`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:284",
+      "source": "src/main/services/LoggingService.ts:282",
       "match": "logger.transports.file.format = `[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [${this.instanceId}] [{level}] {text}`"
     },
     {
@@ -3196,7 +3196,7 @@
       "quote": "Renderer logs prefixed with `[RENDERER]`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:585",
+      "source": "src/main/services/LoggingService.ts:583",
       "match": "const parts: string[] = [`[RENDERER] ${sanitizeLogText(entry.message)}`]"
     },
     {
@@ -3296,7 +3296,7 @@
       "quote": "**Symlink protection**: `~/.erfana/logs/` validated as real directory (not symlink) on initialize",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:532",
+      "source": "src/main/services/LoggingService.ts:530",
       "match": "throw new Error('Logs directory is a symlink (security risk)')"
     },
     {
@@ -3316,7 +3316,7 @@
       "quote": "**Level mapping**: `trace` → `verbose`, `fatal` → `error` (electron-log lacks these)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:339",
+      "source": "src/main/services/LoggingService.ts:337",
       "match": "this.combinedLogger.verbose(formattedMessage)"
     },
     {
@@ -8947,7 +8947,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:101",
-      "match": "\"zustand\": \"^5.0.15\""
+      "match": "\"zustand\": \"^5.1.1\""
     },
     {
       "id": "docs-future-graph-engine-architecture-overview/02",
@@ -9731,7 +9731,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\"",
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\"",
       "note": "Said LiteParse was planned; it ships as LiteParseConverter"
     },
     {
@@ -10451,7 +10451,7 @@
       "quote": "(`libreoffice-fresh`, `libreoffice`, `soffice` on PATH",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:42",
+      "source": "src/main/services/import/conversionToolGuard.ts:43",
       "match": "export const LIBREOFFICE_NAMES = ['libreoffice-fresh', 'libreoffice', 'soffice'] as const"
     },
     {
@@ -10531,7 +10531,7 @@
       "quote": "by filesystem permissions on `%APPDATA%\\Erfana\\locks\\`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:133",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "join(app.getPath('userData'), 'locks')"
     },
     {
@@ -11130,7 +11130,7 @@
       "quote": "~/.erfana/logs/combined.log    # Both processes – start here",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:40",
+      "source": "src/main/services/LoggingService.ts:41",
       "match": "const COMBINED_LOG = 'combined.log'"
     },
     {
@@ -11140,7 +11140,7 @@
       "quote": "~/.erfana/logs/main.log        # Main process only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:42",
+      "source": "src/main/services/LoggingService.ts:43",
       "match": "const MAIN_LOG = 'main.log'"
     },
     {
@@ -11150,7 +11150,7 @@
       "quote": "~/.erfana/logs/renderer.log    # Renderer only",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:44",
+      "source": "src/main/services/LoggingService.ts:45",
       "match": "const RENDERER_LOG = 'renderer.log'"
     },
     {
@@ -12159,11 +12159,11 @@
       "id": "docs-build-dependencies/05",
       "audience": "developer",
       "doc": "docs/build/dependencies.md",
-      "quote": "`@llamaindex/liteparse` is pinned exactly (`2.15.1`)",
+      "quote": "`@llamaindex/liteparse` is pinned exactly (`2.26.0`)",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\","
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\","
     },
     {
       "id": "docs-build-dependencies/06",
@@ -16532,7 +16532,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:85",
-      "match": "\"@turbodocx/html-to-docx\": \"^1.23.1\""
+      "match": "\"@turbodocx/html-to-docx\": \"^1.25.0\""
     },
     {
       "id": "docs-editor-README/27",
@@ -20449,7 +20449,7 @@
       "quote": "**Persistence**: electron-store key `projectFilterMode` (`SettingsService`), survives restarts; default `all`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:175",
+      "source": "src/main/services/SettingsService.ts:180",
       "match": "return store.get('projectFilterMode') || 'all'"
     },
     {
@@ -20749,7 +20749,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:113",
-      "match": "\"@tanstack/react-virtual\": \"3.14.21\","
+      "match": "\"@tanstack/react-virtual\": \"3.15.5\","
     },
     {
       "id": "docs-project-panel/45",
@@ -22589,7 +22589,7 @@
       "quote": "the lookup is `resolveLibreOffice` in `conversionToolGuard.ts`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:85",
+      "source": "src/main/services/import/conversionToolGuard.ts:86",
       "match": "export function resolveLibreOffice(",
       "note": "added the current lookup location"
     },
@@ -23388,7 +23388,7 @@
       "quote": "`src/main/services/import/conversionToolGuard.ts:85` (`resolveLibreOffice`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:85",
+      "source": "src/main/services/import/conversionToolGuard.ts:86",
       "match": "export function resolveLibreOffice(",
       "note": "WIN32_LIBREOFFICE_PATHS in DependencyDetector.ts:19-22 no longer exists"
     },
@@ -23882,7 +23882,7 @@
       "quote": "`%USERPROFILE%\\.erfana\\logs\\main.log`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:521",
+      "source": "src/main/services/LoggingService.ts:519",
       "match": "return join(homedir(), LOGS_DIR)",
       "note": "said %APPDATA%\\erfana\\logs\\main.log"
     },
@@ -25753,7 +25753,7 @@
       "status": "fixed",
       "evidence": "source",
       "source": "package.json:101",
-      "match": "\"zustand\": \"^5.0.15\"",
+      "match": "\"zustand\": \"^5.1.1\"",
       "note": "Ledger source line number was wrong (package.json had shifted); repointed to the exact line."
     },
     {
@@ -27497,7 +27497,7 @@
       "quote": "every method awaits `ensureStore()` before touching the store",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:127",
+      "source": "src/main/services/SettingsService.ts:132",
       "match": "const store = await this.ensureStore()"
     },
     {
@@ -27507,7 +27507,7 @@
       "quote": "const lastPath = await settingsService.getLastProjectPath()",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:125",
+      "source": "src/main/services/SettingsService.ts:130",
       "match": "async getLastProjectPath(): Promise<string | null>"
     },
     {
@@ -28181,7 +28181,7 @@
       "quote": "a project already open elsewhere focuses that window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:149",
+      "source": "src/main/services/ProjectLockService.ts:162",
       "match": "const focused = await focusWindow(mainWindow)"
     },
     {
@@ -28273,7 +28273,7 @@
       "quote": "kept 7 days, at most 5 older files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -28283,7 +28283,7 @@
       "quote": "at most 5 older files per log; `crash.log`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -35215,7 +35215,7 @@
       "quote": "opening a project that another Erfana window already has open focuses that window",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/services/ProjectLockService.ts:149",
+      "source": "src/main/services/ProjectLockService.ts:162",
       "match": "const focused = await focusWindow(mainWindow)",
       "note": "Reworded for clarity only.",
       "test": "e2e/guide-tasks/claims-user-2.guide.ts"
@@ -35227,7 +35227,7 @@
       "quote": "the lock file is kept in Erfana's app data folder, not in the project",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:133",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "join(app.getPath('userData'), 'locks')",
       "note": "Section implied the lock sits with the project settings; it lives in the app's userData/locks folder."
     },
@@ -35248,7 +35248,7 @@
       "quote": "keeps them for seven days",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -35258,7 +35258,7 @@
       "quote": "with at most five older files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -39510,7 +39510,7 @@
       "quote": "Logs are kept for seven days",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -39520,7 +39520,7 @@
       "quote": "with at most five older files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -41236,7 +41236,7 @@
       "quote": "your recent projects, newest first",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:278",
+      "source": "src/main/services/SettingsService.ts:283",
       "match": "[newProject, ...otherProjects].slice(0, MAX_RECENT_PROJECTS)"
     },
     {
@@ -41388,7 +41388,7 @@
       "quote": "collect `combined.log` from **Settings > Logging > Open**",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:40",
+      "source": "src/main/services/LoggingService.ts:41",
       "match": "COMBINED_LOG = 'combined.log'"
     },
     {
@@ -43081,7 +43081,7 @@
       "quote": "`combined.log` holds every entry.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:40",
+      "source": "src/main/services/LoggingService.ts:41",
       "match": "const COMBINED_LOG = 'combined.log'"
     },
     {
@@ -43091,7 +43091,7 @@
       "quote": "`main.log` holds only the app's main process",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:42",
+      "source": "src/main/services/LoggingService.ts:43",
       "match": "const MAIN_LOG = 'main.log'"
     },
     {
@@ -43101,7 +43101,7 @@
       "quote": "`renderer.log` only the window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:44",
+      "source": "src/main/services/LoggingService.ts:45",
       "match": "const RENDERER_LOG = 'renderer.log'"
     },
     {
@@ -43111,7 +43111,7 @@
       "quote": "Older files are renamed `main.1.log`, `main.2.log` and so on, newest first.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:114",
+      "source": "src/main/services/LoggingService.ts:115",
       "match": "main.log -> main.1.log (most recent)"
     },
     {
@@ -43121,7 +43121,7 @@
       "quote": "The first bracket is the date and time, to the millisecond.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:284",
+      "source": "src/main/services/LoggingService.ts:282",
       "match": "[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [${this.instanceId}] [{level}] {text}"
     },
     {
@@ -43131,7 +43131,7 @@
       "quote": "an 8-character id that is new each time Erfana starts",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:178",
+      "source": "src/main/services/LoggingService.ts:179",
       "match": "this.instanceId = this.fullInstanceId.slice(0, 8)"
     },
     {
@@ -43141,7 +43141,7 @@
       "quote": "**Trace** entries are written as `verbose`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:339",
+      "source": "src/main/services/LoggingService.ts:337",
       "match": "this.combinedLogger.verbose(formattedMessage)"
     },
     {
@@ -43151,7 +43151,7 @@
       "quote": "The rest is the message, followed by any extra details as JSON.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:549",
+      "source": "src/main/services/LoggingService.ts:547",
       "match": "return escapeControlChars(`${message} ${JSON.stringify(context)}`)"
     },
     {
@@ -43161,7 +43161,7 @@
       "quote": "Errors add `| Error: …` and `| Stack: …`.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:563",
+      "source": "src/main/services/LoggingService.ts:561",
       "match": "parts.push(`Error: ${error.message}`)"
     },
     {
@@ -43171,7 +43171,7 @@
       "quote": "Entries from the window start with `[RENDERER]`.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:585",
+      "source": "src/main/services/LoggingService.ts:583",
       "match": "[`[RENDERER] ${sanitizeLogText(entry.message)}`]"
     },
     {
@@ -43181,7 +43181,7 @@
       "quote": "Line breaks inside a message are written as `\\n`, so one entry never spans two lines.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:87",
+      "source": "src/main/services/LoggingService.ts:88",
       "match": "'\\n': '\\\\n'"
     },
     {
@@ -43881,7 +43881,7 @@
       "quote": "fails with \"Document conversion timed out\" and the file name",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:330",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:333",
       "match": "error: `Document conversion timed out: ${fileName}`"
     },
     {
@@ -43891,7 +43891,7 @@
       "quote": "on macOS and Windows it does not stop the conversion itself",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/converters/LiteParseConverter.ts:184",
+      "source": "src/main/services/import/converters/LiteParseConverter.ts:187",
       "match": "process.platform === 'linux') await stopOfficeConversions()",
       "note": "Only Linux stops LibreOffice after the timeout."
     },
@@ -44688,7 +44688,7 @@
       "quote": "| `settings:getProjectFilterMode` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/settings-handlers.ts:21",
+      "source": "src/main/ipc/settings-handlers.ts:24",
       "match": "'settings:getProjectFilterMode'"
     },
     {
@@ -44698,7 +44698,7 @@
       "quote": "| `settings:addRecentProject` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/settings-handlers.ts:81",
+      "source": "src/main/ipc/settings-handlers.ts:84",
       "match": "'settings:addRecentProject'"
     },
     {
@@ -44918,7 +44918,7 @@
       "quote": "| `project-lock:focused` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:151",
+      "source": "src/main/services/ProjectLockService.ts:164",
       "match": "'project-lock:focused'"
     },
     {
@@ -45419,7 +45419,7 @@
       "quote": "- Auto-rolling: 10MB size limit, 5 rotated files per log",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:54",
+      "source": "src/main/services/LoggingService.ts:55",
       "match": "const MAX_ROTATED_FILES = 5"
     },
     {
@@ -45429,7 +45429,7 @@
       "quote": "7-day retention",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:46",
+      "source": "src/main/services/LoggingService.ts:47",
       "match": "const RETENTION_DAYS = 7"
     },
     {
@@ -45561,7 +45561,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\""
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\""
     },
     {
       "id": "docs-api-services-features/m03",
@@ -46843,11 +46843,11 @@
       "id": "docs-build-dependencies/m04",
       "audience": "developer",
       "doc": "docs/build/dependencies.md",
-      "quote": "`@llamaindex/liteparse` is pinned exactly (`2.15.1`).",
+      "quote": "`@llamaindex/liteparse` is pinned exactly (`2.26.0`).",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:82",
-      "match": "\"@llamaindex/liteparse\": \"2.15.1\""
+      "match": "\"@llamaindex/liteparse\": \"2.26.0\""
     },
     {
       "id": "docs-build-dependencies/m05",
@@ -47028,7 +47028,7 @@
       "quote": "- `getLevel()` / `setLevel(level)` – get/set log level programmatically",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:300",
+      "source": "src/main/services/LoggingService.ts:298",
       "match": "setLevel(level: LoggingLevel): void {"
     },
     {
@@ -47038,7 +47038,7 @@
       "quote": "- `getInstanceId()` – 8-char short ID for multi-instance filtering",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:178",
+      "source": "src/main/services/LoggingService.ts:179",
       "match": "this.instanceId = this.fullInstanceId.slice(0, 8)"
     },
     {
@@ -48477,12 +48477,12 @@
       "id": "docs-ci/t13",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "**Require merge queue** is switched on in `develop`'s branch protection",
+      "quote": "**Require merge queue** was switched on in `develop`'s branch protection",
       "status": "verified",
       "evidence": "app",
       "source": ".github/workflows/secret-scan.yml:21",
       "match": "merge_group:",
-      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): mergeQueue(branch:\"develop\") present; mergeQueue(branch:\"main\") is null"
+      "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): mergeQueue(branch:\"develop\") present; mergeQueue(branch:\"main\") is null. Read again on 2027-01-01, after the owner had it switched off: null for develop too"
     },
     {
       "id": "docs-ci/t14",
@@ -48734,7 +48734,7 @@
       "id": "docs-build-release/t19",
       "audience": "developer",
       "doc": "docs/build/release.md",
-      "quote": "`develop` requires a merge queue, so a PR lands by being **added to the queue**",
+      "quote": "At that release a pull request into `develop` had to go through a merge queue.",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/checks.yml:7",
@@ -49203,7 +49203,7 @@
       "quote": "(cap: the token cap plus 65,536, `PARSE_ELEMENT_SLACK`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:43",
+      "source": "src/shared/htmlComments/parseBounds.ts:47",
       "match": "PARSE_ELEMENT_SLACK = 65_536"
     },
     {
@@ -51841,7 +51841,7 @@
       "quote": "overlong messages are shortened",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/LoggingService.ts:109",
+      "source": "src/main/services/LoggingService.ts:110",
       "match": "[truncated]"
     },
     {
@@ -51902,7 +51902,7 @@
       "status": "verified",
       "evidence": "source",
       "source": "package.json:163",
-      "match": "\"sharp\": \"^0.35.4\""
+      "match": "\"sharp\": \"^0.35.6\""
     },
     {
       "id": "docs-security/t37",
@@ -51961,7 +51961,7 @@
       "quote": "plus the bare-name `which` / `powershell` helpers it spawns",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:44",
+      "source": "src/main/services/import/conversionToolGuard.ts:45",
       "match": "export const BARE_NAME_HELPERS = ['which', 'powershell'] as const"
     },
     {
@@ -52243,7 +52243,7 @@
       "quote": "(cap: 640,000 plus 65,536)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:43",
+      "source": "src/shared/htmlComments/parseBounds.ts:47",
       "match": "export const PARSE_ELEMENT_SLACK = 65_536"
     },
     {
@@ -52253,7 +52253,7 @@
       "quote": "(1 million steps plus 16 per character;",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:45",
+      "source": "src/shared/htmlComments/parseBounds.ts:49",
       "match": "export const PARSE_WORK_PER_CHAR = 16"
     },
     {
@@ -52263,7 +52263,7 @@
       "quote": "past 1 million plus 4 per byte",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:49",
+      "source": "src/shared/htmlComments/parseBounds.ts:55",
       "match": "export const ATTRIBUTE_PAIRS_PER_BYTE = 4"
     },
     {
@@ -52703,7 +52703,7 @@
       "quote": "two healthy peer instances can still race",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:348",
+      "source": "src/main/services/ProjectLockService.ts:298",
       "match": "const fileHandle = await open(lockPath, 'wx', 0o600)"
     },
     {
@@ -54619,7 +54619,7 @@
       "quote": "- Migrate `resolveLibreOffice` in `conversionToolGuard.ts`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:85",
+      "source": "src/main/services/import/conversionToolGuard.ts:86",
       "match": "export function resolveLibreOffice(",
       "note": "said migrate DependencyDetector.ts; the LibreOffice path list moved to conversionToolGuard.ts"
     },

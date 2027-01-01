@@ -35,7 +35,7 @@ const PAGE = resolve(SITE, 'index.html')
 
 /** Nesting that overflowed the old recursive walk; see `linkExtract.test.ts`. */
 const DEEP_NESTING = 10_000
-/** parse5 is quadratic in depth: slow on a loaded CI runner with coverage on. */
+/** parse5 before 8.1 was quadratic in depth: slow on a loaded CI runner with coverage on. */
 const DEEP_NESTING_TIMEOUT_MS = 30_000
 
 /** A stack overflow whose message names a path, which must not reach the log. */

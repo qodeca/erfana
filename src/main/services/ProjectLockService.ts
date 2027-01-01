@@ -4,7 +4,7 @@
  * ProjectLockService - Thin composer for file-based project locking
  *
  * Prevents duplicate project opens across Erfana instances using file locks.
- * Lock files are stored in ~/.erfana/locks/{sha256-hash}.lock
+ * Lock files are stored in <userData>/locks/{sha256-hash}.lock
  *
  * Composition:
  * - LockStalenessPolicy — hybrid stale detection (PID check same-host, 60-min timeout cross-host)
@@ -25,9 +25,8 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto'
-import { readFile, readdir, mkdir, lstat, open } from 'node:fs/promises'
+import { readFile, readdir, mkdir, lstat, open, realpath } from 'node:fs/promises'
 import { join, normalize, sep, isAbsolute } from 'node:path'
-import { realpath } from 'node:fs/promises'
 import { app, powerMonitor } from 'electron'
 import { hostname } from 'node:os'
 
@@ -36,6 +35,7 @@ import { AppError, ErrorCode } from '../../shared/errors'
 import { broadcastToAllWindows } from '../utils/ipcBroadcast'
 import { systemClock, type Clock } from '../utils/Clock'
 import { systemProcessLiveness, type ProcessLiveness } from '../utils/ProcessLiveness'
+import { KeyedAsyncLock } from '../utils/KeyedAsyncLock'
 import { createLockStalenessPolicy, type LockStalenessPolicy } from './LockStalenessPolicy'
 import { createLockHeartbeat, type LockHeartbeatService, type LockHeartbeatHandle } from './LockHeartbeat'
 import type { PowerMonitorLike } from '../utils/PowerMonitorLike'
@@ -73,6 +73,13 @@ interface ActiveLock {
   heartbeatHandle: LockHeartbeatHandle
 }
 
+/** The answer when another running instance holds the lock */
+const alreadyLockedBy = (holder: LockInfo): LockResult => ({
+  status: 'already_locked',
+  holderPid: holder.pid,
+  holderHostname: holder.hostname
+})
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Dependency injection
 // ─────────────────────────────────────────────────────────────────────────────
@@ -99,11 +106,17 @@ export class ProjectLockService implements IProjectLockService {
   /** Unique identifier for this Erfana instance */
   private readonly instanceId: string = randomUUID()
 
-  /** Path to locks directory (~/.erfana/locks/) */
+  /** Path to locks directory (<userData>/locks/) */
   private readonly locksDir: string
 
   /** Map of project paths to active lock state */
   private readonly activeLocks = new Map<string, ActiveLock>()
+
+  /** Projects whose open is running now: dispose() releases them too */
+  private readonly opening = new Set<string>()
+
+  /** Runs the opens and releases of one lock file (by hash) one after the other */
+  private readonly turns = new KeyedAsyncLock()
 
   /** Cache the most recent raw content + parsed lock per lockPath, to skip re-parsing on unchanged ticks */
   private readonly lockReadCache = new Map<string, { raw: string; parsed: LockInfo }>()
@@ -163,7 +176,7 @@ export class ProjectLockService implements IProjectLockService {
 
   /**
    * Acquires a lock for the specified project path.
-   * Creates lock file in ~/.erfana/locks/{hash}.lock
+   * Creates lock file in <userData>/locks/{hash}.lock
    *
    * Uses atomic exclusive create (O_EXCL) to prevent TOCTOU race conditions.
    *
@@ -172,126 +185,11 @@ export class ProjectLockService implements IProjectLockService {
    */
   async acquireLock(projectPath: string): Promise<LockResult> {
     const startTime = this.clock.now()
-
-    if (this.isDisposing) {
-      return { status: 'error', message: 'Service is disposing' }
-    }
-
-    let hash: string
-    let lockPath: string
+    this.opening.add(projectPath)
 
     try {
-      hash = await this.computeLockHash(projectPath)
-      lockPath = this.getLockPath(hash)
-
-      // Check if we already hold this lock
-      if (this.activeLocks.has(projectPath)) {
-        logger.debug('ProjectLockService: Lock already held by this instance', {
-          projectPath: redactPath(projectPath)
-        })
-        return { status: 'acquired', lockPath }
-      }
-
-      // Ensure locks directory exists
-      await mkdir(this.locksDir, { recursive: true, mode: 0o700 })
-
-      // Create new lock info
-      const now = this.clock.nowIso()
-      const lockInfo: LockInfo = {
-        instanceId: this.instanceId,
-        pid: process.pid,
-        timestamp: now,
-        hostname: this.currentHostname,
-        path: projectPath,
-        focus_request: false,
-        lastHeartbeat: now
-      }
-
-      try {
-        // Attempt exclusive create (atomic, fails if exists)
-        const signedLock: LockInfo = { ...lockInfo, hmac: await signLock(lockInfo) }
-        const fileHandle = await open(lockPath, 'wx', 0o600)
-        try {
-          await fileHandle.writeFile(JSON.stringify(signedLock, null, 2))
-        } finally {
-          await fileHandle.close()
-        }
-
-        // Success - we created the lock
-        const heartbeatHandle = this.lockHeartbeat.start({
-          projectPath,
-          lockPath,
-          lockHash: hash,
-          instanceId: this.instanceId
-        })
-        this.activeLocks.set(projectPath, { hash, heartbeatHandle })
-
-        const result: LockResult = { status: 'acquired', lockPath }
-        logger.info('ProjectLockService: Lock acquired', {
-          projectPath: redactPath(projectPath),
-          lockHash: hash
-        })
-        logger.debug('Lock operation completed', {
-          operation: 'acquire',
-          projectPath: redactPath(projectPath),
-          status: result.status,
-          latencyMs: this.clock.now() - startTime
-        })
-        return result
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-          // Lock exists - read and check if stale
-          const existingLock = await this.readLockFile(lockPath)
-
-          if (!existingLock) {
-            // Lock file is corrupt/invalid or disappeared - remove and retry
-            logger.info('ProjectLockService: Removing corrupt/invalid lock file', {
-              projectPath: redactPath(projectPath),
-              lockHash: hash
-            })
-            await removeIfExists(lockPath)
-            return this.acquireLockRetry(projectPath, lockInfo, hash, lockPath, startTime)
-          }
-
-          // Check if the lock is stale
-          const stale = this.stalenessPolicy.isStale(existingLock)
-
-          if (stale) {
-            logger.info('ProjectLockService: Removing stale lock', {
-              projectPath: redactPath(projectPath),
-              lockHash: hash,
-              holderPid: existingLock.pid,
-              holderHostname: existingLock.hostname,
-              holderInstanceId: existingLock.instanceId
-            })
-            await removeIfExists(lockPath)
-
-            // Retry with exclusive create
-            return this.acquireLockRetry(projectPath, lockInfo, hash, lockPath, startTime)
-          }
-
-          // Lock is held by another active instance
-          logger.info('ProjectLockService: Project already locked', {
-            projectPath: redactPath(projectPath),
-            lockHash: hash,
-            holderPid: existingLock.pid,
-            holderHostname: existingLock.hostname
-          })
-          const result: LockResult = {
-            status: 'already_locked',
-            holderPid: existingLock.pid,
-            holderHostname: existingLock.hostname
-          }
-          logger.debug('Lock operation completed', {
-            operation: 'acquire',
-            projectPath: redactPath(projectPath),
-            status: result.status,
-            latencyMs: this.clock.now() - startTime
-          })
-          return result
-        }
-        throw error
-      }
+      const hash = await this.computeLockHash(projectPath)
+      return await this.turns.run(hash, () => this.acquireInTurn(projectPath, hash, startTime))
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       logger.error(
@@ -299,14 +197,113 @@ export class ProjectLockService implements IProjectLockService {
         error instanceof Error ? error : new Error(message),
         { projectPath: redactPath(projectPath) }
       )
-      logger.debug('Lock operation completed', {
-        operation: 'acquire',
-        projectPath: redactPath(projectPath),
-        status: 'error',
-        latencyMs: this.clock.now() - startTime
-      })
+      this.logOperation('acquire', projectPath, 'error', startTime)
       return { status: 'error', message }
+    } finally {
+      this.opening.delete(projectPath)
     }
+  }
+
+  private async acquireInTurn(projectPath: string, hash: string, startTime: number): Promise<LockResult> {
+    if (this.isDisposing) {
+      return { status: 'error', message: 'Service is disposing' }
+    }
+    const lockPath = this.getLockPath(hash)
+
+    // Check if we already hold this lock
+    if (this.activeLocks.has(projectPath)) {
+      logger.debug('ProjectLockService: Lock already held by this instance', { projectPath: redactPath(projectPath) })
+      return { status: 'acquired', lockPath }
+    }
+
+    // Ensure locks directory exists
+    await mkdir(this.locksDir, { recursive: true, mode: 0o700 })
+
+    // Create new lock info
+    const now = this.clock.nowIso()
+    const lockInfo: LockInfo = {
+      instanceId: this.instanceId,
+      pid: process.pid,
+      timestamp: now,
+      hostname: this.currentHostname,
+      path: projectPath,
+      focus_request: false,
+      lastHeartbeat: now
+    }
+
+    try {
+      // Attempt exclusive create (atomic, fails if exists)
+      await this.createHeldLock(lockInfo, hash, lockPath)
+
+      const result: LockResult = { status: 'acquired', lockPath }
+      logger.info('ProjectLockService: Lock acquired', { projectPath: redactPath(projectPath), lockHash: hash })
+      this.logOperation('acquire', projectPath, result.status, startTime)
+      return result
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        // Lock exists - read and check if stale
+        const existingLock = await this.readLockFile(lockPath)
+
+        if (!existingLock) {
+          // Lock file is corrupt/invalid or disappeared - remove and retry
+          logger.info('ProjectLockService: Removing corrupt/invalid lock file', {
+            projectPath: redactPath(projectPath),
+            lockHash: hash
+          })
+          await removeIfExists(lockPath)
+          return this.acquireLockRetry(projectPath, lockInfo, hash, lockPath, startTime)
+        }
+
+        // A lock of this instance that it does not hold is a leftover: a focus request of
+        // another instance can land just after the release and bring the file back.
+        const leftover =
+          existingLock.instanceId === this.instanceId &&
+          ![...this.activeLocks.values()].some((lock) => lock.hash === hash)
+
+        if (leftover || this.stalenessPolicy.isStale(existingLock)) {
+          logger.info(`ProjectLockService: Removing ${leftover ? 'own leftover' : 'stale'} lock`, {
+            projectPath: redactPath(projectPath),
+            lockHash: hash,
+            holderPid: existingLock.pid,
+            holderHostname: existingLock.hostname,
+            holderInstanceId: existingLock.instanceId
+          })
+          await removeIfExists(lockPath)
+
+          // Retry with exclusive create
+          return this.acquireLockRetry(projectPath, lockInfo, hash, lockPath, startTime)
+        }
+
+        // Lock is held by another active instance
+        logger.info('ProjectLockService: Project already locked', {
+          projectPath: redactPath(projectPath),
+          lockHash: hash,
+          holderPid: existingLock.pid,
+          holderHostname: existingLock.hostname
+        })
+        const result = alreadyLockedBy(existingLock)
+        this.logOperation('acquire', projectPath, result.status, startTime)
+        return result
+      }
+      throw error
+    }
+  }
+
+  /**
+   * Creates the lock file and starts its heartbeat. The exclusive create throws
+   * EEXIST when the file is already there; nothing is tracked then.
+   */
+  private async createHeldLock(lockInfo: LockInfo, hash: string, lockPath: string): Promise<void> {
+    const signedLock: LockInfo = { ...lockInfo, hmac: await signLock(lockInfo) }
+    const fileHandle = await open(lockPath, 'wx', 0o600)
+    try {
+      await fileHandle.writeFile(JSON.stringify(signedLock, null, 2))
+    } finally {
+      await fileHandle.close()
+    }
+    const projectPath = lockInfo.path
+    const heartbeatHandle = this.lockHeartbeat.start({ projectPath, lockPath, lockHash: hash, instanceId: this.instanceId })
+    this.activeLocks.set(projectPath, { hash, heartbeatHandle })
   }
 
   /**
@@ -344,50 +341,19 @@ export class ProjectLockService implements IProjectLockService {
 
       const now = this.clock.nowIso()
       const freshLockInfo: LockInfo = { ...lockInfo, timestamp: now, lastHeartbeat: now }
-      const signedFreshLock: LockInfo = { ...freshLockInfo, hmac: await signLock(freshLockInfo) }
-      const fileHandle = await open(lockPath, 'wx', 0o600)
-      try {
-        await fileHandle.writeFile(JSON.stringify(signedFreshLock, null, 2))
-      } finally {
-        await fileHandle.close()
-      }
-
-      const heartbeatHandle = this.lockHeartbeat.start({
-        projectPath,
-        lockPath,
-        lockHash: hash,
-        instanceId: this.instanceId
-      })
-      this.activeLocks.set(projectPath, { hash, heartbeatHandle })
+      await this.createHeldLock(freshLockInfo, hash, lockPath)
 
       const result: LockResult = { status: 'acquired', lockPath }
-      logger.info('ProjectLockService: Lock acquired after retry', {
-        projectPath: redactPath(projectPath),
-        lockHash: hash
-      })
-      logger.debug('Lock operation completed', {
-        operation: 'acquire',
-        projectPath: redactPath(projectPath),
-        status: result.status,
-        latencyMs: this.clock.now() - startTime
-      })
+      logger.info('ProjectLockService: Lock acquired after retry', { projectPath: redactPath(projectPath), lockHash: hash })
+      this.logOperation('acquire', projectPath, result.status, startTime)
       return result
     } catch (retryError) {
       if ((retryError as NodeJS.ErrnoException).code === 'EEXIST') {
         // Another instance grabbed the lock - check who
         const existingLock = await this.readLockFile(lockPath)
         if (existingLock) {
-          const result: LockResult = {
-            status: 'already_locked',
-            holderPid: existingLock.pid,
-            holderHostname: existingLock.hostname
-          }
-          logger.debug('Lock operation completed', {
-            operation: 'acquire',
-            projectPath: redactPath(projectPath),
-            status: result.status,
-            latencyMs: this.clock.now() - startTime
-          })
+          const result = alreadyLockedBy(existingLock)
+          this.logOperation('acquire', projectPath, result.status, startTime)
           return result
         }
       }
@@ -398,16 +364,10 @@ export class ProjectLockService implements IProjectLockService {
       if ((retryError as NodeJS.ErrnoException).code === 'EPERM') {
         const existingLock = await this.readLockFile(lockPath)
         if (existingLock) {
-          const result: LockResult = {
-            status: 'already_locked',
-            holderPid: existingLock.pid,
-            holderHostname: existingLock.hostname
-          }
-          logger.info('ProjectLockService: EPERM on retry — treating as already_locked', {
-            projectPath: redactPath(projectPath),
-            lockHash: hash,
-            holderPid: existingLock.pid
-          })
+          const result = alreadyLockedBy(existingLock)
+          const details = { projectPath: redactPath(projectPath), lockHash: hash, holderPid: existingLock.pid }
+          logger.info('ProjectLockService: EPERM on retry — treating as already_locked', details)
+          this.logOperation('acquire', projectPath, result.status, startTime)
           return result
         }
         // Lock file unreadable: fall through to the existing throw
@@ -422,23 +382,27 @@ export class ProjectLockService implements IProjectLockService {
    * Removes the lock file and stops focus polling.
    *
    * Safe to call even if lock doesn't exist or is held by another instance.
+   * Opens and releases of one lock run one after the other.
    *
    * @param projectPath - Absolute path to the project directory
    */
   async releaseLock(projectPath: string): Promise<void> {
+    // Not held yet does not mean nothing to do: an open of this lock may still be running
+    const hash = this.activeLocks.get(projectPath)?.hash ?? (await this.computeLockHash(projectPath).catch(() => null))
+    if (hash !== null) await this.turns.run(hash, () => this.releaseInTurn(projectPath))
+  }
+
+  private async releaseInTurn(projectPath: string): Promise<void> {
     const startTime = this.clock.now()
     const activeLock = this.activeLocks.get(projectPath)
-
     if (!activeLock) {
       // Not tracking this lock - may be held by another instance
-      logger.debug('ProjectLockService: No active lock to release', {
-        projectPath: redactPath(projectPath)
-      })
+      logger.debug('ProjectLockService: No active lock to release', { projectPath: redactPath(projectPath) })
       return
     }
 
-    // Stop focus polling
-    activeLock.heartbeatHandle.stop()
+    // Stop the heartbeat, and let a write that is already running land first
+    await activeLock.heartbeatHandle.stop()
 
     // Remove lock file
     const lockPath = this.getLockPath(activeLock.hash)
@@ -465,12 +429,7 @@ export class ProjectLockService implements IProjectLockService {
     // Remove from tracking
     this.activeLocks.delete(projectPath)
 
-    logger.debug('Lock operation completed', {
-      operation: 'release',
-      projectPath: redactPath(projectPath),
-      status: 'success',
-      latencyMs: this.clock.now() - startTime
-    })
+    this.logOperation('release', projectPath, 'success', startTime)
   }
 
   /**
@@ -494,24 +453,14 @@ export class ProjectLockService implements IProjectLockService {
 
       if (!lockInfo) {
         const result: LockStatus = { status: 'unlocked' }
-        logger.debug('Lock operation completed', {
-          operation: 'check',
-          projectPath: redactPath(projectPath),
-          status: result.status,
-          latencyMs: this.clock.now() - startTime
-        })
+        this.logOperation('check', projectPath, result.status, startTime)
         return result
       }
 
       // Check if we hold this lock
       if (lockInfo.instanceId === this.instanceId) {
         const result: LockStatus = { status: 'locked_by_self', lockPath }
-        logger.debug('Lock operation completed', {
-          operation: 'check',
-          projectPath: redactPath(projectPath),
-          status: result.status,
-          latencyMs: this.clock.now() - startTime
-        })
+        this.logOperation('check', projectPath, result.status, startTime)
         return result
       }
 
@@ -520,12 +469,7 @@ export class ProjectLockService implements IProjectLockService {
 
       if (stale) {
         const result: LockStatus = { status: 'unlocked' }
-        logger.debug('Lock operation completed', {
-          operation: 'check',
-          projectPath: redactPath(projectPath),
-          status: result.status,
-          latencyMs: this.clock.now() - startTime
-        })
+        this.logOperation('check', projectPath, result.status, startTime)
         return result
       }
 
@@ -534,12 +478,7 @@ export class ProjectLockService implements IProjectLockService {
         holderPid: lockInfo.pid,
         holderHostname: lockInfo.hostname
       }
-      logger.debug('Lock operation completed', {
-        operation: 'check',
-        projectPath: redactPath(projectPath),
-        status: result.status,
-        latencyMs: this.clock.now() - startTime
-      })
+      this.logOperation('check', projectPath, result.status, startTime)
       return result
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -548,12 +487,7 @@ export class ProjectLockService implements IProjectLockService {
         error instanceof Error ? error : new Error(message),
         { projectPath: redactPath(projectPath) }
       )
-      logger.debug('Lock operation completed', {
-        operation: 'check',
-        projectPath: redactPath(projectPath),
-        status: 'error',
-        latencyMs: this.clock.now() - startTime
-      })
+      this.logOperation('check', projectPath, 'error', startTime)
       return { status: 'error', message }
     }
   }
@@ -745,7 +679,7 @@ export class ProjectLockService implements IProjectLockService {
   /**
    * Gets the path to the locks directory.
    *
-   * @returns Absolute path to ~/.erfana/locks/
+   * @returns Absolute path to <userData>/locks/
    */
   getLocksDirectory(): string {
     return this.locksDir
@@ -817,7 +751,7 @@ export class ProjectLockService implements IProjectLockService {
     await this.lockHeartbeat.disposeAll()
 
     // Then attempt lock releases (best-effort)
-    const releasePromises = Array.from(this.activeLocks.keys()).map((projectPath) =>
+    const releasePromises = [...new Set([...this.activeLocks.keys(), ...this.opening])].map((projectPath) =>
       this.releaseLock(projectPath).catch((e) => {
         logger.warn('Disposal release failed', {
           projectPath: redactPath(projectPath),
@@ -836,6 +770,15 @@ export class ProjectLockService implements IProjectLockService {
   // ───────────────────────────────────────────────────────────────────────────
   // Private methods
   // ───────────────────────────────────────────────────────────────────────────
+
+  private logOperation(operation: 'acquire' | 'release' | 'check', projectPath: string, status: string, startTime: number): void {
+    logger.debug('Lock operation completed', {
+      operation,
+      projectPath: redactPath(projectPath),
+      status,
+      latencyMs: this.clock.now() - startTime
+    })
+  }
 
   /**
    * Gets the full path to a lock file by hash.
