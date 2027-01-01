@@ -12,6 +12,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const mockHTMLtoDOCX = vi.hoisted(() => vi.fn())
 vi.mock('@turbodocx/html-to-docx', () => ({ default: mockHTMLtoDOCX }))
 
+const mockRefuseNetwork = vi.hoisted(() => vi.fn())
+vi.mock('./refuseNetwork', () => ({ refuseNetwork: mockRefuseNetwork }))
+
 import { toBytes, runConversion } from './docx-convert.process'
 
 describe('docx-convert.process', () => {
@@ -70,5 +73,19 @@ describe('docx-convert.process', () => {
       mockHTMLtoDOCX.mockRejectedValue(new Error('boom'))
       await expect(runConversion('<p>x</p>')).rejects.toThrow('boom')
     })
+  })
+
+  it('refuses the network before it accepts a document', async () => {
+    const on = vi.fn()
+    Object.assign(process, { parentPort: { on, postMessage: vi.fn() } })
+    try {
+      vi.resetModules()
+      await import('./docx-convert.process')
+    } finally {
+      Reflect.deleteProperty(process, 'parentPort')
+    }
+    expect(mockRefuseNetwork).toHaveBeenCalledTimes(1)
+    expect(on).toHaveBeenCalledWith('message', expect.any(Function))
+    expect(mockRefuseNetwork.mock.invocationCallOrder[0]).toBeLessThan(on.mock.invocationCallOrder[0])
   })
 })

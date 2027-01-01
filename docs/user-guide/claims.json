@@ -21546,11 +21546,11 @@
       "id": "docs-technical-debt/15",
       "audience": "developer",
       "doc": "docs/technical-debt.md",
-      "quote": "currently at `^4.3.1`",
+      "quote": "currently at `^4.3.3`",
       "status": "verified",
       "evidence": "source",
       "source": "package.json:94",
-      "match": "\"js-yaml\": \"^4.3.1\""
+      "match": "\"js-yaml\": \"^4.3.3\""
     },
     {
       "id": "docs-technical-debt/16",

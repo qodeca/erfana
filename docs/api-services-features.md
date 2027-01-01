@@ -607,7 +607,7 @@ DOCX generation from HTML content.
 - Mermaid diagrams as high-resolution PNG
 - Uses the `@turbodocx/html-to-docx` npm package
 - Conversion runs in a **killable `utilityProcess` child**: `HtmlToDocxConverter` (`src/main/services/HtmlToDocxConverter.ts`) strips remote images and wraps the HTML in the main process, then `DocxConvertProcessAdapter` (`src/main/services/docx/`) forks `docx-convert.process` to run `HTMLtoDOCX`, killing it on timeout. The library decodes images synchronously, so an in-thread timeout could not interrupt a hang; a separate process also caps memory against decompression bombs.
-- **Remote-image SSRF strip** (`docxImageStrip.ts`, parse5): before conversion, `<img>`/`<source>` with an `http(s)`/`file:`/`ftp:`/protocol-relative `src` (or remote `srcset`) are removed so the bundled library never fetches them; empty, `data:`, and relative sources are kept.
+- **Remote-image SSRF strip** (`docxImageStrip.ts`, parse5): before conversion, `<img>`/`<source>` with an `http(s)`/`file:`/`ftp:`/protocol-relative `src` (or remote `srcset`) are removed; empty, `data:`, and relative sources are kept. The conversion process also refuses the network (`refuseNetwork.ts`).
 
 ### Public Methods
 

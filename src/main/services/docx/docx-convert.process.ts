@@ -13,9 +13,11 @@
  *
  * The HTML that arrives here is already stripped of remote images and wrapped in
  * a document shell by `HtmlToDocxConverter` (main side) — this child only runs
- * the conversion.
+ * the conversion. `refuseNetwork` keeps the library off the network, so an
+ * image that gets past the stripping is still never fetched.
  */
 import HTMLtoDOCX from '@turbodocx/html-to-docx'
+import { refuseNetwork } from './refuseNetwork'
 
 /** Page/typography/table options for the DOCX output. */
 const CONVERSION_OPTIONS = {
@@ -66,6 +68,7 @@ export async function runConversion(html: string): Promise<Uint8Array> {
 // which keeps this module importable for testing the pure helpers above.
 const parentPort = process.parentPort
 if (parentPort) {
+  refuseNetwork()
   parentPort.on('message', (event) => {
     const msg = event.data as { type?: string; id?: number; html?: string } | undefined
     if (!msg || msg.type !== 'convert' || typeof msg.id !== 'number') return
