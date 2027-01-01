@@ -2172,7 +2172,7 @@
       "quote": "then the literal `C:\\Program Files\\Libreoffice\\program\\soffice.exe`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:52",
+      "source": "src/main/services/import/conversionToolGuard.ts:53",
       "match": "win32: ['C:\\\\Program Files\\\\Libreoffice\\\\program\\\\soffice.exe']"
     },
     {
@@ -2182,7 +2182,7 @@
       "quote": "That is `which libreoffice-fresh` / `libreoffice` / `soffice`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:42",
+      "source": "src/main/services/import/conversionToolGuard.ts:43",
       "match": "export const LIBREOFFICE_NAMES = ['libreoffice-fresh', 'libreoffice', 'soffice'] as const"
     },
     {
@@ -10451,7 +10451,7 @@
       "quote": "(`libreoffice-fresh`, `libreoffice`, `soffice` on PATH",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:42",
+      "source": "src/main/services/import/conversionToolGuard.ts:43",
       "match": "export const LIBREOFFICE_NAMES = ['libreoffice-fresh', 'libreoffice', 'soffice'] as const"
     },
     {
@@ -22588,7 +22588,7 @@
       "quote": "the lookup is `resolveLibreOffice` in `conversionToolGuard.ts`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:85",
+      "source": "src/main/services/import/conversionToolGuard.ts:86",
       "match": "export function resolveLibreOffice(",
       "note": "added the current lookup location"
     },
@@ -23387,7 +23387,7 @@
       "quote": "`src/main/services/import/conversionToolGuard.ts:85` (`resolveLibreOffice`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:85",
+      "source": "src/main/services/import/conversionToolGuard.ts:86",
       "match": "export function resolveLibreOffice(",
       "note": "WIN32_LIBREOFFICE_PATHS in DependencyDetector.ts:19-22 no longer exists"
     },
@@ -49200,7 +49200,7 @@
       "quote": "(cap: the token cap plus 65,536, `PARSE_ELEMENT_SLACK`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:44",
+      "source": "src/shared/htmlComments/parseBounds.ts:47",
       "match": "PARSE_ELEMENT_SLACK = 65_536"
     },
     {
@@ -51958,7 +51958,7 @@
       "quote": "plus the bare-name `which` / `powershell` helpers it spawns",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:44",
+      "source": "src/main/services/import/conversionToolGuard.ts:45",
       "match": "export const BARE_NAME_HELPERS = ['which', 'powershell'] as const"
     },
     {
@@ -52240,7 +52240,7 @@
       "quote": "(cap: 640,000 plus 65,536)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:44",
+      "source": "src/shared/htmlComments/parseBounds.ts:47",
       "match": "export const PARSE_ELEMENT_SLACK = 65_536"
     },
     {
@@ -52250,7 +52250,7 @@
       "quote": "(1 million steps plus 16 per character;",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:46",
+      "source": "src/shared/htmlComments/parseBounds.ts:49",
       "match": "export const PARSE_WORK_PER_CHAR = 16"
     },
     {
@@ -52260,7 +52260,7 @@
       "quote": "past 1 million plus 4 per byte",
       "status": "verified",
       "evidence": "source",
-      "source": "src/shared/htmlComments/parseBounds.ts:50",
+      "source": "src/shared/htmlComments/parseBounds.ts:55",
       "match": "export const ATTRIBUTE_PAIRS_PER_BYTE = 4"
     },
     {
@@ -54616,7 +54616,7 @@
       "quote": "- Migrate `resolveLibreOffice` in `conversionToolGuard.ts`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/import/conversionToolGuard.ts:85",
+      "source": "src/main/services/import/conversionToolGuard.ts:86",
       "match": "export function resolveLibreOffice(",
       "note": "said migrate DependencyDetector.ts; the LibreOffice path list moved to conversionToolGuard.ts"
     },

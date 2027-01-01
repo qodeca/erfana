@@ -27,12 +27,12 @@ const MIXED_DOCUMENT = `<html>
 /**
  * Nesting deep enough to overflow the former recursive walk on Node's default
  * stack (it did at 10,000 levels, not at 8,000), yet shallow enough that
- * parse5 – quadratic in nesting depth – still parses it in a few hundred
- * milliseconds.
+ * parse5 – quadratic in nesting depth before 8.1 – still parses it in a few
+ * hundred milliseconds.
  */
 const DEEP_NESTING = 10_000
 /**
- * parse5 is quadratic in nesting depth, so this one test is slow on a loaded
+ * parse5 before 8.1 was quadratic in nesting depth, so this one test was slow on a loaded
  * CI runner with coverage on (over 5 s seen on Linux). The budget is for the
  * parse, not the walk under test.
  */

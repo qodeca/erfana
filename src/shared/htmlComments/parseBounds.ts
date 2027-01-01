@@ -13,14 +13,17 @@
  *   2,000 `<p>x` – 17 KB – build 2 million elements), and every stray `</p>`
  *   in a body builds an empty `<p>` (with no start tag at all). So elements are
  *   counted as the parser CREATES them, and the parse stops at the cap.
- * - **Work no element shows.** parse5 before 8.1 rescanned its open-element
- *   stack, and its list of active formatting elements, for every new tag:
- *   100,000 unclosed `<div>` (500 KB) took minutes, 20,000 unclosed distinct
- *   `<b a=N>` took 11 s. 8.1 parses both in well under a second; the budget
- *   stays for the work that is left, such as the re-opening above. That goes through the tree adapter, so its calls are counted
- *   as the parse's work, against a budget per character of page: real pages
- *   measured 1.1 calls a character, a page nested 512 deep (Chromium's own
- *   limit) 12, so {@link PARSE_WORK_PER_CHAR} never refuses one of them.
+ * - **Work no element shows.** Scans of the open-element stack go through the
+ *   tree adapter, so its calls are counted as the parse's work, against a
+ *   budget per character of page: real pages measured 1.1 calls a character, a
+ *   page nested 512 deep (Chromium's own limit) 12, so
+ *   {@link PARSE_WORK_PER_CHAR} never refuses one of them.
+ * - **Depth.** parse5 8.1 searches part of its stack without the adapter: a
+ *   `</form>` whose form is already closed looks at every open element, so
+ *   160,000 unclosed `<div>` and 80,000 such ends (3 MB) took 16 s. The cost
+ *   is the depth each time, and so is an element's path ({@link
+ *   MAX_OPEN_ELEMENTS}): the open elements are counted, and a page past the
+ *   cap is past its work. parse5 before 8.1 spent the budget above on depth.
  * - **Attributes.** The tokenizer looks for a duplicate of each attribute
  *   among the tag's earlier ones, so one tag with 40,000 attributes takes 6.5 s
  *   before the tree builder sees it. That never reaches the tree adapter, so
@@ -46,6 +49,8 @@ export const PARSE_ELEMENT_SLACK = 65_536
 export const PARSE_WORK_PER_CHAR = 16
 /** Tree-adapter calls every parse may make, however short the page. */
 export const PARSE_WORK_FLOOR = 1_000_000
+/** Elements that may be open at once, about twenty times as deep as Chromium nests (512). */
+export const MAX_OPEN_ELEMENTS = 10_000
 /** Attribute comparisons the tokenizer may make per byte of page (see {@link hasAttributeFlood}). */
 export const ATTRIBUTE_PAIRS_PER_BYTE = 4
 /** Attribute comparisons every page may make, however short. */
@@ -57,6 +62,8 @@ export interface HtmlParseLimits {
   readonly maxElements: number
   /** Tree-adapter calls the parse may make. */
   readonly maxWork: number
+  /** Elements that may be open at once. */
+  readonly maxDepth: number
 }
 
 /** Why a parse was stopped before it finished: the page needs more than one parse may use. */
@@ -72,18 +79,18 @@ export function parseLimitsFor(
   chars: number,
   maxElements = PREVIEW_LIMITS.COMMENT_MAX_TOKENS_PER_DOCUMENT + PARSE_ELEMENT_SLACK
 ): HtmlParseLimits {
-  return { maxElements, maxWork: PARSE_WORK_FLOOR + PARSE_WORK_PER_CHAR * chars }
+  return { maxElements, maxWork: PARSE_WORK_FLOOR + PARSE_WORK_PER_CHAR * chars, maxDepth: MAX_OPEN_ELEMENTS }
 }
 
 /** No bounds: for a suite that tests the walk over a tree the bounds would refuse. */
-export const UNBOUNDED_PARSE: HtmlParseLimits = Object.freeze({ maxElements: Infinity, maxWork: Infinity })
+export const UNBOUNDED_PARSE: HtmlParseLimits = Object.freeze({ maxElements: Infinity, maxWork: Infinity, maxDepth: Infinity })
 
 type AdapterMethod = (...args: unknown[]) => unknown
 
 /**
  * parse5's default tree adapter, counting: every call is work, every
- * `createElement` an element, and either past its limit throws
- * {@link HtmlParseLimitError} out of `parse`. One adapter per parse.
+ * `createElement` an element, and either past its limit – or too many elements
+ * open at once – throws {@link HtmlParseLimitError} out of `parse`. One adapter per parse.
  */
 export function boundedTreeAdapter(limits: HtmlParseLimits): TreeAdapter<DefaultTreeAdapterMap> {
   let work = 0
@@ -107,6 +114,13 @@ export function boundedTreeAdapter(limits: HtmlParseLimits): TreeAdapter<Default
             return method.apply(bounded, args)
           }
     bounded[name] = counted
+  }
+  let open = 0
+  bounded.onItemPush = () => {
+    if (++open > limits.maxDepth) throw new HtmlParseLimitError('work')
+  }
+  bounded.onItemPop = () => {
+    open -= 1
   }
   return bounded as unknown as TreeAdapter<DefaultTreeAdapterMap>
 }

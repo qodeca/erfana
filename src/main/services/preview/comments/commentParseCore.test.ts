@@ -167,25 +167,17 @@ describe('instrumentDocument – the served copy', () => {
   })
 
   it('S-M a page under the start-tag cap that makes the parser build or work far past its size is refused in bounded time', () => {
-    // 17 KB that re-opens 1,000 formatting elements in 2,000 paragraphs; one tag past the attribute cap.
+    // 17 KB that re-opens 1,000 formatting elements in 2,000 paragraphs; 100,000 unclosed <div>; one tag past the attribute cap.
     let reopened = '<!doctype html><body><p>'
     for (let i = 0; i < 1_000; i += 1) reopened += `<b a=${i}>`
     reopened += '<p>x'.repeat(2_000)
     let flood = '<a'
     for (let i = 0; i <= PREVIEW_LIMITS.COMMENT_MAX_ATTRIBUTES_PER_TAG; i += 1) flood += ` a${i}`
-    for (const page of [reopened, `${flood}>`]) {
+    for (const page of [reopened, `<body>${'<div>'.repeat(100_000)}`, `${flood}>`]) {
       const started = performance.now()
       expect(instrumentDocument(encodeText(page))).toEqual({ kind: 'unavailable', reason: 'too-many-elements' })
       expect(performance.now() - started).toBeLessThan(3_000)
     }
-  })
-
-  it('S-M a page of 100,000 unclosed <div> is instrumented in bounded time (parse5 before 8.1 needed minutes, so it was refused)', () => {
-    const page = encodeText(`<body>${'<div>'.repeat(100_000)}`)
-    const started = performance.now()
-    const { kind } = instrumentDocument(page)
-    expect(performance.now() - started).toBeLessThan(3_000)
-    expect(kind).toBe('ok')
   })
 
   it('hashes the ORIGINAL bytes, not the served copy', () => {

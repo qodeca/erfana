@@ -4,7 +4,8 @@
  * Which LibreOffice a conversion would run, and whether it may (#250).
  *
  * Erfana cannot hand LiteParse a binary path: its native module finds
- * LibreOffice itself. Reading `@llamaindex/liteparse` 2.14.7 shows the lookup
+ * LibreOffice itself. Reading `@llamaindex/liteparse` 2.14.7 shows the lookup;
+ * 2.26.0 holds the same names and paths
  * (`liteparse::conversion`), with no platform branch around the PATH part:
  *
  * 1. `which libreoffice-fresh`, `which libreoffice`, `which soffice` – the

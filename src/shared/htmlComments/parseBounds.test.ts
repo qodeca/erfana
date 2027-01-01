@@ -13,6 +13,7 @@ import { indexHtml } from './htmlIndex'
 import { parseCommentFile } from './parse'
 import {
   HtmlParseLimitError,
+  MAX_OPEN_ELEMENTS,
   PARSE_ELEMENT_SLACK,
   hasAttributeFlood,
   parseLimitsFor
@@ -66,24 +67,36 @@ describe('the parse bounds (S-M)', () => {
     expect(indexHtml(`<body>${'</p>'.repeat(900)}`, { ...limits, maxWork: Infinity }).elements).toHaveLength(1)
   })
 
-  // parse5 before 8.1 rescanned its lists for every tag, so the work budget had to refuse the next two pages.
-  it('parses 100,000 unclosed <div> in bounded time (minutes before parse5 8.1), and still stops it past a work budget', () => {
-    const html = `<body>${'<div>'.repeat(100_000)}`
-    const { elapsed, error } = timed(() => indexHtml(html))
-    expect(error).toBeUndefined()
+  it('stops a parse whose work outgrows the page: 100,000 unclosed <div> (minutes unbounded)', () => {
+    const { elapsed, error } = timed(() => indexHtml(`<body>${'<div>'.repeat(100_000)}`))
+    expect((error as HtmlParseLimitError).limit).toBe('work')
     expect(elapsed).toBeLessThan(REFUSED_WITHIN_MS)
-    const stopped = timed(() => indexHtml(html, { ...parseLimitsFor(html.length), maxWork: 100_000 }))
-    expect((stopped.error as HtmlParseLimitError).limit).toBe('work')
   })
 
-  it('parses 20,000 unclosed distinct formatting elements in bounded time (11 s before parse5 8.1), and still stops them past a work budget', () => {
+  it('stops it for 20,000 unclosed distinct formatting elements (11 s unbounded)', () => {
     let html = '<body>'
     for (let i = 0; i < 20_000; i += 1) html += `<b a=${i}>`
     const { elapsed, error } = timed(() => indexHtml(html))
-    expect(error).toBeUndefined()
+    expect((error as HtmlParseLimitError).limit).toBe('work')
     expect(elapsed).toBeLessThan(REFUSED_WITHIN_MS)
-    const stopped = timed(() => indexHtml(html, { ...parseLimitsFor(html.length), maxWork: 20_000 }))
-    expect((stopped.error as HtmlParseLimitError).limit).toBe('work')
+  })
+
+  it('stops a deep page whose stack is searched without the adapter: </form> of a form that is already closed', () => {
+    const form = '<form><object></form></object>'
+    const searches = '<table><form></table></form>'.repeat(80_000)
+    const { elapsed, error } = timed(() => indexHtml(form + '<div>'.repeat(160_000) + searches))
+    expect((error as HtmlParseLimitError).limit).toBe('work')
+    expect(elapsed).toBeLessThan(REFUSED_WITHIN_MS)
+    // At the depth cap the same searches stay cheap, and the page parses.
+    const atCap = timed(() => indexHtml(form + '<div>'.repeat(MAX_OPEN_ELEMENTS - 100) + searches))
+    expect(atCap.error).toBeUndefined()
+    expect(atCap.elapsed).toBeLessThan(REFUSED_WITHIN_MS)
+  })
+
+  it('counts the elements open at once, not the elements: closed ones leave room', () => {
+    const limits = { ...parseLimitsFor(10_000), maxDepth: 20 }
+    expect(indexHtml('<div><b><p>x</b></p></div>'.repeat(200), limits).elements.length).toBeGreaterThan(200)
+    expect(() => indexHtml('<div>'.repeat(20), limits)).toThrow(HtmlParseLimitError)
   })
 
   it('lets a page nested as deep as a browser nests (512) parse, and any real page well inside the budget', () => {
