@@ -62,15 +62,15 @@ src/
 
 ### Adding a new feature
 
-1. Check if a spec exists in `specs/`
-2. Create/update documentation in `docs/`
+1. Write the acceptance criteria in the issue or the pull request text. For a big feature, look for a plan in `specs/registry.json`; a spec is a start plan, not a description of the app
+2. Search for existing code before you write new code. A new IPC domain, main-process service, stored file format, trust boundary or native dependency needs an architecture review first ([SDLC § Steps of a change](../SDLC.md#steps-of-a-change))
 3. Implement in appropriate layer:
    - Backend service: `src/main/services/`
    - IPC handler: `src/main/ipc/`
    - Preload bridge: `src/preload/`
    - UI component: `src/renderer/src/components/`
-4. Add tests
-5. Run quality gates: `npm run typecheck && npm run lint && npm run lint:css && npm run design -- --check && npm run test`
+4. Add tests, and correct each document that the change made wrong
+5. Run `npm run check:fast` after a group of edits, and `npm run check` once before the push ([SDLC § The checks](../SDLC.md#the-checks))
 
 ### Fixing a bug
 

@@ -2,7 +2,7 @@
 
 ## Adding New IPC Channel
 
-Never import `ipcMain` in a handler module: ESLint (`no-restricted-imports` in `eslint.config.mjs`) allows it only in `src/main/ipc/registry.ts`, whose `registerHandle` / `registerOn` wrappers reject any sender that is not the app's own top-level renderer. The newest complete example is `browser:openFile` (#124) – copy its shape.
+Never import `ipcMain` in a handler module: ESLint (`no-restricted-imports` in `eslint.config.mjs`) allows it only in `src/main/ipc/registry.ts`, whose `registerHandle` / `registerOn` wrappers reject any sender that is not the app's own top-level renderer. The newest complete example is `browser:openFile` (#124) – copy its gates and payloads. It imports global services; a new service is passed in, as in step 3.
 
 1. Name the channel in `src/shared/ipc/<domain>-channels.ts`:
    ```typescript
@@ -36,7 +36,7 @@ Never import `ipcMain` in a handler module: ESLint (`no-restricted-imports` in `
      return { success: false, errorCode: code, error: ERROR_MESSAGES[code] }
    }
 
-   export function registerMyHandlers(): void {
+   export function registerMyHandlers(myService: MyService): void {
      registerHandle(MY_CHANNELS.DO_SOMETHING, async (event, request: unknown): Promise<MyResponse> => {
        if (!isTrustedSender(event)) return refuse(ErrorCode.MY_INVALID_REQUEST)
 
@@ -54,7 +54,7 @@ Never import `ipcMain` in a handler module: ESLint (`no-restricted-imports` in `
    ```
    `registerHandle` already applies the process-wide app-sender gate; `isTrustedSender` (`senderValidation.ts`) adds the exact renderer URL, top-level frame only. Use `registerOn` for fire-and-forget `send` channels. (Model: `src/main/ipc/browser-handlers.ts`.)
 
-4. Call the register function once at startup in `src/main/index.ts`, beside the others (`registerBrowserHandlers()` is there).
+4. Call the register function once at startup in `src/main/index.ts`, beside the others (`registerBrowserHandlers()` is there), and pass the service in: `registerMyHandlers(myService)`. See [Adding Service Class](#adding-service-class).
 
 5. Give the bridge a `MyBridge` contract in the schema file, and expose it from a preload module `src/preload/myBridge.ts` typed as that contract, sending the channel constant:
    ```typescript
@@ -218,11 +218,15 @@ See: [API Services – Features](./api-services-features.md) for service documen
        // Implementation
      }
    }
-
-   export const myService = new MyService(config)
    ```
 
-2. Use in IPC handler or main process
+2. Create it once in a wiring file – a file that only builds services and connects them – and pass it to the handlers that need it:
+   ```typescript
+   // src/main/index.ts
+   const myService = new MyService(config)
+   registerMyHandlers(myService)
+   ```
+   The HTML preview and the built-in browser have their own wiring files: `src/main/ipc/preview/buildPreviewGraph.ts` and `src/main/services/browser/browserAppSetup.ts`. Many older services export a global instance (`export const fileService = …`); do not add another.
 
 ## Using SettingsService
 

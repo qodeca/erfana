@@ -211,7 +211,7 @@
       "id": "docs-architecture.md/08",
       "audience": "developer",
       "doc": "docs/architecture.md",
-      "quote": "27 *-handlers.ts modules + registry.ts (registerHandle gate)",
+      "quote": "*-handlers.ts modules + registry.ts (registerHandle gate)",
       "status": "verified",
       "evidence": "source",
       "source": "src/main/ipc/registry.ts:124",
@@ -253,12 +253,12 @@
       "id": "docs-architecture.md/12",
       "audience": "developer",
       "doc": "docs/architecture.md",
-      "quote": "22 Zustand stores: ActivityBar, CameraMirror, ClaudeStatus, Clipboard,",
+      "quote": "Zustand stores: ActivityBar, BrowserChrome, BrowserPick, BrowserStill,",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/renderer/src/stores/usePreviewCommentStore.ts:125",
-      "match": "export const usePreviewCommentStore = create",
-      "note": "Said 20 stores; usePreviewCommentStore and usePreviewCoveredStore were missing"
+      "source": "src/renderer/src/stores/useBrowserChromeStore.ts:80",
+      "match": "export const useBrowserChromeStore = create",
+      "note": "The count was dropped: it went out of date twice"
     },
     {
       "id": "docs-architecture.md/13",
@@ -24514,12 +24514,12 @@
       "id": "getting-started/15",
       "audience": "user",
       "doc": "docs/getting-started.md",
-      "quote": "npm run lint:css && npm run design -- --check && npm run test",
+      "quote": "Run `npm run check:fast` after a group of edits",
       "status": "fixed",
       "evidence": "source",
-      "source": "package.json:56",
-      "match": "\"design\": \"node scripts/design-sync.mjs\"",
-      "note": "Page text right; ledger cited package.json:35, the design script is line 40."
+      "source": "package.json:40",
+      "match": "\"check:fast\": \"node scripts/check-fast.mjs\"",
+      "note": "Named five single commands; SDLC.md asks for check:fast and check."
     },
     {
       "id": "getting-started/16",

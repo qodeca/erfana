@@ -60,17 +60,20 @@ Reference: [Dockview Documentation](https://dockview.dev/)
 
 ## Directory Structure
 
-The tree below covers `src/` and is annotated rather than exhaustive: `interfaces/`, `ipc/` and `components/` are listed in full, `services/` lists every top-level module but summarises its subdirectories, and everything else (`utils/`, `hooks/`, `stores/`, …) shows representative entries only. Run `ls` for the authoritative listing.
+The tree below covers `src/` and is annotated rather than exhaustive: `interfaces/` and `components/` are listed in full, `services/` and `ipc/` list every top-level module but summarise their subdirectories, and everything else (`utils/`, `hooks/`, `stores/`, …) shows representative entries only. Run `ls` for the authoritative listing.
 
 Two tracked trees sit outside `src/` and are not shown below:
 
-- **`docs/design-system/`** — the design system. Plain HTML and CSS cards (no JavaScript), opened in a browser, that decide the visual rules; `scripts/design-sync.mjs` (`npm run design`) bakes the app's real token values and counts into them, and `--check` guards them in the required `Lint` job. See [`docs/design-system/README.md`](design-system/README.md). Feature designs and screens built from the cards live in `docs/designs/<functionality>/`.
-- **`scripts/`** — build and check tooling (`.mjs`/`.js`, no shell or Python), including `scripts/lib/` for shared helpers.
+- **`docs/design-system/`** – the design system. Plain HTML and CSS cards (no JavaScript), opened in a browser, that decide the visual rules; `scripts/design-sync.mjs` (`npm run design`) bakes the app's real token values and counts into them, and `--check` guards them in the required `Lint` job. See [`docs/design-system/README.md`](design-system/README.md). Feature designs and screens built from the cards live in `docs/designs/<functionality>/`.
+- **`scripts/`** – build and check tooling, mostly `.mjs`. The capture scenes in `scripts/capture/` are TypeScript; a few shell, PowerShell and Python files serve the Linux packages and the test machines. Shared helpers are in `scripts/lib/`.
 
 ```
 src/
 ├── main/
 │   ├── index.ts                 # Main process entry
+│   ├── quitQuestion.ts, appShutdown.ts  # The question before a quit, then the ordered shutdown
+│   ├── menuEditItems.ts, menuProjectItems.ts, menuTarget.ts  # Parts of the application menu
+│   ├── testHooks/               # Hooks for the end-to-end tests
 │   ├── services/                # Business logic (OOP)
 │   │   ├── FileService.ts       # File operations + rename
 │   │   ├── FileWatcherService.ts    # File content auto-refresh
@@ -107,6 +110,9 @@ src/
 │   │   ├── ExternalFileService.ts      # Files dropped or picked from outside the project (copy, move, batch move)
 │   │   ├── ExternalMoveConfirmer.ts, ExternalSourceGrants.ts  # Native "Move?" box before an original is removed;
 │   │   │                                #   which files the Add files dialog picked
+│   │   ├── outsideFiles.ts      # Files outside the project that the user opened from the terminal (ADR 0015)
+│   │   ├── appSchemes.ts        # The one privileged-scheme registration, before the app is ready
+│   │   ├── apiKeyErrors.ts, whisperSetupProgress.ts  # Keyring error; one progress for the two Whisper downloads
 │   │   ├── pdfExportSession.ts  # Sealed in-memory session for the PDF export window
 │   │   ├── ScreenshotService.ts # Screenshot dispatcher + pickCapturer/createScreenshotService factory
 │   │   ├── CameraService.ts     # Webcam photo capture
@@ -122,6 +128,18 @@ src/
 │   │   │                        #   nativeProcessList (Windows, through node-pty's addon: send guard, restart check),
 │   │   │                        #   consoleProcessList + console-list.process (child; programs Git Bash started),
 │   │   │                        #   procfs (Linux /proc: Claude status, LibreOffice stop)
+│   │   ├── terminal/            # promptGuard, promptSend – the check before a prompt goes into a terminal, and the send
+│   │   ├── engine/              # engineIdentity – stock Electron or Erfana's own build; log line and About box
+│   │   ├── browser/             # Built-in browser (spec 025): BrowserTabService (tabs by window), BrowserProfileService
+│   │   │                        #   (the project's profile and session), navigation and session policies, and one folder
+│   │   │                        #   per feature: webview/ (attach guard), surface/ (what draws the page), site/,
+│   │   │                        #   permissions/, popups/, downloads/, dialogs/, input/, page/, local/ (project files),
+│   │   │                        #   cdp/, pick/, capture/, comments/, contextMenu/
+│   │   ├── menuLayer/           # MenuLayerHost, FindLayer: menus, toasts and the find bar over a native page view
+│   │   ├── windowViews/         # WindowViewStack – the one owner of the child views of an app window
+│   │   ├── project/             # switchWatchers, projectOwnerLifecycle, refusalCode – helpers of ProjectService: the
+│   │   │                        #   watchers in a switch, the close on a page reload, the code for a refused folder
+│   │   ├── freshness/           # Main side of the freshness core: file stamps, probe, text read and write, tracked watches
 │   │   ├── browserLaunch/       # BrowserLaunchService (7 ordered checks), browserLauncher (per-platform launch,
 │   │   │                        #   shell.openPath fallback only when the browser lookup fails) – #124
 │   │   ├── workers/             # worker_threads scripts (git-status.worker.ts)
@@ -160,7 +178,7 @@ src/
 │   │   ├── IFileService.ts, IFileWatcherService.ts, IDirectoryWatcherService.ts
 │   │   ├── IGitStatusWorker.ts, IGitWatcherService.ts, IGitPollingService.ts
 │   │   └── IProjectLockService.ts, IProjectSettingsService.ts, ISettingsService.ts
-│   ├── ipc/                     # 27 *-handlers.ts modules + registry.ts (registerHandle gate) + senderValidation.ts (frame/origin gate)
+│   ├── ipc/                     # *-handlers.ts modules + registry.ts (registerHandle gate) + senderValidation.ts (frame/origin gate)
 │   │   ├── file-handlers.ts, file-watcher-handlers.ts, directory-watcher-handlers.ts
 │   │   ├── terminal-handlers.ts, shell-handlers.ts, quit-handlers.ts, system-handlers.ts
 │   │   ├── settings-handlers.ts, global-settings-handlers.ts, logging-handlers.ts
@@ -168,12 +186,19 @@ src/
 │   │   ├── screenshot-handlers.ts, camera-handlers.ts, clipboard-handlers.ts, claude-status-handlers.ts
 │   │   ├── import-handlers.ts, transcription-handlers.ts, docx-handlers.ts, pdf-handlers.ts
 │   │   ├── image-export-handlers.ts, preview-handlers.ts, markdown-image-handlers.ts
+│   │   ├── file-delete-handlers.ts, validate-path-handler.ts  # Delete to the trash; does a printed path name a file?
+│   │   ├── beyond-project-handlers.ts  # Registers external-file-, outside-file- and terminal-link-handlers.ts
+│   │   ├── openQuestion.ts, terminalSystemPath.ts  # The question before an outside file or a link opens; system paths
+│   │   ├── appWebContents.ts, channelAllowList.ts  # Erfana's own windows, and the channels each kind may use
+│   │   ├── menu-layer-handlers.ts  # menu-layer:* channels of the main window
+│   │   ├── browser-tab-handlers.ts  # browser-tab:* – more in browserTab/ (comment-, label-, page-, pick-, popup-handlers,
+│   │   │                        #   tabRequestGate)
 │   │   ├── browser-handlers.ts  # browser:openFile – isTrustedSender before Zod (#124)
 │   │   ├── confinement/         # registerConfinedHandle, resolveConfinedPath, ConfinementError – path checks (v0.22.0)
 │   │   ├── comments/            # file-comment-handlers (file-comment:* – sender gate, strict schemas) and
 │   │   │                        #   file-comments (composition root: FileCommentService + per-kind settings), spec 024
 │   │   └── preview/             # Preview IPC split: lifecycle-, allowlist-, find-, navigation- (navigate, pageChanged,
-│   │                            #   resizeHold), focus-handlers (focusPage), buildPreviewGraph, externalLinkConsent,
+│   │                            #   resizeHold), focus- (focusPage), copy-handlers, buildPreviewGraph, externalLinkConsent,
 │   │                            #   isTrustedPreviewSender, emit, comment-handlers + commentEmit (HTML Preview comments)
 │   └── utils/
 │       ├── PauseController.ts   # Pause/resume with safety timeout
@@ -196,6 +221,8 @@ src/
 │   ├── previewPageComments/  # The comment overlay inside the sealed page and its frames: picker, pins,
 │   │                         #   closed-shadow-root overlay, token strip (ADR 0005); imports the pure
 │   │                         #   shared/comments/overlayCore/ and nothing else outside itself (ADR 0006)
+│   ├── browserPopup.ts       # Preload for the host window of a browser popup (the page itself has no preload)
+│   ├── menuLayer.ts          # Preload for the menu layer's views
 │   ├── imageExport.ts        # Preload for the hidden image-rasterize window
 │   └── screenshotOverlay.ts  # Preload for the area-select overlay window
 ├── shared/                   # Imported by main, preload and renderer
@@ -207,6 +234,9 @@ src/
 │   ├── previewNavKeys.ts     # HTML preview Back/Forward key table (#124)
 │   ├── preview-limits.ts     # #124 preview caps and timers
 │   ├── dropReporter.ts       # Rate-capped reporter for dropped preview bounds updates (#124)
+│   ├── freshness/            # The freshness core: the tracker that follows a shown file on disk (#478)
+│   ├── browser/              # Built-in browser rules for main and the renderer: addresses, keys, zoom, device sizes
+│   ├── menuLayer/            # Menu placement and icon names
 │   ├── comments/             # Shared comment base (spec 024): the erfana:comment v1 format core (format, blocks,
 │   │                         #   thread, identity, encoding, splice, reattach, anchorSel), CommentFileKind + htmlKind,
 │   │                         #   overlayCore/ (pin layout, gesture, mode state – pure, also in the page preload)
@@ -221,7 +251,7 @@ src/
 └── renderer/
     └── src/
         ├── assets/              # Vendored fonts (Cascadia Mono) and static assets
-        ├── components/          # 21 directories
+        ├── components/
         │   ├── ActivityBar/     # Vertical activity bars (left/right) + activityBarConfig.ts
         │   ├── Comments/        # Shared comment UI for both previews (spec 024): CommentWindow, CommentDrawer,
         │   │                    #   CommentToolbarTools, IdentityStep, commentCopy + commentCopyWords, and overlay/ –
@@ -243,6 +273,8 @@ src/
         │   ├── Tabs/            # EditorTab, SourceCodeTab, HtmlPreviewTab, ImageTab, BrowserTab
         │   ├── Toast/           # Toast notification system
         │   ├── Toolbar/         # Top application toolbar (app title bar)
+        │   ├── ToolbarOverflow/ # A panel header row: buttons that do not fit move into a "More actions" menu
+        │   ├── Tooltip/         # AppTooltip – the app's own tooltip
         │   ├── Transcription/   # TranscriptionDialog, LanguageSelect
         │   ├── UIBlocker/       # Full-surface interaction blocker for long operations
         │   └── shared/          # Cross-component primitives (CharacterCount)
@@ -264,10 +296,13 @@ src/
         │                        #   preview/ (PreviewLinkRouter, previewTabMove, previewDragFreeze, OverlayGuardService),
         │                        #   comments/fileCommentGateway (the only reader of window.api.fileComments, spec 024)
         ├── imageExport/         # harness.ts – rasterize pixel pump loaded in the hidden image-export window
-        ├── stores/              # 22 Zustand stores: ActivityBar, CameraMirror, ClaudeStatus, Clipboard,
-        │                        #   DiagramViewer, DocumentImport, Git, GlobalSettings, LazyFolder, OverlayOccluder,
+        ├── browserPopup/        # PopupStrip – the address strip of a browser popup window
+        ├── menuLayer/           # The page that the menu layer's views load
+        ├── testHooks/           # Hooks for the end-to-end tests
+        ├── stores/              # Zustand stores: ActivityBar, BrowserChrome, BrowserPick, BrowserStill,
+        │                        #   BrowserTab, CameraMirror, ClaudeStatus, Clipboard, DiagramViewer, DocumentImport, Git, GlobalSettings, LazyFolder, OverlayOccluder,
         │                        #   Preview, PreviewChromeGate, PreviewCollapsed, PreviewComment, PreviewCovered,
-        │                        #   PreviewTab, PreviewViewport, Project, Search, Settings, Terminal, Transcription
+        │                        #   PreviewTab, PreviewViewport, Project, PromptDraft, Search, Settings, Terminal, Transcription
         ├── styles/              # Global stylesheets
         │   ├── fonts.css            # @font-face declarations (Cascadia Mono)
         │   ├── design-tokens.css    # Design tokens - governed by the cards in docs/design-system/
