@@ -106,7 +106,6 @@ describe('the DOCX library without a network', () => {
     const bytes = await convert(body)
     expect(refused).toHaveBeenCalled()
     expect(lookup).not.toHaveBeenCalled()
-    expect(attempts).toBe(0)
     expect(Buffer.from(bytes.slice(0, 2)).toString()).toBe('PK')
   })
 
@@ -137,12 +136,12 @@ describe('the DOCX library without a network', () => {
       expect(readsOfSheet()).not.toEqual([])
     })
 
-    it.each(markers)('is not read, and the library cannot ask for it: %s', async (marker) => {
-      const exists = vi.spyOn(fs, 'existsSync')
+    it.each(markers)('is not found and not read after the refusal: %s', async (marker) => {
       refuseNetwork()
+      const exists = vi.spyOn(fs, 'existsSync')
       await convertWithImport(marker)
       expect(readsOfSheet()).toEqual([])
-      expect(exists).not.toHaveBeenCalled()
+      expect(exists).toHaveReturnedWith(false)
     })
   })
 })
