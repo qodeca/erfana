@@ -29,7 +29,7 @@ afterEach(() => fs.rmSync(round, { recursive: true, force: true }))
 
 describe('the Erfana under test', () => {
   it('gets no key of the tester and a home of its own (catches: a secret in the terminal of the app)', () => {
-    const env = appEnv({ Path: 'x', OPENAI_API_KEY: 'k', GH_TOKEN: 't', USERPROFILE: 'C:\\me', HOME: '/me', LC_ALL: 'C' }, 'C:\\r\\home', 'win32')
+    const env = appEnv({ Path: 'x', OPENAI_API_KEY: 'k', GH_TOKEN: 't', LC_GITHUB_TOKEN: 't', USERPROFILE: 'C:\\me', HOME: '/me', LC_ALL: 'C' }, 'C:\\r\\home', 'win32')
     expect(env).toEqual({ Path: 'x', LC_ALL: 'C', HOME: 'C:\\r\\home', USERPROFILE: 'C:\\r\\home', APPDATA: 'C:\\r\\home\\AppData\\Roaming', LOCALAPPDATA: 'C:\\r\\home\\AppData\\Local' })
   })
 
@@ -758,8 +758,8 @@ describe('the report', () => {
     expect(report({ isPublic: true }).files.get('log.md')).toContain('the wait was long')
   })
 
-  it.each(['sk-proj-', 'ghp_', 'github_pat_', 'xoxb-', 'AKIA', 'AIza', 'glpat-', 'npm_', 'eyJhbGciOiJIUzI1NiJ9.eyJ', '-----BEGIN RSA PRIVATE KEY'])('refuses a public copy with a key such as %s, and does not repeat it (catches: a key in the public repository)', (start) => {
-    const rest = { AKIA: 'A1B2'.repeat(4), AIza: 'a1B2c'.repeat(7), npm_: 'a1B2'.repeat(9), 'eyJhbGciOiJIUzI1NiJ9.eyJ': 'a1B2'.repeat(5) }[start] ?? 'a1B2'.repeat(10)
+  it.each(['sk-proj-', 'sk-', 'xapp-', 'ASIA', 'ya29.', 'hf_', 'gsk_', 'sk_live_', 'ops_eyJ', 'dckr_pat_', 'pypi-Ag', 'ghp_', 'github_pat_', 'xoxb-', 'AKIA', 'AIza', 'glpat-', 'npm_', 'eyJhbGciOiJIUzI1NiJ9.eyJ', '-----BEGIN RSA PRIVATE KEY'])('refuses a public copy with a key such as %s, and does not repeat it (catches: a key in the public repository)', (start) => {
+    const rest = { AKIA: 'A1B2'.repeat(4), ASIA: 'A1B2'.repeat(4), AIza: 'a1B2c'.repeat(7), npm_: 'a1B2'.repeat(9), 'eyJhbGciOiJIUzI1NiJ9.eyJ': 'a1B2'.repeat(5) }[start] ?? 'a1B2'.repeat(10)
     for (const before of ['', 'the field shows ']) {
       const dir = path.join(round, before ? 'middle' : 'start')
       fs.mkdirSync(dir)
@@ -768,6 +768,16 @@ describe('the report', () => {
       expect(problems).toEqual([expect.stringContaining('log.md: a text has the shape of a key')])
       expect(problems[0]).not.toContain(rest)
     }
+  })
+
+  it.each(['a%3Dghp_', 'Bearer%20sk-proj-', String.raw`a\nsk-ant-`])('refuses a key behind an escape: %s (catches: a key copied from a log line or an address)', (start) => {
+    add(round, { kind: 'note', text: start + 'a1B2'.repeat(10) })
+    expect(report({ isPublic: true }).problems).toEqual([expect.stringContaining('the shape of a key')])
+  })
+
+  it.each(['npm_package_config_some_long_option_name_here_x', 'task-list-item-checkbox-wrapper-element', 'the risk-or-benefit-question-of-this-long-case'])('takes the normal words %s (catches: a report refused for no reason)', (text) => {
+    add(round, { kind: 'note', text })
+    expect(report({ isPublic: true }).problems).toEqual([])
   })
 
   it('counts a PASS that the second look refused as a doubt (catches: a wrong "good" in the report)', () => {

@@ -28,7 +28,7 @@ describe('driverEnv', () => {
   })
 
   it('keeps the keys and tokens of the person back', () => {
-    expect(Object.keys(driverEnv({ GH_TOKEN: 't', CUA_API_KEY: 'c', OPENAI_API_KEY: 'k', AWS_SECRET_ACCESS_KEY: 's' }))).toEqual(['CUA_DRIVER_RS_TELEMETRY_ENABLED', 'DO_NOT_TRACK'])
+    expect(Object.keys(driverEnv({ GH_TOKEN: 't', LC_GITHUB_TOKEN: 't', CUA_API_KEY: 'c', OPENAI_API_KEY: 'k', AWS_SECRET_ACCESS_KEY: 's' }))).toEqual(['CUA_DRIVER_RS_TELEMETRY_ENABLED', 'DO_NOT_TRACK'])
   })
 })
 

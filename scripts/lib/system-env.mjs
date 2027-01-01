@@ -10,10 +10,13 @@ const SYSTEM = new Set([
   'DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'XDG_SESSION_TYPE', 'XDG_CURRENT_DESKTOP', 'DBUS_SESSION_BUS_ADDRESS',
   'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'PATHEXT', 'TEMP', 'TMP', 'USERNAME', 'USERDOMAIN', 'COMPUTERNAME', 'OS',
   'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432',
-  'COMMONPROGRAMFILES', 'COMMONPROGRAMFILES(X86)', 'COMMONPROGRAMW6432'
+  'COMMONPROGRAMFILES', 'COMMONPROGRAMFILES(X86)', 'COMMONPROGRAMW6432',
+  // Each name in full: SSH lets every LC_ name through, so people carry a token in one, such as LC_GITHUB_TOKEN.
+  'LC_ALL', 'LC_CTYPE', 'LC_COLLATE', 'LC_MESSAGES', 'LC_MONETARY', 'LC_NUMERIC', 'LC_TIME', 'LC_ADDRESS', 'LC_IDENTIFICATION',
+  'LC_MEASUREMENT', 'LC_NAME', 'LC_PAPER', 'LC_TELEPHONE'
 ])
 
 /** @param {(name: string) => boolean} also - names, in capitals, that this program needs as well */
 export const systemEnv = (source, also = () => false) => Object.fromEntries(
-  Object.entries(source).filter(([name, value]) => value !== undefined && (SYSTEM.has(name.toUpperCase()) || name.startsWith('LC_') || also(name.toUpperCase())))
+  Object.entries(source).filter(([name, value]) => value !== undefined && (SYSTEM.has(name.toUpperCase()) || also(name.toUpperCase())))
 )
