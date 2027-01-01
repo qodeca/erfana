@@ -25,7 +25,15 @@ describe('docxImageStrip', () => {
       ['  http://evil/x', true],
       ['//evil/x', true],
       ['file:///etc/passwd', true],
-      ['ftp://host/x', true]
+      ['ftp://host/x', true],
+      // A URL parser skips leading control characters, and tabs and line breaks anywhere.
+      ['\u0001http://evil/x', true],
+      ['\u001f//evil/x', true],
+      ['ht\ntp://evil/x', true],
+      ['/\t/evil/x', true],
+      // A backslash counts as a slash, and two of them start a Windows network path.
+      ['\\\\evil\\x', true],
+      ['/\\evil/x', true]
     ])('classifies %j as remote=%s', (src, expected) => {
       expect(isRemoteImageSrc(src)).toBe(expected)
     })
@@ -91,6 +99,14 @@ describe('docxImageStrip', () => {
       )
       expect(removed).toBe(2)
       expect(html).not.toContain('evil.example')
+    })
+
+    it('strips a remote image inside a <template> and keeps the rest of it', () => {
+      const { html, removed } = stripRemoteImages(
+        '<template><p>keep</p><img src="https://evil.example/x"></template>'
+      )
+      expect(removed).toBe(1)
+      expect(html).toBe('<template><p>keep</p></template>')
     })
 
     it('returns unchanged HTML and removed=0 when there is nothing to strip', () => {

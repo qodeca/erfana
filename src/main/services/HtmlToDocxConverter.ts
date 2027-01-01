@@ -36,10 +36,11 @@ export class HtmlToDocxConverter {
     // Security: drop remote http(s) <img> before conversion. The library fetches
     // any http/https image src during export (bundled axios), which turns a hostile
     // <img src="http://internal-host/..."> in an exported document into a
-    // server-side request from the main process (SSRF). Only empty, data: URI, and
+    // server-side request (SSRF). Only empty, data: URI, and
     // relative-path images (incl. pre-rendered Mermaid diagrams) are preserved;
     // every URL scheme (http, https, file, ftp, ...) and protocol-relative source
     // is stripped. Uses a real HTML parser, not a tag regex — see docxImageStrip.
+    // The conversion process refuses the network as well (refuseNetwork).
     const { html: safeHtml, removed } = stripRemoteImages(html)
     if (removed > 0) {
       logger.warn(`DOCX export: skipped ${removed} remote image(s) to prevent outbound requests`)
