@@ -14761,11 +14761,11 @@
       "id": "testing-e2e-testing/05",
       "audience": "developer",
       "doc": "docs/testing/e2e-testing.md",
-      "quote": "`XAUTHORITY` in the env allowlist (`e2e/fixtures/isolation.ts`)",
+      "quote": "`XAUTHORITY` in the env allowlist (`scripts/lib/system-env.mjs`)",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/isolation.ts:62",
-      "match": "'XAUTHORITY',"
+      "source": "scripts/lib/system-env.mjs:18",
+      "match": "'DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY'"
     },
     {
       "id": "testing-e2e-testing/06",
@@ -14845,7 +14845,7 @@
       "quote": "On Windows it is `--disable-features=CalculateNativeWinOcclusion`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/isolation.ts:42",
+      "source": "e2e/fixtures/isolation.ts:43",
       "match": "['--disable-features=CalculateNativeWinOcclusion']"
     },
     {
@@ -14855,7 +14855,7 @@
       "quote": "folders are removed with `removeDirWithRetry`",
       "status": "verified",
       "evidence": "source",
-      "source": "e2e/fixtures/isolation.ts:237",
+      "source": "e2e/fixtures/isolation.ts:182",
       "match": "export async function removeDirWithRetry(dir: string): Promise<void> {"
     },
     {
@@ -14885,7 +14885,7 @@
       "quote": "| `ERFANA_E2E_TEST_HOOKS=1` | In an unpackaged build only, installs the e2e test hooks",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/isolation.ts:147",
+      "source": "e2e/fixtures/isolation.ts:92",
       "match": "env.ERFANA_E2E_TEST_HOOKS = '1'",
       "note": "The table claimed four ERFANA_E2E_* variables and left out TEST_HOOKS, BENCH and LINUX_CONTAINER."
     },
@@ -14907,8 +14907,8 @@
       "quote": "(the fixtures' `buildAppEnv()` passes every `ERFANA_*` variable through to the app)",
       "status": "fixed",
       "evidence": "source",
-      "source": "e2e/fixtures/isolation.ts:99",
-      "match": "const APP_ENV_PREFIXES: readonly string[] = ['LC_', 'ERFANA_']",
+      "source": "e2e/fixtures/isolation.ts:46",
+      "match": "const APP_ENV_PREFIXES: readonly string[] = ['ERFANA_']",
       "note": "Said the fixtures launch Electron with `{ ...process.env }`; they build the env from an allowlist that passes ERFANA_* through."
     },
     {

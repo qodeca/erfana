@@ -24,6 +24,7 @@ import { execFile, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import * as path from 'path'
 
+import { systemEnv } from '../../scripts/lib/system-env.mjs'
 import { LOGS_DIR_RELATIVE } from '../../src/shared/constants'
 
 /** Scratch root for everything the fixtures create (git-ignored). */
@@ -41,62 +42,8 @@ export const E2E_TEMP_DIR = path.join(__dirname, '..', '..', '.e2e-temp')
 export const E2E_CHROMIUM_ARGS: readonly string[] =
   process.platform === 'win32' ? ['--disable-features=CalculateNativeWinOcclusion'] : []
 
-/**
- * Variables the app, Electron and the shells it spawns need to run. Anything
- * not listed here (or matching {@link APP_ENV_PREFIXES}) is NOT passed on.
- */
-const APP_ENV_ALLOWLIST: ReadonlySet<string> = new Set([
-  // POSIX basics
-  'PATH',
-  'SHELL',
-  'USER',
-  'LOGNAME',
-  'LANG',
-  'LANGUAGE',
-  'TERM',
-  'COLORTERM',
-  'TZ',
-  'TMPDIR',
-  // Display / session (Linux CI runs under xvfb)
-  'DISPLAY',
-  'XAUTHORITY',
-  'WAYLAND_DISPLAY',
-  'XDG_RUNTIME_DIR',
-  'XDG_SESSION_TYPE',
-  'DBUS_SESSION_BUS_ADDRESS',
-  // Windows basics (Node hands the environment over with its original
-  // casing, so list the usual spellings)
-  'SystemRoot',
-  'SYSTEMROOT',
-  'SystemDrive',
-  'windir',
-  'WINDIR',
-  'ComSpec',
-  'COMSPEC',
-  'PATHEXT',
-  'Path',
-  'TEMP',
-  'TMP',
-  'USERNAME',
-  'USERDOMAIN',
-  'COMPUTERNAME',
-  'OS',
-  'NUMBER_OF_PROCESSORS',
-  'PROCESSOR_ARCHITECTURE',
-  'ProgramData',
-  'ProgramFiles',
-  'ProgramFiles(x86)',
-  'ProgramW6432',
-  'CommonProgramFiles',
-  'CommonProgramFiles(x86)',
-  'CommonProgramW6432',
-  // Behaviour switches the suite itself reads
-  'CI',
-  'NODE_ENV'
-])
-
-/** Variable-name prefixes passed through whole (`LC_*`, `ERFANA_*`). */
-const APP_ENV_PREFIXES: readonly string[] = ['LC_', 'ERFANA_']
+/** Variable-name prefixes passed through whole (`ERFANA_*`), next to what {@link systemEnv} lets through. */
+const APP_ENV_PREFIXES: readonly string[] = ['ERFANA_']
 // No ELECTRON_* variable is passed on: the built app reads none (only
 // ELECTRON_RENDERER_URL, which electron-vite sets for dev servers), and
 // ELECTRON_RUN_AS_NODE would turn the app into a plain Node process.
@@ -135,13 +82,11 @@ export function defaultMenuLayer(value: string | undefined): '0' | '1' {
  * @returns A fresh env object; `process.env` is not mutated
  */
 export function buildAppEnv(options: AppEnvOptions = {}): Record<string, string> {
-  const env: Record<string, string> = {}
-  for (const [name, value] of Object.entries(process.env)) {
-    if (value === undefined) continue
-    if (APP_ENV_ALLOWLIST.has(name) || APP_ENV_PREFIXES.some((prefix) => name.startsWith(prefix))) {
-      env[name] = value
-    }
-  }
+  const env: Record<string, string> = systemEnv(
+    process.env,
+    // The suite itself reads CI.
+    (name: string) => name === 'CI' || APP_ENV_PREFIXES.some((prefix) => name.startsWith(prefix))
+  )
   env.NODE_ENV = 'development'
   // Switches on the app's e2e test hooks (window.__erfanaTest); main ignores it in a packaged build
   env.ERFANA_E2E_TEST_HOOKS = '1'

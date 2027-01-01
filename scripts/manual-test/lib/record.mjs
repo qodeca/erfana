@@ -326,7 +326,9 @@ const SIGN_MS = 10_000
 function isLeft(file) {
   const pid = holder(file)
   if (pid === undefined) return false
-  return pid === 0 || !isAlive(pid) || Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) > QUIET_MS
+  const left = pid === 0 || !isAlive(pid) || Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) > QUIET_MS
+  // The command can end, and another take the lock, between the two looks above.
+  return left && holder(file) === pid
 }
 
 /** Shows that the command with this lock still runs. */
@@ -339,25 +341,31 @@ function keep(file) {
   }
 }
 
-/** Takes away the lock of a process that is gone. Only one process may do this, or it could take away the new lock of another. */
+/**
+ * Takes away the lock of a process that is gone. Only the process with the broom may do this, and it looks again first,
+ * or it could take away the new lock of another. The broom is a lock too: one that a crash left is cleared in the same way.
+ */
 function clear(file) {
   const broom = `${file}.clear`
   if (!make(broom)) {
-    // Its owner needs a moment only, so an old one belongs to a process that is gone.
-    if (Date.now() - (statSync(broom, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) > 5000) rmSync(broom, { force: true })
+    if (isLeft(broom)) clear(broom)
     return
   }
   try {
     if (isLeft(file)) patiently(() => rmSync(file, { force: true }))
   } finally {
-    patiently(() => rmSync(broom, { force: true }))
+    open(broom)
   }
 }
 
 /** Gives the function that opens the lock again. A lock of a process that is gone does not count. */
 function lock(file, busy) {
+  const end = Date.now() + QUIET_MS + 5000
   for (let i = 0; !make(file); i++) {
-    if (isLeft(file)) clear(file)
+    if (isLeft(file)) {
+      if (Date.now() > end) throw new Error(`The lock of a command that is gone cannot be taken away. When no such command runs, delete ${file} and ${file}.clear`)
+      clear(file)
+    }
     // Nobody is named while the file is just made or deleted. That lasts a moment only.
     else if (i === 20 || holder(file) !== undefined) throw Object.assign(new Error(`${busy} (process ${holder(file) || 'unknown'}). When no such command runs, delete ${file}`), { busy: true })
     if (i) sleepSync(20)
@@ -367,11 +375,14 @@ function lock(file, busy) {
 
 /** A scanner can hold the file for a moment. The entry is saved by then, so this never fails: the lock of a process that is gone does not count. */
 function open(file) {
-  for (let i = 0; i < 20 && holder(file) === process.pid; i++) {
+  for (let i = 0; i < 20 && existsSync(file); i++) {
+    const pid = holder(file)
+    if (pid !== undefined && pid !== process.pid) return
     try {
-      return rmSync(file, { force: true })
+      if (pid) return rmSync(file, { force: true })
     } catch {
-      sleepSync(20)
+      // Once more, after the pause.
     }
+    sleepSync(20)
   }
 }
