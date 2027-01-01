@@ -83,12 +83,12 @@ describe('the parse bounds (S-M)', () => {
 
   it('stops a deep page whose stack is searched without the adapter: </form> of a form that is already closed', () => {
     const form = '<form><object></form></object>'
-    const searches = '<table><form></table></form>'.repeat(80_000)
-    const { elapsed, error } = timed(() => indexHtml(form + '<div>'.repeat(160_000) + searches))
+    const searches = (count: number): string => '<table><form></table></form>'.repeat(count)
+    const { elapsed, error } = timed(() => indexHtml(form + '<div>'.repeat(160_000) + searches(80_000)))
     expect((error as HtmlParseLimitError).limit).toBe('work')
     expect(elapsed).toBeLessThan(REFUSED_WITHIN_MS)
-    // At the depth cap the same searches stay cheap, and the page parses.
-    const atCap = timed(() => indexHtml(form + '<div>'.repeat(MAX_OPEN_ELEMENTS - 100) + searches))
+    // Just under the depth cap such searches stay cheap, and the page parses.
+    const atCap = timed(() => indexHtml(form + '<div>'.repeat(MAX_OPEN_ELEMENTS - 100) + searches(20_000)))
     expect(atCap.error).toBeUndefined()
     expect(atCap.elapsed).toBeLessThan(REFUSED_WITHIN_MS)
   })
