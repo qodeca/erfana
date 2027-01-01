@@ -6,7 +6,7 @@
 
 [mcp_servers.chrome-devtools]
 command = "npx"
-args = ["-y", "chrome-devtools-mcp@1.10.1", "--isolated", "--headless"]
+args = ["-y", "chrome-devtools-mcp@1.10.1", "--isolated"]
 startup_timeout_sec = 30
 # Codex does not sandbox an MCP server, so the list below is the only limit. It leaves out file
 # uploads and page scripts. The listed tools run without a question.

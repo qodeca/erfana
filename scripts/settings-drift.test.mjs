@@ -16,7 +16,13 @@ const REPO = 'qodeca/erfana'
 const GHA = 15368
 const CHECKS = ['Lint', 'Typecheck', 'Unit tests', 'Build', 'Coverage', 'License compliance', 'Secret scan']
 
-/** Live GitHub answers as they were on 15 Dec 2026, trimmed to what the check reads. */
+/** The merge queue `develop` had until 1 January 2027. */
+const QUEUE = {
+  checkResponseTimeout: 3600, maximumEntriesToBuild: 5, maximumEntriesToMerge: 5, mergeMethod: 'MERGE',
+  mergingStrategy: 'ALLGREEN', minimumEntriesToMerge: 1, minimumEntriesToMergeWaitTime: 300,
+}
+
+/** Live GitHub answers as they were on 15 Dec 2026, without the merge queue, trimmed to what the check reads. */
 function liveState() {
   const ruleset = (id, name, target, include, rules) => ({
     id, name, target, source_type: 'Repository', enforcement: 'active', node_id: 'RRS_x',
@@ -58,12 +64,7 @@ function liveState() {
         true,
       ),
     },
-    mergeQueue: {
-      develop: {
-        checkResponseTimeout: 3600, maximumEntriesToBuild: 5, maximumEntriesToMerge: 5, mergeMethod: 'MERGE',
-        mergingStrategy: 'ALLGREEN', minimumEntriesToMerge: 1, minimumEntriesToMergeWaitTime: 300,
-      },
-    },
+    mergeQueue: {},
     environments: {
       total_count: 2,
       environments: [
@@ -234,11 +235,19 @@ describe('drift against a fake gh', () => {
     ])
   })
 
+  it('reports a merge queue added where the file says none', () => {
+    const state = liveState()
+    state.mergeQueue.develop = QUEUE
+    expect(drift(state)).toEqual([
+      { path: 'merge_queue.develop', kind: 'changed', expected: '"none"', live: '(a block of settings)' },
+    ])
+  })
+
   it('reports removed classic protection and a removed merge queue once each', () => {
     const state = liveState()
     delete state.protection.develop
-    delete state.mergeQueue.develop
-    expect(drift(state)).toEqual([
+    const withQueue = { ...expected, merge_queue: { ...expected.merge_queue, develop: QUEUE } }
+    expect(diffSettings(withQueue, readLive(createReader(REPO, fakeGh(state)), withQueue))).toEqual([
       { path: 'branch_protection.develop', kind: 'changed', expected: '(a block of settings)', live: '"none"' },
       { path: 'merge_queue.develop', kind: 'changed', expected: '(a block of settings)', live: '"none"' },
     ])

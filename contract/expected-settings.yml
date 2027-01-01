@@ -157,17 +157,11 @@ branch_protection:
   # Only its ruleset protects `graph` today.
   graph: none
 
-# Merge queue per branch (GraphQL `mergeQueue.configuration`; the timeout and
-# wait are in seconds). Only `develop` has one.
+# Merge queue per branch (GraphQL `mergeQueue.configuration`). No branch has one:
+# the owner had the one on `develop` switched off on 1 January 2027. Its old
+# values are in docs/ci.md § Merge queue.
 merge_queue:
-  develop:
-    checkResponseTimeout: 3600
-    maximumEntriesToBuild: 5
-    maximumEntriesToMerge: 5
-    minimumEntriesToMerge: 1
-    minimumEntriesToMergeWaitTime: 300
-    mergeMethod: MERGE
-    mergingStrategy: ALLGREEN
+  develop: none
   main: none
   graph: none
 

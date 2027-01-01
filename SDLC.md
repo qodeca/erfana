@@ -73,9 +73,8 @@ push, not each time another pull request merges.
 1. You may merge when every required check passed on the last commit, each acceptance criterion has its
    evidence, and the review and any security review are closed. If the owner asked to try the change, wait for their yes.
 2. Merge with `gh pr merge <n> --merge`, never with `--admin`.
-3. GitHub refuses a branch that is behind the base. Merge the base in, let CI pass once, and merge. While the
-   merge queue on `develop` is on, the merge goes through it, and CI runs there once more. If `gh` answers "Auto merge
-   is not allowed", use the command in [docs/ci.md § Merge queue](docs/ci.md#merge-queue-develop).
+3. GitHub refuses a branch that is behind the base. Merge the base in, let CI pass once, and merge. The
+   [merge queue](docs/ci.md#merge-queue-develop) on `develop` is off since 1 January 2027.
 4. When GitHub shows `MERGED`, delete the branch, locally too. Deleting it earlier closes the pull request.
 
 A failed nightly run comes first: fix or revert the cause before the next merge in that area.
