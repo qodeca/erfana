@@ -244,7 +244,7 @@ jobs:
           done
 
       - name: Configure signing keychain
-        # apple-actions/import-codesign-certs v7.1.0 (PR #226). This action
+        # apple-actions/import-codesign-certs v7.2.0 (PR #751). This action
         # consumes MAC_CERT_P12_BASE64 directly — SHA-pin is mandatory; a
         # tag-move would be a credential-handling supply-chain incident.
         uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c
