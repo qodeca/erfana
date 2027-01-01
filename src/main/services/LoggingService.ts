@@ -21,8 +21,7 @@
  *
  * @see Issue #49 - logging layer implementation
  */
-// The node entry, never the default one: that one listens on `ipcMain` for log lines and error
-// boxes from any page, past the sender gate of `ipc/registry.ts`.
+// Never the default entry: it takes log lines and error boxes from any page, past `ipc/registry.ts`.
 import log from 'electron-log/node'
 import type Logger from 'electron-log'
 import { randomUUID } from 'node:crypto'
@@ -277,6 +276,7 @@ export class LoggingService {
    */
   private configureLogger(logger: Logger.NodeLogger, filePath: string, enableConsole: boolean = false): void {
     // Configure file transport
+    logger.transports.file.setAppName('erfana') // else the library searches a package.json, and drops lines without one
     logger.transports.file.resolvePathFn = () => filePath
     logger.transports.file.maxSize = MAX_SIZE
     logger.transports.file.format = `[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [${this.instanceId}] [{level}] {text}`

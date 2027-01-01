@@ -22,6 +22,7 @@ vi.mock('electron-log/node', () => {
     error: vi.fn(),
     transports: {
       file: {
+        setAppName: vi.fn(),
         resolvePathFn: undefined as any,
         maxSize: 0,
         format: '',
@@ -165,7 +166,7 @@ describe('LoggingService', () => {
       }
     })
 
-    it('writes no file before initialize(), outside tests too, and leaves the console on', () => {
+    it('keeps the file transport off before initialize(), outside tests too, and the console on', () => {
       vi.stubEnv('VITEST', '')
       try {
         new LoggingService()
@@ -189,6 +190,11 @@ describe('LoggingService', () => {
   describe('initialize()', () => {
     it('configures electron-log file transport for all three loggers', async () => {
       await service.initialize()
+
+      // Without a name the library looks for a package.json, and drops every line when it finds none.
+      for (const l of [mockCombinedLogger, mockMainLogger, mockRendererLogger]) {
+        expect(l.transports.file.setAppName).toHaveBeenCalledWith('erfana')
+      }
 
       // Check combined logger
       expect(mockCombinedLogger.transports.file.resolvePathFn).toBeDefined()
