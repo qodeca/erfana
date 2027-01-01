@@ -40,6 +40,20 @@ test.describe('Erfana App Launch', () => {
       const settingsButton = byTestId(window, TEST_IDS.ACTIVITY_BAR_BTN_SETTINGS)
       await expect(settingsButton).toBeVisible()
 
+      // The log library must not listen to pages: its default entry does, with no sender check.
+      const logListeners = await electronApp.evaluate(({ ipcMain }) => {
+        const channel = '__ELECTRON_LOG__'
+        let handled = false
+        try {
+          ipcMain.handle(channel, () => undefined)
+          ipcMain.removeHandler(channel)
+        } catch {
+          handled = true
+        }
+        return { handled, listeners: ipcMain.listenerCount(channel) }
+      })
+      expect(logListeners).toEqual({ handled: false, listeners: 0 })
+
       // KNOWN_WAIT: electron-log flush before close (teardown path, not assertion)
       await new Promise((resolve) => setTimeout(resolve, 100))
       await electronApp.close()

@@ -12,8 +12,8 @@ import path from 'path'
 import { ErrorCode } from '../../shared/errors'
 import type { LogEntry } from '../../shared/ipc/logging-schema'
 
-// Mock electron-log
-vi.mock('electron-log', () => {
+// Mock electron-log. Only the node entry: the default one listens on `ipcMain` for any page.
+vi.mock('electron-log/node', () => {
   const createMockLogger = () => ({
     verbose: vi.fn(),
     debug: vi.fn(),
@@ -98,7 +98,7 @@ vi.mock('./GlobalSettingsService', () => ({
 
 // Import after all mocks are defined
 import { LoggingService, loggingService, logger } from './LoggingService'
-import log from 'electron-log'
+import log from 'electron-log/node'
 import { globalSettingsService } from './GlobalSettingsService'
 import { readdir, stat, unlink, statfs } from 'fs/promises'
 import { existsSync, unlinkSync, renameSync, lstatSync } from 'fs'
@@ -162,6 +162,19 @@ describe('LoggingService', () => {
       for (const l of [mockCombinedLogger, mockMainLogger, mockRendererLogger]) {
         expect(l.transports.file.level).toBe(false)
         expect(l.transports.console.level).toBe(false)
+      }
+    })
+
+    it('writes no file before initialize(), outside tests too, and leaves the console on', () => {
+      vi.stubEnv('VITEST', '')
+      try {
+        new LoggingService()
+      } finally {
+        vi.unstubAllEnvs()
+      }
+      for (const { value } of (mockLog.create as any).mock.results.slice(-3)) {
+        expect(value.transports.file.level).toBe(false)
+        expect(value.transports.console.level).toBe('info')
       }
     })
 
