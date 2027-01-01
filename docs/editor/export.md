@@ -29,7 +29,7 @@ Converts markdown preview to print-optimized PDF using Electron's print-to-PDF.
 
 ## DOCX export
 
-Converts markdown preview to Word document using `@turbodocx/html-to-docx`. The conversion runs in a **killable Electron `utilityProcess` child**, so a malformed image cannot freeze the main process — a hung conversion is terminated at the timeout. Remote `http(s)`/protocol-relative images are stripped from the HTML before conversion (SSRF prevention); `data:` URIs and local/relative images are kept.
+Converts markdown preview to Word document using `@turbodocx/html-to-docx`. The conversion runs in a **killable Electron `utilityProcess` child**, so a malformed image cannot freeze the main process — a hung conversion is terminated at the timeout. Remote `http(s)`/protocol-relative images are stripped from the HTML before conversion (SSRF prevention), and the conversion process refuses the network; `data:` URIs and local/relative images are kept.
 
 ### Features
 

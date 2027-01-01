@@ -8,14 +8,13 @@ import { parseFragment, serialize, type DefaultTreeAdapterMap } from 'parse5'
  *
  * The library fetches any `http(s)` image URL at export time (bundled axios), so
  * a user-authored `<img src="http://internal-host/...">` in an exported document
- * becomes a server-side request from the main process (SSRF). We strip those
- * images here so the library never issues the request.
+ * becomes a server-side request (SSRF). We strip those images here.
  *
  * This uses a real HTML parser (parse5) rather than a tag regex: a regex over
  * `<img[^>]*>` desynchronises from the library's own quote-aware parser (a legal
  * `>` inside a quoted attribute, or a decoy `data-src` attribute, defeats it),
- * which reopens the SSRF bypass. Parsing once, inspecting parsed attribute
- * values, closes that class of bypass by construction.
+ * which reopens the SSRF bypass. Inspecting parsed attribute values closes that
+ * class of bypass.
  *
  * Preserved: empty, `data:` URI, and relative-path sources (incl. pre-rendered
  * Mermaid diagrams, which arrive as `data:` PNGs). Stripped: any explicit URL
@@ -24,8 +23,8 @@ import { parseFragment, serialize, type DefaultTreeAdapterMap } from 'parse5'
  *
  * This is the first of two guards, and the one that can count for the user. The
  * library reads the result with its own parsers, which can see an image where
- * parse5 sees text. So the conversion process also has no network: see
- * `refuseNetwork`.
+ * parse5 sees text. So the conversion process also refuses the
+ * network: see `refuseNetwork`.
  */
 
 type ChildNode = DefaultTreeAdapterMap['childNode']

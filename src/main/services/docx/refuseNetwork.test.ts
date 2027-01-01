@@ -1,20 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2025-2026 Qodeca sp. z o.o.
 // @vitest-environment node
+import dns from 'node:dns'
+import fs from 'node:fs'
 import http from 'node:http'
 import net from 'node:net'
-import tls from 'node:tls'
 import { once } from 'node:events'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
+import tls from 'node:tls'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { runConversion } from './docx-convert.process'
 import { refuseNetwork } from './refuseNetwork'
 
 const REFUSED = 'This process has no network access'
 const realConnect = net.Socket.prototype.connect
+const realExistsSync = fs.existsSync
 
 afterEach(() => {
-  net.Socket.prototype.connect = realConnect
   vi.restoreAllMocks()
+  net.Socket.prototype.connect = realConnect
+  Object.assign(fs, { existsSync: realExistsSync })
 })
 
 describe('refuseNetwork', () => {
@@ -93,10 +99,50 @@ describe('the DOCX library without a network', () => {
     expect(attempts).toBeGreaterThan(0)
   })
 
-  it.each(documents)('makes no connection and still writes the file: %s', async (_name, body) => {
+  it.each(documents)('is refused before the name lookup and still writes the file: %s', async (_name, body) => {
     refuseNetwork()
+    const refused = vi.spyOn(net.Socket.prototype, 'connect')
+    const lookup = vi.spyOn(dns, 'lookup')
     const bytes = await convert(body)
+    expect(refused).toHaveBeenCalled()
+    expect(lookup).not.toHaveBeenCalled()
     expect(attempts).toBe(0)
     expect(Buffer.from(bytes.slice(0, 2)).toString()).toBe('PK')
+  })
+
+  describe('a style sheet that imports a file', () => {
+    // The library looks at style sheets only when the document holds such a marker.
+    const markers = ['<?x?>', '<%x%>', '<p title="<?x?>">x</p>']
+    let folder: string
+    let sheet: string
+    let read: MockInstance<typeof fs.readFileSync>
+
+    beforeEach(() => {
+      folder = fs.mkdtempSync(join(tmpdir(), 'erfana-docx-'))
+      sheet = join(folder, 'probe.css')
+      fs.writeFileSync(sheet, 'p { color: red }')
+      read = vi.spyOn(fs, 'readFileSync')
+    })
+
+    afterEach(() => {
+      fs.rmSync(folder, { recursive: true, force: true })
+    })
+
+    const convertWithImport = (marker: string): Promise<Uint8Array> =>
+      convert(`${marker}<style>@import "${relative(process.cwd(), sheet).replaceAll('\\', '/')}";</style>`)
+    const readsOfSheet = (): unknown[] => read.mock.calls.filter(([path]) => String(path).endsWith('probe.css'))
+
+    it.each(markers)('is read while files are open to the library: %s', async (marker) => {
+      await convertWithImport(marker)
+      expect(readsOfSheet()).not.toEqual([])
+    })
+
+    it.each(markers)('is not read, and the library cannot ask for it: %s', async (marker) => {
+      const exists = vi.spyOn(fs, 'existsSync')
+      refuseNetwork()
+      await convertWithImport(marker)
+      expect(readsOfSheet()).toEqual([])
+      expect(exists).not.toHaveBeenCalled()
+    })
   })
 })

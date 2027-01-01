@@ -13,8 +13,8 @@
  *
  * The HTML that arrives here is already stripped of remote images and wrapped in
  * a document shell by `HtmlToDocxConverter` (main side) — this child only runs
- * the conversion. The child has no network, so an image that gets past the
- * stripping is still never fetched.
+ * the conversion. `refuseNetwork` keeps the library off the network, so an
+ * image that gets past the stripping is still never fetched.
  */
 import HTMLtoDOCX from '@turbodocx/html-to-docx'
 import { refuseNetwork } from './refuseNetwork'
