@@ -9,12 +9,14 @@
 
 import { settingsService } from '../services/SettingsService'
 import { logger } from '../services/LoggingService'
-import { registerHandle } from './registry'
+import { registerHandle, removeUngatedLibraryListeners } from './registry'
 
 /**
  * Register all settings-related IPC handlers
  */
 export function registerSettingsHandlers(): void {
+  removeUngatedLibraryListeners() // the settings store added one when it was built
+
   // Approved tools removed with Copilot
 
   // Get project filter mode
