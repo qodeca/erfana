@@ -9,7 +9,7 @@ Created: 31 December 2026.
 
 **This is a temporary file.** It will be deleted when the plan is fully done and the owner has confirmed it.
 
-Status: accepted by the owner on 31 December 2026, with the recommended choice in all 8 decisions. The work has not started. The files for it and the goal text are in [faster-sdlc/](faster-sdlc/README.md).
+Status: accepted by the owner on 31 December 2026, with the recommended choice in all 8 decisions. Waves 1 to 3 are merged into `develop` (#747, #752, #753). What is left: the weekly count of the numbers for four weeks, and the owner's confirmation. The files for the work and the goal text are in [faster-sdlc/](faster-sdlc/README.md). The rules in force are in [SDLC.md](../../SDLC.md), not here.
 
 ## Goal
 
@@ -102,7 +102,7 @@ The owner is right: 19 is too many. Only 3 workflows hold the 8 required checks.
 3. Do not rename the 8 required checks. A missing name blocks every merge.
 4. Keep `checks.yml` running on `develop` and on tags. A release looks for its green run and for the file fingerprint it saves.
 5. Correct the documents that name the old files, first `docs/ci.md`, `docs/build/release.md` and `docs/build/whisper-binaries.md`.
-6. GitHub still lists 4 old workflows without a file: Agent Label, Mac Runner Probe, Red Team Canary and Secrets Relay. Switch them off there, if the owner agrees.
+6. GitHub still lists 4 old workflows without a file: Agent Label, Mac Runner Probe, Red Team Canary and Secrets Relay. Switch them off there, if the owner agrees. **Done:** all four are off (checked on 1 January 2027).
 
 Also remove the scripts and documents that only the removed workflows use. Three traps:
 
@@ -123,7 +123,7 @@ Also remove the scripts and documents that only the removed workflows use. Three
 
 The drafts are in `docs/claude-code/faster-sdlc/new-rules/`. `MAPPING.md` there shows where each old rule went.
 
-The drafts now follow this plan: `CLAUDE.md` imports `SDLC.md`, both reviewers use Fable, and the risk level is chosen by hand until wave 3.
+The drafts follow this plan: `CLAUDE.md` imports `SDLC.md`, and both reviewers use Fable. They say that the risk level is chosen by hand; since wave 3 a script prints it.
 
 Put the new rules in one commit. Go back with one revert when agents break a rule more often than before, or when the owner does not like the result.
 
@@ -160,7 +160,7 @@ The owner decided on 31 December to do this right after wave 2, without the wait
 7. **Workflows:** remove the 11 files (recommended), or keep some of them.
 8. **Secret scan:** own commits on a pull request and everything at night (recommended), or everything every time as today. The cost: an old secret on another branch shows up at night, not at once. GitHub's own block for known key types stays on.
 
-## Not known yet
+## Not known when the plan was written (31 December 2026)
 
 - The sample since 25 December is small: 17 to 18 merges.
 - The shorter full check ran once, on one Mac: 15 of 15 checks passed. It was not measured on Windows.

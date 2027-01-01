@@ -55,6 +55,16 @@ Converts markdown preview to Word document using `@turbodocx/html-to-docx`. The 
 - Some CSS styling not supported in DOCX format
 - Remote (`http(s)`) images are not embedded — they are stripped before export; use local or embedded (`data:`) images
 
+### Before you change or replace the library
+
+[#759](https://github.com/qodeca/erfana/issues/759) tracks the replacement.
+
+- **Keep both guards.** `docxImageStrip.ts` removes remote images and counts them for the toast, but it is not enough alone. `refuseNetwork.ts` is the guard that holds. Why: [security.md § Document export security](../security.md#document-export-security).
+- **In the child process `fs.existsSync` always answers `false`.** `refuseNetwork()` does this, so that a style sheet cannot `@import` a file. A library that needs `existsSync` breaks there without a clear error.
+- **Keep the library's minify step.** Without it the Word file was about 45% larger and had many empty paragraphs (one trial on 1 January 2027).
+- **A network test against `127.0.0.1` proves nothing for the library.** It refuses private addresses by itself. Use a made-up public host name and record the connection attempts. First show that the attempt happens without the guard. Extend `refuseNetwork.test.ts` before you write a new test.
+- **The end-to-end tests check only that the Word file is written and holds the text** (`e2e/source-code-tab.e2e.ts`, `e2e/guide-tasks/export.guide.ts`). None checks tables, lists, images or diagrams. After a change, also run the `EX-S1` cases about Word in the [manual test book](../testing/manual/images-import-export.md). `EX-S1.15` needs a person, who opens the file in a word processor.
+
 ## Toolbar icons
 
 | Icon | Action | Keyboard |
@@ -69,7 +79,7 @@ Converts markdown preview to Word document using `@turbodocx/html-to-docx`. The 
 | PDF Service | `src/main/services/PdfService.ts` |
 | DOCX Service | `src/main/services/DocxService.ts` |
 | DOCX conversion (main-side prep) | `src/main/services/HtmlToDocxConverter.ts` (strips remote images, wraps, delegates) |
-| DOCX conversion (isolated) | `src/main/services/docx/` — `docxImageStrip.ts` (parse5 SSRF strip), `DocxConvertProcessAdapter.ts` (utilityProcess lifecycle), `docx-convert.process.ts` (child entry) |
+| DOCX conversion (isolated) | `src/main/services/docx/` — `docxImageStrip.ts` (parse5 SSRF strip), `DocxConvertProcessAdapter.ts` (utilityProcess lifecycle), `docx-convert.process.ts` (child entry), `refuseNetwork.ts` (closes the network for the child) |
 | Export handlers hook | `src/renderer/src/components/Editor/fileTab/hooks/useExportHandlers.ts` |
 | IPC handlers | `src/main/ipc/pdf-handlers.ts`, `src/main/ipc/docx-handlers.ts` |
 

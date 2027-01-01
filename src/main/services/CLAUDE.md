@@ -12,7 +12,7 @@ Rules for `src/main/services/` that are not readable from a module's own header.
 
 **Media / export**
 
-- `HtmlToDocxConverter` strips remote images (`docx/docxImageStrip`, SSRF) before delegating to a killable utilityProcess child (`DocxConvertProcessAdapter`, kill-on-timeout) that refuses the network (`docx/refuseNetwork`).
+- `HtmlToDocxConverter` strips remote images (`docx/docxImageStrip`, SSRF) before delegating to a killable utilityProcess child (`DocxConvertProcessAdapter`, kill-on-timeout) that refuses the network (`docx/refuseNetwork`). Before you change or replace the Word export library, read [docs/editor/export.md § Before you change or replace the library](../../../docs/editor/export.md#before-you-change-or-replace-the-library).
 - `imageExport/ImageExportService` reads the file fresh from disk on every run – the output follows the file, never the panel. `imageMetadata` + `declaredDimensions` are bounded, never-throwing parsers over untrusted bytes; the declared-dimension preflight refuses a decompression bomb before any byte reaches a decoder. The `exportPaths` self-overwrite guard is fail-closed. `pdfGeometry` runs before the PDF is written and shares its tolerance constant with the e2e assertion.
 - `ImageRasterizeWindow` (via `rasterizeSession`): own in-memory partition, deny-all `webRequest` allow-list installed before the window exists, per-run UUID token and sender-frame check, guaranteed destroy, and every wait time-boxed by `withTimeout` (`src/main/utils/withTimeout.ts`).
 
