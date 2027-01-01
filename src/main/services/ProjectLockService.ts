@@ -112,6 +112,9 @@ export class ProjectLockService implements IProjectLockService {
   /** Map of project paths to active lock state */
   private readonly activeLocks = new Map<string, ActiveLock>()
 
+  /** Projects whose open is running now: dispose() releases them too */
+  private readonly opening = new Set<string>()
+
   /** Runs the opens and releases of one lock file (by hash) one after the other */
   private readonly turns = new KeyedAsyncLock()
 
@@ -182,6 +185,7 @@ export class ProjectLockService implements IProjectLockService {
    */
   async acquireLock(projectPath: string): Promise<LockResult> {
     const startTime = this.clock.now()
+    this.opening.add(projectPath)
 
     try {
       const hash = await this.computeLockHash(projectPath)
@@ -195,6 +199,8 @@ export class ProjectLockService implements IProjectLockService {
       )
       this.logOperation('acquire', projectPath, 'error', startTime)
       return { status: 'error', message }
+    } finally {
+      this.opening.delete(projectPath)
     }
   }
 
@@ -206,9 +212,7 @@ export class ProjectLockService implements IProjectLockService {
 
     // Check if we already hold this lock
     if (this.activeLocks.has(projectPath)) {
-      logger.debug('ProjectLockService: Lock already held by this instance', {
-        projectPath: redactPath(projectPath)
-      })
+      logger.debug('ProjectLockService: Lock already held by this instance', { projectPath: redactPath(projectPath) })
       return { status: 'acquired', lockPath }
     }
 
@@ -232,10 +236,7 @@ export class ProjectLockService implements IProjectLockService {
       await this.createHeldLock(lockInfo, hash, lockPath)
 
       const result: LockResult = { status: 'acquired', lockPath }
-      logger.info('ProjectLockService: Lock acquired', {
-        projectPath: redactPath(projectPath),
-        lockHash: hash
-      })
+      logger.info('ProjectLockService: Lock acquired', { projectPath: redactPath(projectPath), lockHash: hash })
       this.logOperation('acquire', projectPath, result.status, startTime)
       return result
     } catch (error) {
@@ -260,7 +261,7 @@ export class ProjectLockService implements IProjectLockService {
           ![...this.activeLocks.values()].some((lock) => lock.hash === hash)
 
         if (leftover || this.stalenessPolicy.isStale(existingLock)) {
-          logger.info('ProjectLockService: Removing stale lock', {
+          logger.info(`ProjectLockService: Removing ${leftover ? 'own leftover' : 'stale'} lock`, {
             projectPath: redactPath(projectPath),
             lockHash: hash,
             holderPid: existingLock.pid,
@@ -343,10 +344,7 @@ export class ProjectLockService implements IProjectLockService {
       await this.createHeldLock(freshLockInfo, hash, lockPath)
 
       const result: LockResult = { status: 'acquired', lockPath }
-      logger.info('ProjectLockService: Lock acquired after retry', {
-        projectPath: redactPath(projectPath),
-        lockHash: hash
-      })
+      logger.info('ProjectLockService: Lock acquired after retry', { projectPath: redactPath(projectPath), lockHash: hash })
       this.logOperation('acquire', projectPath, result.status, startTime)
       return result
     } catch (retryError) {
@@ -389,22 +387,19 @@ export class ProjectLockService implements IProjectLockService {
    * @param projectPath - Absolute path to the project directory
    */
   async releaseLock(projectPath: string): Promise<void> {
-    const held = this.activeLocks.get(projectPath)
-
-    if (!held) {
-      // Not tracking this lock - may be held by another instance
-      logger.debug('ProjectLockService: No active lock to release', {
-        projectPath: redactPath(projectPath)
-      })
-      return
-    }
-    await this.turns.run(held.hash, () => this.releaseInTurn(projectPath))
+    // Not held yet does not mean nothing to do: an open of this lock may still be running
+    const hash = this.activeLocks.get(projectPath)?.hash ?? (await this.computeLockHash(projectPath).catch(() => null))
+    if (hash !== null) await this.turns.run(hash, () => this.releaseInTurn(projectPath))
   }
 
   private async releaseInTurn(projectPath: string): Promise<void> {
     const startTime = this.clock.now()
     const activeLock = this.activeLocks.get(projectPath)
-    if (!activeLock) return // released by the call before this one
+    if (!activeLock) {
+      // Not tracking this lock - may be held by another instance
+      logger.debug('ProjectLockService: No active lock to release', { projectPath: redactPath(projectPath) })
+      return
+    }
 
     // Stop the heartbeat, and let a write that is already running land first
     await activeLock.heartbeatHandle.stop()
@@ -756,7 +751,7 @@ export class ProjectLockService implements IProjectLockService {
     await this.lockHeartbeat.disposeAll()
 
     // Then attempt lock releases (best-effort)
-    const releasePromises = Array.from(this.activeLocks.keys()).map((projectPath) =>
+    const releasePromises = [...new Set([...this.activeLocks.keys(), ...this.opening])].map((projectPath) =>
       this.releaseLock(projectPath).catch((e) => {
         logger.warn('Disposal release failed', {
           projectPath: redactPath(projectPath),

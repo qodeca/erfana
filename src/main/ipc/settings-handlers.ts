@@ -15,7 +15,8 @@ import { registerHandle, removeUngatedLibraryListeners } from './registry'
  * Register all settings-related IPC handlers
  */
 export function registerSettingsHandlers(): void {
-  removeUngatedLibraryListeners() // the settings store added one when it was built
+  // The library of the settings store adds a listener when the store is built, also when that fails
+  settingsService.storeBuilt().then(removeUngatedLibraryListeners, removeUngatedLibraryListeners)
 
   // Approved tools removed with Copilot
 

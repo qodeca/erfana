@@ -554,6 +554,49 @@ describe('ProjectLockService', () => {
       expect(mockFileSystem.size).toBe(0)
     })
 
+    /** Holds the next create of a lock file at its last step; the answer lets it finish. */
+    const holdNextCreate = (): (() => void) => {
+      let finish!: () => void
+      mockedOpen.mockImplementationOnce((path) =>
+        Promise.resolve({
+          writeFile: (content: string) =>
+            new Promise<void>((resolve) => {
+              finish = () => {
+                mockFileSystem.set(path.toString(), content)
+                resolve()
+              }
+            }),
+          close: () => Promise.resolve()
+        } as unknown as FileHandle)
+      )
+      return () => finish()
+    }
+
+    it('a release that arrives while the open still runs is not lost', async () => {
+      const finishCreate = holdNextCreate()
+      const opening = service.acquireLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      const release = service.releaseLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      finishCreate()
+
+      await expect(opening).resolves.toMatchObject({ status: 'acquired' })
+      await release
+      expect(mockFileSystem.size).toBe(0)
+    })
+
+    it('an open that is still running at quit leaves no lock file', async () => {
+      const finishCreate = holdNextCreate()
+      const opening = service.acquireLock(projectPath)
+      await vi.advanceTimersByTimeAsync(0)
+      const disposing = service.dispose()
+      await vi.advanceTimersByTimeAsync(0)
+      finishCreate()
+
+      await Promise.all([opening, disposing])
+      expect(mockFileSystem.size).toBe(0)
+    })
+
     it('a focus request that lands after the release does not block the next open of this instance', async () => {
       await service.acquireLock(projectPath)
       const [[lockPath, held]] = mockFileSystem

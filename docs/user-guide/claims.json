@@ -1243,7 +1243,7 @@
       "quote": "**Returns:** The stored mode, defaulting to `'all'`.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:175",
+      "source": "src/main/services/SettingsService.ts:180",
       "match": "store.get('projectFilterMode') || 'all'"
     },
     {
@@ -1515,7 +1515,7 @@
       "quote": "File-based locks in `<userData>/locks/` (Electron's `app.getPath('userData')`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:143",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "this.locksDir = deps.locksDir ?? join(app.getPath('userData'), 'locks')",
       "note": "Doc said ~/.erfana/locks/; the service uses app.getPath('userData')/locks"
     },
@@ -1526,7 +1526,7 @@
       "quote": "- `getLocksDirectory(): string` – Resolved `<userData>/locks/` path",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:689",
+      "source": "src/main/services/ProjectLockService.ts:684",
       "match": "getLocksDirectory(): string {",
       "note": "Doc said ~/.erfana/locks/"
     },
@@ -1537,7 +1537,7 @@
       "quote": "Atomic lock creation with O_EXCL flag (prevents race conditions)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:297",
+      "source": "src/main/services/ProjectLockService.ts:298",
       "match": "const fileHandle = await open(lockPath, 'wx', 0o600)"
     },
     {
@@ -1547,7 +1547,7 @@
       "quote": "`computeLockHash(projectPath: string): Promise<string>` – SHA-256 lock filename derivation",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:739",
+      "source": "src/main/services/ProjectLockService.ts:734",
       "match": "createHash('sha256')"
     },
     {
@@ -10531,7 +10531,7 @@
       "quote": "by filesystem permissions on `%APPDATA%\\Erfana\\locks\\`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:143",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "join(app.getPath('userData'), 'locks')"
     },
     {
@@ -20448,7 +20448,7 @@
       "quote": "**Persistence**: electron-store key `projectFilterMode` (`SettingsService`), survives restarts; default `all`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:175",
+      "source": "src/main/services/SettingsService.ts:180",
       "match": "return store.get('projectFilterMode') || 'all'"
     },
     {
@@ -27506,7 +27506,7 @@
       "quote": "const lastPath = await settingsService.getLastProjectPath()",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:125",
+      "source": "src/main/services/SettingsService.ts:130",
       "match": "async getLastProjectPath(): Promise<string | null>"
     },
     {
@@ -28180,7 +28180,7 @@
       "quote": "a project already open elsewhere focuses that window",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:159",
+      "source": "src/main/services/ProjectLockService.ts:162",
       "match": "const focused = await focusWindow(mainWindow)"
     },
     {
@@ -35214,7 +35214,7 @@
       "quote": "opening a project that another Erfana window already has open focuses that window",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/services/ProjectLockService.ts:159",
+      "source": "src/main/services/ProjectLockService.ts:162",
       "match": "const focused = await focusWindow(mainWindow)",
       "note": "Reworded for clarity only.",
       "test": "e2e/guide-tasks/claims-user-2.guide.ts"
@@ -35226,7 +35226,7 @@
       "quote": "the lock file is kept in Erfana's app data folder, not in the project",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:143",
+      "source": "src/main/services/ProjectLockService.ts:146",
       "match": "join(app.getPath('userData'), 'locks')",
       "note": "Section implied the lock sits with the project settings; it lives in the app's userData/locks folder."
     },
@@ -41235,7 +41235,7 @@
       "quote": "your recent projects, newest first",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/SettingsService.ts:278",
+      "source": "src/main/services/SettingsService.ts:283",
       "match": "[newProject, ...otherProjects].slice(0, MAX_RECENT_PROJECTS)"
     },
     {
@@ -44687,7 +44687,7 @@
       "quote": "| `settings:getProjectFilterMode` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/settings-handlers.ts:23",
+      "source": "src/main/ipc/settings-handlers.ts:24",
       "match": "'settings:getProjectFilterMode'"
     },
     {
@@ -44697,7 +44697,7 @@
       "quote": "| `settings:addRecentProject` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/ipc/settings-handlers.ts:83",
+      "source": "src/main/ipc/settings-handlers.ts:84",
       "match": "'settings:addRecentProject'"
     },
     {
@@ -44917,7 +44917,7 @@
       "quote": "| `project-lock:focused` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:161",
+      "source": "src/main/services/ProjectLockService.ts:164",
       "match": "'project-lock:focused'"
     },
     {
@@ -52700,7 +52700,7 @@
       "quote": "two healthy peer instances can still race",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/services/ProjectLockService.ts:297",
+      "source": "src/main/services/ProjectLockService.ts:298",
       "match": "const fileHandle = await open(lockPath, 'wx', 0o600)"
     },
     {

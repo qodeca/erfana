@@ -217,7 +217,8 @@ export function unregisterHandle(channel: string): void {
  * Remove the listener `electron-store` puts on the global `ipcMain` when the
  * first store is built. It answers any sender with the user-data path and the
  * app version, past the check above, and only a store in a renderer needs it:
- * Erfana has none. The library adds it once per process, so one call is enough.
+ * Erfana has none. The library adds it once per process, so one call after the
+ * store is built is enough.
  */
 export function removeUngatedLibraryListeners(): void {
   ipcMain.removeAllListeners('electron-store-get-data')
