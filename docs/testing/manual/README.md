@@ -156,7 +156,7 @@ It stops at the first action that is not right. It presses only a control with e
 
 ### When a command says that another one runs
 
-A command that writes results or uses the mouse holds a lock file, so that two do not run together. After a crash the next command takes the old lock away by itself. If it still says that another command writes or has the mouse, and none runs, wait 60 seconds and try again. If that fails too, delete the lock, but only when no such command runs:
+A command that writes results or uses the mouse holds a lock file, so that two do not run together. After a crash the next command takes the old lock away by itself. If it still says that another command writes or has the mouse, and none runs, wait 60 seconds and try again. If that fails too, look up the process number that the message names. If it is a `node` process of `npm run manual`, wait for its end and do not stop it: a command that uses the mouse renews its lock, so after 60 seconds it most likely still runs. Delete the lock only when no such command runs:
 
 - results: `WRITING` and `WRITING.clear` in the folder of the round;
 - mouse: `MOUSE` and `MOUSE.clear` in `.local/manual-test/`.

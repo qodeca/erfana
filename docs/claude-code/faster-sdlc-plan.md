@@ -123,7 +123,7 @@ Also remove the scripts and documents that only the removed workflows use. Three
 
 The drafts are in `docs/claude-code/faster-sdlc/new-rules/`. `MAPPING.md` there shows where each old rule went.
 
-The drafts now follow this plan: `CLAUDE.md` imports `SDLC.md`, both reviewers use Fable, and a script chooses the risk level since wave 3.
+The drafts now follow this plan: `CLAUDE.md` imports `SDLC.md`, and both reviewers use Fable. They still say that the risk level is chosen by hand; since wave 3 a script chooses it.
 
 Put the new rules in one commit. Go back with one revert when agents break a rule more often than before, or when the owner does not like the result.
 
