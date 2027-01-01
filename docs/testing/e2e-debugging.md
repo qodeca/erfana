@@ -23,7 +23,7 @@ better reference.
 
 Full CI pipeline documentation is in [docs/ci.md](../ci.md). Quick E2E-specific summary:
 
-- **E2E on CI runs on Linux only**: the `E2E (Linux, xvfb)` job (`e2e-linux.yml`), required on `develop`, plus an advisory own-engine lane and a night run ([ci.md § Linux e2e](../ci.md#linux-e2e-e2e-linuxyml)). The macOS e2e workflow was removed on 31 December 2026 (it was disabled since 25 April 2026). Why it hung: [ci.md § Visual regression on CI](../ci.md#visual-regression-on-ci).
+- **E2E on CI runs on Linux only**: the `E2E (Linux, xvfb)` job (`e2e-linux.yml`), required on `develop` ([ci.md § Linux e2e](../ci.md#linux-e2e-e2e-linuxyml)), plus the speed tests and the parked tests in the [night run](../ci.md#night-run-e2e-nightlyyml). The macOS e2e workflow was removed on 31 December 2026 (it was disabled since 25 April 2026). Why it hung: [ci.md § Visual regression on CI](../ci.md#visual-regression-on-ci).
 - **`checks.yml`** (separate workflow) runs lint / typecheck / unit tests / coverage / build / license compliance (plus the npm audit signatures and release-readiness jobs, which are not required) on every push to any branch – see [docs/ci.md § Quality Checks](../ci.md#quality-checks-checksyml).
 
 ### E2E-specific CI notes

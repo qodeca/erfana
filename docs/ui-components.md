@@ -135,10 +135,10 @@ The three capture buttons appear only on platforms where screenshot capture is s
 
 **Theme**: Uses design tokens - `var(--color-black)` bg, white fg, `var(--color-cursor)` cursor
 
-**Tech**: xterm.js v6.0.0, node-pty v1.0.0, WebglAddon, FitAddon, WebLinksAddon
+**Tech**: xterm.js v6.0.0, node-pty v1.1.0, WebglAddon, FitAddon, WebLinksAddon
 
 **Modular architecture** (started v0.6.5, **not finished**):
-- Extraction is partial. `TerminalPanel.tsx` consumes the extracted session hooks `useXtermSession` (start-up, the single `teardownTerminal`, the start-up guard), `useTerminalFontSize`, `useTerminalResize` (fits the terminal and resizes the shell) and `useTerminalFileDrop`, plus `useScreenshotCapture`, `restartGuard.ts`, `outputAck.ts` (flow-control acks) and the `TerminalStatusContent.tsx` and `ClaudeStatusBar.tsx` components; its header toolbar is still inlined in `TerminalPanel.tsx`.
+- Extraction is partial. `TerminalPanel.tsx` consumes the extracted session hooks `useXtermSession` (start-up, the single `teardownTerminal`, the start-up guard), `useTerminalFontSize`, `useTerminalResize` (fits the terminal and resizes the shell), `useTerminalFileDrop` and `useRestartRequest` (asks before a restart ends a running program), plus `useScreenshotCapture`, `restartGuard.ts`, `outputAck.ts` (flow-control acks) and the `TerminalStatusContent.tsx` and `ClaudeStatusBar.tsx` components; its header toolbar is still inlined in `TerminalPanel.tsx`.
 - `useTerminalDragDrop` and `useTerminalPortal` exist and are re-exported from `TerminalPanel/index.ts`, but nothing outside their own tests imports them yet. The unrendered `TerminalToolbar.tsx` was removed in #530.
 - `TerminalPanel/index.ts` still re-exports the component from its old location with a `// Will be moved here in Phase 6` comment, so the module boundary is not yet real.
 - `TerminalStatusContent.tsx` – Status state display (checking, unavailable, error, ready). In use.
