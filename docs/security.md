@@ -299,6 +299,7 @@ A `require()` or `import()` the archive cannot satisfy therefore fails instead o
 - **What the check protects against.** It detects an archive that no longer matches the hash embedded in the binary. It cannot detect an attacker who rewrites the archive **and** the hash, so it is only as strong as the protection of the file that holds the hash.
 - **macOS:** the hash is in `Info.plist`, sealed by the app's code signature; rewriting both breaks the signature.
 - **Windows (per-user install):** the hash and the fuses are inside `Erfana.exe`, and that file, its DLLs and `resources\` are writable by the same user. The integrity check raises the bar and makes tampering visible – the archive stops matching what was signed, and the Authenticode signature breaks – but it does not stop a same-user process, which can change `Erfana.exe` and its DLLs together with the archive. A per-machine install is a planned later change.
+- **Linux:** the engine does not check the hash there. The files in `/opt/Erfana` belong to root, so a normal user's process cannot change them.
 - **Unpacked binaries** (`pty.node`, the LiteParse addon, `ffmpeg`, `ffprobe`) are not covered by the check. On macOS the code signature covers them; on Windows (per-user install) a same-user process can replace them.
 - **`Resources/node_modules` fallback:** narrowed by the module-path confinement above for code in the five bundles that carry the intro – CommonJS search paths and, through the resolve hook, ESM and absolute-path resolutions. Third-party worker threads (node-pty's ConPTY output worker), resolvers rooted outside the archive and `process.dlopen` are not covered – none takes an outside path today.
 
@@ -773,7 +774,7 @@ If a security vulnerability is discovered:
 
 ## Build signing hooks
 
-Released builds are signed with a real identity – Apple Developer ID on macOS, Azure Artifact Signing on Windows (see [Release signing](#release-signing-v095-174)). Local developer builds on macOS have no Developer ID and are signed ad hoc. Two hooks handle both:
+Released builds are signed with a real identity – Apple Developer ID on macOS, Azure Artifact Signing on Windows (see [Release signing](#release-signing-v095-174)). The Linux packages are not signed; the signed `SHA256SUMS` covers them. Local developer builds on macOS have no Developer ID and are signed ad hoc. Two hooks handle both:
 
 1. **`afterPack`** (`scripts/fuses.js`) – runs the packaging guards, flips the Electron fuses, reads them back and resets the ad-hoc signature on the main binary.
 2. **`afterSign`** (`scripts/resign.js`):
@@ -1098,7 +1099,8 @@ Trust anchors:
 
 - **macOS**: Developer ID Application certificate + notarytool (user-auth mode: Apple ID + app-specific password + Team ID). Ticket stapled.
 - **Windows**: Azure Artifact Signing (formerly Azure Trusted Signing) via app-registration X.509 certificate auth (electron-builder 26's `WindowsSignAzureManager` does not support OIDC `AZURE_FEDERATED_TOKEN_FILE`, so we use a rotatable cert instead – public key lives on the app registration, private key is a GitHub Secret). The NSIS installer `.exe` is signed and timestamped via `http://timestamp.digicert.com`.
-- **Aggregate `SHA256SUMS`**: signed with the **same minisign keypair as the whisper-binaries manifests** – both `release.yml` and `whisper-binaries.yml` sign with the `MINISIGN_SECRET_KEY_BASE64` secret, and the published primary and rotation keys below are the two keys embedded in `src/main/services/whisper-pubkeys.ts` – covering every release artifact across macOS + Windows.
+- **Aggregate `SHA256SUMS`**: signed with the **same minisign keypair as the whisper-binaries manifests** – both `release.yml` and `whisper-binaries.yml` sign with the `MINISIGN_SECRET_KEY_BASE64` secret, and the published primary and rotation keys below are the two keys embedded in `src/main/services/whisper-pubkeys.ts` – covering every release artifact for macOS, Windows and Linux.
+- **Linux**: the `.deb` and the `.rpm` have no signature of their own. The signed `SHA256SUMS` is their only anchor, and no package tool checks it at install time: the user does. `finalize` signs it only when both files are the ones that `build_linux.yml` tested (`scripts/release-files.mjs`).
 - **Per-artifact provenance**: SLSA Build L2 attestations are currently **not enabled** – GitHub gates `actions/attest-build-provenance` to Enterprise Cloud for private repos. That gate no longer applies – the repo went public on 2026-06-16 – so attestations are now simply **not wired into the pipeline**; enabling them is a deliberate change to `release.yml`, not a plan upgrade. The minisign signature on the aggregate `SHA256SUMS` + per-platform Developer ID / Azure Artifact Signing already provide artifact authenticity without requiring GitHub as a trust anchor.
 
 ### Release minisign public keys (dual-key, ADR-0003 style)

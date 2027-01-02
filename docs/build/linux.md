@@ -66,7 +66,7 @@ scripts/linux-package/gnome-session.sh node scripts/linux-package/smoke.mjs \
 
 `bash scripts/linux-package/verify-packages.sh` installs both packages in clean Ubuntu 24.04 and Fedora 45 containers, runs the same script there, and then removes the package and checks that nothing stays behind. It needs Podman without root: Docker does not let a program make the user namespaces that the Chromium sandbox needs. Two more things happen there:
 
-- **30 starts.** `starts.mjs` starts the app 30 times in a GNOME Wayland session without a graphics card, and asks the desktop each time if it shows the window. All 30 must. To repeat only this on your computer: `scripts/linux-package/gnome-session.sh --no-gpu node scripts/linux-package/starts.mjs --app <binary>`.
+- **30 starts.** `starts.mjs` starts the app 30 times in a GNOME Wayland session without a graphics card, and asks the desktop each time if it shows the window. All 30 must. The fault of #722 depends on timing, so 30 good starts do not prove that it is gone: five more starts use `--disable-gpu`, where a version with the fault never showed its window. To repeat only this on your computer: `scripts/linux-package/gnome-session.sh --no-gpu --window-list node scripts/linux-package/starts.mjs --app <binary> --app-arg=--disable-gpu`.
 - **The update**, when `ERFANA_VERIFY_UPDATE_FROM` names a folder with an older `.deb` and `.rpm`. `update.mjs` changes settings and opens a project in the old version, the new package goes in over it, and both must still be there.
 
 On GitHub, `gh workflow run e2e-nightly.yml --ref <branch> -f part=linux-packages` builds the packages and runs all of this, as a release does.

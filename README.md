@@ -54,7 +54,7 @@ Everything else, with screenshots, is in the [user guide](docs/user-guide/README
 
 ## Get started
 
-1. Download the signed build for your OS from **[Releases](https://github.com/qodeca/erfana/releases/latest)** – [verify it](#release-verification) before installing.
+1. Download the build for your OS from **[Releases](https://github.com/qodeca/erfana/releases/latest)** – [verify it](#release-verification) before installing.
 2. Install it. macOS: open the `.dmg`. Windows: run the setup `.exe`. Linux: [install the `.deb` or the `.rpm`](docs/build/linux.md#install) – every release after v0.30.0-beta.1 has both.
 3. Launch Erfana and open a project folder – the editor, project tree, and terminal open in context.
 

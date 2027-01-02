@@ -59,7 +59,7 @@ For Electron fuses and ASAR integrity, sandboxing, context isolation, CSP config
 
 ## Release verification
 
-Every release on or after `v0.9.5` ships signed artifacts. End users should verify downloads before installing — see [`README.md` § Release verification](README.md#release-verification) and [`docs/security.md`](docs/security.md).
+Every release on or after `v0.9.5` ships signed artifacts. The Linux packages have no signature of their own: the signed `SHA256SUMS` covers them. End users should verify downloads before installing — see [`README.md` § Release verification](README.md#release-verification) and [`docs/security.md`](docs/security.md).
 
 ## Packaging scope of releases before the #43 fix (audited)
 

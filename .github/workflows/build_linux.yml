@@ -71,7 +71,16 @@ jobs:
             echo "**Update test not run:** no published release has Linux packages yet." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*-amd64.deb' --pattern '*-x86_64.rpm' --dir .local/last-release
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*-amd64.deb' --pattern '*-x86_64.rpm' --pattern 'SHA256SUMS*' --dir .local/last-release
+          # Run only what Erfana signed: the check that README asks of every user.
+          sudo apt-get update -y && sudo apt-get install -y minisign
+          cd .local/last-release
+          SIGNED=no
+          while IFS= read -r KEY; do
+            if minisign -V -P "$KEY" -m SHA256SUMS -x SHA256SUMS.minisig; then SIGNED=yes; fi
+          done < <(grep -E '^RW[A-Za-z0-9+/=]+$' "$GITHUB_WORKSPACE/docs/release-pubkey.txt")
+          [ "$SIGNED" = yes ] || { echo "::error::The signature of $TAG is wrong"; exit 1; }
+          [ "$(sha256sum --ignore-missing -c SHA256SUMS | grep -c ': OK$')" -eq 2 ] || { echo "::error::A Linux package of $TAG is not the signed file"; exit 1; }
           echo "ERFANA_VERIFY_UPDATE_FROM=$GITHUB_WORKSPACE/.local/last-release" >> "$GITHUB_ENV"
           echo "Update test: from $TAG." >> "$GITHUB_STEP_SUMMARY"
 
@@ -94,6 +103,11 @@ jobs:
             ${{ steps.art.outputs.dir }}/*.rpm
           if-no-files-found: error
           retention-days: 7
+
+      - name: Remove links from the test reports
+        # The reports come out of the container of the app under test: a link in them must not fetch a file from here.
+        if: always()
+        run: if [ -d .local/verify-packages ]; then find .local/verify-packages -type l -delete; fi
 
       - name: Upload the test reports
         if: always()

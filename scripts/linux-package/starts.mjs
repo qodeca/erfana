@@ -4,13 +4,16 @@
  * Starts a packaged Linux Erfana again and again and asks the desktop each time if it shows the window (#722).
  * Run it in the private GNOME session:
  *
- *   scripts/linux-package/gnome-session.sh --no-gpu node scripts/linux-package/starts.mjs \
- *     --app /opt/Erfana/erfana --out .local/linux-starts [--count 30]
+ *   scripts/linux-package/gnome-session.sh --no-gpu --window-list node scripts/linux-package/starts.mjs \
+ *     --app /opt/Erfana/erfana --out .local/linux-starts [--count 30] [--app-arg=--disable-gpu]
  *
  * Only the main window counts, and only on Wayland: over X11 the app would not go the way that failed.
  * The desktop is the judge, not the app: the app can believe that it has a window when nobody can see one. Each
  * start has a new HOME, and the app starts as from its menu entry. No start is repeated. One line per start goes to
  * the output and to `starts.log`.
+ *
+ * The fault of #722 depends on timing: a version that has it can pass 30 normal starts. With `--disable-gpu` that
+ * version showed no window in any start, so the package test runs both.
  *
  * Exit code: 0 when every start showed a window, else 1.
  */
@@ -28,13 +31,14 @@ const WINDOW_MS = 15_000
 const { values: options } = parseArgs({
   options: {
     app: { type: 'string' },
+    'app-arg': { type: 'string', multiple: true, default: [] },
     out: { type: 'string', default: '.local/linux-starts' },
     count: { type: 'string', default: '30' }
   }
 })
 const count = Number(options.count)
 if (!options.app || !Number.isInteger(count) || count < 1) {
-  console.error('Usage: starts.mjs --app <path to the erfana binary> [--count <number>] [--out <folder>]')
+  console.error('Usage: starts.mjs --app <path to the erfana binary> [--app-arg=<arg>]… [--count <number>] [--out <folder>]')
   process.exit(2)
 }
 
@@ -53,7 +57,7 @@ if (appWindow(shellWindows()) !== null) throw new Error('an Erfana window is ope
 
 async function startOnce(number) {
   const scratch = mkdtempSync(join(out, 'start-'))
-  const app = new PackagedApp({ binary: options.app, home: scratch, userData: join(scratch, 'user-data'), log: join(out, `app-${number}.log`) })
+  const app = new PackagedApp({ binary: options.app, args: options['app-arg'], home: scratch, userData: join(scratch, 'user-data'), log: join(out, `app-${number}.log`) })
   const begin = Date.now()
   const { ended } = app.launch()
   let window = null
@@ -83,7 +87,7 @@ for (let number = 1; number <= count; number += 1) {
   lines.push(line)
   console.log(line)
 }
-lines.push(`linux-starts: ${shown} of ${count} starts showed a window on Wayland`)
+lines.push(`linux-starts: ${shown} of ${count} starts showed a window on Wayland${options['app-arg'].map((arg) => `, ${arg}`).join('')}`)
 console.log(lines.at(-1))
 writeFileSync(join(out, 'starts.log'), `${lines.join('\n')}\n`)
 process.exit(shown === count ? 0 : 1)

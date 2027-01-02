@@ -7,7 +7,8 @@
 # The .deb goes into Ubuntu 24.04 with apt, the .rpm into Fedora 45 with dnf. The package must bring every library
 # the app needs, so it goes in alone and is checked first; the test tools (a virtual screen, a window manager, a key
 # sender) follow. Then smoke.mjs drives the installed app as a normal user, with the Chromium sandbox on.
-# Then GNOME on Wayland starts, and the app must show its window in 30 of 30 starts (starts.mjs, #722).
+# Then GNOME on Wayland starts, and the app must show its window in 30 of 30 normal starts and in 5 of 5
+# with --disable-gpu, where a version with the fault of #722 never shows it (starts.mjs).
 # Last, the package is removed and must leave nothing behind.
 #
 # ERFANA_VERIFY_UPDATE_FROM=<folder with an older .deb and .rpm> adds the update test, in containers of its own: the
@@ -124,9 +125,13 @@ if [ "${1:-}" = "--inside" ]; then
     install_packages gnome-shell gnome-keyring python3-gobject glib2 xdg-desktop-portal
   fi
   mkdir -p "/run/user/$uid" && chown "$uid:$uid" "/run/user/$uid" && chmod 700 "/run/user/$uid"
-  (cd /work && as_user bash scripts/linux-package/gnome-session.sh --in-container /work/node \
-    scripts/linux-package/starts.mjs --app /opt/Erfana/erfana --count 30 --out ".local/verify-packages/$system/starts")
-  starts=$?
+  starts=0
+  start_app() {
+    (cd /work && as_user bash scripts/linux-package/gnome-session.sh --in-container --window-list /work/node \
+      scripts/linux-package/starts.mjs --app /opt/Erfana/erfana "$@") || starts=1
+  }
+  start_app --count 30 --out ".local/verify-packages/$system/starts"
+  start_app --count 5 --app-arg=--disable-gpu --out ".local/verify-packages/$system/starts-without-gpu"
 
   # Removing the package must take the whole app with it, empty folders too.
   if [ "$system" = ubuntu ]; then apt-get remove -y erfana; else dnf remove -y erfana; fi >/tmp/remove.log 2>&1 \

@@ -142,6 +142,19 @@ describe('the Linux part of a release', () => {
     expect(read('.github/workflows/build_linux.yml')).not.toMatch(/\$\{\{\s*secrets\./)
   })
 
+  it('checks the signature of an older package before it runs it', () => {
+    const { run } = build.jobs.build.steps.find((step) => step.run?.includes('gh release download'))
+    expect(run.indexOf('minisign -V')).toBeGreaterThan(run.indexOf('gh release download'))
+    expect(run.indexOf('ERFANA_VERIFY_UPDATE_FROM')).toBeGreaterThan(run.indexOf('sha256sum --ignore-missing -c'))
+    expect(run.indexOf('sha256sum --ignore-missing -c')).toBeGreaterThan(run.indexOf('minisign -V'))
+  })
+
+  it('also starts the app without a graphics card, where the window once never came', () => {
+    const script = read('scripts/linux-package/verify-packages.sh')
+    expect(script).toMatch(/start_app --count 30 --out/)
+    expect(script).toMatch(/start_app --count 5 --app-arg=--disable-gpu/)
+  })
+
   it('runs no install script of a package in the build container', () => {
     expect(read('scripts/linux-package/build.sh')).toMatch(/^ {2}npm ci .*--ignore-scripts$/m)
   })
