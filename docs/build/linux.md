@@ -1,6 +1,14 @@
 # Linux packages
 
-Erfana builds as a `.deb` (Debian, Ubuntu) and an `.rpm` (Fedora, openSUSE), for x64 only. The packages are built locally. No release workflow builds, signs or publishes them yet.
+Erfana has a `.deb` and an `.rpm`, for x64 only. Every release after v0.30.0-beta.1 contains both ([how a release makes them](release.md#linux-packages)).
+
+| System | Support |
+|---|---|
+| Ubuntu 24.04 and newer | Supported. Each release is tested on Ubuntu 24.04 |
+| Fedora 45 | Supported. Each release is tested on it |
+| Debian, openSUSE and others | The packages name these systems' libraries, but nobody tests them there |
+
+There is no automatic update: install the newer package over the old one. Your settings and projects stay.
 
 ## Build
 
@@ -22,13 +30,15 @@ The build runs in an Ubuntu 24.04 container (`scripts/linux-package/Dockerfile`)
 
 ## Install
 
+First [check the download](release.md#end-user-verification) against the signed `SHA256SUMS`: the packages have no signature of their own, and `dnf` can say so.
+
 Install the file with the system package tool, as an administrator: `apt install ./erfana-<version>-amd64.deb` on Debian and Ubuntu, `dnf install ./erfana-<version>-x86_64.rpm` on Fedora.
 
 The app goes to `/opt/Erfana`, with the command `erfana` and a menu entry that also offers **New Window**.
 
 ## Hardening
 
-The packages get the same checks as the macOS and Windows builds (`scripts/fuses.js`): the [fuses](fuses.md), the packaging allowlist and the pinned `ffmpeg`. Two things differ:
+The build runs no install script of an npm package, only the steps that `build.sh` names. The packages get the same checks as the macOS and Windows builds (`scripts/fuses.js`): the [fuses](fuses.md), the packaging allowlist and the pinned `ffmpeg`. Two things differ:
 
 - **asar integrity** – Electron checks the archive's hash only on macOS and Windows. On Linux the files belong to root, so a normal user cannot change them.
 - **The Chromium sandbox** stays on. The install script uses user namespaces (a kernel feature that shuts a process in), adds an AppArmor profile on Ubuntu 24.04, or falls back to the `chrome-sandbox` helper. Never add `--no-sandbox`.
@@ -54,10 +64,18 @@ scripts/linux-package/gnome-session.sh node scripts/linux-package/smoke.mjs \
   --app "$PWD/release/<version>/linux-unpacked/erfana" --input mutter --desktop
 ```
 
-`bash scripts/linux-package/verify-packages.sh` installs both packages in clean Ubuntu 24.04 and Fedora 45 containers, runs the same script there, and then removes the package and checks that nothing stays behind. It needs Podman without root: Docker does not let a program make the user namespaces that the Chromium sandbox needs. On a computer with SELinux (Fedora has it on), the Fedora container needs `ERFANA_VERIFY_SELINUX_OFF=1`: without it the save dialog's icon loader cannot start, and the dialog closes the app. The setting changes the test container only.
+`bash scripts/linux-package/verify-packages.sh` installs both packages in clean Ubuntu 24.04 and Fedora 45 containers, runs the same script there, and then removes the package and checks that nothing stays behind. It needs Podman without root: Docker does not let a program make the user namespaces that the Chromium sandbox needs. Two more things happen there:
+
+- **30 starts.** `starts.mjs` starts the app 30 times in a GNOME Wayland session without a graphics card, and asks the desktop each time if it shows the window. All 30 must. To repeat only this on your computer: `scripts/linux-package/gnome-session.sh --no-gpu node scripts/linux-package/starts.mjs --app <binary>`.
+- **The update**, when `ERFANA_VERIFY_UPDATE_FROM` names a folder with an older `.deb` and `.rpm`. `update.mjs` changes settings and opens a project in the old version, the new package goes in over it, and both must still be there.
+
+On GitHub, `gh workflow run e2e-nightly.yml --ref <branch> -f part=linux-packages` builds the packages and runs all of this, as a release does.
+
+On a computer with SELinux (Fedora has it on), the Fedora container needs `ERFANA_VERIFY_SELINUX_OFF=1`: without it the save dialog's icon loader cannot start, and the dialog closes the app. The setting changes the test container only.
 
 ## Traps
 
+- **Never show a window only at `ready-to-show`.** Without a graphics card, Chromium may draw nothing for a hidden window. That event then never comes, and the app runs with no window. `src/main/utils/showWhenReady.ts` also shows the window when its page has loaded.
 - **No monitor, no start.** In a Wayland session with no monitor connected, the app waits before it opens a window. It looks like a broken package and is not one. Look at `/sys/class/drm/*/status`, start the app with `--ozone-platform=x11`, or use `gnome-session.sh`, which has a screen of its own. Is a monitor connected? Then start the app from a terminal and read its output, or run `smoke.mjs`, which saves that output as `app.log`.
 - **Never start a second keyring in your own session.** A keyring daemon opens its login socket at a fixed path in `/run/user/<uid>/` and takes over the one your desktop uses. `gnome-session.sh` hides that folder for this reason; keep it so.
 - **Do not trust the name of the keyring.** `safeStorage.getSelectedStorageBackend()` names the keyring the desktop should have, also when none runs. `src/main/utils/linuxKeyring.ts` looks at the encrypted data. Use `isPubliclyReadable()` on data you just encrypted, or wait for `detectPublicPassword()` and then call `linuxStorageBackend()`.

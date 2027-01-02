@@ -27,7 +27,7 @@ media transcription (009) and LiteParse import (021), are covered below. Most sh
 tracked as GitHub issues, not specs.
 
 Platforms: **M** macOS, **W** Windows, **L** Linux x64. "all" means all three. Erfana has downloads for macOS and
-Windows; the Linux packages are [built locally](../build/linux.md).
+Windows, and [Linux packages](../build/linux.md) in every release after v0.30.0-beta.1.
 Source paths are relative to `src/renderer/src/` (**R/**), `src/main/` (**M/**) or `src/shared/`
 (**S/**).
 

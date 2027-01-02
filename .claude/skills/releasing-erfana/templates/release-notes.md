@@ -31,7 +31,8 @@ minisign -V -P "$PRIMARY" -m SHA256SUMS -x SHA256SUMS.minisig \
   || minisign -V -P "$ROTATION" -m SHA256SUMS -x SHA256SUMS.minisig \
   || { echo "SIGNATURE VERIFICATION FAILED — do not run this download." >&2; exit 1; }
 
-# --ignore-missing: SHA256SUMS lists both platform binaries, you downloaded one.
+# --ignore-missing: SHA256SUMS lists the installers of every system, you downloaded one.
+# Linux: this is the whole check, the .deb and the .rpm have no signature of their own.
 sha256sum --ignore-missing -c SHA256SUMS
 
 # macOS: codesign + stapled notarization ticket

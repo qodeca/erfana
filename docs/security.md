@@ -1137,7 +1137,7 @@ minisign -V -P "$PRIMARY" -m SHA256SUMS -x SHA256SUMS.minisig \
   || minisign -V -P "$ROTATION" -m SHA256SUMS -x SHA256SUMS.minisig \
   || { echo "SIGNATURE VERIFICATION FAILED — do not run this download." >&2; exit 1; }
 
-# --ignore-missing: SHA256SUMS lists BOTH platform binaries and you probably
+# --ignore-missing: SHA256SUMS lists the installers of EVERY system and you probably
 # downloaded one. macOS without coreutils: shasum -a 256 --ignore-missing -c.
 sha256sum --ignore-missing -c SHA256SUMS
 ```
