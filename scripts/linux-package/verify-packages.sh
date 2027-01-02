@@ -7,7 +7,12 @@
 # The .deb goes into Ubuntu 24.04 with apt, the .rpm into Fedora 45 with dnf. The package must bring every library
 # the app needs, so it goes in alone and is checked first; the test tools (a virtual screen, a window manager, a key
 # sender) follow. Then smoke.mjs drives the installed app as a normal user, with the Chromium sandbox on.
+# Then GNOME on Wayland starts, and the app must show its window in 30 of 30 starts (starts.mjs, #722).
 # Last, the package is removed and must leave nothing behind.
+#
+# ERFANA_VERIFY_UPDATE_FROM=<folder with an older .deb and .rpm> adds the update test, in containers of its own: the
+# older package goes in and is used, the new one is installed over it, and the user's settings and project must
+# still be there (update.mjs). A folder without the older package fails the test; it is never skipped in silence.
 # Reports: .local/verify-packages/<system>/. Run build.sh first.
 #
 # Podman without root is the default: Chromium's sandbox is made of user namespaces, and rootless Podman lets a program
@@ -34,9 +39,16 @@ if [ "${1:-}" = "--as-user" ]; then
   exit
 fi
 
-# In the container, as root: install, check, then hand over to the normal user.
-if [ "${1:-}" = "--inside" ]; then
-  system="$2" package="/work/$3" uid=1000
+# In the container, as the normal user: one half of the update test, on a virtual screen.
+if [ "${1:-}" = "--as-user-update" ]; then
+  cd /work || exit 2
+  exec xvfb-run -a dbus-run-session -- /work/node scripts/linux-package/update.mjs --phase "$3" \
+    --app /opt/Erfana/erfana --home /home/tester/update --out ".local/verify-packages/$2"
+fi
+
+# In the container, as root: the steps both tests need.
+if [ "${1:-}" = "--inside" ] || [ "${1:-}" = "--inside-update" ]; then
+  uid=1000
   export DEBIAN_FRONTEND=noninteractive
   install_packages() {
     if [ "$system" = ubuntu ]; then
@@ -45,8 +57,39 @@ if [ "${1:-}" = "--inside" ]; then
       dnf install -y --setopt=install_weak_deps=False --nogpgcheck "$@"
     fi >/tmp/install.log 2>&1 || { tail -40 /tmp/install.log; exit 1; }
   }
+  installed_version() {
+    if [ "$system" = ubuntu ]; then dpkg-query -W -f '${Version}' erfana; else rpm -q --qf '%{VERSION}' erfana; fi
+  }
+  add_user() {
+    id "$uid" >/dev/null 2>&1 || useradd -u "$uid" tester
+    mkdir -p /home/tester && chown -R "$uid:$uid" /home/tester /work
+  }
+  as_user() { setpriv --reuid "$uid" --regid "$uid" --clear-groups env HOME=/home/tester "$@"; }
+  system="$2" package="/work/$3"
   if [ "$system" = ubuntu ]; then apt-get update -qq || exit 1; fi
+fi
 
+# In the container, as root: the older package, then the new one over it.
+if [ "${1:-}" = "--inside-update" ]; then
+  install_packages "/work/old/$4"
+  old="$(installed_version)"
+  if [ "$system" = ubuntu ]; then
+    install_packages xvfb xauth dbus dbus-x11 fonts-dejavu-core
+  else
+    install_packages xorg-x11-server-Xvfb dbus-daemon dbus-x11 dejavu-sans-mono-fonts util-linux procps-ng
+  fi
+  add_user
+  as_user bash "$SELF" --as-user-update "$system" before || exit 1
+  install_packages "$package"
+  new="$(installed_version)"
+  echo "updated: $old -> $new"
+  if [ "$old" = "$new" ]; then echo "the package tool did not install the new version"; exit 1; fi
+  as_user bash "$SELF" --as-user-update "$system" after
+  exit
+fi
+
+# In the container, as root: install, check, then hand over to the normal user.
+if [ "${1:-}" = "--inside" ]; then
   install_packages "$package"
   if [ "$system" = ubuntu ]; then
     echo "installed with apt: $(dpkg-query -W -f '${Package} ${Version} ${Architecture}, ${Status}' erfana)"
@@ -71,10 +114,20 @@ if [ "${1:-}" = "--inside" ]; then
   fi
   desktop-file-validate /usr/share/applications/erfana.desktop || exit 1
   echo "menu entry: valid"
-  id "$uid" >/dev/null 2>&1 || useradd -u "$uid" tester
-  mkdir -p /home/tester && chown -R "$uid:$uid" /home/tester /work
-  setpriv --reuid "$uid" --regid "$uid" --clear-groups env HOME=/home/tester bash "$SELF" --as-user "$system"
+  add_user
+  as_user bash "$SELF" --as-user "$system"
   smoke=$?
+
+  # A real desktop on Wayland, without a graphics card: here the window once stayed away (#722).
+  if [ "$system" = ubuntu ]; then
+    install_packages gnome-shell gnome-keyring python3-gi libglib2.0-bin xdg-desktop-portal
+  else
+    install_packages gnome-shell gnome-keyring python3-gobject glib2 xdg-desktop-portal
+  fi
+  mkdir -p "/run/user/$uid" && chown "$uid:$uid" "/run/user/$uid" && chmod 700 "/run/user/$uid"
+  (cd /work && as_user bash scripts/linux-package/gnome-session.sh --in-container /work/node \
+    scripts/linux-package/starts.mjs --app /opt/Erfana/erfana --count 30 --out ".local/verify-packages/$system/starts")
+  starts=$?
 
   # Removing the package must take the whole app with it, empty folders too.
   if [ "$system" = ubuntu ]; then apt-get remove -y erfana; else dnf remove -y erfana; fi >/tmp/remove.log 2>&1 \
@@ -83,7 +136,8 @@ if [ "${1:-}" = "--inside" ]; then
     if [ -e "$left" ] || [ -L "$left" ]; then echo "left behind after removal: $left"; exit 1; fi
   done
   echo "removal: nothing left behind"
-  exit "$smoke"
+  if [ "$smoke" -ne 0 ]; then exit "$smoke"; fi
+  exit "$starts"
 fi
 
 ENGINE="${ERFANA_CONTAINER_ENGINE:-podman}"
@@ -100,7 +154,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$WORK/scripts" "$WORK/tests/fixtures/documents" "$WORK/node_modules" "$WORK/.local/verify-packages"
+mkdir -p "$WORK/old" "$WORK/scripts" "$WORK/tests/fixtures/documents" "$WORK/node_modules" "$WORK/.local/verify-packages"
 cp -r "$ROOT/scripts/linux-package" "$WORK/scripts/"
 cp "$ROOT/tests/fixtures/documents/hello-world.pdf" "$WORK/tests/fixtures/documents/"
 cp -r "$ROOT/node_modules/playwright-core" "$WORK/node_modules/"
@@ -115,6 +169,20 @@ if [ "${ERFANA_VERIFY_SELINUX_OFF:-}" = 1 ]; then
   echo "SELinux separation is off in these containers (ERFANA_VERIFY_SELINUX_OFF=1)"
 fi
 
+# Run one test in a new container, and copy its report out.
+in_container() {
+  local system="$1" image="$2" mode="$3" old="${4:-}" result=0
+  container="$("$ENGINE" create --init --shm-size=1g ${options[@]+"${options[@]}"} "$image" bash "$SELF" "$mode" "$system" "$package" ${old:+"$(basename "$old")"})" || exit 2
+  "$ENGINE" cp "$WORK" "$container:/work" || exit 2
+  "$ENGINE" cp "$ROOT/release/$VERSION/$package" "$container:/work/$package" || exit 2
+  if [ -n "$old" ]; then "$ENGINE" cp "$old" "$container:/work/old/" || exit 2; fi
+  "$ENGINE" start --attach "$container" || result=1
+  "$ENGINE" cp "$container:/work/.local/verify-packages/$system" "$ROOT/.local/verify-packages/" 2>/dev/null
+  "$ENGINE" rm "$container" >/dev/null
+  container=""
+  return "$result"
+}
+
 status=0
 for system in ${1:-ubuntu fedora}; do
   case "$system" in
@@ -123,17 +191,24 @@ for system in ${1:-ubuntu fedora}; do
     *) echo "Unknown system: $system (ubuntu or fedora)" >&2; exit 2 ;;
   esac
   echo "== $system: $package in a clean $image"
-  container="$("$ENGINE" create --init --shm-size=1g ${options[@]+"${options[@]}"} "$image" bash "$SELF" --inside "$system" "$package")" || exit 2
-  "$ENGINE" cp "$WORK" "$container:/work" || exit 2
-  "$ENGINE" cp "$ROOT/release/$VERSION/$package" "$container:/work/$package" || exit 2
-  if "$ENGINE" start --attach "$container"; then
-    echo "== $system: PASS"
+  result=PASS
+  in_container "$system" "$image" --inside || result=FAIL
+  if [ -n "${ERFANA_VERIFY_UPDATE_FROM:-}" ]; then
+    case "$system" in
+      ubuntu) old=("$ERFANA_VERIFY_UPDATE_FROM"/erfana-*-amd64.deb) ;;
+      fedora) old=("$ERFANA_VERIFY_UPDATE_FROM"/erfana-*-x86_64.rpm) ;;
+    esac
+    if [ "${#old[@]}" -ne 1 ] || [ ! -f "${old[0]}" ]; then
+      echo "ERFANA_VERIFY_UPDATE_FROM must hold exactly one older package for $system" >&2
+      result=FAIL
+    else
+      echo "== $system: update from $(basename "${old[0]}")"
+      in_container "$system" "$image" --inside-update "${old[0]}" || result=FAIL
+    fi
   else
-    echo "== $system: FAIL"
-    status=1
+    echo "update test: not run, ERFANA_VERIFY_UPDATE_FROM is not set"
   fi
-  "$ENGINE" cp "$container:/work/.local/verify-packages/$system" "$ROOT/.local/verify-packages/" 2>/dev/null
-  "$ENGINE" rm "$container" >/dev/null
-  container=""
+  echo "== $system: $result"
+  if [ "$result" = FAIL ]; then status=1; fi
 done
 exit "$status"

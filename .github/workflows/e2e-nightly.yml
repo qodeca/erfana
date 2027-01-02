@@ -9,7 +9,10 @@ name: Nightly Checks
 # By hand:
 #   gh workflow run e2e-nightly.yml --ref <branch> -f part=windows   the Windows checks of a risky change, or the
 #                                                                    green Windows run a release asks for
-#   gh workflow run e2e-nightly.yml --ref <branch>                   everything
+#   gh workflow run e2e-nightly.yml --ref <branch> -f part=linux-packages
+#                                                                    builds and tests the .deb and the .rpm, as a
+#                                                                    release does; only by hand, not at night
+#   gh workflow run e2e-nightly.yml --ref <branch>                   everything else
 on:
   schedule:
     # 02:17 UTC, off the hour to avoid GitHub's scheduler peak.
@@ -19,7 +22,7 @@ on:
       part:
         description: What to run
         type: choice
-        options: [all, windows]
+        options: [all, windows, linux-packages]
         default: all
 
 permissions:
@@ -35,7 +38,7 @@ jobs:
   # the same Docker image as `npm run test:e2e:linux`.
   e2e-nightly:
     name: E2E Nightly (Linux, ${{ matrix.label }})
-    if: github.repository == 'qodeca/erfana' && inputs.part != 'windows'
+    if: github.repository == 'qodeca/erfana' && (inputs.part || 'all') == 'all'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -114,7 +117,7 @@ jobs:
     env:
       TERMINAL: TerminalService terminal-handlers terminalForegroundRead WindowsTerminalBootstrap conptyHostReaper nodePty NodePty ClaudeWindowDetector claude-status-handlers confineModulePaths nativeProcessList consoleProcessList console-list
     timeout-minutes: 25
-    if: github.repository == 'qodeca/erfana'
+    if: github.repository == 'qodeca/erfana' && inputs.part != 'linux-packages'
     steps:
       # actions/checkout v7.0.1: before the local composite action, whose file it brings in.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -135,7 +138,7 @@ jobs:
     needs: windows-part
     runs-on: ubuntu-latest
     timeout-minutes: 3
-    if: always() && github.repository == 'qodeca/erfana'
+    if: always() && github.repository == 'qodeca/erfana' && inputs.part != 'linux-packages'
     steps:
       - name: Every Windows part passed
         env:
@@ -147,9 +150,14 @@ jobs:
             exit 1
           fi
 
+  linux-packages:
+    name: Linux packages
+    if: github.repository == 'qodeca/erfana' && inputs.part == 'linux-packages'
+    uses: ./.github/workflows/build_linux.yml
+
   secrets:
     name: Secret scan (every branch)
-    if: github.repository == 'qodeca/erfana' && inputs.part != 'windows'
+    if: github.repository == 'qodeca/erfana' && (inputs.part || 'all') == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -164,7 +172,7 @@ jobs:
   # At night only: other people's websites fail at random.
   links:
     name: Web links in the docs
-    if: github.repository == 'qodeca/erfana' && inputs.part != 'windows'
+    if: github.repository == 'qodeca/erfana' && (inputs.part || 'all') == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

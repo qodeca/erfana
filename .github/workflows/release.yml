@@ -1,13 +1,14 @@
 name: Release
 
 # Tag-push release orchestrator. One green run produces one draft GitHub
-# release containing signed, notarized, attested multi-platform artifacts.
+# release with the macOS, Windows and Linux installers and a signed list of
+# their hashes.
 #
 # Design anchor: research-driven spec in qodeca/erfana#174.
 # Detailed ops doc: docs/build/release.md
 #
 # Flow:
-#   prepare → {build_mac, build_win} → finalize → operator
+#   prepare → {build_mac, build_win, build_linux → upload_linux} → finalize → operator
 #                 │
 #                 └─ any failure → cleanup (deletes draft, fails workflow red)
 #
@@ -247,12 +248,53 @@ jobs:
     permissions:
       contents: write
 
+  # Builds the .deb and the .rpm and tests them on clean systems. Needs no
+  # signing key, so it starts without the production-signing approval.
+  build_linux:
+    name: Build Linux
+    needs: [prepare]
+    if: github.repository == 'qodeca/erfana'
+    uses: ./.github/workflows/build_linux.yml
+    permissions:
+      contents: read
+
+  # Apart from the build, which runs the app: only this job may write. A dry
+  # run does everything but the upload, so finalize sees the same jobs.
+  upload_linux:
+    name: Upload Linux
+    needs: [prepare, build_linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.repository == 'qodeca/erfana'
+    permissions:
+      contents: write
+    steps:
+      - name: Download the tested packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: linux-packages
+          path: dl
+      - name: Compare with the hashes of the tested files
+        env:
+          SUMS: ${{ needs.build_linux.outputs.sha256sums }}
+        run: |
+          set -euo pipefail
+          cd dl
+          sha256sum --strict -c <<< "$SUMS"
+          [ "$(find . -type f | wc -l)" -eq 2 ] || { echo "::error::Expected exactly two Linux packages"; ls -la; exit 1; }
+      - name: Upload to draft release
+        if: needs.prepare.outputs.is_dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" dl/*.deb dl/*.rpm --repo "$GITHUB_REPOSITORY" --clobber
+
   finalize:
     name: Finalize draft
     # Default GHA semantics: runs only when ALL `needs` succeeded and no
     # cancellation occurred. Do NOT add `if: always()` — that would run
     # finalize on failures and crash partway through verification.
-    needs: [prepare, build_mac, build_win]
+    needs: [prepare, build_mac, build_win, build_linux, upload_linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     if: github.repository == 'qodeca/erfana'
@@ -317,7 +359,7 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           set -euo pipefail
-          for f in latest.yml latest-mac.yml; do
+          for f in latest.yml latest-mac.yml latest-linux.yml; do
             if gh release view "$TAG" --json assets --jq '.assets[].name' \
                  | grep -qx "$f"; then
               echo "Deleting leaked $f"
@@ -388,13 +430,15 @@ jobs:
     # even if the whole thing was cancelled (always()) so leaked drafts
     # don't survive. Final `exit 1` turns the workflow red so operators
     # aren't fooled by a green cleanup.
-    needs: [prepare, build_mac, build_win]
+    needs: [prepare, build_mac, build_win, build_linux, upload_linux]
     if: >-
       always()
       && github.repository == 'qodeca/erfana'
       && (needs.prepare.result != 'success'
           || needs.build_mac.result != 'success'
-          || needs.build_win.result != 'success')
+          || needs.build_win.result != 'success'
+          || needs.build_linux.result != 'success'
+          || needs.upload_linux.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

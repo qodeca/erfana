@@ -4,7 +4,7 @@
 #
 # Build Erfana's Linux packages:  npm run build:linux
 # Writes release/<version>/erfana-<version>-amd64.deb, erfana-<version>-x86_64.rpm and linux-unpacked/.
-# The packages are not signed and nothing is published.
+# The packages are not signed and nothing is published: release.yml does that (build_linux.yml).
 #
 # Everything runs in an Ubuntu 24.04 container (see the Dockerfile), so the result does not depend on this machine
 # and no packaging tool has to be installed on it. The checkout is mounted; node_modules, out/ and the download
@@ -17,7 +17,11 @@ HERE="$ROOT/scripts/linux-package"
 
 if [ "${1:-}" = "--inside" ]; then
   cd /work
-  npm ci --no-audit --no-fund
+  # As in the release workflows: no package runs an install script; only these named steps do.
+  npm ci --no-audit --no-fund --ignore-scripts
+  npx --no-install patch-package --error-on-fail
+  node scripts/install-engine.mjs
+  node scripts/install-app-deps.mjs
   # V8's default limit in a container is too small for the renderer build.
   ERFANA_REQUIRE_ENGINE=own NODE_OPTIONS=--max-old-space-size=4096 npx electron-vite build
   npm run check:no-test-hooks

@@ -4,6 +4,8 @@
 #
 # Runs "$@" inside a private, invisible GNOME Wayland session:
 #   scripts/linux-package/gnome-session.sh node scripts/linux-package/smoke.mjs --input mutter --desktop …
+#   … gnome-session.sh --no-gpu <command>      hides the graphics card, as in a virtual machine
+#   … gnome-session.sh --in-container <command>   in a throw-away container, which is the sandbox itself
 # It is GNOME's own shell and portals, so the system's dialogs are the real ones – and a script may press their keys.
 #
 # The session runs in a bubblewrap sandbox: the disk is read-only apart from this checkout's .local/, and /run/user,
@@ -17,11 +19,26 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RUNTIME="/run/user/$(id -u)"
 
+if [ "${1:-}" = "--in-container" ]; then
+  shift
+  if [ ! -e /run/.containerenv ] && [ ! -e /.dockerenv ]; then echo "--in-container: this is not a container." >&2; exit 2; fi
+  # The caller made $RUNTIME: only root can.
+  ERFANA_GNOME_BASE="$(mktemp -d)" || exit 2
+  export ERFANA_GNOME_BASE ERFANA_PRIVATE_GNOME=1 XDG_RUNTIME_DIR="$RUNTIME" XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
+  unset DISPLAY WAYLAND_DISPLAY
+  dbus-run-session -- bash "${BASH_SOURCE[0]}" --inside "$@" 2>>"$ERFANA_GNOME_BASE/bus.log"
+  status=$?
+  if [ "$status" -ne 0 ]; then tail -n 30 "$ERFANA_GNOME_BASE"/*.log; fi
+  exit "$status"
+fi
+
 if [ "${1:-}" != "--inside" ]; then
+  gpu=()
+  if [ "${1:-}" = "--no-gpu" ]; then shift; gpu=(--tmpfs /dev/dri); fi
   mkdir -p "$ROOT/.local"
   BASE="$(mktemp -d "$ROOT/.local/gnome-XXXXXX")" || exit 2
   mkdir -p "$BASE/home/Pictures" "$BASE/tmp"
-  bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --unshare-pid --die-with-parent \
+  bwrap --ro-bind / / --dev-bind /dev /dev ${gpu[@]+"${gpu[@]}"} --proc /proc --unshare-pid --die-with-parent \
     --tmpfs /tmp --tmpfs /run/user --perms 0700 --dir "$RUNTIME" --tmpfs /run/dbus \
     --bind "$ROOT/.local" "$ROOT/.local" --chdir "$ROOT" \
     --unsetenv WAYLAND_DISPLAY --unsetenv DISPLAY --unsetenv DBUS_SESSION_BUS_ADDRESS --unsetenv SSH_AUTH_SOCK \
@@ -48,7 +65,8 @@ gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
 gsettings set org.gnome.system.wsdd display-mode 'disabled' 2>/dev/null
 
 # Standard error is the session's log; the command's own errors go to its standard output.
-gnome-shell --headless --virtual-monitor 1600x1000 --wayland-display wayland-erfana >"$ERFANA_GNOME_BASE/shell.log" 2>&1 &
+# Unsafe mode lets a script ask the shell which windows it shows (starts.mjs). Nobody uses this desktop.
+gnome-shell --headless --unsafe-mode --virtual-monitor 1600x1000 --wayland-display wayland-erfana >"$ERFANA_GNOME_BASE/shell.log" 2>&1 &
 shell_pid=$!
 trap 'kill "$shell_pid" 2>/dev/null; wait "$shell_pid" 2>/dev/null' EXIT
 for _ in $(seq 60); do

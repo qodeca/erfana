@@ -27,18 +27,17 @@
  */
 /* global window, document */ // used only inside page.evaluate()
 import { Buffer } from 'node:buffer'
-import { spawn, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { chromium } from 'playwright-core'
+import { PackagedApp, until } from './packaged-app.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FIXTURE_PDF = fileURLToPath(new URL('../../tests/fixtures/documents/hello-world.pdf', import.meta.url))
-const START_MS = 60_000
 const STEP_MS = 30_000
 /** How long a step waits for a person or the input tool to answer a system dialog. */
 const DIALOG_MS = 45_000
@@ -81,16 +80,6 @@ function report(state, step, detail = '') {
 /** A step no script can finish without a person's hand on this desktop. */
 class NeedsHand extends Error {}
 
-async function until(what, check, timeoutMs = STEP_MS) {
-  const end = Date.now() + timeoutMs
-  for (;;) {
-    const value = await check()
-    if (value) return value
-    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`)
-    await delay(200)
-  }
-}
-
 /** Press keys in whatever window has the keyboard: only where that is a throw-away screen. */
 function press(...keys) {
   const run =
@@ -118,72 +107,7 @@ async function answerDialog(what, keys, done) {
   throw new Error(`timed out waiting for ${what}`)
 }
 
-let child = null
-let browser = null
-
-async function start() {
-  rmSync(join(userData, 'DevToolsActivePort'), { force: true })
-  const env = { ...process.env, HOME: home, SHELL: '/bin/bash' }
-  for (const name of ['XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME', 'ELECTRON_RUN_AS_NODE']) delete env[name]
-  const log = []
-  child = spawn(resolve(options.app), [...options['app-arg'], `--user-data-dir=${userData}`, '--remote-debugging-port=0'], { env, cwd: home, stdio: ['ignore', 'pipe', 'pipe'] })
-  child.stdout.on('data', (data) => log.push(data))
-  child.stderr.on('data', (data) => log.push(data))
-  let gone = null
-  child.once('error', (error) => (gone = error.message))
-  child.once('exit', (code, signal) => (gone ??= `exit ${code ?? signal}`))
-  const port = await until(
-    'the app to start',
-    () => {
-      if (gone) throw new Error(`the app ended: ${gone}\n${Buffer.concat(log).toString('utf8').slice(-2_000)}`)
-      const file = join(userData, 'DevToolsActivePort')
-      return existsSync(file) && readFileSync(file, 'utf8').split('\n')[0]
-    },
-    START_MS
-  ).finally(() => writeFileSync(join(out, 'app.log'), Buffer.concat(log)))
-  browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
-  const page = await until(
-    'the main window',
-    async () => {
-      for (const candidate of browser.contexts().flatMap((context) => context.pages())) {
-        if ((await candidate.getByTestId('activity-bar').count().catch(() => 0)) > 0) return candidate
-      }
-      return null
-    },
-    START_MS
-  )
-  return page
-}
-
-async function stop() {
-  await browser?.close().catch(() => {})
-  browser = null
-  if (child === null || child.exitCode !== null) return
-  const ended = new Promise((done) => child.once('exit', done))
-  child.kill('SIGTERM')
-  await Promise.race([ended, delay(8_000)])
-  if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
-}
-
-/** Every process below the app: `{ pid, args }`. Chromium joins a child's arguments with spaces. */
-function appProcesses() {
-  const rows = readdirSync('/proc')
-    .filter((name) => /^\d+$/.test(name))
-    .flatMap((pid) => {
-      try {
-        const ppid = Number(/^PPid:\s+(\d+)/m.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))[1])
-        return [{ pid: Number(pid), ppid, args: readFileSync(`/proc/${pid}/cmdline`, 'utf8').split(/[\0 ]/) }]
-      } catch {
-        return []
-      }
-    })
-  const family = new Set([child.pid])
-  for (let grew = true; grew; ) {
-    grew = false
-    for (const row of rows) if (family.has(row.ppid) && !family.has(row.pid)) grew = Boolean(family.add(row.pid))
-  }
-  return rows.filter((row) => family.has(row.pid))
-}
+const app = new PackagedApp({ binary: options.app, args: options['app-arg'], home, userData, log: join(out, 'app.log') })
 
 let page = null
 const shot = (name) => page.screenshot({ path: join(out, `${name}.png`) }).catch(() => {})
@@ -213,10 +137,10 @@ async function capture(button, keys) {
 
 const STEPS = [
   ['start the app with the sandbox on', async () => {
-    page = await start()
-    const renderers = appProcesses().filter((row) => row.args.some((arg) => arg === '--type=renderer'))
+    page = await app.start()
+    const renderers = app.processes().filter((row) => row.args.some((arg) => arg === '--type=renderer'))
     if (renderers.length === 0) throw new Error('no renderer process found')
-    if (appProcesses().some((row) => row.args.includes('--no-sandbox'))) throw new Error('a process runs with --no-sandbox')
+    if (app.processes().some((row) => row.args.includes('--no-sandbox'))) throw new Error('a process runs with --no-sandbox')
     for (const { pid } of renderers) {
       if (!/^Seccomp:\s+2$/m.test(readFileSync(`/proc/${pid}/status`, 'utf8'))) throw new Error(`renderer ${pid} has no seccomp filter`)
     }
@@ -289,8 +213,8 @@ const DESKTOP_STEPS = [
     const bytes = readFileSync(join(home, '.erfana', files[0]))
     if (bytes.includes(KEY)) throw new Error('the key is on disk in plain text')
     if (bytes.subarray(0, 3).toString('latin1') !== 'v11') throw new Error(`the key is not encrypted with the keyring (${bytes.subarray(0, 3).toString('latin1')})`)
-    await stop()
-    page = await start()
+    await app.stop()
+    page = await app.start()
     if (!(await page.evaluate(() => window.api.transcription.hasApiKey()))) throw new Error('the key is gone after a restart')
     await page.evaluate((projectPath) => window.api.file.openProjectByPath({ projectPath }), project)
     await page.locator('[data-testid^="project-tree-node-file-"]').first().waitFor({ state: 'visible', timeout: STEP_MS })
@@ -316,7 +240,7 @@ for (const [step, run] of options.desktop ? [...STEPS, ...DESKTOP_STEPS] : STEPS
   }
   if (page !== null) await shot(`${String(results.length).padStart(2, '0')}-${step.replace(/[^a-z]+/gi, '-').toLowerCase()}`)
 }
-await stop()
+await app.stop()
 rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
 
 const count = (state) => results.filter((result) => result.state === state).length
