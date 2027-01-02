@@ -4,7 +4,7 @@
 #
 # Runs "$@" inside a private, invisible GNOME Wayland session:
 #   scripts/linux-package/gnome-session.sh node scripts/linux-package/smoke.mjs --input mutter --desktop …
-# Options, before the command and in this order:
+# Options, before the command: one of the first two, then --window-list.
 #   --in-container   in a throw-away container, which is the sandbox itself (verify-packages.sh)
 #   --no-gpu         hides the graphics card, as in a virtual machine
 #   --window-list    lets the command ask the shell which windows it shows (starts.mjs). This is GNOME's unsafe mode,
@@ -30,7 +30,7 @@ if [ "${1:-}" = "--in-container" ]; then
     echo "--in-container: this container belongs to a desktop that someone uses. Leave the option out." >&2
     exit 2
   fi
-  # The caller made $RUNTIME: only root can.
+  # The caller made $RUNTIME, empty and new for each session: only root can.
   ERFANA_GNOME_BASE="$(mktemp -d)" || exit 2
   mkdir -p "$ERFANA_GNOME_BASE/home/Pictures" "$ERFANA_GNOME_BASE/tmp"
   export ERFANA_GNOME_BASE HOME="$ERFANA_GNOME_BASE/home" TMPDIR="$ERFANA_GNOME_BASE/tmp"
@@ -39,8 +39,6 @@ if [ "${1:-}" = "--in-container" ]; then
   dbus-run-session -- bash "${BASH_SOURCE[0]}" --inside "$@" 2>>"$ERFANA_GNOME_BASE/bus.log"
   status=$?
   if [ "$status" -ne 0 ]; then tail -n 30 "$ERFANA_GNOME_BASE"/*.log; fi
-  # Its own processes end with the session's buses; what they left here would stop the next session.
-  find "$RUNTIME" -mindepth 1 -delete 2>/dev/null
   exit "$status"
 fi
 
@@ -81,7 +79,8 @@ gsettings set org.gnome.system.wsdd display-mode 'disabled' 2>/dev/null
 # Standard error is the session's log; the command's own errors go to its standard output.
 gnome-shell --headless ${window_list[@]+"${window_list[@]}"} --virtual-monitor 1600x1000 --wayland-display wayland-erfana >"$ERFANA_GNOME_BASE/shell.log" 2>&1 &
 shell_pid=$!
-trap 'kill "$shell_pid" 2>/dev/null; wait "$shell_pid" 2>/dev/null' EXIT
+# Everything this script started ends with it: in a container no sandbox does that, and a second session may follow.
+trap 'kill $(jobs -p) 2>/dev/null; wait "$shell_pid" 2>/dev/null' EXIT
 for _ in $(seq 60); do
   if [ -S "$XDG_RUNTIME_DIR/wayland-erfana" ]; then break; fi
   sleep 0.5
@@ -92,7 +91,7 @@ sleep 3
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR HOME
 # An unlocked keyring of its own, as a login gives one.
 if [ -x /usr/libexec/oo7-daemon ]; then
-  printf 'erfana' | /usr/libexec/oo7-daemon --login >"$ERFANA_GNOME_BASE/keyring.log" 2>&1 &
+  /usr/libexec/oo7-daemon --login < <(printf 'erfana') >"$ERFANA_GNOME_BASE/keyring.log" 2>&1 &
 else
   printf 'erfana' | gnome-keyring-daemon --unlock --components=secrets >"$ERFANA_GNOME_BASE/keyring.log" 2>&1
 fi

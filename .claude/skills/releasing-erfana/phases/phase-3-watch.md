@@ -71,7 +71,7 @@ while [ "$POLL_BUDGET" -gt 0 ]; do
       # says `waiting` then, but it can no longer succeed: never ask for the
       # signing keys for it. Cancel the run, so that `cleanup` drops the draft.
       LINUX_BAD=$(gh run view "$RUN_ID" --json jobs --jq \
-        '[.jobs[] | select(.name | test("Linux")) | select(.conclusion == "failure" or .conclusion == "cancelled")] | length' 2>/dev/null) || LINUX_BAD=0
+        '[.jobs[] | select(.name | test("Linux")) | select(.status == "completed" and .conclusion != "success" and .conclusion != "skipped")] | length' 2>/dev/null) || LINUX_BAD=0
       if [ "${LINUX_BAD:-0}" -gt 0 ]; then
         echo "release.yml: the Linux leg failed before the approval — cancel the run"
         gh run cancel "$RUN_ID" || true

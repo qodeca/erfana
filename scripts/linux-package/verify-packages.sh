@@ -124,9 +124,10 @@ if [ "${1:-}" = "--inside" ]; then
   else
     install_packages gnome-shell gnome-keyring python3-gobject glib2 xdg-desktop-portal
   fi
-  mkdir -p "/run/user/$uid" && chown "$uid:$uid" "/run/user/$uid" && chmod 700 "/run/user/$uid"
   starts=0
   start_app() {
+    rm -rf "/run/user/${uid:?}"
+    install -d -o "$uid" -g "$uid" -m 700 "/run/user/$uid" || exit 1
     (cd /work && as_user bash scripts/linux-package/gnome-session.sh --in-container --window-list /work/node \
       scripts/linux-package/starts.mjs --app /opt/Erfana/erfana "$@") || starts=1
   }

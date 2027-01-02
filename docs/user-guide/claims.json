@@ -12558,7 +12558,7 @@
       "id": "docs-build-release/03",
       "audience": "developer",
       "doc": "docs/build/release.md",
-      "quote": "`cleanup` does **not** fire – its condition watches only `prepare`, `build_mac` and `build_win`",
+      "quote": "`cleanup` does **not** fire – its condition watches `prepare` and the build and upload jobs, not `finalize`",
       "status": "fixed",
       "evidence": "source",
       "source": ".github/workflows/release.yml:443",
