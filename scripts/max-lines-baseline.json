@@ -1,7 +1,7 @@
 {
   "limit": 500,
   "files": {
-    "src/main/index.ts": 565,
+    "src/main/index.ts": 564,
     "src/main/ipc/file-handlers.ts": 632,
     "src/main/ipc/transcription-handlers.ts": 781,
     "src/main/services/ExternalFileService.ts": 902,

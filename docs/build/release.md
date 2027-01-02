@@ -4,9 +4,9 @@ This document is the operator reference for the Erfana multi-platform release pi
 
 > **Service name note:** Microsoft has renamed "Azure Trusted Signing" to "Azure Artifact Signing". This doc uses the new name; the Azure CLI verb is still `az trustedsigning` and the electron-builder config key remains `win.azureSignOptions`. It covers topology, secrets, rotation calendar, end-user verification, failure recovery, and incident response.
 
-Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft release containing signed, notarized artifacts for Windows + macOS (the Linux packages are built locally, not released: [linux.md](linux.md)), plus a minisign-signed `SHA256SUMS`. The local [`releasing-erfana`](../../.claude/skills/releasing-erfana/SKILL.md) skill handles pre-tag sanity, tag push, CI polling, cryptographic verification, and human approval. CI owns build, sign, notarize, verify, and draft upload.
+Design summary: one `v*.*.*` tag push from `main` produces one GitHub draft release containing the signed, notarized macOS and Windows installers and the Linux packages ([linux.md](linux.md)), plus a minisign-signed `SHA256SUMS`. The local [`releasing-erfana`](../../.claude/skills/releasing-erfana/SKILL.md) skill handles pre-tag sanity, tag push, CI polling, cryptographic verification, and human approval. CI owns build, sign, notarize, verify, and draft upload.
 
-> **SLSA Build L2 attestations are not used — by choice, no longer by constraint.** `qodeca/erfana` has been a **public** repository since 2026-06-16, so the Enterprise-Cloud gate GitHub applies to `actions/attest-build-provenance` on *private* repos does not apply here. The re-enable trigger this document originally recorded ("repo is made public") has already fired; the obsolete Team-plan rationale is retired. Attestations stay off pending a deliberate pipeline change — turning them on means adding `attestations: id-token: write` permissions plus an attest step to both build legs and extending the skill's Phase 4 gate to check provenance, and that work has not been scoped. Until then the authenticity anchors remain the minisign signature over the aggregate `SHA256SUMS` plus per-platform OS signing (Developer ID notarization on macOS, Azure Artifact Signing Authenticode on Windows): an attacker must compromise either the release-signing minisign key OR a platform signing credential to forge, independent of any GitHub-specific trust anchor.
+> **SLSA Build L2 attestations are not used — by choice, no longer by constraint.** `qodeca/erfana` has been a **public** repository since 2026-06-16, so the Enterprise-Cloud gate GitHub applies to `actions/attest-build-provenance` on *private* repos does not apply here. The re-enable trigger this document originally recorded ("repo is made public") has already fired; the obsolete Team-plan rationale is retired. Attestations stay off pending a deliberate pipeline change — turning them on means adding `attestations: id-token: write` permissions plus an attest step to both build legs and extending the skill's Phase 4 gate to check provenance, and that work has not been scoped. Until then the authenticity anchors remain the minisign signature over the aggregate `SHA256SUMS` plus per-platform OS signing (Developer ID notarization on macOS, Azure Artifact Signing Authenticode on Windows; the Linux packages have only the signed `SHA256SUMS`): an attacker must compromise either the release-signing minisign key OR a platform signing credential to forge, independent of any GitHub-specific trust anchor.
 
 ## Topology
 
@@ -102,7 +102,7 @@ No other suffix (`-rc`, `-alpha`) starts a release. The tag ruleset `v*.*.*` cov
 
 ## Engine check
 
-Before any signing job starts, `prepare` checks the engine. It downloads the engine build that `electron-engine.lock.json` pins for macOS, Windows and Linux, and checks the hash, size, checksum list, build record and fuses. Erfana does not ship for Linux, but its tests run on that engine, so a fault in the Linux files stops the release too. Three rules depend on `qodeca/erfana-engine`:
+Before any signing job starts, `prepare` checks the engine. It downloads the engine build that `electron-engine.lock.json` pins for macOS, Windows and Linux, and checks the hash, size, checksum list, build record and fuses. Erfana ships for all three, so a fault in any of them stops the release. Three rules depend on `qodeca/erfana-engine`:
 
 - **The engine release must not be a GitHub pre-release.** Only the owner promotes it, and only after these four checks pass on an Erfana commit that pins the engine tag for all three systems:
   1. The workflow `E2E (Linux, xvfb)`.
@@ -137,11 +137,12 @@ sequenceDiagram
   S->>GH: push signed tag v0.9.5
   GH->>CI: trigger release.yml
   CI->>GH: gh release create --draft
-  CI-->>O: production-signing approval required (both build legs hold)
+  CI-->>O: production-signing approval required (the macOS and Windows legs hold)
   O->>CI: approve deployment
   par matrix
     CI->>GH: build_mac uploads .dmg (arm64 only, notarized + stapled)
     CI->>GH: build_win uploads .exe (Authenticode signed)
+    CI->>GH: build_linux tests .deb + .rpm, upload_linux uploads them
   end
   CI->>GH: finalize signs SHA256SUMS with minisign
   S-->>GH: gh run watch --exit-status
@@ -222,9 +223,9 @@ Owner: release engineer on rotation (currently documented under repo owner email
 
 ## Approval gate (`production-signing`)
 
-Both build legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`), so **every release pauses for a human approval after `prepare` and before any signing credential is attached**. This is the single manual step inside an otherwise unattended pipeline, and it is the most common reason a release run looks stalled.
+The macOS and Windows legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`), so **every release pauses for a human approval after `prepare` and before any signing credential is attached**. This is the single manual step inside an otherwise unattended pipeline, and it is the most common reason a release run looks stalled.
 
-What it looks like: `prepare` completes, then `gh run view` reports the run as `waiting` with `Build macOS` and `Build Windows` both in `waiting` — not `in_progress`, and not failed. Nothing further happens until someone approves; GitHub fails a job that nobody approves [within 30 days](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+What it looks like: `prepare` completes, then `gh run view` reports the run as `waiting` with `Build macOS` and `Build Windows` both in `waiting` — not `in_progress`, and not failed. The Linux leg needs no key and runs meanwhile. Nothing else happens until someone approves; GitHub fails a job that nobody approves [within 30 days](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
 
 Approve either way:
 
@@ -265,6 +266,7 @@ gh api repos/qodeca/erfana/environments/production-signing --jq '.protection_rul
 |---|---|---|---|
 | macOS | `macos-latest` (arm64 default) | ~60 min | Builds arm64 only (`--arm64`) — Apple Silicon is the sole macOS target. Intel (x64) and the `.zip` target were dropped. |
 | Windows | `windows-latest` (x64) | ~45 min | Azure Artifact Signing via app-reg certificate auth (OIDC possible since electron-builder 26.9.1 but untested; certificate auth in use). The NSIS installer `.exe` is signed. |
+| Linux | `ubuntu-latest` (x64) | 45 min | Builds and tests the `.deb` and the `.rpm`. No signing key, so no approval. |
 
 Those budgets are `timeout-minutes` on the build jobs, and the clock starts only **after** the [approval gate](#approval-gate-production-signing) is cleared. End-to-end wall-clock is therefore approval latency + build time.
 
@@ -272,20 +274,28 @@ Those budgets are `timeout-minutes` on the build jobs, and the clock starts only
 
 No self-hosted runners for release. Self-hosted Windows with a `.pfx` on disk is explicitly out of scope — side-doors outlive the rationale for creating them.
 
-Linux x64 has a `.deb` and an `.rpm`, built with `npm run build:linux` ([linux.md](linux.md)). No release workflow builds, signs or publishes them yet. One that does must also add `linux-x64` to `SHIPPED_PLATFORMS` in `scripts/lib/release-supply-chain.mjs`, so that the release checks demand Erfana's own engine there too.
+### Linux packages
 
-## Artifact set coupling (change all four together)
+`build_linux.yml` makes the `.deb` and the `.rpm` with `npm run build:linux`, then runs `verify-packages.sh` on those files ([what it tests](linux.md#test-the-packages)). One failure stops the whole release, also for macOS and Windows.
 
-The release asset set is pinned in four places with no automated cross-check between them. Change one without the others and the `gh release upload` step fails on a glob that matches nothing — this burned **v0.11.1**.
+- **The job that runs the app cannot change the release.** It has a read-only token and no secret. `upload_linux` uploads the files after it compared their hashes with those of the tested files. `finalize` compares them again before it signs (`scripts/release-files.mjs`), and refuses a draft that holds anything but the four installers.
+- **The update test** starts from the newest published release that is older than this one. Until a release after v0.30.0-beta.1 exists, the run says "Update test not run"; later, a release without its Linux packages stops the run. The job checks the signature of that release before it runs its packages.
+- **Test it without a release:** `gh workflow run e2e-nightly.yml --ref <branch> -f part=linux-packages`.
+- **After the first release with Linux packages:** add Linux to the download badge in `README.md`. The badge links to the latest release, so until then it would promise a file that is not there.
+
+## Artifact set coupling (change all of these together)
+
+The release asset set is pinned in these places with no automated cross-check between them. Change one without the others and the `gh release upload` step fails on a glob that matches nothing — this burned **v0.11.1**.
 
 | Location | What it pins | Current value |
 |---|---|---|
-| `electron-builder.yml` | build targets + artifact names | `mac.target: dmg` (arm64 only) with `dmg.artifactName: ${name}-${version}-${arch}.${ext}`; `win.target: nsis` with `nsis.artifactName: ${name}-${version}-setup.${ext}` |
+| `electron-builder.yml` | build targets + artifact names | `mac.target: dmg` (arm64 only) with `dmg.artifactName: ${name}-${version}-${arch}.${ext}`; `win.target: nsis` with `nsis.artifactName: ${name}-${version}-setup.${ext}`; `linux.target: deb, rpm` (x64 only) with `deb.artifactName: ${name}-${version}-amd64.${ext}` and `rpm.artifactName: ${name}-${version}-x86_64.${ext}` |
 | `.github/workflows/build_mac.yml` | upload glob | `gh release upload "$TAG" "$ART_DIR"/*.dmg` |
 | `.github/workflows/build_win.yml` | signtool-verify + upload globs | `*-setup.exe` in both the verify loop and `gh release upload` |
-| [`.claude/skills/releasing-erfana/SKILL.md`](../../.claude/skills/releasing-erfana/SKILL.md) § Constants | expected asset count | 2 binaries + `SHA256SUMS` + `SHA256SUMS.minisig`, i.e. `EXPECTED_ASSETS=4`. Note this is **not** an equality assertion anywhere: §0.4 uses it as a floor (`[ "$ASSET_COUNT" -ge "$EXPECTED_ASSETS" ]`) to decide a draft is `draft-ready`, and `phase-4-verify.md` carries no count check at all — §4.6 only prints the expected set for the operator |
+| `.github/workflows/build_linux.yml` and the `upload_linux` job of `release.yml` | hashed names + upload globs | `erfana-${VERSION}-amd64.deb`, `erfana-${VERSION}-x86_64.rpm`; `gh release upload "$TAG" dl/*.deb dl/*.rpm` |
+| [`.claude/skills/releasing-erfana/SKILL.md`](../../.claude/skills/releasing-erfana/SKILL.md) § Constants | expected asset count | 4 binaries + `SHA256SUMS` + `SHA256SUMS.minisig`, i.e. `EXPECTED_ASSETS=6`. Note this is **not** an equality assertion anywhere: §0.4 uses it as a floor (`[ "$ASSET_COUNT" -ge "$EXPECTED_ASSETS" ]`) to decide a draft is `draft-ready`, and `phase-4-verify.md` carries no count check at all — §4.6 only prints the expected set for the operator |
 
-**Verified in agreement on 2026-10-28.** The published `v0.23.1` release carries exactly four assets — `erfana-0.23.1-arm64.dmg`, `erfana-0.23.1-setup.exe`, `SHA256SUMS`, `SHA256SUMS.minisig` (read with `gh release view v0.23.1 --json assets`) — matching all four definitions above. Adding or removing a build target is therefore a four-file change plus a release-notes/verification-doc sweep, never a one-line `electron-builder.yml` edit.
+**Verified in agreement on 2026-10-28.** The published `v0.23.1` release carries exactly four assets — `erfana-0.23.1-arm64.dmg`, `erfana-0.23.1-setup.exe`, `SHA256SUMS`, `SHA256SUMS.minisig` (read with `gh release view v0.23.1 --json assets`) — matching the definitions of that time, before the Linux packages. Adding or removing a build target is therefore a change in every row plus a release-notes/verification-doc sweep, never a one-line `electron-builder.yml` edit.
 
 ## Hardened-runtime entitlements (known gap)
 
@@ -297,11 +307,11 @@ The inherit plist (`build/entitlements.mac.inherit.plist`) grants `cs.allow-jit`
 
 ## Non-goals
 
-- Auto-updater metadata (`latest.yml` / `latest-mac.yml`). `electron-builder.yml` sets `publish: null`. `finalize` deletes any leaked `latest*.yml`.
+- Auto-updater metadata (`latest.yml` / `latest-mac.yml` / `latest-linux.yml`). `electron-builder.yml` sets `publish: null`. `finalize` deletes any leaked `latest*.yml`.
 - Backfilling `v0.9.4`. First release on the new workflow is `v0.9.5`.
 - `release-please` / changesets / `semantic-release`.
 - Dedicated `release/*` branches.
-- Linux packages in a release, and AppImage, snap or Flatpak. The `.deb` and `.rpm` are local builds only ([linux.md](linux.md)).
+- AppImage, snap, Flatpak, and Linux on ARM. A release has a `.deb` and an `.rpm` for x64 ([linux.md](linux.md)).
 - Sigstore/cosign per-binary signing.
 - Reproducible builds. Electron's V8 snapshot + native module timestamps make it impractical in 2026.
 
@@ -311,9 +321,9 @@ An end user downloading from the release page should run the following to confir
 
 ### 1. Integrity + aggregate signature (all platforms)
 
-Substitute the version you downloaded for `{version}` throughout — the worked example below uses **v0.23.1**, the current public release (2026-10-28). Run the whole block from the directory that holds the downloaded `.dmg` / `.exe`; `SHA256SUMS` lists **both** binaries by bare filename, and two things follow from that:
+Substitute the version you downloaded for `{version}` throughout — the worked example below uses **v0.23.1**, the current public release (2026-10-28). Run the whole block from the directory that holds the downloaded file; `SHA256SUMS` lists **every** installer by bare filename, and two things follow from that:
 
-- Most people download **one** platform, so a bare `sha256sum -c SHA256SUMS` reports `FAILED open or read` for the other one and exits 1 on a perfectly good download. The recipe therefore passes `--ignore-missing`, verified working with GNU `sha256sum` (coreutils), macOS's `/sbin/sha256sum`, and Perl `shasum -a 256` (6.x).
+- Most people download **one** platform, so a bare `sha256sum -c SHA256SUMS` reports `FAILED open or read` for the others and exits 1 on a perfectly good download. The recipe therefore passes `--ignore-missing`, verified working with GNU `sha256sum` (coreutils), macOS's `/sbin/sha256sum`, and Perl `shasum -a 256` (6.x).
 - `--ignore-missing` also means "verified nothing" is a possible outcome — that is what running from the wrong directory looks like. GNU `sha256sum` and `shasum` exit 1 with `no file was verified`, but macOS's `/sbin/sha256sum` exits **0** silently, so the block below additionally requires at least one `OK` line.
 
 Save the block as `verify-erfana.sh` and run `bash verify-erfana.sh`. The failure
@@ -371,9 +381,9 @@ if [ "$VERIFIED" != "1" ]; then
   exit 1
 fi
 
-# Run from the directory containing erfana-${VERSION}-arm64.dmg and/or
-# erfana-${VERSION}-setup.exe. SHA256SUMS names nothing else, and lists both
-# platforms — hence --ignore-missing. On macOS substitute `shasum -a 256`.
+# Run from the directory that holds your download: erfana-${VERSION}-arm64.dmg,
+# -setup.exe, -amd64.deb or -x86_64.rpm. SHA256SUMS lists them all — hence
+# --ignore-missing. On macOS substitute `shasum -a 256`.
 SUMS_OUT=$(sha256sum --ignore-missing -c SHA256SUMS 2>&1) || {
   printf '%s\n' "$SUMS_OUT" >&2
   echo "FAILED: checksum mismatch — do not run this download." >&2
@@ -447,9 +457,9 @@ First-time Windows installs will see a SmartScreen warning on a newly provisione
 | Tag pushed; `prepare` failed on the [engine check](#engine-check) | **Do not bump the version first.** The check reads GitHub live, and it reports a network or login failure as a missing release, file or commit. Run the check locally, without `--dry-run`. **It passes:** `gh run rerun <id>`. **`… is still a GitHub pre-release` or `… is not on erfana-engine main`:** ask the owner to promote the release or to merge the commit in `qodeca/erfana-engine`, then `gh run rerun <id>`. **Any other line that stays** (hash, size, version, build record, fuses, wrong engine): the fault is in the tagged lock or in the engine build – fix it and bump to the next patch version. Nothing is drafted before this check, so a rerun should pass on the same tag (read from the code, not yet done). |
 | Tag pushed; `prepare` failed on `No green checks.yml run for <sha>` | **Not a red build — a race.** `checks.yml` had not yet reached `completed`/`success` for the tagged SHA when `prepare` queried it. Wait until `gh api "repos/qodeca/erfana/actions/workflows/checks.yml/runs?head_sha=$SHA&status=success"` reports `total_count ≥ 1`, then `gh run rerun <id>` — the same run id, no new tag. **The tag is not burned**: nothing was built, signed, or drafted. If instead the run for that SHA finished `failure` only in a job that is not required (`npm audit signatures`, `Release readiness guards`), no wait helps: run `gh run rerun <checks-run-id> --failed`, wait for it to go green, then `gh run rerun <release-run-id>` ([Lessons from v0.24.1](#lessons-from-v0241)). Prevention: poll the *workflow run* to completion before tagging, not just the seven required check contexts. See [`docs/release-incidents/v0.17.0-attempt-1.md`](../release-incidents/v0.17.0-attempt-1.md). |
 | Tag pushed; `prepare` failed on `No green "Windows checks" job for <sha>` | The Windows checks run at night and by hand (`e2e-nightly.yml`), not on every push, and no green one exists for this commit. Run `gh workflow run e2e-nightly.yml --ref main -f part=windows`, wait until the job `Windows checks` is green, then `gh run rerun <id>`. **The tag is not burned**: nothing was built, signed or drafted. Prevention: start that run right after the push of the release commit to `develop`, with `--ref develop`. |
-| Run sits in `waiting`, both build legs unstarted | The `production-signing` environment approval is pending. Approve via **Review deployments** in the Actions UI, or the CLI recipe in [Approval gate](#approval-gate-production-signing) (send the body as JSON via `--input -`; with older gh the `-F "environment_ids[]=…"` form returns HTTP 422 `not an integer`, and omitting `comment` returns 422 too). Not a failure; the tag is not burned. |
+| Run sits in `waiting`, the macOS and Windows legs unstarted | The `production-signing` environment approval is pending. Approve via **Review deployments** in the Actions UI, or the CLI recipe in [Approval gate](#approval-gate-production-signing) (send the body as JSON via `--input -`; with older gh the `-F "environment_ids[]=…"` form returns HTTP 422 `not an integer`, and omitting `comment` returns 422 too). Not a failure; the tag is not burned. |
 | Tag pushed; `prepare` succeeded; any matrix leg failed | `cleanup` deletes the draft and exits red. Bump to the next patch — any signed artifact, even in a draft, burns the version. The tag itself cannot be deleted (ruleset `deletion` rule, no bypass actors); `git tag -d v${version}` clears only the local copy. |
-| Tag pushed; build all-green; `finalize` failed | Draft exists without a signed `SHA256SUMS`. `cleanup` does **not** fire – its condition watches only `prepare`, `build_mac` and `build_win` – so delete the draft by hand (`gh release delete v${version} --yes --cleanup-tag=false`). Bump to next patch. |
+| Tag pushed; build all-green; `finalize` failed | Draft exists without a signed `SHA256SUMS`. `cleanup` does **not** fire – its condition watches `prepare` and the build and upload jobs, not `finalize` – so delete the draft by hand (`gh release delete v${version} --yes --cleanup-tag=false`). Bump to next patch. |
 | Build all-green; operator rejects at skill Phase 4 (verify-then-approve) | `gh release delete v${version} --yes --cleanup-tag=false`. Bump to next patch. |
 | Draft published (`--draft=false --latest`); content bug reported | Cut hotfix `v${version+patch}` with the fix. Old release stays visible but is no longer Latest. Never edit assets in place. |
 | Tag pushed; a build leg failed in `Bundle sources (electron-vite)` with exit code 134 and `FATAL ERROR: … JavaScript heap out of memory` | The bundler ran out of Node heap, before any signing. The tag is burned, so bump to the next patch. `cleanup` runs, but on v0.23.0 it left the draft behind (its `gh release view "$TAG"` guard does not find a draft), so check `gh release list` and delete a leftover draft by hand. Check that both build workflows still pin the full Node patch version and set `NODE_OPTIONS: --max-old-space-size=4096` on the bundle step, and raise the heap if the bundle has outgrown it. See [`docs/release-incidents/v0.23.0-attempt-1.md`](../release-incidents/v0.23.0-attempt-1.md). |

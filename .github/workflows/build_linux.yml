@@ -1,0 +1,121 @@
+name: Build Linux (Reusable)
+
+# Builds the .deb and the .rpm, then installs and uses those exact files on clean systems. Called by release.yml, and by
+# e2e-nightly.yml for a run by hand (part=linux-packages).
+#
+# The packages are not signed: no secret comes here, so no `production-signing` approval either. Users check them
+# against the signed SHA256SUMS, like every other file of a release.
+#
+# This workflow only reads. It starts the app it built, so it gets no token that can change a release: release.yml
+# uploads the files in a job of its own, and compares their hashes with the output below first.
+
+on:
+  workflow_call:
+    outputs:
+      sha256sums:
+        description: The hashes of the tested packages, as sha256sum prints them
+        value: ${{ jobs.build.outputs.sha256sums }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Linux artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.repository == 'qodeca/erfana'
+    outputs:
+      sha256sums: ${{ steps.art.outputs.sha256sums }}
+    steps:
+      # actions/checkout v7.0.1 — MUST run before the local composite action.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # Only for the test driver (playwright-core). The app is built with the container's own Node and node_modules.
+      - uses: ./.github/actions/setup-node-with-retry
+
+      - name: Build the packages (Ubuntu 24.04 container)
+        run: npm run build:linux
+
+      - name: Record the hashes
+        id: art
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          DIR="release/${VERSION}"
+          if compgen -G "$DIR/latest*.yml" >/dev/null; then
+            echo "::error::Auto-updater file leaked into $DIR"
+            exit 1
+          fi
+          SUMS=$(cd "$DIR" && sha256sum -- "erfana-${VERSION}-amd64.deb" "erfana-${VERSION}-x86_64.rpm")
+          echo "$SUMS"
+          {
+            echo "dir=$DIR"
+            echo "sha256sums<<EOF"
+            echo "$SUMS"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Get the last published Linux packages
+        # The update test starts from what users have. Before the first release with Linux packages there is none.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          TAG=$(node scripts/linux-package/last-linux-release.mjs "$VERSION" < "$RUNNER_TEMP/releases.json")
+          if [ -z "$TAG" ]; then
+            echo "::notice::Update test not run: no published release has Linux packages yet."
+            echo "**Update test not run:** no published release has Linux packages yet." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*-amd64.deb' --pattern '*-x86_64.rpm' --pattern 'SHA256SUMS*' --dir .local/last-release
+          # Run only what Erfana signed: the check that README asks of every user.
+          sudo apt-get update -y && sudo apt-get install -y minisign
+          cd .local/last-release
+          SIGNED=no
+          while IFS= read -r KEY; do
+            if minisign -V -P "$KEY" -m SHA256SUMS -x SHA256SUMS.minisig; then SIGNED=yes; fi
+          done < <(grep -E '^RW[A-Za-z0-9+/=]+$' "$GITHUB_WORKSPACE/docs/release-pubkey.txt")
+          [ "$SIGNED" = yes ] || { echo "::error::The signature of $TAG is wrong"; exit 1; }
+          [ "$(sha256sum --ignore-missing -c SHA256SUMS | grep -c ': OK$')" -eq 2 ] || { echo "::error::A Linux package of $TAG is not the signed file"; exit 1; }
+          echo "ERFANA_VERIFY_UPDATE_FROM=$GITHUB_WORKSPACE/.local/last-release" >> "$GITHUB_ENV"
+          echo "Update test: from $TAG." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install, use, start 30 times, update and remove the packages on clean systems
+        run: bash scripts/linux-package/verify-packages.sh
+
+      - name: The tested files are the built files
+        env:
+          ART_DIR: ${{ steps.art.outputs.dir }}
+          SUMS: ${{ steps.art.outputs.sha256sums }}
+        run: cd "$ART_DIR" && sha256sum --strict -c <<< "$SUMS"
+
+      - name: Keep the packages for the upload
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-packages
+          path: |
+            ${{ steps.art.outputs.dir }}/*.deb
+            ${{ steps.art.outputs.dir }}/*.rpm
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove links from the test reports
+        # The reports come out of the container of the app under test: a link in them must not fetch a file from here.
+        if: always()
+        run: if [ -d .local/verify-packages ]; then find .local/verify-packages -type l -delete; fi
+
+      - name: Upload the test reports
+        if: always()
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-package-reports
+          path: .local/verify-packages/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

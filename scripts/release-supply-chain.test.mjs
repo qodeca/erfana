@@ -114,18 +114,24 @@ describe('planChecks', () => {
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: lock, engine: 'stock' }).ownPlatforms).toEqual([])
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: lock, engine: 'own' }).ownPlatforms).toEqual(['darwin-arm64', 'linux-x64'])
   })
-  it('does not ship for Linux: a stock Linux entry is no error and is not checked', () => {
-    const stockLinux = { ...lock, platforms: { ...lock.platforms, 'linux-x64': { engine: 'stock' }, 'win32-x64': { ...good().entry, asset: ASSET.replace('darwin-arm64', 'win32-x64') } } }
-    const plan = planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: stockLinux, engine: 'own' })
-    expect(plan.ownPlatforms).toEqual(['darwin-arm64', 'win32-x64'])
-    expect(plan.errors).toEqual([])
-    expect(SHIPPED_PLATFORMS).toEqual(['darwin-arm64', 'win32-x64'])
+  it('ships for macOS, Linux and Windows: a stock entry for any of them stops a release', () => {
+    expect(SHIPPED_PLATFORMS).toEqual(['darwin-arm64', 'linux-x64', 'win32-x64'])
+    const own = (platform) => ({ ...good().entry, asset: ASSET.replace('darwin-arm64', platform) })
+    const all = { ...lock.platforms, ...Object.fromEntries(SHIPPED_PLATFORMS.map((platform) => [platform, own(platform)])) }
+    const errors = (platforms) => planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: { ...lock, platforms }, engine: 'own' }).errors
+    expect(errors(all)).toEqual([])
+    for (const platform of SHIPPED_PLATFORMS) {
+      expect(errors({ ...all, [platform]: { engine: 'stock' } })).toEqual([`${platform}: the lock pins no own engine; Erfana ships only on its own engine`])
+    }
   })
-  it('refuses a release whose shipped platform is not on the own engine', () => {
-    const shipped = { ...lock, platforms: { ...lock.platforms, 'linux-x64': { engine: 'stock' } } }
-    const plan = (engine) => planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: shipped, engine }).errors
-    expect(plan('own')).toEqual(['win32-x64: the lock pins no own engine; Erfana ships only on its own engine'])
-    expect(plan('stock')).toEqual([])
+  it('asks for the own engine only when the release packages it', () => {
+    const stock = { ...lock, platforms: { ...lock.platforms, 'linux-x64': { engine: 'stock' } } }
+    const errors = (engine) => planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: stock, engine }).errors
+    expect(errors('stock')).toEqual([])
+    expect(errors('own')).toEqual([
+      'linux-x64: the lock pins no own engine; Erfana ships only on its own engine',
+      'win32-x64: the lock pins no own engine; Erfana ships only on its own engine'
+    ])
   })
   it('reports an invalid engine lock', () => {
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: { schema: 2 }, engine: 'stock' }).errors.join('\n')).toMatch(/electron-engine\.lock\.json: schema must be 1/)
@@ -142,7 +148,7 @@ describe('the prepare step (dry runs against a temporary checkout)', () => {
     writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(pkgLock(spec, spec.replace(/^[\^~]/, ''))))
     writeFileSync(join(dir, 'electron-engine.lock.json'), JSON.stringify({
       schema: 1, repo: 'qodeca/erfana-engine',
-      platforms: { 'darwin-arm64': { ...good().entry, sha256: lockSha, size: zipBytes.length }, 'darwin-x64': { engine: 'stock' }, 'linux-x64': { engine: 'stock' }, 'win32-x64': { ...good().entry, asset: ASSET.replace('darwin-arm64', 'win32-x64'), sha256: lockSha, size: zipBytes.length } }
+      platforms: { 'darwin-arm64': { ...good().entry, sha256: lockSha, size: zipBytes.length }, 'darwin-x64': { engine: 'stock' }, 'linux-x64': { ...good().entry, asset: ASSET.replace('darwin-arm64', 'linux-x64'), sha256: lockSha, size: zipBytes.length }, 'win32-x64': { ...good().entry, asset: ASSET.replace('darwin-arm64', 'win32-x64'), sha256: lockSha, size: zipBytes.length } }
     }))
   }
   /** Stands in for gh/unzip: serves one fake zip, its SHASUMS line and BUILD-INFO. */
@@ -154,8 +160,8 @@ describe('the prepare step (dry runs against a temporary checkout)', () => {
     sha256File: async () => createHash('sha256').update(zipBytes).digest('hex'),
     size: () => zipBytes.length,
     readText: (name) => name.startsWith('SHASUMS')
-      ? `${realSha} *${ASSET}\n${realSha} *${ASSET.replace('darwin-arm64', 'win32-x64')}\n`
-      : JSON.stringify({ ...good().buildInfo, platform: name.includes('win32') ? 'win32-x64' : 'darwin-arm64' }),
+      ? ['darwin-arm64', 'linux-x64', 'win32-x64'].map((platform) => `${realSha} *${ASSET.replace('darwin-arm64', platform)}\n`).join('')
+      : JSON.stringify({ ...good().buildInfo, platform: /win32-x64|linux-x64/.exec(name)?.[0] ?? 'darwin-arm64' }),
   })
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'supply-test-'))

@@ -24,7 +24,7 @@ dmg:
 
 - `erfana-{version}-arm64.dmg` – Apple Silicon DMG (the only macOS download)
 
-The Windows leg produces `erfana-{version}-setup.exe`. The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover both, for a 4-asset release.
+The Windows leg produces `erfana-{version}-setup.exe`. The Linux leg produces `erfana-{version}-amd64.deb` and `erfana-{version}-x86_64.rpm`. The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover all four, for a 6-asset release.
 
 ---
 

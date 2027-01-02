@@ -841,6 +841,20 @@ describe('Main Process - Window Creation', () => {
       expect(createdWindow.on).toHaveBeenCalledWith('ready-to-show', expect.any(Function))
     })
 
+    // Regression: without a graphics card a hidden window may never draw, so 'ready-to-show' never comes (#722).
+    it('shows the window once its page has loaded, also when ready-to-show never comes', async () => {
+      mockIs.dev = false
+
+      await import('./index')
+      expect(createdWindow.show).not.toHaveBeenCalled()
+
+      const contents = createdWindow.webContents
+      const listeners = [...contents.on.mock.calls, ...contents.once.mock.calls]
+      for (const [event, listener] of listeners) if (event === 'did-finish-load') listener()
+
+      expect(createdWindow.show).toHaveBeenCalledTimes(1)
+    })
+
     it('should set a backgroundColor so the window does not flash before first paint', async () => {
       mockIs.dev = false
 

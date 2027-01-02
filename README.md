@@ -11,7 +11,7 @@ Editor, live preview, project tree and a terminal running Claude Code – or any
 
 <p align="center">
   <a href="https://github.com/qodeca/erfana/releases/latest"><img alt="Badge: Download Erfana for macOS or Windows" src="https://img.shields.io/badge/Download-macOS%20%C2%B7%20Windows-E3E829?style=for-the-badge&labelColor=161312"></a><br>
-  <sub>macOS (Apple silicon) · Windows · Linux x64: <a href="docs/build/linux.md">build a .deb or .rpm</a> · free and open source (GPL-3.0-only)</sub><br>
+  <sub>macOS (Apple silicon) · Windows · Linux x64 (<a href="docs/build/linux.md">.deb and .rpm</a>, in every release after v0.30.0-beta.1) · free and open source (GPL-3.0-only)</sub><br>
   <a href="docs/user-guide/README.md">User guide</a> · <a href="docs/CHANGELOG.md">Changelog</a> · <a href="https://github.com/qodeca/erfana/discussions">Discussions</a> · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -54,8 +54,8 @@ Everything else, with screenshots, is in the [user guide](docs/user-guide/README
 
 ## Get started
 
-1. Download the signed build for your OS from **[Releases](https://github.com/qodeca/erfana/releases/latest)** – [verify it](#release-verification) before installing.
-2. Install it (macOS: open the `.dmg`; Windows: run the setup `.exe`). There is no Linux download yet: [build the package](docs/build/linux.md) and install it.
+1. Download the build for your OS from **[Releases](https://github.com/qodeca/erfana/releases/latest)** – [verify it](#release-verification) before installing.
+2. Install it. macOS: open the `.dmg`. Windows: run the setup `.exe`. Linux: [install the `.deb` or the `.rpm`](docs/build/linux.md#install) – every release after v0.30.0-beta.1 has both.
 3. Launch Erfana and open a project folder – the editor, project tree, and terminal open in context.
 
 Then follow [your first ten minutes](docs/user-guide/first-ten-minutes.md). Prefer to build from source? See [Contributing and building](#contributing-and-building).
@@ -66,7 +66,7 @@ Questions and help: [GitHub Discussions](https://github.com/qodeca/erfana/discus
 
 ## Release verification
 
-Releases ship signed artifacts: a minisign-signed `SHA256SUMS`, macOS notarization, and Windows Authenticode. Verify downloads before installing – the public keys and the `minisign` + `sha256sum` recipe are in [`docs/security.md`](docs/security.md#release-signing-v095-174) and [`docs/build/release.md`](docs/build/release.md), with the keys mirrored in [`docs/release-pubkey.txt`](docs/release-pubkey.txt).
+Releases ship signed artifacts: a minisign-signed `SHA256SUMS`, macOS notarization, and Windows Authenticode. The Linux packages are covered by the signed `SHA256SUMS`. Verify downloads before installing – the public keys and the `minisign` + `sha256sum` recipe are in [`docs/security.md`](docs/security.md#release-signing-v095-174) and [`docs/build/release.md`](docs/build/release.md), with the keys mirrored in [`docs/release-pubkey.txt`](docs/release-pubkey.txt).
 
 ## Security
 

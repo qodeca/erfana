@@ -918,7 +918,7 @@
       "quote": "`app.relaunch()` runs in `before-quit` when the shutdown starts",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:560",
+      "source": "src/main/index.ts:559",
       "match": "  relaunchIfRequested()"
     },
     {
@@ -2252,7 +2252,7 @@
       "quote": "Fire-and-forget at app startup (`src/main/index.ts`, `importToolStatusService.getStatus()`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:483",
+      "source": "src/main/index.ts:482",
       "match": "importToolStatusService.getStatus().catch((error) => {"
     },
     {
@@ -2905,7 +2905,7 @@
       "quote": "**Installation**: Called early in `src/main/index.ts`, before the services start",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:77",
+      "source": "src/main/index.ts:78",
       "match": "installSafeConsole()"
     },
     {
@@ -3096,7 +3096,7 @@
       "quote": "Tags: `[crash] startup-settings-init`, `[crash] startup-logging-init`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:349",
+      "source": "src/main/index.ts:348",
       "match": "writeCrashFallbackLine('[crash] startup-settings-init', error)"
     },
     {
@@ -7406,7 +7406,7 @@
       "quote": "| `src/main/index.ts` | import + call `registerClipboardHandlers()` |",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:425",
+      "source": "src/main/index.ts:424",
       "match": "registerClipboardHandlers()"
     },
     {
@@ -8566,7 +8566,7 @@
       "quote": "`ERFANA_E2E_FORCE_CRASH=1` in the launching environment",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:131",
+      "source": "src/main/index.ts:132",
       "match": "process.env.ERFANA_E2E_FORCE_CRASH === '1'"
     },
     {
@@ -8778,7 +8778,7 @@
       "quote": "Registered in `src/main/index.ts` as `registerBrowserHandlers()`, next to `registerImageExportHandlers()`.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:428",
+      "source": "src/main/index.ts:427",
       "match": "registerBrowserHandlers()",
       "note": "Cited index.ts :417; registration is now at :534–536. Named the call instead."
     },
@@ -8789,7 +8789,7 @@
       "quote": "the `!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1'` check in `src/main/index.ts`",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:131",
+      "source": "src/main/index.ts:132",
       "match": "!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1'",
       "note": "Cited src/main/index.ts:161; the check is at :187. Named the check instead."
     },
@@ -8865,7 +8865,7 @@
       "quote": "The app ships one window (`createWindow` in `src/main/index.ts`)",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:141",
+      "source": "src/main/index.ts:142",
       "match": "function createWindow(): BrowserWindow",
       "note": "Cited src/main/index.ts:172, which is now a command-line switch. Named createWindow instead."
     },
@@ -9500,7 +9500,7 @@
       "quote": "**File:** `src/main/index.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:309",
+      "source": "src/main/index.ts:308",
       "match": "app.whenReady()"
     },
     {
@@ -9941,7 +9941,7 @@
       "quote": "`!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1'`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:131",
+      "source": "src/main/index.ts:132",
       "match": "if (!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1') {"
     },
     {
@@ -9951,7 +9951,7 @@
       "quote": "preload: join(__dirname, '../preload/index.js'),",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:159",
+      "source": "src/main/index.ts:160",
       "match": "preload: join(__dirname, '../preload/index.js'),"
     },
     {
@@ -10561,7 +10561,7 @@
       "quote": "signed with the **same minisign keypair as the whisper-binaries manifests**",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:334",
+      "source": ".github/workflows/release.yml:377",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "Said a dedicated release keypair separate from the whisper-binaries key; release.yml and whisper-binaries.yml use the same MINISIGN_SECRET_KEY_BASE64 secret and the published release keys equal WHISPER_PUBKEYS in src/main/services/whisper-pubkeys.ts"
     },
@@ -10622,7 +10622,7 @@
       "quote": "minisign-signed and notarized release artifacts",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:354",
+      "source": ".github/workflows/release.yml:400",
       "match": "minisign -S -s \"$KEYFILE\" -m SHA256SUMS -x SHA256SUMS.minisig"
     },
     {
@@ -11200,7 +11200,7 @@
       "quote": "Open DevTools in app with F12 (development builds only)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:333",
+      "source": "src/main/index.ts:332",
       "match": "optimizer.watchWindowShortcuts(window)"
     },
     {
@@ -11220,7 +11220,7 @@
       "quote": "A message box titled \"Erfana started with problems\"",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:293",
+      "source": "src/main/index.ts:292",
       "match": "title: 'Erfana started with problems',"
     },
     {
@@ -11230,7 +11230,7 @@
       "quote": "the lines tagged `[crash] startup-settings-init` and `[crash] startup-logging-init`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:349",
+      "source": "src/main/index.ts:348",
       "match": "writeCrashFallbackLine('[crash] startup-settings-init', error)"
     },
     {
@@ -11380,7 +11380,7 @@
       "quote": "tag push `v[0-9]+.[0-9]+.[0-9]+` or `v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+`, or `workflow_dispatch` (input `dry-run`, default `true`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:21",
+      "source": ".github/workflows/release.yml:22",
       "match": "- 'v[0-9]+.[0-9]+.[0-9]+'"
     },
     {
@@ -11579,7 +11579,7 @@
       "quote": "`npm run typecheck`, `npm run design -- --check` and the tests of `npm run test:main`, in seven parts on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:108",
+      "source": ".github/workflows/e2e-nightly.yml:111",
       "match": "npx vitest --run --config vitest.main.config.ts --project main --shard=1/4"
     },
     {
@@ -12018,10 +12018,10 @@
       "id": "docs-build-architectures/03",
       "audience": "developer",
       "doc": "docs/build/architectures.md",
-      "quote": "The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover both, for a 4-asset release.",
+      "quote": "The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover all four, for a 6-asset release.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:356",
+      "source": ".github/workflows/release.yml:402",
       "match": "gh release upload \"$TAG\" SHA256SUMS SHA256SUMS.minisig --clobber"
     },
     {
@@ -12541,7 +12541,7 @@
       "quote": "if: github.repository == 'qodeca/erfana'",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:49",
+      "source": ".github/workflows/release.yml:50",
       "match": "if: github.repository == 'qodeca/erfana'"
     },
     {
@@ -12558,18 +12558,18 @@
       "id": "docs-build-release/03",
       "audience": "developer",
       "doc": "docs/build/release.md",
-      "quote": "`cleanup` does **not** fire – its condition watches only `prepare`, `build_mac` and `build_win`",
+      "quote": "`cleanup` does **not** fire – its condition watches `prepare` and the build and upload jobs, not `finalize`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:397",
-      "match": "|| needs.build_win.result != 'success')",
+      "source": ".github/workflows/release.yml:443",
+      "match": "|| needs.build_win.result != 'success'",
       "note": "said cleanup fires when finalize fails"
     },
     {
       "id": "docs-build-release/04",
       "audience": "developer",
       "doc": "docs/build/release.md",
-      "quote": "Both build legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`)",
+      "quote": "The macOS and Windows legs declare `environment: production-signing` (`build_mac.yml`, `build_win.yml`)",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/build_win.yml:52",
@@ -12629,11 +12629,11 @@
       "id": "docs-build-release/10",
       "audience": "developer",
       "doc": "docs/build/release.md",
-      "quote": "i.e. `EXPECTED_ASSETS=4`",
+      "quote": "i.e. `EXPECTED_ASSETS=6`",
       "status": "verified",
       "evidence": "source",
       "source": ".claude/skills/releasing-erfana/SKILL.md:205",
-      "match": "EXPECTED_ASSETS=4"
+      "match": "EXPECTED_ASSETS=6"
     },
     {
       "id": "docs-build-release/11",
@@ -12732,7 +12732,7 @@
       "quote": "`prepare` failed on `No green checks.yml run for <sha>`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:142",
+      "source": ".github/workflows/release.yml:143",
       "match": "No green checks.yml run for ${TAG_SHA}"
     },
     {
@@ -13111,7 +13111,7 @@
       "quote": "in `src/main/index.ts`, beside the others (`registerBrowserHandlers()` is there)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:428",
+      "source": "src/main/index.ts:427",
       "match": "registerBrowserHandlers()"
     },
     {
@@ -13695,7 +13695,7 @@
       "quote": "Makes the main process append `--erfana-force-crash` to `webPreferences.additionalArguments`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:131",
+      "source": "src/main/index.ts:132",
       "match": "if (!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1') {"
     },
     {
@@ -14875,7 +14875,7 @@
       "quote": "installed only for an unpackaged app launched with `ERFANA_E2E_TEST_HOOKS=1`,",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:135",
+      "source": "src/main/index.ts:136",
       "match": "if (!app.isPackaged && process.env.ERFANA_E2E_TEST_HOOKS === '1') {"
     },
     {
@@ -15971,7 +15971,7 @@
       "quote": "app.commandLine.appendSwitch('enable-webgl2-compute-context')",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:115",
+      "source": "src/main/index.ts:116",
       "match": "app.commandLine.appendSwitch('enable-webgl2-compute-context')"
     },
     {
@@ -15981,7 +15981,7 @@
       "quote": "app.commandLine.appendSwitch('ignore-gpu-blocklist')",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:116",
+      "source": "src/main/index.ts:117",
       "match": "app.commandLine.appendSwitch('ignore-gpu-blocklist')"
     },
     {
@@ -15991,7 +15991,7 @@
       "quote": "// TODO: Test if still needed with Electron 39+ (Chromium 142)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:113",
+      "source": "src/main/index.ts:114",
       "match": "// TODO: Test if still needed with Electron 39+ (Chromium 142)"
     },
     {
@@ -21569,7 +21569,7 @@
       "quote": "(the nightly `Windows checks` job runs only typecheck, the design-sync check and `test:main`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:101",
+      "source": ".github/workflows/e2e-nightly.yml:137",
       "match": "name: Windows checks"
     },
     {
@@ -22431,7 +22431,7 @@
       "quote": "runs a `windows-checks` job (typecheck + design-sync check + `test:main`) on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:102",
+      "source": ".github/workflows/e2e-nightly.yml:105",
       "match": "runs-on: windows-latest"
     },
     {
@@ -22441,7 +22441,7 @@
       "quote": "one part of the nightly `windows-checks` job compiles the patched node-pty and runs the terminal tests on it",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:97",
+      "source": ".github/workflows/e2e-nightly.yml:100",
       "match": "Compiling the patched node-pty takes about 2.5 minutes, so only the `terminal` part does it"
     },
     {
@@ -22811,7 +22811,7 @@
       "quote": "runs a `windows-checks` job on `windows-latest` (typecheck + `npm run design -- --check` + `npm run test:main`, `shell: bash`)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:108",
+      "source": ".github/workflows/e2e-nightly.yml:111",
       "match": "npx vitest --run --config vitest.main.config.ts --project main --shard=1/4"
     },
     {
@@ -23226,7 +23226,7 @@
       "quote": "the job runs each night and by hand in `.github/workflows/e2e-nightly.yml`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:133",
+      "source": ".github/workflows/e2e-nightly.yml:136",
       "match": "  windows-checks:"
     },
     {
@@ -23256,7 +23256,7 @@
       "quote": "`main/index.ts:612-643` (dock menu and jump list carry only \"New Window\")",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:512",
+      "source": "src/main/index.ts:511",
       "match": "title: 'New Window',"
     },
     {
@@ -23286,7 +23286,7 @@
       "quote": "`src/main/index.ts:613-624` — macOS dock menu (`app.dock.setMenu`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:501",
+      "source": "src/main/index.ts:500",
       "match": "app.dock?.setMenu(dockMenu)"
     },
     {
@@ -23296,7 +23296,7 @@
       "quote": "`src/main/index.ts:626-643` — Windows jumplist (`app.setJumpList`)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:506",
+      "source": "src/main/index.ts:505",
       "match": "app.setJumpList(["
     },
     {
@@ -24051,7 +24051,7 @@
       "quote": "`npm run design -- --check` each night and by hand",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:107",
+      "source": ".github/workflows/e2e-nightly.yml:110",
       "match": "npm run design -- --check"
     },
     {
@@ -25131,7 +25131,7 @@
       "quote": "`optimizer.watchWindowShortcuts` from `@electron-toolkit/utils`, attached to every window in `src/main/index.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:333",
+      "source": "src/main/index.ts:332",
       "match": "optimizer.watchWindowShortcuts(window)",
       "note": "The call sits inside app.on('browser-window-created') (line 450), so every window gets it. Observed while checking: the same helper, called without options, also swallows Cmd/Ctrl+Minus and Cmd/Ctrl+Shift+Equal on the app window in every build (its zoom option defaults to false); not stated on this page."
     },
@@ -25335,7 +25335,7 @@
       "quote": "A packaged build does not use the helper and binds no `F12`",
       "status": "verified",
       "evidence": "app",
-      "source": "src/main/index.ts:334",
+      "source": "src/main/index.ts:333",
       "match": "else watchPackagedShortcuts(window.webContents)",
       "test": "e2e/guide-tasks/claims-user-0.guide.ts",
       "note": "The packaged branch is Erfana's own code (src/main/menu.ts, watchPackagedShortcuts)."
@@ -26111,7 +26111,7 @@
       "id": "readme/02",
       "audience": "user",
       "doc": "README.md",
-      "quote": "build a .deb or .rpm",
+      "quote": ".deb and .rpm",
       "status": "fixed",
       "evidence": "source",
       "source": "electron-builder.yml:219",
@@ -26320,7 +26320,7 @@
       "id": "readme/22",
       "audience": "user",
       "doc": "README.md",
-      "quote": "macOS: open the `.dmg`; Windows: run the setup `.exe`",
+      "quote": "macOS: open the `.dmg`. Windows: run the setup `.exe`.",
       "status": "verified",
       "evidence": "source",
       "source": "electron-builder.yml:163",
@@ -26333,7 +26333,7 @@
       "quote": "Releases ship signed artifacts: a minisign-signed `SHA256SUMS`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:354",
+      "source": ".github/workflows/release.yml:400",
       "match": "minisign -S -s \"$KEYFILE\" -m SHA256SUMS",
       "note": "Reworded from \"Every release on or after v0.9.5\" – the version cut-off is not traceable; the signing steps are."
     },
@@ -26513,9 +26513,9 @@
       "quote": "Badge: Download Erfana for macOS or Windows",
       "status": "fixed",
       "evidence": "source",
-      "source": "scripts/linux-package/build.sh:24",
+      "source": "scripts/linux-package/build.sh:28",
       "match": "npx electron-builder --linux deb rpm --x64 --publish never",
-      "note": "The badge names the systems with a download. The Linux packages are built locally and never published."
+      "note": "The badge names the systems with a download in the latest release. Linux joins it after the first release with Linux packages (docs/build/release.md, Linux packages)."
     },
     {
       "id": "readme/41",
@@ -28191,7 +28191,7 @@
       "quote": "| APP-09 | Dock menu New Window | M | M/index.ts",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:501",
+      "source": "src/main/index.ts:500",
       "match": "app.dock?.setMenu(dockMenu)"
     },
     {
@@ -28201,7 +28201,7 @@
       "quote": "| APP-10 | New Window on the app icon: jump list (Windows), icon menu (Linux) | W, L | M/index.ts",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:512",
+      "source": "src/main/index.ts:511",
       "match": "title: 'New Window',"
     },
     {
@@ -33644,7 +33644,7 @@
       "quote": "On macOS, the Erfana Dock menu also offers **New Window**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:495",
+      "source": "src/main/index.ts:494",
       "match": "label: 'New Window'"
     },
     {
@@ -33654,7 +33654,7 @@
       "quote": "On Windows, select **New Window** from Erfana's taskbar jump list.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:512",
+      "source": "src/main/index.ts:511",
       "match": "title: 'New Window'"
     },
     {
@@ -33664,7 +33664,7 @@
       "quote": "Both routes open a separate Erfana instance, like **File > New Window**.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:515",
+      "source": "src/main/index.ts:514",
       "match": "args: '--new-window'"
     },
     {
@@ -33762,7 +33762,7 @@
       "quote": "Quitting from the app menu, or with **File > Exit** on Windows, asks the same questions.",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:551",
+      "source": "src/main/index.ts:550",
       "match": "quitQuestion.askBeforeQuit()",
       "note": "A menu quit used to skip the confirmation. before-quit now sends it through the window close handler, which asks. The old test only covers the shutdown, not the question."
     },
@@ -33795,7 +33795,7 @@
       "quote": "Both routes open a separate Erfana instance",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:497",
+      "source": "src/main/index.ts:496",
       "match": "spawnNewInstance()"
     },
     {
@@ -35175,7 +35175,7 @@
       "quote": "If the settings file cannot be read at start-up, Erfana opens with default settings, says so",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:351",
+      "source": "src/main/index.ts:350",
       "match": "Your saved settings could not be loaded, so default settings are in use."
     },
     {
@@ -35351,7 +35351,7 @@
       "quote": "Get new releases from [GitHub Releases](https://github.com/qodeca/erfana/releases)",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:197",
+      "source": ".github/workflows/release.yml:198",
       "match": "gh release create \"$TAG\""
     },
     {
@@ -40338,7 +40338,7 @@
       "quote": "The global file is read when Erfana starts",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:347",
+      "source": "src/main/index.ts:346",
       "match": "await globalSettingsService.initialize()"
     },
     {
@@ -42055,7 +42055,7 @@
       "quote": "The Erfana taskbar jump list also has **New Window**, which opens a separate instance.",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:512",
+      "source": "src/main/index.ts:511",
       "match": "title: 'New Window',"
     },
     {
@@ -44928,7 +44928,7 @@
       "quote": "registered through `registry.ts` (never `ipcMain` directly)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:402",
+      "source": "src/main/index.ts:401",
       "match": "`src/main/ipc/registry.ts`, and an ESLint rule stops `ipcMain` being"
     },
     {
@@ -44948,7 +44948,7 @@
       "quote": "3. Register handler in `src/main/index.ts`",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:405",
+      "source": "src/main/index.ts:404",
       "match": "registerFileHandlers()"
     },
     {
@@ -45489,7 +45489,7 @@
       "quote": "(register via `registerClipboardHandlers()` at startup)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:425",
+      "source": "src/main/index.ts:424",
       "match": "registerClipboardHandlers()"
     },
     {
@@ -45509,7 +45509,7 @@
       "quote": "`app.relaunch()` runs in `before-quit`, once the shutdown really starts",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:560",
+      "source": "src/main/index.ts:559",
       "match": "relaunchIfRequested()"
     },
     {
@@ -47159,8 +47159,8 @@
       "quote": "The release workflow's `finalize` job also deletes any such file that leaks into the draft.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:320",
-      "match": "for f in latest.yml latest-mac.yml; do"
+      "source": ".github/workflows/release.yml:363",
+      "match": "for f in latest.yml latest-mac.yml latest-linux.yml; do"
     },
     {
       "id": "docs-file-watching-technical-details/m01",
@@ -48388,7 +48388,7 @@
       "id": "docs-ci/t05",
       "audience": "developer",
       "doc": "docs/ci.md",
-      "quote": "both build legs sit behind the `production-signing` environment approval",
+      "quote": "the macOS and Windows legs sit behind the `production-signing` environment approval",
       "status": "verified",
       "evidence": "app",
       "source": ".github/workflows/build_mac.yml:47",
@@ -48414,7 +48414,7 @@
       "quote": "| `Windows checks` | `npm run typecheck`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/e2e-nightly.yml:134",
+      "source": ".github/workflows/e2e-nightly.yml:137",
       "match": "    name: Windows checks",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): Windows checks is not a required context on main or develop"
     },
@@ -48542,7 +48542,7 @@
       "quote": "Every secret and variable below is a repo-level Actions secret on `qodeca/erfana`",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/release.yml:334",
+      "source": ".github/workflows/release.yml:377",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): gh secret list -R qodeca/erfana lists all 14 secret names of the table; gh variable list lists AZURE_PUBLISHER_NAME"
     },
@@ -48607,7 +48607,7 @@
       "quote": "The tag ruleset carries a `deletion` rule with no bypass actors",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/release.yml:21",
+      "source": ".github/workflows/release.yml:22",
       "match": "- 'v[0-9]+.[0-9]+.[0-9]+'",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): ruleset 17762300 rules deletion, non_fast_forward, required_signatures; bypass_actors []"
     },
@@ -48695,7 +48695,7 @@
       "quote": "| Protected release tags (v*.*.*) | `refs/tags/v*.*.*` |",
       "status": "verified",
       "evidence": "app",
-      "source": ".github/workflows/release.yml:21",
+      "source": ".github/workflows/release.yml:22",
       "match": "- 'v[0-9]+.[0-9]+.[0-9]+'",
       "note": "GitHub state read with gh api on 2026-10-29 (the ledger cannot re-read GitHub; re-check with gh before trusting): ruleset 17762300 active, include refs/tags/v*.*.*, bypass_actors []"
     },
@@ -50720,7 +50720,7 @@
       "quote": "...MAIN_WINDOW_SECURITY_PREFERENCES, // written out (engine plan S2, G-14)",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:160",
+      "source": "src/main/index.ts:161",
       "match": "...MAIN_WINDOW_SECURITY_PREFERENCES, // written out (engine plan S2, G-14)"
     },
     {
@@ -50730,7 +50730,7 @@
       "quote": "  webgl: true",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:162",
+      "source": "src/main/index.ts:163",
       "match": "webgl: true"
     },
     {
@@ -50862,7 +50862,7 @@
       "quote": "without the e2e test-hooks flag (`ERFANA_E2E_TEST_HOOKS=1`), which has the same `!app.isPackaged` gate",
       "status": "fixed",
       "evidence": "source",
-      "source": "src/main/index.ts:135",
+      "source": "src/main/index.ts:136",
       "match": "process.env.ERFANA_E2E_TEST_HOOKS === '1'",
       "note": "Said buildAdditionalArguments otherwise returns []; it also appends TEST_HOOKS_ARG under ERFANA_E2E_TEST_HOOKS=1 behind the same unpackaged gate."
     },
@@ -51540,7 +51540,7 @@
       "quote": "**Status**: ✅ DOUBLE-GATED – inert in any packaged build",
       "status": "verified",
       "evidence": "source",
-      "source": "src/main/index.ts:131",
+      "source": "src/main/index.ts:132",
       "match": "!app.isPackaged && process.env.ERFANA_E2E_FORCE_CRASH === '1'"
     },
     {
@@ -53170,7 +53170,7 @@
       "quote": "as the secret `MINISIGN_SECRET_KEY_BASE64`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:334",
+      "source": ".github/workflows/release.yml:377",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: gh secret list -R qodeca/erfana lists MINISIGN_SECRET_KEY_BASE64 as a repo secret; --env production-signing lists none. Doc said it was an environment secret. Proof in repo: release.yml finalize job reads it with no environment"
     },
@@ -53311,7 +53311,7 @@
       "quote": "These are the same two secrets `release.yml` signs `SHA256SUMS` with",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:334",
+      "source": ".github/workflows/release.yml:377",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}"
     },
     {
@@ -53341,7 +53341,7 @@
       "quote": "compare the names in the workflow with the repository secrets (`gh secret list -R qodeca/erfana`) first",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:334",
+      "source": ".github/workflows/release.yml:377",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: the names live as repo secrets, not in the environment; advice said compare with the environment. Proof in repo: release.yml reads the names from a job with no environment"
     },
@@ -53374,7 +53374,7 @@
       "quote": "2. Update the `MINISIGN_SECRET_KEY_BASE64` + `MINISIGN_KEY_PASSWORD` repository secrets (shared with `release.yml`",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:335",
+      "source": ".github/workflows/release.yml:378",
       "match": "MINISIGN_KEY_PASSWORD: ${{ secrets.MINISIGN_KEY_PASSWORD }}",
       "note": "read with gh on 2026-10-29: both are repo secrets; runbook said update them in production-signing. Proof in repo: release.yml finalize job reads both with no environment"
     },
@@ -53385,7 +53385,7 @@
       "quote": "Primary key lives in the repository secret `MINISIGN_SECRET_KEY_BASE64` (shared with `release.yml`)",
       "status": "fixed",
       "evidence": "source",
-      "source": ".github/workflows/release.yml:334",
+      "source": ".github/workflows/release.yml:377",
       "match": "MINISIGN_SECRET_KEY_BASE64: ${{ secrets.MINISIGN_SECRET_KEY_BASE64 }}",
       "note": "read with gh on 2026-10-29: repo secret, not a production-signing environment secret. Proof in repo: release.yml finalize job reads it with no environment"
     },
@@ -54133,7 +54133,7 @@
       "quote": "The CI job runs the same tests, split over five runners.",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:108",
+      "source": ".github/workflows/e2e-nightly.yml:111",
       "match": "npx vitest --run --config vitest.main.config.ts --project main --shard=1/4"
     },
     {
@@ -54828,7 +54828,7 @@
       "quote": "running `typecheck + design-sync check + test:main` on `windows-latest`",
       "status": "verified",
       "evidence": "source",
-      "source": ".github/workflows/e2e-nightly.yml:108",
+      "source": ".github/workflows/e2e-nightly.yml:111",
       "match": "npx vitest --run --config vitest.main.config.ts --project main --shard=1/4"
     },
     {

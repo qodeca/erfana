@@ -54,4 +54,4 @@ The words of a system dialog are in the language of the system: take them from `
 - **The list of controls is empty:** the accessibility service of the desktop is off. Run `cua-driver doctor`; the owner turns the service on (GNOME: `gsettings set org.gnome.desktop.interface toolkit-accessibility true`), then start the test Erfana again. Without it, `tap` and `look` can still work.
 - The shell must belong to the person who is signed in at the screen. Over SSH the connection to the desktop can be missing.
 - Not there by design: transcription on the computer, device-size screenshots. Saving a key needs a running keyring; without one Erfana says so. What else differs: `docs/build/linux.md` › What differs from macOS.
-- There is no Linux download. Build the package with `npm run build:linux`.
+- Every release after v0.30.0-beta.1 has a `.deb` and an `.rpm`. To test a branch, build them with `npm run build:linux`.

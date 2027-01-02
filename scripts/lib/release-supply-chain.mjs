@@ -24,9 +24,8 @@ import { Buffer } from 'node:buffer'
 import { validateLock, parseTag, shasumsName, parseShasums } from './engine-lock.mjs'
 
 /**
- * Platforms whose own-engine files a release checks. release.yml packages all but `linux-x64`,
- * which is here because CI tests Erfana on that engine: a fault in its files stops a release too
- * (owner's decision, 2026-12-25; #688). What Erfana ships is `SHIPPED_PLATFORMS`.
+ * Platforms whose own-engine files a release checks, when the lock pins one. What Erfana ships is
+ * `SHIPPED_PLATFORMS`.
  */
 export const RELEASE_PLATFORMS = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'win32-x64']
 
@@ -44,7 +43,7 @@ export const FUSE_BINARY = Object.freeze({
 })
 
 /** Platforms Erfana ships an app for: each must be pinned to our own engine. */
-export const SHIPPED_PLATFORMS = ['darwin-arm64', 'win32-x64']
+export const SHIPPED_PLATFORMS = ['darwin-arm64', 'linux-x64', 'win32-x64']
 
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 

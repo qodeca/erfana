@@ -13,7 +13,7 @@ disable-model-invocation: true
 
 # Releasing Erfana
 
-Orchestrates the Erfana release flow that ends with **one GitHub release containing signed, notarized artifacts for Windows + macOS** (the Linux distribution target was dropped). The CI matrix (`.github/workflows/release.yml`) does all build, sign, notarize, verify, and draft-upload work. This skill handles pre-tag sanity, tag push, CI polling, local cryptographic verification, and the human approval checkpoint.
+Orchestrates the Erfana release flow that ends with **one GitHub release with the signed, notarized macOS and Windows installers and the tested Linux packages**. The CI matrix (`.github/workflows/release.yml`) does all build, sign, notarize, verify, and draft-upload work. This skill handles pre-tag sanity, tag push, CI polling, local cryptographic verification, and the human approval checkpoint.
 
 Detailed ops reference: [docs/build/release.md](../../../docs/build/release.md).
 
@@ -67,12 +67,12 @@ All external credentials (Apple Developer, Azure Artifact Signing, minisign rele
 
 ## Constants
 
-These values appear in multiple places. Update here first, then update `EXPECTED_ASSETS=4` in §0.4 — which uses the number as a **floor** (`-ge`) to classify a draft as `draft-ready`, not as an equality assertion — and the expected-set line `phase-4-verify.md` §4.6 shows the operator. Neither place hard-fails on an unexpected extra asset.
+These values appear in multiple places. Update here first, then update `EXPECTED_ASSETS=6` in §0.4 — which uses the number as a **floor** (`-ge`) to classify a draft as `draft-ready`, not as an equality assertion — and the expected-set line `phase-4-verify.md` §4.6 shows the operator. Neither place hard-fails on an unexpected extra asset.
 
 | Constant | Value | Note |
 |---|---|---|
-| Expected binary count | 2 | macOS-arm64 (`erfana-{version}-arm64.dmg`), Windows x64 NSIS (`erfana-{version}-setup.exe`) |
-| Expected total asset count | 4 | 2 binaries + `SHA256SUMS` + `SHA256SUMS.minisig` |
+| Expected binary count | 4 | macOS-arm64 (`erfana-{version}-arm64.dmg`), Windows x64 NSIS (`erfana-{version}-setup.exe`), Linux x64 (`erfana-{version}-amd64.deb`, `erfana-{version}-x86_64.rpm`) |
+| Expected total asset count | 6 | 4 binaries + `SHA256SUMS` + `SHA256SUMS.minisig` |
 | Phase 3 polling cadence | 240 s × 22 polls | 88 min ceiling for `release.yml` **running** time; polls observing `waiting` (approval gate) do not consume the budget |
 | Per-leg stuck-leg threshold | 2700 s (45 min) | Single leg `in_progress` beyond this triggers warning. Does **not** fire for a leg in `waiting` — that is the approval gate, handled separately |
 
@@ -95,7 +95,7 @@ These values appear in multiple places. Update here first, then update `EXPECTED
 | Version source | `package.json` → `"version"` |
 | Release notes path | `docs/release-notes/v{version}.md` (two-tier with `<details>`) |
 | CI workflow | `.github/workflows/release.yml` |
-| Expected release assets | See `## Constants` above (2 binaries + 2 = 4 total) |
+| Expected release assets | See `## Constants` above (4 binaries + 2 = 6 total) |
 | Provenance attestations | **Not used** — off pending a deliberate pipeline change, not a plan restriction: the old blocker (Enterprise-only for private repos) expired when the repo went public on 2026-06-16. Authenticity covered by minisign + per-platform OS signing. |
 | Minisign release pubkey | `docs/release-pubkey.txt` (canonical; `docs/security.md` § Release signing is the one mirror `checks.yml` Guard 5 enforces — `README.md` only links to the canonical file) |
 
@@ -202,7 +202,7 @@ TAG_EXISTS_REMOTE=false
 RELEASE_STATE="none"  # one of: none | draft-empty | draft-ready | published
 
 # Expected total asset count: see SKILL.md `## Constants` table
-EXPECTED_ASSETS=4
+EXPECTED_ASSETS=6
 
 if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
   TAG_EXISTS_LOCAL=true
@@ -223,7 +223,7 @@ if [ "$TAG_EXISTS_REMOTE" = "true" ]; then
     if [ "$IS_DRAFT" = "false" ]; then
       RELEASE_STATE="published"
     elif [ "$ASSET_COUNT" -ge "$EXPECTED_ASSETS" ]; then
-      RELEASE_STATE="draft-ready"   # 2 binaries + SHA256SUMS + .minisig = 4
+      RELEASE_STATE="draft-ready"   # 4 binaries + SHA256SUMS + .minisig = 6
     else
       RELEASE_STATE="draft-empty"   # finalize hasn't yet sealed the draft
     fi
