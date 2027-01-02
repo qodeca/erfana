@@ -12018,7 +12018,7 @@
       "id": "docs-build-architectures/03",
       "audience": "developer",
       "doc": "docs/build/architectures.md",
-      "quote": "The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover both, for a 4-asset release.",
+      "quote": "The aggregate `SHA256SUMS` + `SHA256SUMS.minisig` cover all four, for a 6-asset release.",
       "status": "verified",
       "evidence": "source",
       "source": ".github/workflows/release.yml:398",

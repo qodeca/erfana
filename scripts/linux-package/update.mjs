@@ -18,9 +18,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { PackagedApp } from './packaged-app.mjs'
+import { PackagedApp, STEP_MS } from './packaged-app.mjs'
 
-const STEP_MS = 30_000
 const FILES = { 'readme.md': '# My project\n\nWritten before the update.\n', 'notes/plan.md': '# Plan\n\n- keep this\n' }
 /** Not the defaults (`info` and `false`), so a reset shows. */
 const SETTINGS = { logging: { level: 'warn' }, editor: { preserveLineBreaks: true } }
@@ -39,7 +38,8 @@ const record = join(home, 'before-update.json')
 const out = resolve(options.out)
 mkdirSync(out, { recursive: true })
 mkdirSync(home, { recursive: true })
-const app = new PackagedApp({ binary: options.app, home, userData: join(home, '.config', 'erfana-update-test'), log: join(out, `update-${options.phase}.log`) })
+// The app chooses its own data folder: a version that moves it would lose the recent projects, and must fail here.
+const app = new PackagedApp({ binary: options.app, home, log: join(out, `update-${options.phase}.log`) })
 
 const sums = () => Object.fromEntries(Object.keys(FILES).map((name) => [name, createHash('sha256').update(readFileSync(join(project, name))).digest('hex')]))
 const readSettings = async (page) => {

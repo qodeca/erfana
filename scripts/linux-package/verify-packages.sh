@@ -64,6 +64,14 @@ if [ "${1:-}" = "--inside" ] || [ "${1:-}" = "--inside-update" ]; then
     id "$uid" >/dev/null 2>&1 || useradd -u "$uid" tester
     mkdir -p /home/tester && chown -R "$uid:$uid" /home/tester /work
   }
+  # A virtual X screen and what every app needs on one.
+  install_screen() {
+    if [ "$system" = ubuntu ]; then
+      install_packages xvfb xauth dbus dbus-x11 fonts-dejavu-core "$@"
+    else
+      install_packages xorg-x11-server-Xvfb dbus-daemon dbus-x11 dejavu-sans-mono-fonts util-linux procps-ng "$@"
+    fi
+  }
   as_user() { setpriv --reuid "$uid" --regid "$uid" --clear-groups env HOME=/home/tester "$@"; }
   system="$2" package="/work/$3"
   if [ "$system" = ubuntu ]; then apt-get update -qq || exit 1; fi
@@ -73,11 +81,7 @@ fi
 if [ "${1:-}" = "--inside-update" ]; then
   install_packages "/work/old/$4"
   old="$(installed_version)"
-  if [ "$system" = ubuntu ]; then
-    install_packages xvfb xauth dbus dbus-x11 fonts-dejavu-core
-  else
-    install_packages xorg-x11-server-Xvfb dbus-daemon dbus-x11 dejavu-sans-mono-fonts util-linux procps-ng
-  fi
+  install_screen
   add_user
   as_user bash "$SELF" --as-user-update "$system" before || exit 1
   install_packages "$package"
@@ -106,12 +110,7 @@ if [ "${1:-}" = "--inside" ]; then
   command -v erfana >/dev/null || { echo "the erfana command is missing"; exit 1; }
   echo "command: $(command -v erfana) -> $(readlink -f "$(command -v erfana)")"
 
-  if [ "$system" = ubuntu ]; then
-    install_packages xvfb openbox xdotool dbus dbus-x11 fonts-dejavu-core desktop-file-utils
-  else
-    install_packages xorg-x11-server-Xvfb openbox xdotool dbus-daemon dbus-x11 dejavu-sans-mono-fonts \
-      desktop-file-utils util-linux procps-ng
-  fi
+  install_screen openbox xdotool desktop-file-utils
   desktop-file-validate /usr/share/applications/erfana.desktop || exit 1
   echo "menu entry: valid"
   add_user
@@ -142,7 +141,7 @@ fi
 
 ENGINE="${ERFANA_CONTAINER_ENGINE:-podman}"
 VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$ROOT/package.json")"
-# The Node that runs smoke.mjs; the systems under test have none. The same pinned image as in the Dockerfile.
+# The Node that runs the test scripts; the systems under test have none. The same pinned image as in the Dockerfile.
 NODE_IMAGE="docker.io/library/$(sed -n 's/^FROM \(node:.*\) AS node$/\1/p' "$ROOT/scripts/linux-package/Dockerfile")"
 
 mkdir -p "$ROOT/.local/verify-packages"

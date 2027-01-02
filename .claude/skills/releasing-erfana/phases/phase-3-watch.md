@@ -67,6 +67,17 @@ while [ "$POLL_BUDGET" -gt 0 ]; do
       # Parked at the production-signing approval gate. This is a normal,
       # unbounded state — do NOT decrement the budget and do NOT fail.
       WAIT_POLLS=$((WAIT_POLLS + 1))
+      # The Linux leg needs no approval and can fail meanwhile. The run still
+      # says `waiting` then, but it can no longer succeed: never ask for the
+      # signing keys for it. Cancel the run, so that `cleanup` drops the draft.
+      LINUX_BAD=$(gh run view "$RUN_ID" --json jobs --jq \
+        '[.jobs[] | select(.name | test("Linux")) | select(.conclusion == "failure" or .conclusion == "cancelled")] | length' 2>/dev/null) || LINUX_BAD=0
+      if [ "${LINUX_BAD:-0}" -gt 0 ]; then
+        echo "release.yml: the Linux leg failed before the approval — cancel the run"
+        gh run cancel "$RUN_ID" || true
+        RC=1
+        break
+      fi
       # Re-announce on the first observation and then hourly, so a multi-hour
       # wait never looks like a hang. `|| true` is required: under `set -e` a
       # bare assignment from a command substitution adopts gh's exit status,

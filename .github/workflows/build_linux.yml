@@ -64,10 +64,8 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
-          TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50" | jq -r --arg own "v$VERSION" '
-            [.[] | select(.draft | not) | select(.tag_name != $own)
-              | select(any(.assets[].name; endswith("-amd64.deb")) and any(.assets[].name; endswith("-x86_64.rpm")))]
-            | first | .tag_name // empty')
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          TAG=$(node scripts/linux-package/last-linux-release.mjs "$VERSION" < "$RUNNER_TEMP/releases.json")
           if [ -z "$TAG" ]; then
             echo "::notice::Update test not run: no published release has Linux packages yet."
             echo "**Update test not run:** no published release has Linux packages yet." >> "$GITHUB_STEP_SUMMARY"

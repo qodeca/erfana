@@ -34,11 +34,10 @@ import { dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { PackagedApp, until } from './packaged-app.mjs'
+import { PackagedApp, STEP_MS, until } from './packaged-app.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FIXTURE_PDF = fileURLToPath(new URL('../../tests/fixtures/documents/hello-world.pdf', import.meta.url))
-const STEP_MS = 30_000
 /** How long a step waits for a person or the input tool to answer a system dialog. */
 const DIALOG_MS = 45_000
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47])

@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
+import { lastLinuxRelease } from './last-linux-release.mjs'
 import { appWindow } from './shell-windows.mjs'
 
 const require = createRequire(import.meta.url)
@@ -107,8 +108,30 @@ describe('the Linux part of a release', () => {
     const at = (text) => steps.findIndex((step) => JSON.stringify(step).includes(text))
     expect(at('npm run build:linux')).toBeGreaterThan(-1)
     expect(at('verify-packages.sh')).toBeGreaterThan(at('npm run build:linux'))
-    expect(at('"name":"linux-packages"')).toBeGreaterThan(at('verify-packages.sh'))
+    expect(at('sha256sum --strict -c')).toBeGreaterThan(at('verify-packages.sh'))
+    expect(at('"name":"linux-packages"')).toBeGreaterThan(at('sha256sum --strict -c'))
     expect(steps.some((step) => step['continue-on-error'])).toBe(false)
+  })
+
+  it('uploads only files with the hashes of the tested ones', () => {
+    const { steps } = release.upload_linux
+    const compare = steps.findIndex((step) => step.env?.SUMS === '${{ needs.build_linux.outputs.sha256sums }}' && step.run.includes('sha256sum --strict -c'))
+    expect(compare).toBeGreaterThan(-1)
+    expect(steps.findIndex((step) => step.run?.includes('gh release upload'))).toBeGreaterThan(compare)
+  })
+
+  it('can be started alone by hand, and leaves the night run and the Windows run as they were', () => {
+    const jobs = yaml.load(read('.github/workflows/e2e-nightly.yml')).jobs
+    const running = (part) => Object.keys(jobs).filter((name) => {
+      const condition = String(jobs[name].if ?? '')
+      if (condition.includes("(inputs.part || 'all') == 'all'")) return part === 'all'
+      if (condition.includes("inputs.part == 'linux-packages'")) return part === 'linux-packages'
+      if (condition.includes("inputs.part != 'linux-packages'")) return part !== 'linux-packages'
+      return !condition.includes("github.event_name == 'schedule'") // the report: only after a night
+    })
+    expect(running('all')).toEqual(['e2e-nightly', 'windows-part', 'windows-checks', 'secrets', 'links'])
+    expect(running('windows')).toEqual(['windows-part', 'windows-checks'])
+    expect(running('linux-packages')).toEqual(['linux-packages'])
   })
 
   it('starts the app it built without a token that can change a release, and without a secret', () => {
@@ -133,8 +156,42 @@ describe('the window list of GNOME Shell', () => {
     expect(appWindow("({uint64 1: {'title': <'erfana'>, 'wm-class': <'org.gnome.TextEditor'>}},)")).toBeNull()
   })
 
+  it('does not take a message box or a hidden window for the main window', () => {
+    expect(appWindow(`({uint64 1: ${erfana.replace('ERFANA v0.30.0-beta.1', 'Erfana started with problems')}},)`)).toBeNull()
+    expect(appWindow(`({uint64 1: ${erfana.replace('<false>', '<true>')}},)`)).toBeNull()
+  })
+
   it('has the Erfana window, and says how it talks to the desktop', () => {
     expect(appWindow(`({uint64 3373178973: ${erfana}},)`)).toEqual({ protocol: 'Wayland' })
     expect(appWindow(`({uint64 1: {'wm-class': <'other'>}, 2: ${erfana.replace('uint32 0', 'uint32 1')}},)`)).toEqual({ protocol: 'X11' })
+  })
+})
+
+describe('the release an update test starts from', () => {
+  const release = (version, { linux = true, draft = false } = {}) => ({
+    tag_name: `v${version}`,
+    draft,
+    assets: [`erfana-${version}-setup.exe`, ...(linux ? [`erfana-${version}-amd64.deb`, `erfana-${version}-x86_64.rpm`] : [])].map((name) => ({ name }))
+  })
+  const before = [release('0.30.0-beta.1', { linux: false }), release('0.24.1', { linux: false })]
+
+  it('is none before the first release with Linux packages', () => {
+    expect(lastLinuxRelease(before, '0.30.0-beta.2')).toBeNull()
+  })
+
+  it('is the newest older one, not the last published one', () => {
+    const list = [release('0.31.0-beta.1'), release('0.30.0'), release('0.30.0-beta.10'), release('0.30.0-beta.9'), ...before]
+    expect(lastLinuxRelease(list, '0.30.1')).toBe('v0.30.0')
+    expect(lastLinuxRelease(list, '0.30.0')).toBe('v0.30.0-beta.10')
+    expect(lastLinuxRelease(list, '0.31.0')).toBe('v0.31.0-beta.1')
+  })
+
+  it('is no draft and no other kind of tag', () => {
+    const list = [release('0.30.1', { draft: true }), { tag_name: 'whisper-build-v1.8.4', draft: false, assets: [] }, release('0.30.0'), ...before]
+    expect(lastLinuxRelease(list, '0.31.0')).toBe('v0.30.0')
+  })
+
+  it('stops when a release that must have Linux packages has none', () => {
+    expect(() => lastLinuxRelease([release('0.30.0', { linux: false }), ...before], '0.30.1')).toThrow(/v0\.30\.0 has no file .*amd64\.deb/)
   })
 })

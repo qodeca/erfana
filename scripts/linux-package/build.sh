@@ -4,7 +4,7 @@
 #
 # Build Erfana's Linux packages:  npm run build:linux
 # Writes release/<version>/erfana-<version>-amd64.deb, erfana-<version>-x86_64.rpm and linux-unpacked/.
-# The packages are not signed and nothing is published: release.yml does that (build_linux.yml).
+# The packages are not signed, and this script publishes nothing: for a release, release.yml uploads them.
 #
 # Everything runs in an Ubuntu 24.04 container (see the Dockerfile), so the result does not depend on this machine
 # and no packaging tool has to be installed on it. The checkout is mounted; node_modules, out/ and the download

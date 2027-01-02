@@ -128,7 +128,10 @@ describe('planChecks', () => {
     const stock = { ...lock, platforms: { ...lock.platforms, 'linux-x64': { engine: 'stock' } } }
     const errors = (engine) => planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: stock, engine }).errors
     expect(errors('stock')).toEqual([])
-    expect(errors('own')).toHaveLength(2)
+    expect(errors('own')).toEqual([
+      'linux-x64: the lock pins no own engine; Erfana ships only on its own engine',
+      'win32-x64: the lock pins no own engine; Erfana ships only on its own engine'
+    ])
   })
   it('reports an invalid engine lock', () => {
     expect(planChecks({ pkg: pkg('46.0.1'), pkgLock: pkgLock('46.0.1'), engineLock: { schema: 2 }, engine: 'stock' }).errors.join('\n')).toMatch(/electron-engine\.lock\.json: schema must be 1/)

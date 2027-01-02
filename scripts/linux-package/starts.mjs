@@ -7,6 +7,7 @@
  *   scripts/linux-package/gnome-session.sh --no-gpu node scripts/linux-package/starts.mjs \
  *     --app /opt/Erfana/erfana --out .local/linux-starts [--count 30]
  *
+ * Only the main window counts, and only on Wayland: over X11 the app would not go the way that failed.
  * The desktop is the judge, not the app: the app can believe that it has a window when nobody can see one. Each
  * start has a new HOME, and the app starts as from its menu entry. No start is repeated. One line per start goes to
  * the output and to `starts.log`.
@@ -54,7 +55,7 @@ async function startOnce(number) {
   const scratch = mkdtempSync(join(out, 'start-'))
   const app = new PackagedApp({ binary: options.app, home: scratch, userData: join(scratch, 'user-data'), log: join(out, `app-${number}.log`) })
   const begin = Date.now()
-  const { ended, output } = app.launch()
+  const { ended } = app.launch()
   let window = null
   while (window === null && ended() === null && Date.now() - begin < WINDOW_MS) {
     window = appWindow(shellWindows())
@@ -63,13 +64,14 @@ async function startOnce(number) {
   const ms = Date.now() - begin
   const end = ended()
   await app.stop()
-  if (window === null) writeFileSync(join(out, `app-${number}.log`), output())
+  const ok = window?.protocol === 'Wayland'
+  if (!ok) app.saveLog()
   rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 })
   // The next start must not count this window.
   for (const until = Date.now() + 5_000; appWindow(shellWindows()) !== null; await delay(50)) {
     if (Date.now() > until) throw new Error('the window stayed after the app ended')
   }
-  if (window !== null) return { ok: true, line: `start ${number}: window after ${ms} ms (${window.protocol})` }
+  if (window !== null) return { ok, line: `start ${number}: ${ok ? '' : 'NOT ON WAYLAND, '}window after ${ms} ms (${window.protocol})` }
   return { ok: false, line: `start ${number}: NO WINDOW ${end === null ? `in ${ms} ms, the app was running` : `– the app ended: ${end}`}` }
 }
 
@@ -81,7 +83,7 @@ for (let number = 1; number <= count; number += 1) {
   lines.push(line)
   console.log(line)
 }
-lines.push(`linux-starts: ${shown} of ${count} starts showed a window`)
+lines.push(`linux-starts: ${shown} of ${count} starts showed a window on Wayland`)
 console.log(lines.at(-1))
 writeFileSync(join(out, 'starts.log'), `${lines.join('\n')}\n`)
 process.exit(shown === count ? 0 : 1)
