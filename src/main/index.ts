@@ -71,6 +71,7 @@ import {
   registerWindowErrorSignals,
   registerWindowResponsiveness
 } from './utils/rendererCrashHandlers'
+import { showWhenReady } from './utils/showWhenReady'
 
 // Install safe console logging to prevent EPIPE crashes
 // Must be called before any other code that uses console.log
@@ -174,9 +175,7 @@ function createWindow(): BrowserWindow {
   // handler exists (log-only — see rendererCrashHandlers).
   registerWindowErrorSignals(mainWindow)
 
-  mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
-  })
+  showWhenReady(mainWindow) // not at 'ready-to-show' alone: it may never come (#722)
 
   quitQuestion.attach(mainWindow)
 
